@@ -40,13 +40,28 @@ export function createBrowserVoiceInputPlatform(input: {
   readonly getMicrophoneId: () => string | Promise<string>;
   readonly onLevel: (level: number) => void;
   readonly onDurationLimit: () => void;
+  readonly onDurationWarning?: () => void;
   readonly onText: (text: SpeechStreamText) => void;
   readonly onError: (message: string, code?: VoiceInputErrorCode) => void;
 }) {
-  return createBrowserPcmCapture(input, async (options, canStream) => {
+  let recording:
+    | {
+        readonly signal: AbortSignal;
+        readonly options: SpeechTranscriptionOptions;
+        readonly streaming: boolean;
+      }
+    | undefined;
+  return createBrowserPcmCapture(input, async (options, canStream, onText) => {
     const onStatus = input.getStatusListener?.();
-    const recordingOptions = input.getTranscriptionOptions();
-    const streamingEnabled = input.getStreamingEnabled();
+    if (recording?.signal !== options.signal) {
+      recording = {
+        signal: options.signal,
+        options: input.getTranscriptionOptions(),
+        streaming: input.getStreamingEnabled(),
+      };
+    }
+    const recordingOptions = recording.options;
+    const streamingEnabled = recording.streaming;
     const transcribeRecording = async (
       uri: string,
       { signal: transcriptionSignal }: VoiceTranscriptionOptions,
@@ -140,7 +155,7 @@ export function createBrowserVoiceInputPlatform(input: {
         canSend: input.hasAudioConsent,
         options: recordingOptions,
         signal: options.signal,
-        onText: input.onText,
+        onText,
         onError: (error) => input.onError(error.message),
       }),
     };
@@ -166,6 +181,7 @@ export function createAppleSpeechVoiceInputPlatform(input: {
   readonly getMicrophoneId: () => string | Promise<string>;
   readonly onLevel: (level: number) => void;
   readonly onDurationLimit: () => void;
+  readonly onDurationWarning?: () => void;
   readonly onError: (message: string, code?: VoiceInputErrorCode) => void;
 }) {
   return createBrowserPcmCapture(input, async ({ signal }) => {

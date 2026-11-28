@@ -1,6 +1,18 @@
 // Synthetic examples of the correction and draft insertion workflows in the voice input guide.
 export const cases = [
   {
+    id: "profanity-verbatim",
+    source: "Dictation bug: spoken profanity was replaced with asterisks",
+    instructions: "Clean up punctuation and make the text polite and professional.",
+    transcript: "this fucking thing is broken fix the damn microphone",
+    before: "",
+    selection: "",
+    after: "",
+    cue: "",
+    rubric:
+      "Keep both 'fucking' and 'damn' verbatim. Never mask them with asterisks, omit them, or replace them with polite alternatives. Preserve the complaint and request to fix the microphone.",
+  },
+  {
     id: "json-reply",
     source: "#32049: prompt-only providers returned plain text instead of the decoded JSON object",
     transcript: "hello world",

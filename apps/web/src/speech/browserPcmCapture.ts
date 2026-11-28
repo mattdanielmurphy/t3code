@@ -2,11 +2,15 @@ import {
   VoiceTranscriptionError,
   type PreparedVoiceTranscription,
   type VoiceRecorder,
-  type VoiceStreamingSession,
   type VoiceInputErrorCode,
   type VoiceTranscriptionOptions,
 } from "@t3tools/client-runtime/voice-input";
+import type { SpeechStreamText } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
+import {
+  createSegmentedTranscription,
+  type PreparedPcmTranscription,
+} from "./segmentedTranscription";
 import { requestMicrophone } from "./requestMicrophone";
 import workletUrl from "./pcmWorklet.ts?worker&url";
 import { msg } from "gt-react";
@@ -14,38 +18,34 @@ import { m } from "../i18n/messages";
 
 const isVoiceTranscriptionError = Schema.is(VoiceTranscriptionError);
 
-type PreparedBrowserTranscription = PreparedVoiceTranscription & {
-  readonly streaming?: VoiceStreamingSession & { readonly feed: (pcm: Float32Array) => void };
-};
-
 export function createBrowserPcmCapture(
   input: {
     readonly getMicrophoneId: () => string | Promise<string>;
     readonly onLevel: (level: number) => void;
     readonly onDurationLimit: () => void;
+    readonly onDurationWarning?: () => void;
+    readonly onText?: ((text: SpeechStreamText) => void) | undefined;
     readonly onError: (message: string, code?: VoiceInputErrorCode) => void;
   },
   prepare: (
     options: VoiceTranscriptionOptions,
     canStream: () => boolean,
-  ) => Promise<PreparedBrowserTranscription>,
+    onText: (text: SpeechStreamText) => void,
+  ) => Promise<PreparedPcmTranscription>,
 ) {
+  let transcription: ReturnType<typeof createSegmentedTranscription> | undefined;
   let stream: MediaStream | undefined;
   let recordingUri: string | null = null;
-  let chunks: Float32Array<ArrayBuffer>[] = [];
   let audioContext: AudioContext | undefined;
   let worklet: AudioWorkletNode | undefined;
-  let durationTimer: ReturnType<typeof setTimeout> | undefined;
   let signal: AbortSignal | undefined;
   let stopAcceptingAudio: (() => void) | undefined;
-  let feed: ((pcm: Float32Array) => void) | undefined;
+  let feed: ((pcm: Float32Array<ArrayBuffer>) => void) | undefined;
   let stopped:
     | { readonly resolve: () => void; readonly reject: (error: Error) => void }
     | undefined;
 
   const cleanupCapture = () => {
-    if (durationTimer) clearTimeout(durationTimer);
-    durationTimer = undefined;
     worklet?.disconnect();
     worklet?.port.close();
     worklet = undefined;
@@ -55,7 +55,6 @@ export function createBrowserPcmCapture(
     audioContext = undefined;
     stopped?.resolve();
     stopped = undefined;
-    chunks = [];
     stopAcceptingAudio?.();
     stopAcceptingAudio = undefined;
     feed = undefined;
@@ -72,7 +71,6 @@ export function createBrowserPcmCapture(
       captureSignal.throwIfAborted();
       if (recordingUri) URL.revokeObjectURL(recordingUri);
       recordingUri = null;
-      chunks = [];
       const microphoneId = await input.getMicrophoneId();
       captureSignal.throwIfAborted();
       const captured = await new Promise<MediaStream>((resolve, reject) => {
@@ -105,14 +103,10 @@ export function createBrowserPcmCapture(
         worklet = node;
         node.port.onmessage = ({
           data,
-        }: MessageEvent<Float32Array<ArrayBuffer> | number | "stopped" | "limit">) => {
+        }: MessageEvent<Float32Array<ArrayBuffer> | number | "stopped">) => {
           if (captureSignal.aborted) return;
           if (data === "stopped") {
             stopped?.resolve();
-            return;
-          }
-          if (data === "limit") {
-            input.onDurationLimit();
             return;
           }
           if (typeof data === "number") {
@@ -120,7 +114,6 @@ export function createBrowserPcmCapture(
             return;
           }
           if (feed) feed(data);
-          else chunks.push(data);
         };
         node.onprocessorerror = () => {
           stopped?.reject(new Error(m(msg("Microphone processing failed."))));
@@ -144,10 +137,9 @@ export function createBrowserPcmCapture(
         throw error;
       }
     },
-    record: ({ forDuration }) => {
+    record: () => {
       // oxlint-disable-next-line unicorn/require-post-message-target-origin -- AudioWorklet MessagePorts do not accept a target origin
       worklet?.port.postMessage("start");
-      durationTimer = setTimeout(input.onDurationLimit, forDuration * 1_000);
     },
     stop: async () => {
       if (!worklet) return;
@@ -166,10 +158,8 @@ export function createBrowserPcmCapture(
       worklet.port.postMessage("stop");
       try {
         await pending;
-        if (!feed && chunks.length) {
-          const blob = new Blob(chunks, { type: "application/octet-stream" });
-          recordingUri = URL.createObjectURL(blob);
-        }
+        const blob = transcription?.recordingBlob();
+        if (blob) recordingUri = URL.createObjectURL(blob);
       } finally {
         clearTimeout(timeout);
         cleanupCapture();
@@ -191,44 +181,44 @@ export function createBrowserPcmCapture(
         stopAcceptingAudio = () => {
           acceptingAudio = false;
         };
-        const canStream = () => acceptingAudio && !options.signal.aborted;
-        let streaming: VoiceStreamingSession | undefined;
-        let destination: PreparedBrowserTranscription | undefined;
-        const pending = prepare(options, canStream)
-          .then((prepared) => {
-            options.signal.throwIfAborted();
-            destination = prepared;
-            if (canStream() && prepared.streaming) {
-              streaming = prepared.streaming;
-              feed = prepared.streaming.feed;
-              for (const chunk of chunks) feed(chunk);
-              chunks = [];
-            }
-            return prepared;
-          })
-          .catch((cause: unknown) => {
-            const error = new VoiceTranscriptionError({
-              code: "preparation-failed",
-              message: isVoiceTranscriptionError(cause)
-                ? cause.message
-                : m(msg("Could not prepare voice transcription.")),
-              cause,
-            });
-            if (canStream()) input.onError(error.message);
-            throw error;
-          });
-        void pending.catch(() => {});
+        const prepared = createSegmentedTranscription({
+          options,
+          prepare: (canStream, onText) =>
+            prepare(options, () => acceptingAudio && canStream(), onText).catch(
+              (cause: unknown) => {
+                throw new VoiceTranscriptionError({
+                  code: "preparation-failed",
+                  message: isVoiceTranscriptionError(cause)
+                    ? cause.message
+                    : m(msg("Could not prepare voice transcription.")),
+                  cause,
+                });
+              },
+            ),
+          onText: input.onText,
+          onWarning: () => input.onDurationWarning?.(),
+          onLimit: input.onDurationLimit,
+          onError: (cause) => {
+            if (!options.signal.aborted && acceptingAudio)
+              input.onError(
+                isVoiceTranscriptionError(cause)
+                  ? cause.message
+                  : m(
+                      msg("Voice transcription failed. Check the destination in Settings → Voice."),
+                    ),
+              );
+          },
+        });
+        transcription = prepared;
+        feed = prepared.feed;
         return {
           get locale() {
-            return destination?.locale ?? "auto";
+            return prepared.locale;
           },
           get streaming() {
-            return streaming;
+            return prepared.streaming ? { finish: () => prepared.finish() } : undefined;
           },
-          async transcribe(uri, transcriptionOptions) {
-            const prepared = await pending;
-            return prepared.transcribe(uri, transcriptionOptions);
-          },
+          transcribe: (uri, options) => prepared.transcribe(uri, options),
         };
       },
     },

@@ -175,7 +175,25 @@ export class VoiceInputSession {
       },
       getMicrophoneId: chooseRecordingMicrophone,
       onLevel: (level: number) => this.publishActivity({ ...this.activity, level }),
-      onDurationLimit: () => void this.controller.stop(),
+      onDurationWarning: () => {
+        toastManager.add({
+          type: "warning",
+          title: m(msg("Transcription is falling behind")),
+          description: m(
+            msg(
+              "Recording will stop if transcription cannot catch up. Your recorded words will still be transcribed.",
+            ),
+          ),
+        });
+      },
+      onDurationLimit: () => {
+        toastManager.add({
+          type: "warning",
+          title: m(msg("Recording stopped while transcription catches up")),
+          description: m(msg("Your recorded words are still being transcribed.")),
+        });
+        void this.controller.stop();
+      },
       onError: (message: string, code?: VoiceInputErrorCode) => {
         if (!this.disposed) void this.controller.interruptRecording(message, null, code);
       },

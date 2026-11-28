@@ -37,5 +37,7 @@ ${draft.text.slice(0, cursor)}
 ${draft.text.slice(selectionEnd)}
 </composer_after>
 
+Preserve profanity and offensive language verbatim, even when earlier cleanup instructions suggest a polite tone. Never censor, mask with asterisks, soften, or replace words with euphemisms. Do not guess words that were already redacted in the source transcript.
+
 Return only a JSON object with a single "transcription" string containing the cleaned transcript. This response format overrides any output-format instructions above. Do not include Markdown fences or commentary.`;
 }

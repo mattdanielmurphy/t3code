@@ -196,6 +196,18 @@ it("retains all PCM until stop, retries batch audio, and captures preferences be
   await vi.waitFor(() => expect(microphone.stopTrack).toHaveBeenCalledTimes(2));
   expect(requests).toHaveLength(2);
   expect(platform.recorder.uri).toBeNull();
+
+  await controller.start();
+  microphone.feed(new Float32Array(16_000 * 301).fill(0.25));
+  await vi.waitFor(() => expect(requests).toHaveLength(3));
+  expect(controller.currentState.phase).toBe("recording");
+  await controller.stop();
+  expect(controller.currentState.phase).toBe("idle");
+  expect(requests.slice(2).map(({ pcm }) => pcm.byteLength / 4)).toEqual([
+    16_000 * 240,
+    16_000 * 61,
+  ]);
+  expect(commitDraft).toHaveBeenLastCalledWith("bonjour bonjour", { start: 15, end: 15 });
 });
 
 it.each([

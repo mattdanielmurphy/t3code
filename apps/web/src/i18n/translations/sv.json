@@ -13169,5 +13169,9 @@
   "236911500e5aff7c": "Agenterna väntar hela tiden medan systemet frigör minne.",
   "81aafe06d7fede9a": "Där T3 Code sparar sina data och worktrees",
   "9429f8ff8866edac": "Processor",
-  "79a21371b8db96da": "Arbetet väntar på en ledig processor eller på disken, så agenterna går långsamt."
+  "79a21371b8db96da": "Arbetet väntar på en ledig processor eller på disken, så agenterna går långsamt.",
+  "966de4ab5b265f73": "Transkriberingen halkar efter",
+  "afaa52a782a04417": "Inspelningen stoppas om transkriberingen inte hinner ikapp. Dina inspelade ord kommer fortfarande att transkriberas.",
+  "92176771de05a353": "Inspelningen stoppades medan transkriberingen hinner ikapp",
+  "498edf5047c025d2": "Dina inspelade ord transkriberas fortfarande."
 }

@@ -13157,5 +13157,9 @@
   "236911500e5aff7c": "Los agentes esperan una y otra vez mientras el sistema libera memoria.",
   "81aafe06d7fede9a": "Donde T3 Code guarda sus datos y worktrees",
   "9429f8ff8866edac": "CPU",
-  "79a21371b8db96da": "El trabajo espera una CPU libre o el disco, así que los agentes van lentos."
+  "79a21371b8db96da": "El trabajo espera una CPU libre o el disco, así que los agentes van lentos.",
+  "966de4ab5b265f73": "La transcripción se está retrasando",
+  "afaa52a782a04417": "La grabación se detendrá si la transcripción no puede ponerse al día. Tus palabras grabadas se seguirán transcribiendo.",
+  "92176771de05a353": "Grabación detenida mientras la transcripción se pone al día",
+  "498edf5047c025d2": "Tus palabras grabadas se siguen transcribiendo."
 }

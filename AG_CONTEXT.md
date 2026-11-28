@@ -1,0 +1,2 @@
+- Browser and Electron dictation share apps/web/src/speech; mobile uses packages/client-runtime.
+- Speech requests and streams accept at most five minutes of 16 kHz Float32 PCM per request.

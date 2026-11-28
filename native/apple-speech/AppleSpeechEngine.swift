@@ -36,7 +36,7 @@ enum AppleSpeechEngine {
     let preset = SpeechTranscriber.Preset.timeIndexedTranscriptionWithAlternatives
     return SpeechTranscriber(
       locale: locale,
-      transcriptionOptions: preset.transcriptionOptions,
+      transcriptionOptions: preset.transcriptionOptions.subtracting([.etiquetteReplacements]),
       reportingOptions: preset.reportingOptions.subtracting([.alternativeTranscriptions]),
       attributeOptions: preset.attributeOptions
     )

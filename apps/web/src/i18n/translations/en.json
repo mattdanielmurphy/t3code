@@ -13170,5 +13170,9 @@
   "236911500e5aff7c": "Agents keep waiting while the system frees up memory.",
   "81aafe06d7fede9a": "Where T3 Code keeps its data and worktrees",
   "9429f8ff8866edac": "CPU",
-  "79a21371b8db96da": "Work waits for a free CPU or for the disk, so agents run slowly."
+  "79a21371b8db96da": "Work waits for a free CPU or for the disk, so agents run slowly.",
+  "966de4ab5b265f73": "Transcription is falling behind",
+  "afaa52a782a04417": "Recording will stop if transcription cannot catch up. Your recorded words will still be transcribed.",
+  "92176771de05a353": "Recording stopped while transcription catches up",
+  "498edf5047c025d2": "Your recorded words are still being transcribed."
 }
