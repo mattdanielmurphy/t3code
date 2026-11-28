@@ -1,0 +1,41 @@
+{
+  "name": "@slub/desktop",
+  "version": "0.1.13",
+  "private": true,
+  "description": "Unofficial personal fork based on T3 Code",
+  "type": "module",
+  "exports": {
+    "./Bootstrap": "./Bootstrap.tsx",
+    "./useFirstRunDictation": "./useFirstRunDictation.ts",
+    "./overrides/browserPcmCapture": "./overrides/browserPcmCapture.ts",
+    "./overrides/browserVoiceInput": "./overrides/browserVoiceInput.ts",
+    "./overrides/pcmWorklet": "./overrides/pcmWorklet.ts",
+    "./overrides/T3Wordmark": "./overrides/T3Wordmark.tsx",
+    "./overrides/voiceInputSession": "./overrides/voiceInputSession.ts",
+    "./scripts/smoke-entry": "./scripts/smoke-entry.cjs",
+    "./scripts/seed-groq-key-impl": "./scripts/seed-groq-key-impl.ts"
+  },
+  "scripts": {
+    "build": "bun scripts/build.ts",
+    "typecheck": "bun scripts/typecheck.ts",
+    "test": "vp test run --config vite.config.ts",
+    "start": "bun scripts/start.ts",
+    "package": "bun scripts/package.ts",
+    "upgrade": "bun scripts/upgrade.ts",
+    "smoke": "bun scripts/smoke.ts",
+    "seed-groq-key": "node scripts/seed-groq-key.ts"
+  },
+  "dependencies": {
+    "@t3tools/client-runtime": "workspace:*",
+    "@t3tools/contracts": "workspace:*",
+    "@t3tools/shared": "workspace:*",
+    "effect": "catalog:",
+    "gt-react": "11.4.18",
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

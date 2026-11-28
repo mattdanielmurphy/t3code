@@ -1,0 +1,81 @@
+// @effect-diagnostics nodeBuiltinImport:off -- Build and test tooling runs outside an Effect runtime.
+import * as NodePath from "node:path";
+import * as NodeFS from "node:fs";
+
+import type { Plugin } from "vite-plus";
+import manifest from "../overrides.json" with { type: "json" };
+import { repo, slub } from "./paths.ts";
+
+export type Override = {
+  upstream: string;
+  blob: string;
+  reason: string;
+  /** Upstream changes to a loud file must be audited by hand before an upgrade is accepted. */
+  loud?: boolean;
+  replacement?: string;
+  edits?: { before: string; after: string }[];
+};
+
+export function applyEdits(source: string, entry: Override) {
+  for (const edit of entry.edits ?? []) {
+    if (source.split(edit.before).length !== 2)
+      throw new Error(`Slub override needs review: ${entry.upstream} (${entry.reason})`);
+    source = source.replace(edit.before, edit.after);
+  }
+  return source;
+}
+
+export function slubOverlay(): Plugin {
+  const entries: readonly Override[] = manifest.overrides;
+  const replacements = new Map(
+    entries
+      .filter((entry) => entry.replacement)
+      .map((entry) => [
+        NodePath.resolve(repo, entry.upstream),
+        NodePath.resolve(slub, entry.replacement!),
+      ]),
+  );
+  return {
+    name: "slub:upstream-overlay",
+    enforce: "pre",
+    async resolveId(source, importer) {
+      if (!importer) return;
+      const resolved = await this.resolve(source, importer, { skipSelf: true });
+      if (!resolved) return;
+      const [path, query] = resolved.id.split("?");
+      const replacement = path && replacements.get(path);
+      if (replacement) return replacement + (query ? `?${query}` : "");
+    },
+    load(id) {
+      const entry = entries.find(
+        (item) => NodePath.resolve(repo, item.upstream) === id.split("?")[0],
+      );
+      if (!entry?.edits) return;
+      return {
+        code: applyEdits(
+          NodeFS.readFileSync(NodePath.resolve(repo, entry.upstream), "utf8"),
+          entry,
+        ),
+        map: null,
+      };
+    },
+    transformIndexHtml: {
+      order: "post",
+      handler(html) {
+        return html
+          .replace(/<title>[^<]*<\/title>/, "<title>T3 Code (Slub) — Unofficial</title>")
+          .replace('src="/apple-touch-icon.png"', 'src="/slub-icon.svg"')
+          .replace(/<link[^>]+rel="manifest"[^>]*>/g, "")
+          .replace(/<link[^>]+rel="(?:icon|apple-touch-icon)"[^>]*>/g, "")
+          .replace("</head>", '<link rel="icon" href="/slub-icon.svg"></head>');
+      },
+    },
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: "slub-icon.svg",
+        source: NodeFS.readFileSync(NodePath.resolve(slub, "assets/icon.svg"), "utf8"),
+      });
+    },
+  };
+}

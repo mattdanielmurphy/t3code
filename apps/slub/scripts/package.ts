@@ -1,0 +1,148 @@
+// @effect-diagnostics nodeBuiltinImport:off -- Local macOS packaging, without changing upstream's release pipeline.
+import * as NodeChildProcess from "node:child_process";
+import * as NodeModule from "node:module";
+import * as NodePath from "node:path";
+import * as NodeFSP from "node:fs/promises";
+
+import { selectDesktopRuntimeExternalDependencies } from "../../../scripts/lib/desktop-external-packages.ts";
+import { selectCliRuntimeExternalDependencies } from "../../../scripts/lib/cli-external-packages.ts";
+import { app, repo, slub } from "./paths.ts";
+
+// oxlint-disable-next-line t3code/no-global-process-runtime -- The local packager needs macOS signing tools.
+if (process.platform !== "darwin") throw new Error("Slub currently packages macOS only");
+const requireDesktop = NodeModule.createRequire(
+  NodePath.resolve(repo, "apps/desktop/package.json"),
+);
+const executable = requireDesktop("electron") as string;
+const output = NodePath.resolve(slub, `release/${Date.now()}/T3 Code (Slub).app`);
+await NodeFSP.mkdir(NodePath.dirname(output), { recursive: true });
+function command(cmd: string, args: string[]) {
+  const result = NodeChildProcess.spawnSync(cmd, args, { stdio: "inherit" });
+  if (result.status !== 0) throw new Error(`${cmd} failed`);
+}
+command("cp", ["-cR", NodePath.resolve(executable, "../../.."), output]);
+const resources = NodePath.resolve(output, "Contents/Resources");
+const destination = NodePath.resolve(resources, "app");
+await NodeFSP.cp(app, destination, {
+  recursive: true,
+  filter: (path) => NodePath.basename(path) !== "node_modules",
+});
+await NodeFSP.cp(
+  NodePath.resolve(slub, "dist/resources/apple-speech"),
+  NodePath.resolve(resources, "apple-speech"),
+  {
+    recursive: true,
+  },
+);
+await NodeFSP.cp(
+  NodePath.resolve(slub, "assets/icon.png"),
+  NodePath.resolve(resources, "icon.png"),
+);
+
+// Preserve pnpm's exact installed dependency graph, including native platform packages.
+const installed = new Map<string, string>();
+async function packageRoot(name: string, from: ReturnType<typeof NodeModule.createRequire>) {
+  try {
+    return NodePath.dirname(from.resolve(`${name}/package.json`));
+  } catch {}
+  let path = NodePath.dirname(from.resolve(name));
+  while (true) {
+    try {
+      if (
+        JSON.parse(await NodeFSP.readFile(NodePath.resolve(path, "package.json"), "utf8")).name ===
+        name
+      )
+        return path;
+    } catch {}
+    const parent = NodePath.dirname(path);
+    if (parent === path) throw new Error(`Cannot find package root for ${name}`);
+    path = parent;
+  }
+}
+async function install(
+  name: string,
+  from: ReturnType<typeof NodeModule.createRequire>,
+  targetModules: string,
+) {
+  const source = await NodeFSP.realpath(await packageRoot(name, from));
+  let target = installed.get(source);
+  if (!target) {
+    target = NodePath.resolve(destination, "node_modules/.slub", `package-${installed.size}`);
+    installed.set(source, target);
+    await NodeFSP.cp(source, target, {
+      recursive: true,
+      filter: (path) => NodePath.basename(path) !== "node_modules",
+    });
+    const manifest = JSON.parse(
+      await NodeFSP.readFile(NodePath.resolve(source, "package.json"), "utf8"),
+    );
+    const sourceRequire = NodeModule.createRequire(NodePath.resolve(source, "package.json"));
+    for (const dependency of Object.keys(manifest.dependencies ?? {}))
+      await install(dependency, sourceRequire, NodePath.resolve(target, "node_modules"));
+    for (const dependency of Object.keys(manifest.optionalDependencies ?? {})) {
+      try {
+        await packageRoot(dependency, sourceRequire);
+      } catch {
+        continue;
+      }
+      await install(dependency, sourceRequire, NodePath.resolve(target, "node_modules"));
+    }
+  }
+  const link = NodePath.resolve(targetModules, name);
+  await NodeFSP.mkdir(NodePath.dirname(link), { recursive: true });
+  try {
+    await NodeFSP.access(link);
+  } catch {
+    await NodeFSP.symlink(NodePath.relative(NodePath.dirname(link), target), link, "dir");
+  }
+}
+for (const [name, select] of [
+  ["desktop", selectDesktopRuntimeExternalDependencies],
+  ["server", selectCliRuntimeExternalDependencies],
+] as const) {
+  const manifestPath = NodePath.resolve(repo, `apps/${name}/package.json`);
+  const manifest = JSON.parse(await NodeFSP.readFile(manifestPath, "utf8"));
+  const from = NodeModule.createRequire(manifestPath);
+  for (const dependency of Object.keys(select(manifest.dependencies)))
+    await install(dependency, from, NodePath.resolve(destination, `apps/${name}/node_modules`));
+}
+const info = NodePath.resolve(output, "Contents/Info.plist");
+for (const [key, value] of Object.entries({
+  CFBundleIdentifier: "ca.mattmurphy.slub",
+  CFBundleDisplayName: "T3 Code (Slub)",
+  CFBundleName: "T3 Code (Slub)",
+  CFBundleExecutable: "Slub",
+  CFBundleIconFile: "slub.icns",
+  NSMicrophoneUsageDescription: "Slub uses the microphone when you start dictation.",
+}))
+  command("/usr/libexec/PlistBuddy", ["-c", `Set :${key} ${value}`, info]);
+await NodeFSP.rename(
+  NodePath.resolve(output, "Contents/MacOS/Electron"),
+  NodePath.resolve(output, "Contents/MacOS/Slub"),
+);
+const iconset = NodePath.resolve(slub, "tmp/slub.iconset");
+await NodeFSP.mkdir(iconset, { recursive: true });
+for (const size of [16, 32, 128, 256, 512]) {
+  for (const scale of [1, 2]) {
+    command("sips", [
+      "-z",
+      String(size * scale),
+      String(size * scale),
+      NodePath.resolve(slub, "assets/icon.png"),
+      "--out",
+      NodePath.resolve(iconset, `icon_${size}x${size}${scale === 2 ? "@2x" : ""}.png`),
+    ]);
+  }
+}
+command("iconutil", ["-c", "icns", iconset, "-o", NodePath.resolve(resources, "slub.icns")]);
+command("codesign", [
+  "--force",
+  "--deep",
+  "--sign",
+  "-",
+  "--preserve-metadata=entitlements",
+  output,
+]);
+command("codesign", ["--verify", "--deep", "--strict", output]);
+await NodeFSP.writeFile(NodePath.resolve(slub, "dist/package-path.txt"), output + "\n");
+console.log(`Unofficial, ad-hoc-signed Slub app: ${output}`);

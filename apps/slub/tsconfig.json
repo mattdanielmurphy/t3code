@@ -1,0 +1,11 @@
+{
+  "extends": "../web/tsconfig.json",
+  "compilerOptions": {
+    "composite": false,
+    "rootDir": "../..",
+    "types": ["node", "vite-plus/client"],
+    "paths": { "~/*": ["../web/src/*"] }
+  },
+  "include": ["overrides", "scripts", "tests", "*.ts", "../web/src/vite-env.d.ts"],
+  "exclude": ["tmp", "dist", "node_modules", "scripts/seed-groq-key-impl.ts"]
+}
