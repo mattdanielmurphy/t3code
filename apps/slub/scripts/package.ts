@@ -1,6 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Local macOS packaging, without changing upstream's release pipeline.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeModule from "node:module";
+import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeFSP from "node:fs/promises";
 
@@ -248,6 +249,22 @@ if (signingIdentity.startsWith("Developer ID Application")) {
   ]);
 command("codesign", ["--verify", "--deep", "--strict", output]);
 await NodeFSP.writeFile(NodePath.resolve(slub, "dist/package-path.txt"), output + "\n");
+
+// Older builds stay registered with macOS under the same app ID, and Notification Center can show
+// one of their stale icons, so unregister them and move them to the Trash.
+const lsregister =
+  "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
+const releases = NodePath.resolve(slub, "release");
+for (const name of await NodeFSP.readdir(releases)) {
+  const dir = NodePath.join(releases, name);
+  if (dir === NodePath.dirname(output)) continue;
+  for (const bundle of [
+    NodePath.join(dir, "Slub Code.app"),
+    NodePath.join(dir, "dmg/Slub Code.app"),
+  ])
+    NodeChildProcess.spawnSync(lsregister, ["-u", bundle], { stdio: "ignore" });
+  await NodeFSP.rename(dir, NodePath.join(NodeOS.homedir(), ".Trash", `slub-release-${name}`));
+}
 console.log(
   `Slub app signed with ${signingIdentity === "-" ? "ad-hoc signature" : signingIdentity}: ${output}`,
 );
