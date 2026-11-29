@@ -1,7 +1,16 @@
 #!/bin/zsh
 # Installs the newest packaged Slub Code and, the first time, moves its data from ~/.t3 to ~/.slub
-# and the checkout from ~/projects/t3code to ~/projects/slub-code. Run it from Terminal.app, not from inside Slub Code.
+# and the checkout from ~/projects/t3code to ~/projects/slub-code. Safe to run from inside Slub Code: it
+# moves itself to its own session first, so quitting the app (and its terminal) does not stop it.
 set -euo pipefail
+
+if [[ "${1:-}" != --detached ]]; then
+  LOG=~/.slub/switch-over.log
+  mkdir -p ~/.slub
+  nohup perl -e 'use POSIX "setsid"; setsid(); exec @ARGV' -- zsh "${0:A}" --detached >"$LOG" 2>&1 </dev/null &!
+  echo "Installing the newest Slub Code: it quits, updates and reopens by itself. Log: $LOG"
+  exit 0
+fi
 
 SLUB_DIR="${0:A:h:h}"
 NEW_APP="$(head -n1 "$SLUB_DIR/dist/package-path.txt")"
