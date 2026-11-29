@@ -119,14 +119,14 @@ Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (
 
 - **ID:** `unofficial-branding`
 - **Overlaps upstream:** App name, wordmark, icon, theme, desktop identity
-- **Slub files:** `overrides/T3Wordmark.tsx`, `overrides/slubMark.ts`, `assets/icon.svg`, `assets/icon.png`, `assets/icon-small.png`, `slubTheme.ts`
+- **Slub files:** `overrides/T3Wordmark.tsx`, `overrides/slubMark.ts`, `assets/icon.svg`, `assets/icon.png`, `assets/icon-small.png`, `slubTheme.ts`, `scripts/branding.ts`
 - **Upstream overrides:**
   - `apps/web/src/branding.ts`: 2 exact edits. Own app name (Slub Code), clearly not the official app.
   - `apps/web/src/components/T3Wordmark.tsx`: replaced by `overrides/T3Wordmark.tsx`. Replace the protected upstream wordmark.
   - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 1 exact edit. Sidebar shows only a small Slub mark, no app name text.
   - `packages/shared/src/themePalettes.ts`: 2 exact edits. Built-in Slub theme in the icon's green and straw.
   - `apps/desktop/src/app/DesktopEnvironment.ts`: 3 exact edits. Unofficial identity and own app ID.
-- **Also touches:** `apps/web/index.html` (outside overrides.json)
+- **Also touches:** `apps/web/index.html`, `apps/web/public`, `apps/web/src`, `apps/server/src`, `apps/desktop/src`, `packages` (outside overrides.json)
 - **Upstream code it imports:**
   - `packages/shared/src/themePalettes.ts`: `ThemeAppearance`, `ThemeColors`, `ThemeDefinition`
 - **Keywords the audit matches:** app icon, app name, wordmark, bundle id, app id, display name, branding
@@ -173,4 +173,4 @@ An optional script imports an existing Groq key from an environment file into th
 ## Tooling (not features)
 
 These files build, test, package or audit the fork and change no app behaviour:
-`scripts/audit.ts`, `scripts/build.ts`, `scripts/features.ts`, `scripts/overlay.ts`, `scripts/package.ts`, `scripts/paths.ts`, `scripts/icon.ts`, `scripts/smoke-entry.cjs`, `scripts/smoke.ts`, `scripts/start.ts`, `scripts/typecheck.ts`, `scripts/upgrade.ts`, `vite.config.ts`.
+`scripts/audit.ts`, `scripts/build.ts`, `scripts/features.ts`, `scripts/overlay.ts`, `scripts/package.ts`, `scripts/paths.ts`, `scripts/icon.ts`, `scripts/smoke-entry.cjs`, `scripts/smoke.ts`, `scripts/start.ts`, `scripts/switch-over.sh`, `scripts/typecheck.ts`, `scripts/upgrade.ts`, `vite.config.ts`.

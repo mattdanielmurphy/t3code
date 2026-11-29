@@ -12,6 +12,21 @@ The build imports upstream's Vite and desktop bundler configurations, redirects
 the few replaced modules, and applies checked, exact source edits to the rest.
 It does not copy the web application into this package.
 
+The build renames displayed T3 Code text to Slub Code across web and desktop
+translations, server messages, MCP descriptions, and injected agent context.
+It also renames standalone T3 product text and connector display-name parameters.
+Functional names (schemes, environment variables, packages, paths, MCP IDs and
+tools, analytics, bundle IDs) stay upstream. T3 Connect and T3 Chat remain the
+names of external services. `scripts/branding.ts` holds the checked functional
+exceptions and output allowlist: three legacy Chromium directory lookups and
+two invisible translation lookup contexts. New matches in functional contexts
+fail the build. Translation catalogs get matching hashes for renamed messages.
+Source maps exclude embedded upstream sources and rename compiler snippet names.
+The copied web manifest and every fallback favicon also use Slub branding.
+Both `build` and `smoke` scan all generated client/server/desktop text for
+unreviewed T3 Code occurrences. Builds move old app output to Trash first so
+obsolete hashed chunks cannot enter a package.
+
 ## Build, verify, and run
 
 Use the repository's Node version, `vp`, Bun, and Xcode 26 or later on macOS 26.

@@ -43,6 +43,7 @@ export const TOOLING = [
   "scripts/smoke-entry.cjs",
   "scripts/smoke.ts",
   "scripts/start.ts",
+  "scripts/switch-over.sh",
   "scripts/typecheck.ts",
   "scripts/upgrade.ts",
   "vite.config.ts",

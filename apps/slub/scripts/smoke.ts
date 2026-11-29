@@ -3,7 +3,10 @@ import * as NodeModule from "node:module";
 import * as NodePath from "node:path";
 import * as NodeFSP from "node:fs/promises";
 
-import { repo, slub } from "./paths.ts";
+import { app as builtApp, repo, slub } from "./paths.ts";
+import { checkBuiltBranding } from "./branding.ts";
+
+checkBuiltBranding(builtApp);
 
 const requireDesktop = NodeModule.createRequire(
   NodePath.resolve(repo, "apps/desktop/package.json"),
@@ -35,6 +38,26 @@ try {
   page.on("pageerror", (error) => console.error("Renderer error:", error.message));
   await page.waitForLoadState("domcontentloaded");
   await page.waitForFunction(() => document.body.innerText.length > 40, { timeout: 60_000 });
+  const assertBranding = async () => {
+    const visible = `${await page.title()}\n${await page.locator("body").innerText()}`;
+    if (/T3 Code/.test(visible)) throw new Error("Upstream branding is visible in Slub");
+    if ((await page.title()) !== "Slub Code") throw new Error("Slub window title is missing");
+  };
+  await assertBranding();
+  const desktopIdentity = await app.evaluate(({ app, Menu }) => {
+    const labels: string[] = [];
+    function visit(menu: Electron.Menu | null) {
+      for (const item of menu?.items ?? []) {
+        labels.push(item.label);
+        if (item.submenu) visit(item.submenu);
+      }
+    }
+    visit(Menu.getApplicationMenu());
+    return { name: app.getName(), labels };
+  });
+  if (JSON.stringify(desktopIdentity).includes("T3 Code"))
+    throw new Error("Upstream branding remains in desktop identity or menus");
+  console.log("DESKTOP BRANDING", desktopIdentity.name);
   await page.waitForFunction(() => localStorage.getItem("t3code:voice-audio-grant:v1") !== null, {
     timeout: 30_000,
   });
@@ -53,6 +76,7 @@ try {
     .first()
     .waitFor({ timeout: 30_000 });
   console.log("APP", (await page.locator("body").innerText()).slice(0, 2000));
+  await assertBranding();
   const theme = await page.evaluate(() => localStorage.getItem("t3code:theme"));
   if (theme !== "slub") throw new Error(`Slub theme was not picked on first launch: ${theme}`);
   await page.screenshot({ path: NodePath.resolve(slub, "tmp/smoke-first-paint.png") });
@@ -77,6 +101,7 @@ try {
   if (!diffLabel?.includes("D") || !/Shift|⇧/.test(diffLabel))
     throw new Error(`Wrong diff shortcut: ${diffLabel}`);
   console.log("SHORTCUTS", { dictationLabel, diffLabel });
+  await assertBranding();
   await page.screenshot({ path: NodePath.resolve(slub, "tmp/smoke.png") });
 } catch (error) {
   // Keep the last frame so a failed run can be diagnosed without a visible window.

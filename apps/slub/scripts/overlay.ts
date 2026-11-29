@@ -5,6 +5,7 @@ import * as NodeFS from "node:fs";
 import type { Plugin } from "vite-plus";
 import manifest from "../overrides.json" with { type: "json" };
 import { repo, slub } from "./paths.ts";
+import { transformBranding } from "./branding.ts";
 
 export type Override = {
   upstream: string;
@@ -38,6 +39,13 @@ export function slubOverlay(): Plugin {
   return {
     name: "slub:upstream-overlay",
     enforce: "pre",
+    outputOptions(options) {
+      return { ...options, sourcemapExcludeSources: true };
+    },
+    transform(source, id) {
+      const code = transformBranding(source, id);
+      if (code !== undefined && code !== source) return { code, map: null };
+    },
     async resolveId(source, importer) {
       if (!importer) return;
       const resolved = await this.resolve(source, importer, { skipSelf: true });
