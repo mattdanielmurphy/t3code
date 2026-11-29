@@ -122,6 +122,10 @@ refuses when its key differs from the installed app's; then the change needs a f
 does not match its own, so a newer app never runs an older web bundle. `--home` and
 `--app` point it at a test home and package instead of `~/.slub` and `/Applications`.
 
+## Setting defaults, change log and votes
+
+`defaults.json` holds Slub's own defaults; it is applied over the compiled ones (the snooze presets are the first entry). On the owner's machine (`~/.slub/owner.json` names a checkout that contains `apps/slub/defaults.json`) a changed settings row shows **Make this the default**, which edits `defaults.json`, appends to `DEFAULTS_LOG.md`, commits just those two files and tries to push. Promote the old value again to undo it. Everyone else sees a muted dot on a changed row, "Default: …" on its reset arrow, and **I think this should be the default**, an anonymous vote sent to `feedback/` (see its README; nothing is deployed until you run `bun run feedback:deploy`). The vote carries the key, the value only when it holds no free text, the app version and a random install id; if the backend is unreachable the vote is queued and retried. Server settings changes are appended to `<logsDir>/settings-changes.jsonl`; device settings changes go to a capped list in the browser's local storage (`slub.settingsChanges.v1`). Credentials are never logged, voted on or promoted. Rows are matched by `settingKeys` or by the id table in `settingRowKeys.json`; a row with neither shows the dot only. Web and desktop only, English copy only.
+
 ## Dictation and shortcuts
 
 - `Cmd-D` starts or finishes dictation. `Cmd-Shift-D` toggles the diff.
