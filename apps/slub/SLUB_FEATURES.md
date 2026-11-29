@@ -115,7 +115,7 @@ The dictation cleanup prompts and Apple Speech keep swear words verbatim instead
 
 ## Unofficial Slub name and icon
 
-Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (a thread with a slub in it, in the stamp style shared with Mattinee and Muzak), so it never looks like the official app. The sidebar shows only a small Slub mark, no name. A built-in Slub theme in the icon's green and straw (light and dark) is picked on first launch. In it, your own message bubbles are Mattinee's pale green bean with a hand-inked outline, each its own shape.
+Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (a thread with a slub in it, in the stamp style shared with Mattinee and Muzak), so it never looks like the official app. The sidebar shows only a small Slub mark, no name. A built-in Slub theme in the icon's green and straw (light and dark) is picked on first launch. In it, your own message bubbles are Mattinee's pale green bean with a smooth hand-inked outline, each its own shape.
 
 - **ID:** `unofficial-branding`
 - **Overlaps upstream:** App name, wordmark, icon, theme, desktop identity

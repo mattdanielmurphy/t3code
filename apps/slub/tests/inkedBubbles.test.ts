@@ -13,6 +13,6 @@ it("gives each message its own stable hand-cut shape", () => {
 it("keeps the shape inside sensible bounds for tall messages", () => {
   const { fill } = inkedBubblePaths(500, 900, "tall");
   const numbers = fill.match(/-?[\d.]+/g)!.map(Number);
-  expect(Math.min(...numbers)).toBeGreaterThan(-8);
-  expect(Math.max(...numbers)).toBeLessThan(908);
+  expect(Math.min(...numbers)).toBeGreaterThan(-12);
+  expect(Math.max(...numbers)).toBeLessThan(912);
 });

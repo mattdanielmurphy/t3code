@@ -83,12 +83,10 @@ function blobPoints(w: number, h: number, seed: string, radius: number, amp: num
   });
 }
 
-/** The outline pushed out along its normal by a thickness that swells between lo and hi px. */
+/** The outline pushed out along its normal by a thickness that swells slowly between lo and hi px. */
 function inkedRing(points: Point[], seed: string, lo: number, hi: number) {
   const r = rng(seed);
-  const p1 = r() * 6.3;
-  const p2 = r() * 6.3;
-  const f = 2 + Math.floor(r() * 2);
+  const phase = r() * 6.3;
   const n = points.length;
   const outer = points.map((p, j): Point => {
     const a = points[(j + n - 1) % n]!;
@@ -97,14 +95,14 @@ function inkedRing(points: Point[], seed: string, lo: number, hi: number) {
     const ty = b[1] - a[1];
     const l = Math.hypot(tx, ty) || 1;
     const u = (j / n) * 2 * Math.PI;
-    const k =
-      lo + (hi - lo) * (0.5 + 0.32 * Math.sin(f * u + p1) + 0.18 * Math.sin((f + 3) * u + p2));
+    // One slow swell around the bubble and no quick wiggle, so the line stays smooth and even.
+    const k = lo + (hi - lo) * (0.5 + 0.5 * Math.sin(2 * u + phase));
     return [p[0] + (ty / l) * k, p[1] - (tx / l) * k];
   });
   return smooth(outer) + smooth(points);
 }
 
-export const INK = { lo: 1.8, hi: 3.4, wobble: 2.2, radius: 15 };
+export const INK = { lo: 2.7, hi: 3.4, wobble: 1.4, radius: 15 };
 
 /** The bubble's fill and its ink ring (even-odd), as SVG path data for a w×h box. */
 export function inkedBubblePaths(w: number, h: number, seed: string) {
