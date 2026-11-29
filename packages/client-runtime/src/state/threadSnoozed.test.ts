@@ -467,15 +467,12 @@ describe("resolveSnoozePresets", () => {
 
   it("shows one row when two presets wake at the same time", () => {
     // Sunday, so Tomorrow 9:00 and Next week 9:00 are the same Monday.
-    expect(
-      menu(localDate(2026, 8, 30, 7, 1), [
-        { kind: "after", minutes: 60 },
-        { kind: "after", minutes: 180 },
-        { kind: "at", day: "today", time: "18:00" },
-        { kind: "at", day: "tomorrow", time: "09:00" },
-        { kind: "at", day: "monday", time: "09:00" },
-      ]),
-    ).toEqual(["In 1 hour 8:01", "In 3 hours 10:01", "This evening 18:00", "Tomorrow 9:00"]);
+    expect(menu(localDate(2026, 8, 30, 7, 1))).toEqual([
+      "In 1 hour 8:01",
+      "In 3 hours 10:01",
+      "This evening 18:00",
+      "Tomorrow 9:00",
+    ]);
   });
 
   it("treats a duration and a set time in the same minute as one row", () => {

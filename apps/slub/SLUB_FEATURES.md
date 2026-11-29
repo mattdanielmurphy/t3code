@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 14 features covering 42 upstream overrides.
+Pinned to T3 v0.1.13: 15 features covering 42 upstream overrides.
 
 ## Long dictation without a stop
 
@@ -63,7 +63,7 @@ Adds Groq (whisper-large-v3-turbo) as a cloud speech provider with its own saved
 - **Overlaps upstream:** Cloud speech providers (contracts, server CloudSpeech, voice settings)
 - **Upstream overrides:**
   - `packages/contracts/src/speech.ts`: 5 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
-  - `packages/contracts/src/settings.ts`: 4 exact edits. Groq cloud speech credential and dictation destination. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 5 exact edits. Groq cloud speech credential and dictation destination; Slub's default snooze options. Hand review on every upgrade.
   - `apps/server/src/speech/CloudSpeech.ts`: 4 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path. Hand review on every upgrade.
   - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 1 exact edit. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
 - **Keywords the audit matches:** groq, whisper, cloud speech, speech provider
@@ -223,6 +223,16 @@ Local Xcode builds with production APNs, own Clerk identity and Cloudflare relay
   - `apps/mobile/src/widgets/publishAgentActivityWidget.ios.ts`: 1 exact edit. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
   - `apps/mobile/src/widgets/publishSubscriptionUsage.ios.ts`: 1 exact edit. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
 - **Keywords the audit matches:** APNs, Hyperdrive, iOS, mobile, relay, Clerk, push notifications
+
+## Slub snooze defaults
+
+Snooze menus default to In 3 hours, This evening 6 pm, Tomorrow 9 am and In 7 days instead of upstream's five options.
+
+- **ID:** `snooze-defaults`
+- **Overlaps upstream:** Settings contract (packages/contracts/src/settings.ts)
+- **Upstream overrides:**
+  - `packages/contracts/src/settings.ts`: 5 exact edits. Groq cloud speech credential and dictation destination; Slub's default snooze options. Hand review on every upgrade.
+- **Keywords the audit matches:** snooze, snooze options, snooze presets, defaults
 
 ## Tooling (not features)
 

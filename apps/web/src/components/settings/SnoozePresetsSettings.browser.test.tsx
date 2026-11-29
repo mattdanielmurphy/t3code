@@ -39,7 +39,6 @@ describe("SnoozePresetsRow", () => {
       ...DEFAULT_SNOOZE_PRESETS,
       { kind: "at", day: "saturday", time: "09:00" },
       { kind: "after", minutes: 24 * 60 },
-      { kind: "at", day: "monday", time: "09:00" },
     ];
     expect(state.presets).toHaveLength(MAX_SNOOZE_PRESETS - 1);
     // The row reads no route state.

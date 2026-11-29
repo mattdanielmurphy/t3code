@@ -252,6 +252,15 @@
         "apps/mobile/src/widgets/publishSubscriptionUsage.ios.ts"
       ],
       "keywords": ["APNs", "Hyperdrive", "iOS", "mobile", "relay", "Clerk", "push notifications"]
+    },
+    {
+      "id": "snooze-defaults",
+      "name": "Slub snooze defaults",
+      "summary": "Snooze menus default to In 3 hours, This evening 6 pm, Tomorrow 9 am and In 7 days instead of upstream's five options.",
+      "area": "Settings contract (packages/contracts/src/settings.ts)",
+      "files": [],
+      "upstream": ["packages/contracts/src/settings.ts"],
+      "keywords": ["snooze", "snooze options", "snooze presets", "defaults"]
     }
   ]
 }

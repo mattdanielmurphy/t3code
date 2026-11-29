@@ -129,10 +129,11 @@ export const SnoozePresetSettings = Schema.Array(SnoozePresetSetting).check(
   Schema.isMaxLength(MAX_SNOOZE_PRESETS),
 );
 export const DEFAULT_SNOOZE_PRESETS: ReadonlyArray<SnoozePresetSetting> = [
+  { kind: "after", minutes: 60 },
   { kind: "after", minutes: 180 },
   { kind: "at", day: "today", time: "18:00" },
   { kind: "at", day: "tomorrow", time: "09:00" },
-  { kind: "after", minutes: 7 * 24 * 60 },
+  { kind: "at", day: "monday", time: "09:00" },
 ];
 
 export const MIN_GLASS_OPACITY = 40;

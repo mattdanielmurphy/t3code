@@ -201,7 +201,7 @@
     {
       "upstream": "packages/contracts/src/settings.ts",
       "blob": "630527f75690b8c2859c4d9db4c9107a7dc18b67",
-      "reason": "Groq cloud speech credential and dictation destination",
+      "reason": "Groq cloud speech credential and dictation destination; Slub's default snooze options",
       "loud": true,
       "edits": [
         {
@@ -219,6 +219,10 @@
         {
           "before": "      openrouter: Schema.optionalKey(SettingsSecretValue),\n    }),",
           "after": "      openrouter: Schema.optionalKey(SettingsSecretValue),\n      groq: Schema.optionalKey(SettingsSecretValue),\n    }),"
+        },
+        {
+          "before": "  { kind: \"after\", minutes: 60 },\n  { kind: \"after\", minutes: 180 },\n  { kind: \"at\", day: \"today\", time: \"18:00\" },\n  { kind: \"at\", day: \"tomorrow\", time: \"09:00\" },\n  { kind: \"at\", day: \"monday\", time: \"09:00\" },\n];",
+          "after": "  { kind: \"after\", minutes: 180 },\n  { kind: \"at\", day: \"today\", time: \"18:00\" },\n  { kind: \"at\", day: \"tomorrow\", time: \"09:00\" },\n  { kind: \"after\", minutes: 7 * 24 * 60 },\n];"
         }
       ]
     },
