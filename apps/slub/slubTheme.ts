@@ -19,7 +19,6 @@ const PINNED: Record<ThemeAppearance, Partial<Record<keyof ThemeColors, string>>
     messageActionForeground: ICON_STRAW,
   },
   dark: {
-    sidebar: ICON_GREEN,
     accent: ICON_STRAW,
     focus: ICON_STRAW,
     update: ICON_STRAW,
@@ -44,10 +43,18 @@ function recolour(value: string, appearance: ThemeAppearance) {
   return value;
 }
 
+// The sidebar stays grey so coloured project icons stand out against it.
+function neutral(value: string) {
+  const match = /^oklch\(([\d.]+) [\d.]+ [\d.]+\)$/.exec(value);
+  return match ? oklch(Number(match[1]), 0, 0) : value;
+}
+
 function recolourAll(colors: ThemeColors, appearance: ThemeAppearance): ThemeColors {
   const next = { ...colors };
   for (const role of Object.keys(colors) as (keyof ThemeColors)[])
-    next[role] = PINNED[appearance][role] ?? recolour(colors[role], appearance);
+    next[role] = role.startsWith("sidebar")
+      ? neutral(colors[role])
+      : (PINNED[appearance][role] ?? recolour(colors[role], appearance));
   return next;
 }
 

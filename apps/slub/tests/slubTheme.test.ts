@@ -9,7 +9,10 @@ it("fills every colour role in light and dark from the icon's green and straw", 
   expect(Object.keys(theme.colors).toSorted()).toEqual([...THEME_COLOR_ROLES].toSorted());
   expect(Object.keys(dark ?? {}).toSorted()).toEqual([...THEME_COLOR_ROLES].toSorted());
   expect(theme.colors.accent).toBe("oklch(0.3305 0.0446 181.6)");
-  expect(dark?.sidebar).toBe("oklch(0.3305 0.0446 181.6)");
+  // The sidebar is grey in both appearances, so coloured project icons stand out.
+  for (const colors of [theme.colors, dark ?? {}])
+    for (const [role, value] of Object.entries(colors))
+      if (role.startsWith("sidebar")) expect(value, role).toMatch(/^oklch\([\d.]+ 0 0\)$/);
   expect(dark?.accent).toBe("oklch(0.8895 0.0868 98.5)");
   // No upstream green (hue 140-175) or pink text tint (hue 280-350) is left behind.
   for (const value of [...Object.values(theme.colors), ...Object.values(dark ?? {})]) {
