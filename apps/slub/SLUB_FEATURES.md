@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 13 features covering 34 upstream overrides.
+Pinned to T3 v0.1.13: 14 features covering 42 upstream overrides.
 
 ## Long dictation without a stop
 
@@ -205,6 +205,24 @@ Thread cards in the sidebar show the project icon as a large side column, and le
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
   - `apps/web/src/i18n/messages.ts`: `m`
 - **Keywords the audit matches:** self-update, hot update, ship web, reload, update without restart, rollback
+
+## Slub iOS app and private relay
+
+Local Xcode builds with production APNs, own Clerk identity and Cloudflare relay backed by the existing VPS Postgres. No widgets, Live Activities, EAS, Axiom or PlanetScale.
+
+- **ID:** `mobile-relay`
+- **Overlaps upstream:** iOS identity, agent awareness registration, relay provisioning and build-time public configuration
+- **Slub files:** `scripts/relayEnv.ts`, `scripts/stageUpstream.ts`, `scripts/mobile.ts`, `scripts/relay.ts`, `relay/alchemy.run.ts.template`, `relay/db.ts.template`, `relay/observability.ts.template`, `relay/.env.example`, `assets/mobile-icon.png`
+- **Upstream overrides:**
+  - `apps/mobile/app.config.ts`: 9 exact edits. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
+  - `infra/relay/src/worker.ts`: 10 exact edits. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
+  - `infra/relay/src/db.ts`: replaced by `relay/db.ts.template`. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
+  - `infra/relay/src/observability.ts`: replaced by `relay/observability.ts.template`. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
+  - `infra/relay/alchemy.run.ts`: replaced by `relay/alchemy.run.ts.template`. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
+  - `apps/mobile/src/features/agent-awareness/remoteRegistration.ts`: 2 exact edits. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
+  - `apps/mobile/src/widgets/publishAgentActivityWidget.ios.ts`: 1 exact edit. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
+  - `apps/mobile/src/widgets/publishSubscriptionUsage.ios.ts`: 1 exact edit. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
+- **Keywords the audit matches:** APNs, Hyperdrive, iOS, mobile, relay, Clerk, push notifications
 
 ## Tooling (not features)
 

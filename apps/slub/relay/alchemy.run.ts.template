@@ -1,0 +1,17 @@
+import * as Alchemy from "alchemy";
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Effect from "effect/Effect";
+import { RelayApiZone } from "./src/zone.ts";
+import * as RelayDb from "./src/db.ts";
+import * as RelayWorker from "./src/worker.ts";
+
+export default Alchemy.Stack(
+  "SlubCodeRelay",
+  { providers: Cloudflare.providers(), state: Cloudflare.state({ workerName: "slub-relay-state" }) },
+  Effect.gen(function* () {
+    const api = yield* RelayWorker.Api;
+    const hyperdrive = yield* RelayDb.RelayHyperdrive;
+    const zone = yield* RelayApiZone;
+    return { url: api.url, workerName: api.workerName, hyperdriveName: hyperdrive.name, zoneId: zone.zoneId };
+  }).pipe(Effect.provide(RelayWorker.layer)),
+);

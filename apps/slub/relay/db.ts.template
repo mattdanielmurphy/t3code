@@ -1,0 +1,51 @@
+import type { PgClient } from "@effect/sql-pg/PgClient";
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import type { EffectPgDatabase } from "drizzle-orm/effect-postgres";
+import * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
+import * as Layer from "effect/Layer";
+
+
+export class RelayDb extends Context.Service<
+  RelayDb,
+  EffectPgDatabase & {
+    readonly $client: PgClient;
+  }
+>()("t3code-relay/db/RelayDb") {}
+
+export class RelayTransactions extends Context.Service<
+  RelayTransactions,
+  {
+    readonly withTransaction: RelayDb["Service"]["$client"]["withTransaction"];
+  }
+>()("t3code-relay/db/RelayTransactions") {
+  static readonly layer = Layer.effect(
+    RelayTransactions,
+    Effect.gen(function* () {
+      const db = yield* RelayDb;
+      return RelayTransactions.of({
+        withTransaction: db.$client.withTransaction,
+      });
+    }),
+  );
+}
+
+import * as Config from "effect/Config";
+import * as Redacted from "effect/Redacted";
+export const RelayHyperdrive = Effect.gen(function* () {
+  const value = yield* Config.Redacted("SLUB_RELAY_DATABASE_URL");
+  const url = new URL(Redacted.value(value));
+  if (!["postgres:", "postgresql:"].includes(url.protocol) || !url.hostname || !url.pathname.slice(1)) {
+    throw new Error("SLUB_RELAY_DATABASE_URL must identify a dedicated Postgres database");
+  }
+  return yield* Cloudflare.Hyperdrive.Connection("SlubRelayHyperdrive", {
+    origin: {
+      scheme: "postgresql", host: url.hostname, port: Number(url.port || 5432),
+      database: decodeURIComponent(url.pathname.slice(1)), user: decodeURIComponent(url.username),
+      password: Redacted.make(decodeURIComponent(url.password)),
+    },
+    mtls: { sslmode: "verify-full" },
+    caching: { disabled: true },
+    originConnectionLimit: 10,
+  });
+});

@@ -8,9 +8,11 @@ import { build as buildWeb } from "vite-plus";
 import { slubOverlay } from "./overlay.ts";
 import { repo, slub } from "./paths.ts";
 import { WEB_STAMP_FILE, type WebStamp } from "../webLane.ts";
+import { loadSlubPublicEnvironment } from "./relayEnv.ts";
 
 /** Builds the Slub web client into `outDir`, with Slub icons, manifest name and its stamp. */
 export async function buildWebClient(outDir: string, stamp: WebStamp): Promise<void> {
+  loadSlubPublicEnvironment();
   const webRoot = NodePath.resolve(repo, "apps/web");
   const cwd = process.cwd();
   process.chdir(webRoot);
@@ -19,6 +21,11 @@ export async function buildWebClient(outDir: string, stamp: WebStamp): Promise<v
       configFile: NodePath.resolve(webRoot, "vite.config.ts"),
       root: webRoot,
       plugins: [slubOverlay()],
+      define: {
+        "import.meta.env.VITE_RELAY_OTLP_TRACES_URL": JSON.stringify(""),
+        "import.meta.env.VITE_RELAY_OTLP_TRACES_DATASET": JSON.stringify(""),
+        "import.meta.env.VITE_RELAY_OTLP_TRACES_TOKEN": JSON.stringify(""),
+      },
       worker: { plugins: () => [slubOverlay()] },
       build: { outDir, emptyOutDir: true },
     });

@@ -11,7 +11,9 @@ import { buildStamp, compatKey } from "./compatKey.ts";
 import { app, repo, slub } from "./paths.ts";
 import manifest from "../overrides.json" with { type: "json" };
 import { checkBuiltBranding, renameSourceMapNames } from "./branding.ts";
+import { loadSlubPublicEnvironment } from "./relayEnv.ts";
 
+loadSlubPublicEnvironment();
 process.env.APP_VERSION = manifest.baseTag.slice(1);
 process.env.T3CODE_SINGLE_ORIGIN_DEV = "1";
 process.env.T3CODE_DISABLE_AUTO_UPDATE = "1";
@@ -39,6 +41,12 @@ process.chdir(serverRoot);
 const serverConfig = (await import("../../server/vite.config.ts")).default;
 await pack({
   ...serverConfig.pack,
+  define: {
+    ...serverConfig.pack.define,
+    __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_URL__: JSON.stringify(""),
+    __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_DATASET__: JSON.stringify(""),
+    __T3CODE_BUILD_RELAY_CLIENT_OTLP_TRACES_TOKEN__: JSON.stringify(""),
+  },
   config: false,
   cwd: serverRoot,
   outDir: NodePath.resolve(app, "apps/server/dist"),

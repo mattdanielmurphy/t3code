@@ -1,4 +1,5 @@
 - Slub is an overlay over stable upstream source; maintained fork files stay in apps/slub, with only pnpm-lock.yaml permitted outside it.
+- iOS and relay sources are staged under tmp by scripts/stageUpstream.ts with checked Git blobs and exact overrides. scripts/mobile.ts builds the paid-team Slub iOS app without extensions/EAS; scripts/relay.ts deploys only on explicit command, uses VPS Postgres through Hyperdrive, and never provisions PlanetScale/Axiom. The sole local config is relay/.env; see MOBILE_AND_RELAY.md.
 - overrides.json records each shadowed upstream path, audited git blob, replacement or exact source edits, and loud upgrade warnings for Groq integration points.
 - Source launches and smoke tests isolate backend data and Chromium state under apps/slub/tmp; packaged launches default to ~/.slub server data (~/.t3 is a link to it after switch-over) and a separate Slub Chromium profile.
 - The build reuses upstream web/server/desktop configs; generated native speech sources, bundles, dependency links, and packaged artifacts remain inside apps/slub.

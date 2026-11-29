@@ -15,8 +15,9 @@ It does not copy the web application into this package.
 The build renames displayed T3 Code text to Slub Code across web and desktop
 translations, server messages, MCP descriptions, and injected agent context.
 It also renames standalone T3 product text and connector display-name parameters.
-Functional names (schemes, environment variables, packages, paths, MCP IDs and
-tools, analytics, bundle IDs) stay upstream. T3 Connect and T3 Chat remain the
+Most functional names (environment variables, packages, paths, MCP IDs and
+tools) stay upstream. Slub has its own app identities, slubcode scheme and relay;
+see [MOBILE_AND_RELAY.md](MOBILE_AND_RELAY.md) for iOS and relay setup. T3 Connect and T3 Chat remain the
 names of external services. `scripts/branding.ts` holds the checked functional
 exceptions and output allowlist: three legacy Chromium directory lookups and
 two invisible translation lookup contexts. New matches in functional contexts
@@ -270,4 +271,6 @@ Groq request and fallback behavior with mocked transport, translation additions,
 and upgrade reporting. The desktop smoke check exercises the built app with a
 separate home. A real microphone, actual macOS microphone permission interaction,
 paid-cloud fallback, and a complete future upstream upgrade still need a real
-end-to-end check. Mobile remains upstream and receives no Slub overlay.
+end-to-end check. Slub iOS configuration and relay provisioning use audited staged
+overlays; account setup, deployment, archive/signing and real push delivery still
+need the credentialed checks in [MOBILE_AND_RELAY.md](MOBILE_AND_RELAY.md).

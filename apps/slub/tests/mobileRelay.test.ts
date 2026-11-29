@@ -1,0 +1,65 @@
+// @effect-diagnostics nodeBuiltinImport:off -- Audits the staged native/deployment boundary without credentials.
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+import { expect, it } from "vite-plus/test";
+import { auditedSource } from "../scripts/stageUpstream";
+import { publicEnvironment } from "../scripts/relayEnv";
+import { repo, slub } from "../scripts/paths";
+import manifest from "../overrides.json" with { type: "json" };
+
+it("audits every mobile and relay override against the upstream blob", () => {
+  for (const entry of manifest.overrides.filter((entry) =>
+    /^(apps\/mobile|infra\/relay)\//.test(entry.upstream),
+  )) {
+    expect(auditedSource(entry.upstream)).toBeTruthy();
+    expect(NodeFS.readFileSync(NodePath.join(repo, entry.upstream), "utf8")).not.toBe(
+      auditedSource(entry.upstream),
+    );
+  }
+});
+
+it("builds Slub public config without passing secrets to client builds", () => {
+  const config = publicEnvironment({
+    SLUB_RELAY_URL: "https://relay.slub.cc",
+    SLUB_CLERK_PUBLISHABLE_KEY: "public-test",
+    SLUB_CLERK_JWT_TEMPLATE: "slub-relay",
+    SLUB_CLERK_CLI_OAUTH_CLIENT_ID: "client-id",
+    CLERK_SECRET_KEY: "must-stay-private",
+  });
+  expect(config.T3CODE_RELAY_URL).toBe("https://relay.slub.cc");
+  expect(config.VITE_CLERK_JWT_TEMPLATE).toBe("slub-relay");
+  expect(JSON.stringify(config)).not.toContain("must-stay-private");
+  expect(() => publicEnvironment({})).toThrow("SLUB_RELAY_URL");
+  expect(() => publicEnvironment({ SLUB_RELAY_URL: "http://relay.slub.cc" })).toThrow(
+    "HTTPS origin",
+  );
+});
+
+it("has no PlanetScale or Axiom provisioning or FCM/Chat credentials in the Slub relay", () => {
+  const stack = auditedSource("infra/relay/alchemy.run.ts");
+  const db = auditedSource("infra/relay/src/db.ts");
+  const worker = auditedSource("infra/relay/src/worker.ts");
+  expect(stack + db + worker).not.toMatch(
+    /@alchemy.run\/(axiom|planetscale)|RelayObservability|MobileTelemetry\./,
+  );
+  expect(db).toContain('sslmode: "verify-full"');
+  expect(worker).not.toContain('Config.Redacted("FCM_SERVICE_ACCOUNT")');
+  expect(worker).not.toContain('Config.Redacted("T3CHAT_LINK_SECRET")');
+  expect(NodeFS.readFileSync(NodePath.join(slub, "scripts/relay.ts"), "utf8")).toContain(
+    'APNS_BUNDLE_ID: "ca.mattmurphy.slub.code"',
+  );
+});
+
+it("keeps native push available while removing Live Activity and widget registration", () => {
+  const config = auditedSource("apps/mobile/app.config.ts");
+  expect(config).toContain("iosPersonalTeamBuild: false");
+  expect(config).toContain('"aps-environment": "production"');
+  expect(config).not.toContain('owner: "pingdotgg"');
+  expect(config).not.toContain("https://u.expo.dev/");
+  expect(auditedSource("apps/mobile/src/features/agent-awareness/remoteRegistration.ts")).toContain(
+    "function canRegisterRemoteLiveActivities(): boolean {\n  return false;\n}",
+  );
+  expect(auditedSource("apps/mobile/src/widgets/publishAgentActivityWidget.ios.ts")).not.toContain(
+    'import("./AgentActivityWidget")',
+  );
+});

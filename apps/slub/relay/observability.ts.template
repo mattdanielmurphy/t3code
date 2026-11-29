@@ -1,0 +1,7 @@
+import type * as Effect from "effect/Effect";
+
+// Keep upstream's redaction wrapper interface; no Axiom resources or telemetry exporters.
+export const withSchemaErrorSpanAttributes = <A, E, R>(effect: Effect.Effect<A, E, R>) => effect;
+
+export const withSpanAttributes = (_attributes: Record<string, unknown>) =>
+  <A, E, R>(effect: Effect.Effect<A, E, R>) => effect;

@@ -1,0 +1,173 @@
+// @effect-diagnostics nodeBuiltinImport:off -- Local Xcode release tooling; no deployment on prebuild.
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+import * as NodeChildProcess from "node:child_process";
+import { loadSlubPublicEnvironment, readRelayEnv } from "./relayEnv.ts";
+import { stageUpstream } from "./stageUpstream.ts";
+import { slub } from "./paths.ts";
+
+const action = process.argv[2] ?? "prebuild";
+if (!["prebuild", "archive", "upload"].includes(action))
+  throw new Error("Use prebuild, archive or upload");
+const values = readRelayEnv();
+if (process.argv.includes("--fixture")) {
+  if (action !== "prebuild") throw new Error("Fixtures are only allowed for prebuild");
+  Object.assign(values, {
+    SLUB_RELAY_URL: "https://relay.slub.cc",
+    SLUB_CLERK_PUBLISHABLE_KEY: "pk_test_Y2xlcmsuZXhhbXBsZS5jb20k",
+    SLUB_CLERK_JWT_TEMPLATE: "slub-relay",
+    SLUB_CLERK_CLI_OAUTH_CLIENT_ID: "fixture-client",
+  });
+}
+const run = (command: string, args: string[], cwd: string) => {
+  const result = NodeChildProcess.spawnSync(command, args, {
+    cwd,
+    stdio: "inherit",
+    env: process.env,
+  });
+  if (result.error || result.status !== 0) throw new Error(`${command} failed (see output above)`);
+};
+const release = NodePath.join(slub, "release/ios");
+const authFlags = () => {
+  for (const name of ["SLUB_ASC_KEY_PATH", "SLUB_ASC_KEY_ID", "SLUB_ASC_ISSUER_ID"]) {
+    if (!values[name]) throw new Error(`Set ${name} in apps/slub/relay/.env`);
+  }
+  return [
+    "-authenticationKeyPath",
+    values.SLUB_ASC_KEY_PATH!,
+    "-authenticationKeyID",
+    values.SLUB_ASC_KEY_ID!,
+    "-authenticationKeyIssuerID",
+    values.SLUB_ASC_ISSUER_ID!,
+  ];
+};
+if (action === "upload") {
+  authFlags();
+  const ipa = NodeFS.readdirSync(release).filter((file) => file.endsWith(".ipa"));
+  if (ipa.length !== 1) throw new Error("Expected exactly one exported .ipa in release/ios");
+  const keys = NodePath.join(slub, "tmp/asc-keys");
+  NodeFS.mkdirSync(keys, { recursive: true, mode: 0o700 });
+  NodeFS.copyFileSync(
+    values.SLUB_ASC_KEY_PATH!,
+    NodePath.join(keys, `AuthKey_${values.SLUB_ASC_KEY_ID}.p8`),
+  );
+  NodeFS.chmodSync(NodePath.join(keys, `AuthKey_${values.SLUB_ASC_KEY_ID}.p8`), 0o600);
+  process.env.API_PRIVATE_KEYS_DIR = keys;
+  try {
+    run(
+      "xcrun",
+      [
+        "altool",
+        "--upload-app",
+        "--type",
+        "ios",
+        "--file",
+        NodePath.join(release, ipa[0]!),
+        "--apiKey",
+        values.SLUB_ASC_KEY_ID!,
+        "--apiIssuer",
+        values.SLUB_ASC_ISSUER_ID!,
+      ],
+      slub,
+    );
+  } finally {
+    NodeFS.renameSync(
+      keys,
+      NodePath.join(process.env.HOME!, ".Trash", `slub-asc-keys-${Date.now()}`),
+    );
+  }
+} else {
+  loadSlubPublicEnvironment(values);
+  process.env.SLUB_IOS_BUILD_NUMBER = values.SLUB_IOS_BUILD_NUMBER || "1";
+  process.env.EXPO_NO_GIT_STATUS = "1";
+  process.env.EXPO_NO_DOTENV = "1";
+  const mobile = stageUpstream("mobile");
+  run(
+    "bun",
+    [
+      NodePath.join(mobile, "node_modules/expo/bin/cli"),
+      "prebuild",
+      "--platform",
+      "ios",
+      "--no-install",
+    ],
+    mobile,
+  );
+  const ios = NodePath.join(mobile, "ios");
+  const project = NodeFS.readdirSync(ios).find((name) => name.endsWith(".xcodeproj"));
+  if (!project) throw new Error("Prebuild did not produce an Xcode project");
+  const scheme = project.slice(0, -".xcodeproj".length);
+  const pbx = NodeFS.readFileSync(NodePath.join(ios, project, "project.pbxproj"), "utf8");
+  const plist = NodeFS.readFileSync(NodePath.join(ios, scheme, "Info.plist"), "utf8");
+  const entitlements = NodeFS.readFileSync(
+    NodePath.join(ios, scheme, `${scheme}.entitlements`),
+    "utf8",
+  );
+  if (
+    !pbx.includes("ca.mattmurphy.slub.code") ||
+    !pbx.includes("457ZKWNUB2") ||
+    !plist.includes("Slub Code") ||
+    !plist.includes("slubcode") ||
+    !entitlements.includes("production") ||
+    !entitlements.includes("aps-environment")
+  ) {
+    throw new Error("Slub iOS identity/push verification failed");
+  }
+  if (
+    /t3\.codes|application-groups|associated-domains|applesignin/.test(plist + entitlements) ||
+    /NSSupportsLiveActivities/.test(plist) ||
+    /productType = "com.apple.product-type.app-extension"/.test(pbx)
+  ) {
+    throw new Error("Unexpected associated domain or extension capability in Slub iOS project");
+  }
+  console.log(
+    "Verified Slub Code iOS identity, team, production push and absence of extensions/T3 domains",
+  );
+  if (action === "archive") {
+    const auth = authFlags();
+    run("pod", ["install"], ios);
+    NodeFS.mkdirSync(release, { recursive: true });
+    const archive = NodePath.join(release, "SlubCode.xcarchive");
+    run(
+      "xcodebuild",
+      [
+        "-workspace",
+        `${scheme}.xcworkspace`,
+        "-scheme",
+        scheme,
+        "-configuration",
+        "Release",
+        "-destination",
+        "generic/platform=iOS",
+        "-archivePath",
+        archive,
+        "-allowProvisioningUpdates",
+        ...auth,
+        "DEVELOPMENT_TEAM=457ZKWNUB2",
+        "CODE_SIGN_STYLE=Automatic",
+        "archive",
+      ],
+      ios,
+    );
+    const options = NodePath.join(release, "ExportOptions.plist");
+    NodeFS.writeFileSync(
+      options,
+      '<?xml version="1.0"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd"><plist version="1.0"><dict><key>method</key><string>app-store-connect</string><key>teamID</key><string>457ZKWNUB2</string><key>signingStyle</key><string>automatic</string><key>uploadSymbols</key><true/></dict></plist>',
+    );
+    run(
+      "xcodebuild",
+      [
+        "-exportArchive",
+        "-archivePath",
+        archive,
+        "-exportPath",
+        release,
+        "-exportOptionsPlist",
+        options,
+        "-allowProvisioningUpdates",
+        ...auth,
+      ],
+      ios,
+    );
+  }
+}

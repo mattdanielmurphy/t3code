@@ -224,6 +224,34 @@
         "update without restart",
         "rollback"
       ]
+    },
+    {
+      "id": "mobile-relay",
+      "name": "Slub iOS app and private relay",
+      "summary": "Local Xcode builds with production APNs, own Clerk identity and Cloudflare relay backed by the existing VPS Postgres. No widgets, Live Activities, EAS, Axiom or PlanetScale.",
+      "area": "iOS identity, agent awareness registration, relay provisioning and build-time public configuration",
+      "files": [
+        "scripts/relayEnv.ts",
+        "scripts/stageUpstream.ts",
+        "scripts/mobile.ts",
+        "scripts/relay.ts",
+        "relay/alchemy.run.ts.template",
+        "relay/db.ts.template",
+        "relay/observability.ts.template",
+        "relay/.env.example",
+        "assets/mobile-icon.png"
+      ],
+      "upstream": [
+        "apps/mobile/app.config.ts",
+        "infra/relay/src/worker.ts",
+        "infra/relay/src/db.ts",
+        "infra/relay/src/observability.ts",
+        "infra/relay/alchemy.run.ts",
+        "apps/mobile/src/features/agent-awareness/remoteRegistration.ts",
+        "apps/mobile/src/widgets/publishAgentActivityWidget.ios.ts",
+        "apps/mobile/src/widgets/publishSubscriptionUsage.ios.ts"
+      ],
+      "keywords": ["APNs", "Hyperdrive", "iOS", "mobile", "relay", "Clerk", "push notifications"]
     }
   ]
 }
