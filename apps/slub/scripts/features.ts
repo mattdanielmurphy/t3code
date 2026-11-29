@@ -39,6 +39,8 @@ export const TOOLING = [
   "scripts/overlay.ts",
   "scripts/package.ts",
   "scripts/paths.ts",
+  "scripts/release.ts",
+  "assets/entitlements.mac.plist",
   "scripts/icon.ts",
   "scripts/smoke-entry.cjs",
   "scripts/smoke.ts",

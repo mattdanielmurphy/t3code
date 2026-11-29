@@ -21,6 +21,7 @@
     "test": "vp test run --config vite.config.ts",
     "start": "bun scripts/start.ts",
     "package": "bun scripts/package.ts",
+    "release": "bun scripts/release.ts",
     "upgrade": "bun scripts/upgrade.ts",
     "audit": "bun scripts/audit.ts",
     "features": "bun scripts/features.ts",

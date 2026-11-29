@@ -107,6 +107,22 @@ for (const [name, select] of [
     await install(dependency, from, NodePath.resolve(destination, `apps/${name}/node_modules`));
 }
 const info = NodePath.resolve(output, "Contents/Info.plist");
+const appVersion = JSON.parse(
+  await NodeFSP.readFile(NodePath.resolve(repo, "apps/desktop/package.json"), "utf8"),
+).version as string;
+// Hardened-runtime builds need a reason string for each privacy prompt a child process can raise.
+for (const [key, value] of Object.entries({
+  NSAppleEventsUsageDescription:
+    "Slub Code lets commands run by terminals and coding agents control other apps.",
+  NSCameraUsageDescription: "Commands run by terminals and coding agents may use the camera.",
+  NSSpeechRecognitionUsageDescription:
+    "Slub Code transcribes your dictation on this Mac when you choose Apple Speech.",
+}))
+  NodeChildProcess.spawnSync("/usr/libexec/PlistBuddy", [
+    "-c",
+    `Add :${key} string ${value}`,
+    info,
+  ]);
 for (const [key, value] of Object.entries({
   CFBundleIdentifier: "ca.mattmurphy.slub",
   CFBundleDisplayName: "Slub Code",
@@ -114,6 +130,8 @@ for (const [key, value] of Object.entries({
   CFBundleExecutable: "Slub",
   CFBundleIconFile: "slub.icns",
   NSMicrophoneUsageDescription: "Slub uses the microphone when you start dictation.",
+  CFBundleShortVersionString: appVersion,
+  CFBundleVersion: appVersion,
 }))
   command("/usr/libexec/PlistBuddy", ["-c", `Set :${key} ${value}`, info]);
 // Claim t3code:// (sign-in callbacks, so the old T3 Code app stays asleep) and Slub's own slubcode://.
@@ -163,16 +181,71 @@ const identities = NodeChildProcess.execFileSync(
 );
 const signingIdentity =
   process.env.SLUB_SIGN_IDENTITY ??
-  identities.match(/"((?:Developer ID Application|Apple Development): [^"]+)"/)?.[1] ??
+  // Developer ID first: only it can be notarized for other people's Macs.
+  identities.match(/"(Developer ID Application: [^"]+)"/)?.[1] ??
+  identities.match(/"(Apple Development: [^"]+)"/)?.[1] ??
   "-";
-command("codesign", [
-  "--force",
-  "--deep",
-  "--sign",
-  signingIdentity,
-  "--preserve-metadata=entitlements",
-  output,
-]);
+if (signingIdentity.startsWith("Developer ID Application")) {
+  // Notarization needs every Mach-O signed inside-out with the hardened runtime and a timestamp;
+  // `--deep` skips loose binaries such as native add-ons under Resources/app/node_modules.
+  const entitlements = NodePath.resolve(slub, "assets/entitlements.mac.plist");
+  const sign = (path: string, withEntitlements: boolean) =>
+    command("codesign", [
+      "--force",
+      "--timestamp",
+      "--options",
+      "runtime",
+      ...(withEntitlements ? ["--entitlements", entitlements] : []),
+      "--sign",
+      signingIdentity,
+      path,
+    ]);
+  const depth = (path: string) => path.split("/").length;
+  const files = NodeChildProcess.execFileSync("find", [output, "-type", "f"], {
+    encoding: "utf8",
+    maxBuffer: 1 << 28,
+  })
+    .split("\n")
+    .filter(Boolean);
+  const machO = files.filter((path) => {
+    const fd = NodeChildProcess.spawnSync("head", ["-c", "4", path]).stdout;
+    const magic = fd.length === 4 ? fd.readUInt32BE(0) : 0;
+    return [0xcffaedfe, 0xcefaedfe, 0xfeedfacf, 0xfeedface, 0xcafebabe, 0xbebafeca].includes(magic);
+  });
+  // Bundles' main executables are signed with their bundle, not on their own.
+  const bundles = NodeChildProcess.execFileSync(
+    "find",
+    [output, "-type", "d", "(", "-name", "*.app", "-o", "-name", "*.framework", ")"],
+    { encoding: "utf8" },
+  )
+    .split("\n")
+    .filter((path) => path && path !== output);
+  const isBundleMain = (path: string) =>
+    bundles.some(
+      (bundle) =>
+        path === `${bundle}/Contents/MacOS/${NodePath.basename(bundle, ".app")}` ||
+        (bundle.endsWith(".framework") &&
+          path.startsWith(`${bundle}/Versions/`) &&
+          NodePath.basename(path) === NodePath.basename(bundle, ".framework")),
+    );
+  for (const path of machO
+    .filter(
+      (file) => !isBundleMain(file) && file !== NodePath.resolve(output, "Contents/MacOS/Slub"),
+    )
+    .sort((a, b) => depth(b) - depth(a)))
+    sign(path, true);
+  for (const bundle of bundles.sort((a, b) => depth(b) - depth(a)))
+    sign(bundle, bundle.endsWith(".app"));
+  sign(output, true);
+} else
+  command("codesign", [
+    "--force",
+    "--deep",
+    "--sign",
+    signingIdentity,
+    "--preserve-metadata=entitlements",
+    output,
+  ]);
 command("codesign", ["--verify", "--deep", "--strict", output]);
 await NodeFSP.writeFile(NodePath.resolve(slub, "dist/package-path.txt"), output + "\n");
 console.log(

@@ -195,4 +195,4 @@ Thread cards in the sidebar show the project icon as a large side column, and le
 ## Tooling (not features)
 
 These files build, test, package or audit the fork and change no app behaviour:
-`scripts/audit.ts`, `scripts/build.ts`, `scripts/features.ts`, `scripts/overlay.ts`, `scripts/package.ts`, `scripts/paths.ts`, `scripts/icon.ts`, `scripts/smoke-entry.cjs`, `scripts/smoke.ts`, `scripts/start.ts`, `scripts/switch-over.sh`, `scripts/typecheck.ts`, `scripts/upgrade.ts`, `vite.config.ts`.
+`scripts/audit.ts`, `scripts/build.ts`, `scripts/features.ts`, `scripts/overlay.ts`, `scripts/package.ts`, `scripts/paths.ts`, `scripts/release.ts`, `assets/entitlements.mac.plist`, `scripts/icon.ts`, `scripts/smoke-entry.cjs`, `scripts/smoke.ts`, `scripts/start.ts`, `scripts/switch-over.sh`, `scripts/typecheck.ts`, `scripts/upgrade.ts`, `vite.config.ts`.
