@@ -257,13 +257,17 @@ const lsregister =
 const releases = NodePath.resolve(slub, "release");
 for (const name of await NodeFSP.readdir(releases)) {
   const dir = NodePath.join(releases, name);
-  if (dir === NodePath.dirname(output)) continue;
+  // Only earlier timestamped packages; release/ios and other folders belong to other builds.
+  if (dir === NodePath.dirname(output) || !/^\d+$/.test(name)) continue;
   for (const bundle of [
     NodePath.join(dir, "Slub Code.app"),
     NodePath.join(dir, "dmg/Slub Code.app"),
   ])
     NodeChildProcess.spawnSync(lsregister, ["-u", bundle], { stdio: "ignore" });
-  await NodeFSP.rename(dir, NodePath.join(NodeOS.homedir(), ".Trash", `slub-release-${name}`));
+  await NodeFSP.rename(
+    dir,
+    NodePath.join(NodeOS.homedir(), ".Trash", `slub-release-${name}-${Date.now()}`),
+  );
 }
 console.log(
   `Slub app signed with ${signingIdentity === "-" ? "ad-hoc signature" : signingIdentity}: ${output}`,
