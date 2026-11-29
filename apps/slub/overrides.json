@@ -435,7 +435,7 @@
       "edits": [
         {
           "before": "            \"relative z-10 h-[4.875rem] px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)\",\n            metaLineEmpty && \"h-auto\",\n          )}\n        >\n          <div className=\"flex h-5 min-w-0 items-center gap-1.5\">\n            {draftIndicator}\n            {props.project ? (\n              <ProjectFavicon project={props.project} className=\"size-4 shrink-0\" />\n            ) : null}\n",
-          "after": "            \"relative z-10 flex h-[4.875rem] gap-2.5 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)\",\n            metaLineEmpty && \"h-auto\",\n          )}\n        >\n          {props.project ? (\n            <ProjectFavicon project={props.project} className=\"mt-[3px] size-8 shrink-0\" />\n          ) : null}\n          <div className=\"min-w-0 flex-1\">\n          <div className=\"flex h-4 min-w-0 items-center gap-1.5\">\n            {draftIndicator}\n"
+          "after": "            \"relative z-10 flex h-[4.875rem] gap-2.5 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)\",\n            metaLineEmpty && \"h-auto\",\n          )}\n        >\n          {props.project ? (\n            <ProjectFavicon project={props.project} tile className=\"mt-[3px] size-8 shrink-0\" />\n          ) : null}\n          <div className=\"min-w-0 flex-1\">\n          <div className=\"flex h-4 min-w-0 items-center gap-1.5\">\n            {draftIndicator}\n"
         },
         {
           "before": "          <div className=\"mt-1 flex min-w-0 items-center gap-1.5\">\n            {title}\n",
@@ -798,6 +798,41 @@
         {
           "before": "      displayName: group.label,",
           "after": "      displayName: projectDisplayName(group.label),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/ProjectFavicon.tsx",
+      "blob": "733d99acaab76a055c9643d61ad9ec1076958f26",
+      "reason": "Project icons fill the same box whatever their kind: image margins are trimmed and glyph icons can sit on a tile",
+      "edits": [
+        {
+          "before": "import { cn } from \"~/lib/utils\";\n",
+          "after": "import { cn } from \"~/lib/utils\";\nimport {\n  cachedProjectIconFit,\n  measureProjectIconFit,\n  PROJECT_ICON_TILE_CLASS_NAME,\n  PROJECT_ICON_TILE_GLYPH_CLASS_NAME,\n} from \"../../../slub/projectIconBox.ts\";\n"
+        },
+        {
+          "before": "  className?: string | undefined;\n  fallbackIcon?: ComponentType<{ className?: string }>;\n}) {\n  const { project } = input;\n  if (project.projectIcon?.kind === \"monogram\") {",
+          "after": "  className?: string | undefined;\n  fallbackIcon?: ComponentType<{ className?: string }>;\n  tile?: boolean;\n}) {\n  const { project } = input;\n  if (project.projectIcon?.kind === \"monogram\") {"
+        },
+        {
+          "before": "      <ProjectFaviconFallback\n        className={input.className}\n        icon={FolderCodeIcon}\n        emoji={project.projectIcon.emoji}\n      />",
+          "after": "      <ProjectFaviconFallback\n        className={cn(input.tile && PROJECT_ICON_TILE_CLASS_NAME, input.className)}\n        icon={FolderCodeIcon}\n        emoji={project.projectIcon.emoji}\n      />"
+        },
+        {
+          "before": "      colorClassName,\n      input.className,\n    );",
+          "after": "      colorClassName,\n      input.tile && PROJECT_ICON_TILE_CLASS_NAME,\n      input.className,\n    );"
+        },
+        {
+          "before": "            className={cn(\"size-full\", colorClassName)}",
+          "after": "            className={cn(\n              input.tile ? PROJECT_ICON_TILE_GLYPH_CLASS_NAME : \"size-full\",\n              colorClassName,\n            )}"
+        },
+        {
+          "before": "  const isLoading = displayedSrc !== src;\n",
+          "after": "  const isLoading = displayedSrc !== src;\n  const [fit, setFit] = useState(() => cachedProjectIconFit(src));\n"
+        },
+        {
+          "before": "          className={cn(\"size-3.5 shrink-0 rounded-[25%] object-contain\", className)}\n",
+          "after": "          className={cn(\"size-3.5 shrink-0 rounded-[25%] object-contain\", className)}\n          style={fit ? { transform: fit } : undefined}\n          onLoad={(event) => setFit(measureProjectIconFit(event.currentTarget))}\n"
         }
       ]
     }
