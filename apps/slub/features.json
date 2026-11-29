@@ -171,6 +171,18 @@
       "files": ["scripts/seed-groq-key.ts", "scripts/seed-groq-key-impl.ts"],
       "upstream": [],
       "keywords": ["groq", "speech key", "secret store"]
+    },
+    {
+      "id": "slub-home",
+      "name": "Own data folder and links",
+      "summary": "Keeps the app's data in ~/.slub instead of ~/.t3 and opens slubcode:// links the same way as t3code:// links; a switch-over script moves old data once and leaves a ~/.t3 link.",
+      "area": "Desktop data location and app links",
+      "files": [],
+      "upstream": [
+        "apps/desktop/src/app/DesktopStatePaths.ts",
+        "apps/desktop/src/app/DesktopClerk.ts"
+      ],
+      "keywords": ["slub home", ".slub", "T3CODE_HOME", "slubcode", "url scheme", "deep link"]
     }
   ]
 }

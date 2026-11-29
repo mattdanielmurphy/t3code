@@ -1,6 +1,6 @@
 - Slub is an overlay over stable upstream source; maintained fork files stay in apps/slub, with only pnpm-lock.yaml permitted outside it.
 - overrides.json records each shadowed upstream path, audited git blob, replacement or exact source edits, and loud upgrade warnings for Groq integration points.
-- Source launches and smoke tests isolate backend data and Chromium state under apps/slub/tmp; packaged launches default to normal ~/.t3 server data and a separate Slub Chromium profile.
+- Source launches and smoke tests isolate backend data and Chromium state under apps/slub/tmp; packaged launches default to ~/.slub server data (~/.t3 is a link to it after switch-over) and a separate Slub Chromium profile.
 - The build reuses upstream web/server/desktop configs; generated native speech sources, bundles, dependency links, and packaged artifacts remain inside apps/slub.
 - Focused tests requiring transformed upstream modules use *.slub.ts so the repo-root Vitest run cannot load them without the Slub plugin.
 - SLUB_FEATURES.md is generated from features.json + overrides.json + overlay imports; tests fail if an override or overlay file has no feature. scripts/audit.ts reports duplicate/conflict/safe per feature against an upstream tag (git checks, plus one claude -p Sonnet call for duplicates) and only writes audits/*.md.

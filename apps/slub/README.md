@@ -69,17 +69,19 @@ to `dist/package-path.txt`. Packaging does not install or open it. The app is
 for local use; it is not notarized for distribution. Windows and Linux packaging
 are not implemented here.
 
-**A packaged launch uses normal `~/.t3` server data unless `T3CODE_HOME` is set.**
-Quit the official app before using that home: only one backend may own it.
-The Slub Chromium profile is separate, under `<T3CODE_HOME>/slub-electron`
-(default `~/.t3/slub-electron`). For packaged testing, pass a separate home
+**A packaged launch keeps its server data in `~/.slub` unless `T3CODE_HOME` is set.**
+Only one backend may own a home. The Slub Chromium profile lives under
+`<T3CODE_HOME>/slub-electron` (default `~/.slub/slub-electron`).
+`scripts/switch-over.sh` (run from Terminal.app) quits the app, moves an old
+`~/.t3` to `~/.slub` once, leaving a `~/.t3` link, and installs the newest package.
+The app also opens `slubcode://` links, treated like `t3code://`. For packaged testing, pass a separate home
 directly to the app's executable:
 
 ```sh
 T3CODE_HOME="$PWD/tmp/package-home" "$(cat dist/package-path.txt)/Contents/MacOS/Slub"
 ```
 
-Do not use `~/.t3/userdata` for development or tests. Upstream automatic app
+Do not use `~/.slub/userdata` (or `~/.t3/userdata`) for development or tests. Upstream automatic app
 updates are disabled by default so they cannot replace this fork.
 
 ## Dictation and shortcuts

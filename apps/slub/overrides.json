@@ -366,6 +366,28 @@
           "after": ",\n  \"966de4ab5b265f73\": \"转录进度落后\",\n  \"afaa52a782a04417\": \"如果转录无法赶上进度，录音将停止。已录制的内容仍会继续转录。\",\n  \"92176771de05a353\": \"录音已停止，正在等待转录赶上进度\",\n  \"498edf5047c025d2\": \"已录制的内容仍在转录中。\"\n}"
         }
       ]
+    },
+    {
+      "upstream": "apps/desktop/src/app/DesktopStatePaths.ts",
+      "blob": "006dd97092d42b04b2d3481817e483179b156555",
+      "reason": "Slub keeps its data in ~/.slub",
+      "edits": [
+        {
+          "before": "input.joinPath(input.homeDirectory, \".t3\")",
+          "after": "input.joinPath(input.homeDirectory, \".slub\")"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/desktop/src/app/DesktopClerk.ts",
+      "blob": "e84dea47208e950afef1beb2a83077acaa850fb8",
+      "reason": "slubcode:// links behave like t3code:// links",
+      "edits": [
+        {
+          "before": "if (handleOpenUrl(url)) event.preventDefault();",
+          "after": "if (handleOpenUrl(url.replace(/^slubcode:/i, \"t3code:\"))) event.preventDefault();"
+        }
+      ]
     }
   ]
 }

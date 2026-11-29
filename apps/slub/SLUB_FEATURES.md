@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 10 features covering 29 upstream overrides.
+Pinned to T3 v0.1.13: 11 features covering 31 upstream overrides.
 
 ## Long dictation without a stop
 
@@ -169,6 +169,17 @@ An optional script imports an existing Groq key from an environment file into th
   - `packages/shared/src/Net.ts`
   - `packages/shared/src/nodeSqliteClient.ts`
 - **Keywords the audit matches:** groq, speech key, secret store
+
+## Own data folder and links
+
+Keeps the app's data in ~/.slub instead of ~/.t3 and opens slubcode:// links the same way as t3code:// links; a switch-over script moves old data once and leaves a ~/.t3 link.
+
+- **ID:** `slub-home`
+- **Overlaps upstream:** Desktop data location and app links
+- **Upstream overrides:**
+  - `apps/desktop/src/app/DesktopStatePaths.ts`: 1 exact edit. Slub keeps its data in ~/.slub.
+  - `apps/desktop/src/app/DesktopClerk.ts`: 1 exact edit. slubcode:// links behave like t3code:// links.
+- **Keywords the audit matches:** slub home, .slub, T3CODE_HOME, slubcode, url scheme, deep link
 
 ## Tooling (not features)
 

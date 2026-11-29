@@ -116,7 +116,7 @@ for (const [key, value] of Object.entries({
   NSMicrophoneUsageDescription: "Slub uses the microphone when you start dictation.",
 }))
   command("/usr/libexec/PlistBuddy", ["-c", `Set :${key} ${value}`, info]);
-// Claim t3code:// (sign-in callbacks) so macOS stops waking the old T3 Code app for it.
+// Claim t3code:// (sign-in callbacks, so the old T3 Code app stays asleep) and Slub's own slubcode://.
 command("/usr/libexec/PlistBuddy", [
   "-c",
   "Add :CFBundleURLTypes array",
@@ -128,6 +128,8 @@ command("/usr/libexec/PlistBuddy", [
   "Add :CFBundleURLTypes:0:CFBundleURLSchemes array",
   "-c",
   "Add :CFBundleURLTypes:0:CFBundleURLSchemes:0 string t3code",
+  "-c",
+  "Add :CFBundleURLTypes:0:CFBundleURLSchemes:1 string slubcode",
   info,
 ]);
 await NodeFSP.rename(
