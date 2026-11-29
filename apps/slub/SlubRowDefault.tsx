@@ -12,7 +12,7 @@ import {
 import { Button } from "../web/src/components/ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../web/src/components/ui/tooltip";
 import { usePrimaryEnvironmentId } from "../web/src/state/environments";
-import { usePrimarySettings } from "../web/src/hooks/useSettings";
+import { usePrimarySettings, useUpdatePrimarySettings } from "../web/src/hooks/useSettings";
 import { APP_VERSION } from "../web/src/branding";
 import { promoteSlubDefault, useSlubDefaults } from "./defaultsStore";
 import { createVoteClient } from "./defaultVotes";
@@ -61,6 +61,8 @@ export interface RowDefault {
   readonly suppressReset: boolean;
   readonly dot: ReactNode;
   readonly actions: ReactNode;
+  /** A reset arrow for rows whose upstream control has none, so a changed value has a way back. */
+  readonly fallbackReset: (resetButton: ElementType) => ReactNode;
 }
 
 /**
@@ -72,6 +74,7 @@ export function useSlubRowDefault(input: RowDefaultInput): RowDefault {
   const gt = useGT();
   const environmentId = usePrimaryEnvironmentId();
   const { owner, live } = useSlubDefaults(environmentId);
+  const updateSettings = useUpdatePrimarySettings();
   const keys = input.projectScope
     ? NO_KEYS
     : [...new Set([...input.settingKeys, ...(ROW_KEYS[input.rowId ?? ""] ?? NO_KEYS)])].filter(
@@ -99,12 +102,7 @@ export function useSlubRowDefault(input: RowDefaultInput): RowDefault {
       .find((value) => !jsonEqual(value, defaultFor(key)));
     return fromEnvironments ?? current[key];
   };
-  // The owner's live defaults.json can differ from the build; those keys count even without a reset arrow.
-  const changedKeys = keys.filter(
-    (key) =>
-      !jsonEqual(currentFor(key), defaultFor(key)) &&
-      (input.hasReset || (owner && Object.hasOwn(live, key))),
-  );
+  const changedKeys = keys.filter((key) => !jsonEqual(currentFor(key), defaultFor(key)));
   const keysKnown = keys.length > 0;
   const changed = keysKnown ? changedKeys.length > 0 : input.hasReset && !input.projectScope;
   const suppressReset =
@@ -214,5 +212,23 @@ export function useSlubRowDefault(input: RowDefaultInput): RowDefault {
       </div>
     );
 
-  return { changed, withDefaultTooltip, suppressReset, dot, actions };
+  const fallbackReset = (resetButton: ElementType): ReactNode => {
+    if (input.hasReset || changedKeys.length === 0) return null;
+    const ResetButton = resetButton;
+    return (
+      <ResetButton
+        ariaLabel={gt("Reset to default")}
+        tooltip={defaultLabel}
+        onClick={() =>
+          void updateSettings(
+            Object.fromEntries(changedKeys.map((key) => [key, defaultFor(key)])) as Parameters<
+              typeof updateSettings
+            >[0],
+          )
+        }
+      />
+    );
+  };
+
+  return { changed, withDefaultTooltip, suppressReset, dot, actions, fallbackReset };
 }

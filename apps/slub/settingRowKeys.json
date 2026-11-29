@@ -40,5 +40,10 @@
   "default-diff-file-state": ["diffFilesCollapsed"],
   "proactive-panels": ["proactivePanelsEnabled"],
   "font-smoothing": ["fontSmoothing"],
-  "word-wrap": ["wordWrap"]
+  "word-wrap": ["wordWrap"],
+  "thread-notifications": ["notificationMode"],
+  "browser-recording-key-presses": ["browserRecordingShowKeyPresses"],
+  "browser-recording-mouse-presses": ["browserRecordingShowMousePresses"],
+  "boring-sidebar": ["boringSidebarEnabled"],
+  "boring-sidebar-multiline": ["boringSidebarMultilineRows"]
 }

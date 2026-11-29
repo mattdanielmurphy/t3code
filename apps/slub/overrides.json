@@ -744,7 +744,7 @@
         },
         {
           "before": "              {renderedReset}\n            </span>\n",
-          "after": "              {slubDefault.suppressReset\n                ? null\n                : slubDefault.withDefaultTooltip(renderedReset, SettingResetButton)}\n            </span>\n            {slubDefault.dot}\n"
+          "after": "              {slubDefault.suppressReset\n                ? null\n                : (slubDefault.withDefaultTooltip(renderedReset, SettingResetButton) ??\n                  slubDefault.fallbackReset(SettingResetButton))}\n            </span>\n            {slubDefault.dot}\n"
         },
         {
           "before": "            <div className=\"pt-0.5 text-xs text-muted-foreground\">{renderedStatus}</div>\n          ) : null}\n",
