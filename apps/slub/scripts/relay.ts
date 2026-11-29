@@ -64,6 +64,7 @@ if (action === "migrate") {
       "CLOUDFLARE_ACCOUNT_ID",
       "CLOUDFLARE_API_TOKEN",
       "SLUB_RELAY_DATABASE_URL",
+      "SLUB_RELAY_DB_CA_ID",
       "CLERK_SECRET_KEY",
       "SLUB_CLERK_PUBLISHABLE_KEY",
       "CLERK_JWT_AUDIENCE",

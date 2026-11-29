@@ -45,7 +45,7 @@ export const RelayHyperdrive = Effect.gen(function* () {
       password: Redacted.make(decodeURIComponent(url.password)),
     },
     // Cloudflare rejects verify-full without an uploaded CA; this is ISRG Roots X1+X2 (Let's Encrypt).
-    mtls: { sslmode: "verify-full", caCertificateId: yield* Config.string("SLUB_RELAY_DB_CA_ID") },
+    mtls: { sslmode: "verify-full", caCertificateId: yield* Config.String("SLUB_RELAY_DB_CA_ID") },
     caching: { disabled: true },
     originConnectionLimit: 10,
   });
