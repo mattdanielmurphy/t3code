@@ -20,6 +20,7 @@
     "build": "bun scripts/build.ts",
     "mobile": "bun scripts/mobile.ts",
     "relay": "bun scripts/relay.ts",
+    "feedback:deploy": "bun scripts/feedback.ts deploy",
     "typecheck": "bun scripts/typecheck.ts",
     "test": "vp test run --config vite.config.ts",
     "start": "bun scripts/start.ts",

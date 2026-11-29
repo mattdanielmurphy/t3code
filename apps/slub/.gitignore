@@ -4,3 +4,4 @@ release/
 tmp/
 *.tsbuildinfo
 relay/.env
+feedback/.env

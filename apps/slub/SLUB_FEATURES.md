@@ -260,7 +260,7 @@ Settings rows show a dot and "Default: …" when changed; the owner can make a v
 
 - **ID:** `default-votes`
 - **Overlaps upstream:** Settings rows and the feedback backend
-- **Slub files:** `SlubRowDefault.tsx`, `defaultsStore.ts`, `defaultVotes.ts`, `voteSafety.ts`
+- **Slub files:** `SlubRowDefault.tsx`, `defaultsStore.ts`, `defaultVotes.ts`, `voteSafety.ts`, `feedback/worker.ts`, `feedback/schema.sql`, `feedback/.env.example`, `scripts/feedback.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/settings/settingsLayout.tsx`: 4 exact edits. Every settings row shows when its value differs from the default, what the default is, and lets the owner promote it or everyone else vote for it.
 - **Upstream code it imports:**

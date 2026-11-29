@@ -112,7 +112,8 @@ export function createVoteClient(options: VoteClientOptions) {
       body: JSON.stringify(body),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    return response.ok;
+    // A request the server rejects as malformed will never succeed, so it is not retried.
+    return response.ok || response.status === 400 || response.status === 413;
   }
 
   async function flush(): Promise<void> {
