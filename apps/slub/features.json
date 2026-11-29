@@ -202,6 +202,28 @@
         "environment label",
         "provider icon"
       ]
+    },
+    {
+      "id": "web-hot-update",
+      "name": "Web updates without a restart",
+      "summary": "`bun run ship-web` ships only the web client into ~/.slub/web when the server and desktop shell are unchanged; open windows reload into it (by themselves when hidden, else from a Reload toast) while agents keep running. `--rollback` goes back one bundle.",
+      "area": "Desktop asset folder, server static folder, web root bootstrap, Slub build scripts",
+      "files": [
+        "webLane.ts",
+        "useWebUpdate.ts",
+        "scripts/compatKey.ts",
+        "scripts/webClient.ts",
+        "scripts/ship-web.ts"
+      ],
+      "upstream": ["apps/server/src/config.ts"],
+      "keywords": [
+        "self-update",
+        "hot update",
+        "ship web",
+        "reload",
+        "update without restart",
+        "rollback"
+      ]
     }
   ]
 }

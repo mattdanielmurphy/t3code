@@ -1,6 +1,7 @@
 import { refreshTheme } from "../web/src/hooks/useTheme";
 import { seedSlubTheme } from "./slubTheme";
 import { useFirstRunDictation } from "./useFirstRunDictation";
+import { useWebUpdate } from "./useWebUpdate";
 
 try {
   // The page has already painted the standard theme by now, so repaint with the one just picked.
@@ -9,7 +10,8 @@ try {
   // Storage is unavailable: the standard theme stays.
 }
 
-export function SlubDictationBootstrap() {
+export function SlubBootstrap() {
   useFirstRunDictation();
+  useWebUpdate();
   return null;
 }

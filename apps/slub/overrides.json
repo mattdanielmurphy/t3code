@@ -90,7 +90,7 @@
     {
       "upstream": "apps/desktop/src/app/DesktopEnvironment.ts",
       "blob": "d012b5afe6f345f95bcd352f007e30dd00cf76d7",
-      "reason": "Unofficial identity and own app ID",
+      "reason": "Unofficial identity and own app ID; windows load a shipped web bundle when it matches this app",
       "edits": [
         {
           "before": "const APP_BASE_NAME = \"T3 Code\";",
@@ -103,6 +103,29 @@
         {
           "before": "isDevelopment ? \"com.t3tools.t3code.dev\" : \"com.t3tools.t3code\"",
           "after": "\"ca.mattmurphy.slub\""
+        },
+        {
+          "before": "import { resolveDesktopBaseDir, resolveDesktopStateDir } from \"./DesktopStatePaths.ts\";",
+          "after": "import { resolveDesktopBaseDir, resolveDesktopStateDir } from \"./DesktopStatePaths.ts\";\nimport { selectWebDir } from \"../../../slub/webLane.ts\";"
+        },
+        {
+          "before": "clientAssetsDir: path.join(serverRoot, \"apps/server/dist/client\"),",
+          "after": "clientAssetsDir: selectWebDir(path.join(serverRoot, \"apps/server/dist/client\"), baseDir),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/config.ts",
+      "blob": "c1ee36ea1c48536aef349e13e81722eb50b7caab",
+      "reason": "Browsers and phones get the same shipped web bundle as the desktop window",
+      "edits": [
+        {
+          "before": "import packageJson from \"../package.json\" with { type: \"json\" };",
+          "after": "import packageJson from \"../package.json\" with { type: \"json\" };\nimport { selectWebDir } from \"../../slub/webLane.ts\";"
+        },
+        {
+          "before": "    return bundledClient;",
+          "after": "    // oxlint-disable-next-line t3code/no-global-process-runtime -- Slub: the desktop passes its home here.\n    return selectWebDir(bundledClient, process.env.T3CODE_HOME);"
         }
       ]
     },
@@ -135,15 +158,15 @@
     {
       "upstream": "apps/web/src/routes/__root.tsx",
       "blob": "4ddab939ab7d3cb6fc20ac314a3bc367ec34f989",
-      "reason": "Mount automatic dictation configuration once after local authentication, including the welcome page",
+      "reason": "Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page",
       "edits": [
         {
           "before": "import { APP_DISPLAY_NAME, APP_VERSION } from \"../branding\";",
-          "after": "import { APP_DISPLAY_NAME, APP_VERSION } from \"../branding\";\nimport { SlubDictationBootstrap } from \"../../../slub/Bootstrap\";"
+          "after": "import { APP_DISPLAY_NAME, APP_VERSION } from \"../branding\";\nimport { SlubBootstrap } from \"../../../slub/Bootstrap\";"
         },
         {
           "before": "  const appHosts = (\n    <>",
-          "after": "  const appHosts = (\n    <>\n      <SlubDictationBootstrap />"
+          "after": "  const appHosts = (\n    <>\n      <SlubBootstrap />"
         }
       ]
     },

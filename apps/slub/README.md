@@ -84,6 +84,27 @@ T3CODE_HOME="$PWD/tmp/package-home" "$(cat dist/package-path.txt)/Contents/MacOS
 Do not use `~/.slub/userdata` (or `~/.t3/userdata`) for development or tests. Upstream automatic app
 updates are disabled by default so they cannot replace this fork.
 
+## Ship web changes without a restart
+
+When a change only touches the web client (most Slub overrides do), ship it to the
+installed app while it runs, so agents keep working:
+
+```sh
+bun run ship-web             # build the web client and ship it to ~/.slub/web
+bun run ship-web --rollback  # go back to the previous shipped bundle
+```
+
+Open windows notice within a minute: a hidden window reloads by itself, a visible one
+shows a Reload toast. Drafts survive the reload. Browsers and phones connected to this
+Mac get the same bundle.
+
+Every build carries a compatibility key, a hash of everything outside the web client
+(server, desktop shell, packages, native code, lockfile, non-web overrides). `ship-web`
+refuses when its key differs from the installed app's; then the change needs a full
+`build`, `package` and `switch-over.sh`. The app also ignores a shipped bundle whose key
+does not match its own, so a newer app never runs an older web bundle. `--home` and
+`--app` point it at a test home and package instead of `~/.slub` and `/Applications`.
+
 ## Dictation and shortcuts
 
 - `Cmd-D` starts or finishes dictation. `Cmd-Shift-D` toggles the diff.

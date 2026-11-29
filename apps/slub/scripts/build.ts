@@ -3,11 +3,11 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodePath from "node:path";
 import * as NodeFSP from "node:fs/promises";
 import * as NodeOS from "node:os";
-import * as NodeBuffer from "node:buffer";
 
-import { build as buildWeb } from "vite-plus";
 import { build as pack } from "vite-plus/pack";
 import { applyEdits, slubOverlay, type Override } from "./overlay.ts";
+import { buildWebClient } from "./webClient.ts";
+import { buildStamp, compatKey } from "./compatKey.ts";
 import { app, repo, slub } from "./paths.ts";
 import manifest from "../overrides.json" with { type: "json" };
 import { checkBuiltBranding, renameSourceMapNames } from "./branding.ts";
@@ -16,7 +16,6 @@ process.env.APP_VERSION = manifest.baseTag.slice(1);
 process.env.T3CODE_SINGLE_ORIGIN_DEV = "1";
 process.env.T3CODE_DISABLE_AUTO_UPDATE = "1";
 const desktopRoot = NodePath.resolve(repo, "apps/desktop");
-const webRoot = NodePath.resolve(repo, "apps/web");
 const serverRoot = NodePath.resolve(repo, "apps/server");
 try {
   await NodeFSP.rename(app, NodePath.join(NodeOS.homedir(), ".Trash", `slub-build-${Date.now()}`));
@@ -30,57 +29,11 @@ await NodeFSP.cp(
   NodePath.resolve(app, "apps/desktop/resources/icon.png"),
 );
 
-process.chdir(webRoot);
-await buildWeb({
-  configFile: NodePath.resolve(webRoot, "vite.config.ts"),
-  root: webRoot,
-  plugins: [slubOverlay()],
-  worker: { plugins: () => [slubOverlay()] },
-  build: { outDir: NodePath.resolve(app, "apps/server/dist/client"), emptyOutDir: true },
-});
-
 const client = NodePath.resolve(app, "apps/server/dist/client");
-for (const [name, size] of [
-  ["favicon-16x16.png", 16],
-  ["favicon-32x32.png", 32],
-  ["apple-touch-icon.png", 180],
-  ["icon-192x192.png", 192],
-  ["icon-512x512.png", 512],
-] as const) {
-  const result = NodeChildProcess.spawnSync(
-    "sips",
-    [
-      "-z",
-      String(size),
-      String(size),
-      NodePath.resolve(slub, "assets/icon.png"),
-      "--out",
-      NodePath.join(client, name),
-    ],
-    { stdio: "ignore" },
-  );
-  if (result.status !== 0) throw new Error(`Slub web icon generation failed: ${name}`);
-}
-const favicon = await NodeFSP.readFile(NodePath.join(client, "favicon-32x32.png"));
-const ico = NodeBuffer.Buffer.alloc(22);
-ico.writeUInt16LE(1, 2);
-ico.writeUInt16LE(1, 4);
-ico[6] = 32;
-ico[7] = 32;
-ico.writeUInt16LE(1, 10);
-ico.writeUInt16LE(32, 12);
-ico.writeUInt32LE(favicon.length, 14);
-ico.writeUInt32LE(22, 18);
-await NodeFSP.writeFile(
-  NodePath.join(client, "favicon.ico"),
-  NodeBuffer.Buffer.concat([ico, favicon]),
-);
-const webManifestPath = NodePath.join(client, "manifest.webmanifest");
-const webManifest = JSON.parse(await NodeFSP.readFile(webManifestPath, "utf8"));
-await NodeFSP.writeFile(
-  webManifestPath,
-  JSON.stringify({ ...webManifest, name: "Slub Code", short_name: "Slub" }),
-);
+await buildWebClient(client, {
+  stamp: buildStamp(repo),
+  key: compatKey(repo, manifest.overrides as Override[]),
+});
 
 process.chdir(serverRoot);
 const serverConfig = (await import("../../server/vite.config.ts")).default;

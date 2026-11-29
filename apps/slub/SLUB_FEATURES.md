@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 12 features covering 33 upstream overrides.
+Pinned to T3 v0.1.13: 13 features covering 34 upstream overrides.
 
 ## Long dictation without a stop
 
@@ -89,7 +89,7 @@ On first run, picks a dictation engine automatically (saved Groq key, then OpenR
 - **Overlaps upstream:** Voice settings defaults and onboarding
 - **Slub files:** `Bootstrap.tsx`, `firstRun.ts`, `useFirstRunDictation.ts`
 - **Upstream overrides:**
-  - `apps/web/src/routes/__root.tsx`: 2 exact edits. Mount automatic dictation configuration once after local authentication, including the welcome page.
+  - `apps/web/src/routes/__root.tsx`: 2 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
 - **Upstream code it imports:**
   - `apps/web/src/hooks/useTheme.ts`: `refreshTheme`
   - `apps/web/src/speech/appleSpeech.ts`: `useAppleSpeechLocales`
@@ -125,7 +125,7 @@ Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (
   - `apps/web/src/components/T3Wordmark.tsx`: replaced by `overrides/T3Wordmark.tsx`. Replace the protected upstream wordmark.
   - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 1 exact edit. Sidebar shows only a small Slub mark, no app name text.
   - `packages/shared/src/themePalettes.ts`: 2 exact edits. Built-in Slub theme in the icon's green and straw.
-  - `apps/desktop/src/app/DesktopEnvironment.ts`: 3 exact edits. Unofficial identity and own app ID.
+  - `apps/desktop/src/app/DesktopEnvironment.ts`: 5 exact edits. Unofficial identity and own app ID; windows load a shipped web bundle when it matches this app.
 - **Also touches:** `apps/web/index.html`, `apps/web/public`, `apps/web/src`, `apps/server/src`, `apps/desktop/src`, `packages` (outside overrides.json)
 - **Upstream code it imports:**
   - `packages/shared/src/themePalettes.ts`: `ThemeAppearance`, `ThemeColors`, `ThemeDefinition`
@@ -191,6 +191,20 @@ Thread cards in the sidebar show the project icon as a large side column, and le
   - `apps/web/src/components/Sidebar.tsx`: 4 exact edits. Sidebar rows leave out a machine or provider that every row shares.
   - `apps/web/src/components/sidebar/SidebarThreadRow.tsx`: 5 exact edits. Sidebar thread cards show the project icon as a large side column and can leave out a shared provider icon.
 - **Keywords the audit matches:** project icon, sidebar card, favicon, machine label, environment label, provider icon
+
+## Web updates without a restart
+
+`bun run ship-web` ships only the web client into ~/.slub/web when the server and desktop shell are unchanged; open windows reload into it (by themselves when hidden, else from a Reload toast) while agents keep running. `--rollback` goes back one bundle.
+
+- **ID:** `web-hot-update`
+- **Overlaps upstream:** Desktop asset folder, server static folder, web root bootstrap, Slub build scripts
+- **Slub files:** `webLane.ts`, `useWebUpdate.ts`, `scripts/compatKey.ts`, `scripts/webClient.ts`, `scripts/ship-web.ts`
+- **Upstream overrides:**
+  - `apps/server/src/config.ts`: 2 exact edits. Browsers and phones get the same shipped web bundle as the desktop window.
+- **Upstream code it imports:**
+  - `apps/web/src/components/ui/toast.tsx`: `toastManager`
+  - `apps/web/src/i18n/messages.ts`: `m`
+- **Keywords the audit matches:** self-update, hot update, ship web, reload, update without restart, rollback
 
 ## Tooling (not features)
 
