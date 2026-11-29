@@ -23,7 +23,11 @@ const run = (command: string, args: string[], cwd: string) => {
   const result = NodeChildProcess.spawnSync(command, args, {
     cwd,
     stdio: "inherit",
-    env: process.env,
+    // Xcode's IPA export breaks on Homebrew rsync 3.x ("Copy failed"); it needs the system one.
+    env:
+      command === "xcodebuild"
+        ? { ...process.env, PATH: `/usr/bin:${process.env.PATH ?? ""}` }
+        : process.env,
   });
   if (result.error || result.status !== 0) throw new Error(`${command} failed (see output above)`);
 };

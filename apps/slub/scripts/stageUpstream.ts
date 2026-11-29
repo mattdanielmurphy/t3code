@@ -34,10 +34,13 @@ export function stageUpstream(kind: "mobile" | "relay") {
   const upstream = kind === "mobile" ? "apps/mobile" : "infra/relay";
   const target = NodePath.join(destination, upstream);
   NodeFS.mkdirSync(target, { recursive: true });
-  NodeFS.cpSync(NodePath.join(repo, upstream), target, {
+  const source = NodePath.join(repo, upstream);
+  NodeFS.cpSync(source, target, {
     recursive: true,
+    // Only the app's generated ios/android dirs are skipped; local modules keep their native code.
     filter: (path) =>
-      !/(?:^|\/)(?:node_modules|ios|android|\.expo|\.alchemy|\.env(?:\.[^/]*)?)(?:\/|$)/.test(path),
+      !/(?:^|\/)(?:node_modules|\.expo|\.alchemy|\.env(?:\.[^/]*)?)(?:\/|$)/.test(path) &&
+      !/^(?:ios|android)(?:\/|$)/.test(NodePath.relative(source, path)),
   });
   for (const entry of manifest.overrides.filter((item) =>
     item.upstream.startsWith(`${upstream}/`),
@@ -46,7 +49,14 @@ export function stageUpstream(kind: "mobile" | "relay") {
   }
   // Preserve upstream relative imports/Metro workspace paths in an isolated mirror. Checked blobs
   // plus exact edits make config and worker upgrades fail loudly instead of silently inheriting T3.
-  for (const name of ["scripts", "packages", "native", "node_modules"]) {
+  for (const name of [
+    "scripts",
+    "packages",
+    "native",
+    "node_modules",
+    "third-party-licenses",
+    "assets",
+  ]) {
     NodeFS.symlinkSync(NodePath.join(repo, name), NodePath.join(destination, name));
   }
   NodeFS.symlinkSync(
@@ -61,6 +71,7 @@ export function stageUpstream(kind: "mobile" | "relay") {
     "pnpm-workspace.yaml",
     "tsconfig.base.json",
     "tsconfig.effect.json",
+    "third-party-licenses.config.json",
   ]) {
     const source = NodePath.join(repo, name);
     if (NodeFS.existsSync(source)) NodeFS.copyFileSync(source, NodePath.join(destination, name));

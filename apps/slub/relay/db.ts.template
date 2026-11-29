@@ -44,7 +44,8 @@ export const RelayHyperdrive = Effect.gen(function* () {
       database: decodeURIComponent(url.pathname.slice(1)), user: decodeURIComponent(url.username),
       password: Redacted.make(decodeURIComponent(url.password)),
     },
-    mtls: { sslmode: "verify-full" },
+    // Cloudflare rejects verify-full without an uploaded CA; this is ISRG Roots X1+X2 (Let's Encrypt).
+    mtls: { sslmode: "verify-full", caCertificateId: yield* Config.string("SLUB_RELAY_DB_CA_ID") },
     caching: { disabled: true },
     originConnectionLimit: 10,
   });

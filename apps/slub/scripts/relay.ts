@@ -86,6 +86,11 @@ if (action === "migrate") {
       FCM_SERVICE_ACCOUNT: "",
       T3CHAT_LINK_SECRET: "",
     };
-    run("bun", ["node_modules/alchemy/bin/cli.js", "deploy", "--stage", "prod"], relay, env);
+    run(
+      "bun",
+      ["node_modules/alchemy/bin/cli.js", "deploy", "--stage", "prod", "--yes"],
+      relay,
+      env,
+    );
   } else console.log(`Slub relay staged at ${relay}; no resources deployed`);
 }
