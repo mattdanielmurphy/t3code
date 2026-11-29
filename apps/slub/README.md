@@ -278,3 +278,15 @@ paid-cloud fallback, and a complete future upstream upgrade still need a real
 end-to-end check. Slub iOS configuration and relay provisioning use audited staged
 overlays; account setup, deployment, archive/signing and real push delivery still
 need the credentialed checks in [MOBILE_AND_RELAY.md](MOBILE_AND_RELAY.md).
+
+## Install and stay updated (no build)
+
+Anyone can install the newest release and get a daily update check with one line:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/mattdanielmurphy/t3code/slub/apps/slub/scripts/update.sh | zsh -s -- --setup
+```
+
+It installs `~/.slub/bin/slub-update`. The 5:00 check installs a new release only while Slub Code
+is closed; otherwise it posts a notification. Run `~/.slub/bin/slub-update` to update now (it quits,
+replaces and reopens the app). Releases are tagged `slub-code-*` on the fork.

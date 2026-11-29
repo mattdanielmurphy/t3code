@@ -1,0 +1,84 @@
+#!/bin/zsh
+# Installs or updates Slub Code from the newest GitHub release (tags slub-code-*), for people
+# who don't build it themselves. First time:
+#   curl -fsSL https://raw.githubusercontent.com/mattdanielmurphy/t3code/slub/apps/slub/scripts/update.sh | zsh -s -- --setup
+# --setup  saves this script as ~/.slub/bin/slub-update, adds a daily check, then installs.
+# (none)   installs the newest release now: quits Slub Code, replaces it, reopens it.
+# --check  the daily check: installs only while Slub Code is closed, otherwise posts a notification.
+set -euo pipefail
+
+REPO=mattdanielmurphy/t3code
+APP="/Applications/Slub Code.app"
+STATE=~/.slub/installed-release
+SELF=~/.slub/bin/slub-update
+SRC="https://raw.githubusercontent.com/$REPO/slub/apps/slub/scripts/update.sh"
+mkdir -p ~/.slub/bin
+
+if [[ "${1:-}" == --setup ]]; then
+  curl -fsSL "$SRC" -o "$SELF" && chmod +x "$SELF"
+  PLIST=~/Library/LaunchAgents/cc.slub.update.plist
+  cat >"$PLIST" <<EOF
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>cc.slub.update</string>
+  <key>ProgramArguments</key><array><string>/bin/zsh</string><string>$SELF</string><string>--check</string></array>
+  <key>StartCalendarInterval</key><dict><key>Hour</key><integer>5</integer><key>Minute</key><integer>0</integer></dict>
+  <key>RunAtLoad</key><false/>
+  <key>StandardOutPath</key><string>$HOME/.slub/update.log</string>
+  <key>StandardErrorPath</key><string>$HOME/.slub/update.log</string>
+</dict></plist>
+EOF
+  launchctl bootout "gui/$(id -u)/cc.slub.update" 2>/dev/null || true
+  launchctl bootstrap "gui/$(id -u)" "$PLIST"
+  echo "Daily update check set up (5:00). Update any time with: $SELF"
+  exec zsh "$SELF"
+fi
+
+# Newest slub-code-* release (prereleases included) and its DMG.
+read -r TAG URL < <(curl -fsSL "https://api.github.com/repos/$REPO/releases?per_page=30" |
+  /usr/bin/python3 -c '
+import json, sys
+for r in json.load(sys.stdin):
+    if r["tag_name"].startswith("slub-code-") and not r["draft"]:
+        dmg = [a["browser_download_url"] for a in r["assets"] if a["name"].endswith(".dmg")]
+        if dmg: print(r["tag_name"], dmg[0]); break
+') || true
+[[ -n "${TAG:-}" ]] || { echo "No Slub Code release found."; exit 1; }
+if [[ -d "$APP" && "$(cat "$STATE" 2>/dev/null)" == "$TAG" ]]; then
+  echo "Slub Code is up to date ($TAG)."; exit 0
+fi
+
+if [[ "${1:-}" == --check ]] && pgrep -xq Slub; then
+  osascript -e "display notification \"Quit Slub Code, then run ~/.slub/bin/slub-update.\" with title \"Slub Code update ready ($TAG)\"" || true
+  exit 0
+fi
+
+# Run detached so quitting Slub Code (and a terminal inside it) doesn't stop the install.
+if [[ "${1:-}" != --detached && "${1:-}" != --check ]]; then
+  nohup perl -e 'use POSIX "setsid"; setsid(); exec @ARGV' -- zsh "${0:A}" --detached >~/.slub/update.log 2>&1 </dev/null &!
+  echo "Installing Slub Code $TAG: it quits, updates and reopens by itself. Log: ~/.slub/update.log"
+  exit 0
+fi
+
+WORK=$(mktemp -d ~/.slub/update.XXXXXX)
+trap 'hdiutil detach -quiet "$WORK/mnt" 2>/dev/null || true; rm -rf "$WORK"' EXIT
+curl -fsSL "$URL" -o "$WORK/slub.dmg"
+hdiutil attach -quiet -nobrowse -readonly -mountpoint "$WORK/mnt" "$WORK/slub.dmg"
+NEW="$WORK/mnt/Slub Code.app"
+[[ -d "$NEW" ]] || { echo "The DMG has no Slub Code.app."; exit 1; }
+spctl --assess --type execute "$NEW" || { echo "Gatekeeper rejected the download; not installing."; exit 1; }
+
+WAS_OPEN=0
+if pgrep -xq Slub; then
+  WAS_OPEN=1
+  osascript -e 'quit app "Slub Code"' || true
+  for _ in {1..30}; do pgrep -xq Slub || break; sleep 1; done
+  pgrep -xq Slub && { echo "Slub Code is still running. Quit it, then run ~/.slub/bin/slub-update again."; exit 1; }
+fi
+[[ -d "$APP" ]] && mv "$APP" ~/.Trash/"Slub Code old $(date +%s).app"
+ditto "$NEW" "$APP"
+echo "$TAG" >"$STATE"
+echo "Installed Slub Code $TAG."
+[[ $WAS_OPEN == 1 || "${1:-}" == --detached ]] && open "$APP"
+exit 0
