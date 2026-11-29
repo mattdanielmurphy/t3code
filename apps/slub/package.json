@@ -6,6 +6,7 @@
   "type": "module",
   "exports": {
     "./Bootstrap": "./Bootstrap.tsx",
+    "./SlubRowDefault": "./SlubRowDefault.tsx",
     "./useFirstRunDictation": "./useFirstRunDictation.ts",
     "./overrides/browserPcmCapture": "./overrides/browserPcmCapture.ts",
     "./overrides/browserVoiceInput": "./overrides/browserVoiceInput.ts",

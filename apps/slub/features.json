@@ -290,6 +290,22 @@
         "promote default",
         "owner"
       ]
+    },
+    {
+      "id": "default-votes",
+      "name": "Changed-from-default markers and default votes",
+      "summary": "Settings rows show a dot and \"Default: …\" when changed; the owner can make a value the default, everyone else can vote that it should be (value sent only when it carries no free text).",
+      "area": "Settings rows and the feedback backend",
+      "files": ["SlubRowDefault.tsx", "defaultsStore.ts", "defaultVotes.ts", "voteSafety.ts"],
+      "upstream": ["apps/web/src/components/settings/settingsLayout.tsx"],
+      "keywords": [
+        "default",
+        "vote",
+        "changed dot",
+        "make this the default",
+        "feedback",
+        "settings row"
+      ]
     }
   ]
 }

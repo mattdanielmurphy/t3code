@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 16 features covering 48 upstream overrides.
+Pinned to T3 v0.1.13: 17 features covering 49 upstream overrides.
 
 ## Long dictation without a stop
 
@@ -252,6 +252,29 @@ Slub's own defaults.json replaces upstream defaults; the owner can promote a cha
 - **Upstream code it imports:**
   - `packages/contracts/src/settings.ts`: `ClientSettingsSchema`, `DEFAULT_CLIENT_SETTINGS`, `DEFAULT_SERVER_SETTINGS`, `ServerSettings`
 - **Keywords the audit matches:** defaults, make this the default, settings log, settings changes, promote default, owner
+
+## Changed-from-default markers and default votes
+
+Settings rows show a dot and "Default: …" when changed; the owner can make a value the default, everyone else can vote that it should be (value sent only when it carries no free text).
+
+- **ID:** `default-votes`
+- **Overlaps upstream:** Settings rows and the feedback backend
+- **Slub files:** `SlubRowDefault.tsx`, `defaultsStore.ts`, `defaultVotes.ts`, `voteSafety.ts`
+- **Upstream overrides:**
+  - `apps/web/src/components/settings/settingsLayout.tsx`: 4 exact edits. Every settings row shows when its value differs from the default, what the default is, and lets the owner promote it or everyone else vote for it.
+- **Upstream code it imports:**
+  - `apps/web/src/branding.ts`: `APP_VERSION`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/tooltip.tsx`: `Tooltip`, `TooltipPopup`, `TooltipTrigger`
+  - `apps/web/src/hooks/useSettings.ts`: `usePrimarySettings`
+  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/state/environments.ts`: `usePrimaryEnvironmentId`
+  - `apps/web/src/state/query.ts`: `formatEnvironmentQueryError`
+  - `apps/web/src/state/server.ts`: `serverEnvironment`
+  - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `AtomCommand`
+  - `packages/contracts/src/index.ts`: `DEFAULT_UNIFIED_SETTINGS`, `ServerSettings`, `EnvironmentId`
+  - `packages/contracts/src/settings.ts`: `ClientSettingsSchema`, `ServerSettings`
+- **Keywords the audit matches:** default, vote, changed dot, make this the default, feedback, settings row
 
 ## Tooling (not features)
 

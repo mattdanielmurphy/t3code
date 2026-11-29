@@ -720,6 +720,29 @@
           "after": "        yield* Cache.set(settingsCache, cacheKey, { settings: next, parseFailure: Option.none() });\n        yield* Effect.sync(() => logServerSettingsChanges(logsDir, current, next));\n        const resolved"
         }
       ]
+    },
+    {
+      "upstream": "apps/web/src/components/settings/settingsLayout.tsx",
+      "blob": "70c80e47097b30259164f0105a84e1f3afd2845f",
+      "reason": "Every settings row shows when its value differs from the default, what the default is, and lets the owner promote it or everyone else vote for it",
+      "edits": [
+        {
+          "before": "import { useClearProjectOverrides, useClearScopedSettings } from \"./useScopedSettings\";",
+          "after": "import { useClearProjectOverrides, useClearScopedSettings } from \"./useScopedSettings\";\nimport { useSlubRowDefault } from \"../../../../slub/SlubRowDefault.tsx\";"
+        },
+        {
+          "before": "  const renderedStatus = status;\n",
+          "after": "  const slubDefault = useSlubRowDefault({\n    rowId: rowProps.id,\n    settingKeys,\n    environmentSettings: [...environmentSettingsById.values()],\n    hasReset: renderedReset != null,\n    projectScope: isProjectScope,\n  });\n  const renderedStatus = status;\n"
+        },
+        {
+          "before": "              {renderedReset}\n            </span>\n",
+          "after": "              {slubDefault.suppressReset\n                ? null\n                : slubDefault.withDefaultTooltip(renderedReset, SettingResetButton)}\n            </span>\n            {slubDefault.dot}\n"
+        },
+        {
+          "before": "            <div className=\"pt-0.5 text-xs text-muted-foreground\">{renderedStatus}</div>\n          ) : null}\n",
+          "after": "            <div className=\"pt-0.5 text-xs text-muted-foreground\">{renderedStatus}</div>\n          ) : null}\n          {slubDefault.actions}\n"
+        }
+      ]
     }
   ]
 }
