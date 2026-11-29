@@ -743,6 +743,25 @@
           "after": "            <div className=\"pt-0.5 text-xs text-muted-foreground\">{renderedStatus}</div>\n          ) : null}\n          {slubDefault.actions}\n"
         }
       ]
+    },
+    {
+      "upstream": "apps/web/src/hooks/useSettings.ts",
+      "blob": "9cb27b4cc261114b79e7cc8453a3bdc9430b1bff",
+      "reason": "Device settings changes are appended to a capped local change list, like the server's settings log",
+      "edits": [
+        {
+          "before": "import { appAtomRegistry } from \"~/rpc/atomRegistry\";",
+          "after": "import { appAtomRegistry } from \"~/rpc/atomRegistry\";\nimport { recordClientSettingsChanges } from \"../../../slub/clientSettingsChangeLog.ts\";"
+        },
+        {
+          "before": "  // Patches queued before hydration must publish before newer optimistic patches.\n  const deferPatch =",
+          "after": "  const slubSettingsBefore = getClientSettingsSnapshot();\n  // Patches queued before hydration must publish before newer optimistic patches.\n  const deferPatch ="
+        },
+        {
+          "before": "    await persist(getClientSettingsSnapshot());\n  }).catch((error) => {",
+          "after": "    await persist(getClientSettingsSnapshot());\n    recordClientSettingsChanges(slubSettingsBefore, patch);\n  }).catch((error) => {"
+        }
+      ]
     }
   ]
 }

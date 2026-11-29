@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 17 features covering 49 upstream overrides.
+Pinned to T3 v0.1.13: 17 features covering 50 upstream overrides.
 
 ## Long dictation without a stop
 
@@ -236,11 +236,11 @@ Snooze menus default to In 3 hours, This evening 6 pm, Tomorrow 9 am and In 7 da
 
 ## Settings defaults and change log
 
-Slub's own defaults.json replaces upstream defaults; the owner can promote a changed setting to a default (committed and logged), and every server settings change is logged with credentials redacted.
+Slub's own defaults.json replaces upstream defaults; the owner can promote a changed setting to a default (committed and logged), and every server settings change is logged with credentials redacted, and device settings changes go to a capped local list.
 
 - **ID:** `settings-defaults`
 - **Overlaps upstream:** Settings contract, server RPC and settings service
-- **Slub files:** `defaultsContract.ts`, `defaultsServer.ts`, `settingDefaults.ts`, `settingsChangeLog.ts`
+- **Slub files:** `defaultsContract.ts`, `defaultsServer.ts`, `settingDefaults.ts`, `settingsChangeLog.ts`, `clientSettingsChangeLog.ts`
 - **Upstream overrides:**
   - `packages/contracts/src/rpc.ts`: 4 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
   - `packages/contracts/src/clientRpcPermissions.ts`: 1 exact edit. Slub's settings-defaults methods are guarded like other settings methods.
@@ -249,6 +249,7 @@ Slub's own defaults.json replaces upstream defaults; the owner can promote a cha
   - `packages/client-runtime/src/state/server.ts`: 1 exact edit. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/serverSettings.ts`: 3 exact edits. Slub logs every server settings change to logs/settings-changes.jsonl, credentials redacted.
   - `packages/contracts/src/settings.ts`: 8 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
+  - `apps/web/src/hooks/useSettings.ts`: 3 exact edits. Device settings changes are appended to a capped local change list, like the server's settings log.
 - **Upstream code it imports:**
   - `packages/contracts/src/settings.ts`: `ClientSettingsSchema`, `DEFAULT_CLIENT_SETTINGS`, `DEFAULT_SERVER_SETTINGS`, `ServerSettings`
 - **Keywords the audit matches:** defaults, make this the default, settings log, settings changes, promote default, owner
