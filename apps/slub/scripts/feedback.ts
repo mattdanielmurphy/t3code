@@ -15,18 +15,15 @@ if (process.argv[2] !== "deploy") throw new Error("Use: bun run feedback:deploy"
 const values = NodeFS.existsSync(envPath)
   ? NodeUtil.parseEnv(NodeFS.readFileSync(envPath, "utf8"))
   : {};
-for (const key of [
-  "CLOUDFLARE_ACCOUNT_ID",
-  "CLOUDFLARE_API_TOKEN",
-  "SLUB_FEEDBACK_TALLIES_TOKEN",
-]) {
+// Without an API token, wrangler uses its own `wrangler login` session.
+for (const key of ["CLOUDFLARE_ACCOUNT_ID", "SLUB_FEEDBACK_TALLIES_TOKEN"]) {
   if (!values[key]) throw new Error(`Set ${key} in apps/slub/feedback/.env`);
 }
 // Credentials reach wrangler only through its environment, never its arguments.
 const env = {
   ...process.env,
   CLOUDFLARE_ACCOUNT_ID: values.CLOUDFLARE_ACCOUNT_ID,
-  CLOUDFLARE_API_TOKEN: values.CLOUDFLARE_API_TOKEN,
+  ...(values.CLOUDFLARE_API_TOKEN ? { CLOUDFLARE_API_TOKEN: values.CLOUDFLARE_API_TOKEN } : {}),
 };
 
 function wrangler(args: string[], input?: string, allowFailure = false) {
