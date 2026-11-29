@@ -84,6 +84,22 @@ T3CODE_HOME="$PWD/tmp/package-home" "$(cat dist/package-path.txt)/Contents/MacOS
 Do not use `~/.slub/userdata` (or `~/.t3/userdata`) for development or tests. Upstream automatic app
 updates are disabled by default so they cannot replace this fork.
 
+## Release a notarized download
+
+With the Developer ID Application certificate in the login keychain, `bun run package`
+signs every binary with the hardened runtime (entitlements in `assets/entitlements.mac.plist`).
+Then:
+
+```bash
+bun run release
+```
+
+makes `Slub-Code-<version>.dmg` next to the package, signs it, notarizes it with the
+`slub-notary` notarytool keychain profile (`SLUB_NOTARY_PROFILE` to change), staples it and
+checks Gatekeeper accepts it. The path goes to `dist/release-path.txt`. Share it as a GitHub
+prerelease on the fork, for example
+`gh release create slub-code-<version>-test.N "$(cat dist/release-path.txt)" --repo mattdanielmurphy/t3code --target slub --prerelease`.
+
 ## Ship web changes without a restart
 
 When a change only touches the web client (most Slub overrides do), ship it to the
