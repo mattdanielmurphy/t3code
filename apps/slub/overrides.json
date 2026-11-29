@@ -388,6 +388,32 @@
           "after": "if (handleOpenUrl(url.replace(/^slubcode:/i, \"t3code:\"))) event.preventDefault();"
         }
       ]
+    },
+    {
+      "upstream": "apps/web/src/components/sidebar/SidebarThreadRow.tsx",
+      "blob": "0be1b2cb3a127fe1a4ee5fb244e85c5018d154e3",
+      "reason": "Sidebar thread cards show the project icon as a large side column",
+      "edits": [
+        {
+          "before": "            \"relative z-10 h-[4.875rem] px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)\",\n            metaLineEmpty && \"h-auto\",\n          )}\n        >\n          <div className=\"flex h-5 min-w-0 items-center gap-1.5\">\n            {draftIndicator}\n            {props.project ? (\n              <ProjectFavicon project={props.project} className=\"size-4 shrink-0\" />\n            ) : null}\n",
+          "after": "            \"relative z-10 flex h-[4.875rem] gap-2.5 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)\",\n            metaLineEmpty && \"h-auto\",\n          )}\n        >\n          {props.project ? (\n            <ProjectFavicon project={props.project} className=\"mt-0.5 size-8 shrink-0\" />\n          ) : null}\n          <div className=\"min-w-0 flex-1\">\n          <div className=\"flex h-5 min-w-0 items-center gap-1.5\">\n            {draftIndicator}\n"
+        },
+        {
+          "before": "            {titleLineIcons}\n          </div>\n          {metaLine}\n        </div>\n      </ThreadHoverCardTrigger>",
+          "after": "            {titleLineIcons}\n          </div>\n          {metaLine}\n          </div>\n        </div>\n      </ThreadHoverCardTrigger>"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/Sidebar.tsx",
+      "blob": "5d9e0310afd53005c0cea77293ba67c90ec86ad9",
+      "reason": "Sidebar rows name the machine only for threads on another machine",
+      "edits": [
+        {
+          "before": "  const environmentLabelById = new Map(\n    environments.map((environment) => [environment.environmentId, environment.label] as const),\n  );",
+          "after": "  // This Mac's own threads need no machine name; only other machines are labelled.\n  const primaryEnvironmentId = usePrimaryEnvironmentId();\n  const environmentLabelById = new Map(\n    environments\n      .filter((environment) => environment.environmentId !== primaryEnvironmentId)\n      .map((environment) => [environment.environmentId, environment.label] as const),\n  );"
+        }
+      ]
     }
   ]
 }

@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 11 features covering 31 upstream overrides.
+Pinned to T3 v0.1.13: 12 features covering 33 upstream overrides.
 
 ## Long dictation without a stop
 
@@ -180,6 +180,17 @@ Keeps the app's data in ~/.slub instead of ~/.t3 and opens slubcode:// links the
   - `apps/desktop/src/app/DesktopStatePaths.ts`: 1 exact edit. Slub keeps its data in ~/.slub.
   - `apps/desktop/src/app/DesktopClerk.ts`: 1 exact edit. slubcode:// links behave like t3code:// links.
 - **Keywords the audit matches:** slub home, .slub, T3CODE_HOME, slubcode, url scheme, deep link
+
+## Sidebar cards with large project icons
+
+Thread cards in the sidebar show the project icon as a large side column, and name the machine only for threads that run on another machine.
+
+- **ID:** `sidebar-cards`
+- **Overlaps upstream:** Web sidebar (apps/web/src/components/Sidebar.tsx, sidebar/SidebarThreadRow.tsx)
+- **Upstream overrides:**
+  - `apps/web/src/components/Sidebar.tsx`: 1 exact edit. Sidebar rows name the machine only for threads on another machine.
+  - `apps/web/src/components/sidebar/SidebarThreadRow.tsx`: 2 exact edits. Sidebar thread cards show the project icon as a large side column.
+- **Keywords the audit matches:** project icon, sidebar card, favicon, machine label, environment label
 
 ## Tooling (not features)
 
