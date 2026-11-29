@@ -110,7 +110,7 @@ await NodeFSP.writeFile(
   JSON.stringify(
     {
       name: "slub-desktop",
-      productName: "T3 Code (Slub)",
+      productName: "Slub Code",
       version: rootPackage.version,
       private: true,
       main: "apps/desktop/dist-electron/boot.cjs",

@@ -63,7 +63,7 @@ export function slubOverlay(): Plugin {
       order: "post",
       handler(html) {
         return html
-          .replace(/<title>[^<]*<\/title>/, "<title>T3 Code (Slub) — Unofficial</title>")
+          .replace(/<title>[^<]*<\/title>/, "<title>Slub Code</title>")
           .replace('src="/apple-touch-icon.png"', 'src="/slub-icon.svg"')
           .replace(/<link[^>]+rel="manifest"[^>]*>/g, "")
           .replace(/<link[^>]+rel="(?:icon|apple-touch-icon)"[^>]*>/g, "")

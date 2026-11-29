@@ -43,15 +43,15 @@
     {
       "upstream": "apps/web/src/branding.ts",
       "blob": "bf5b76f0dd1b7a4dd698ea943eaa0cc0520c2b82",
-      "reason": "Prominent unofficial app name",
+      "reason": "Own app name (Slub Code), clearly not the official app",
       "edits": [
         {
           "before": "export const APP_BASE_NAME = injectedDesktopAppBranding?.baseName ?? \"T3 Code\";",
-          "after": "export const APP_BASE_NAME = \"T3 Code (Slub) — Unofficial\";"
+          "after": "export const APP_BASE_NAME = \"Slub Code\";"
         },
         {
           "before": "injectedDesktopAppBranding?.displayName ??",
-          "after": "\"T3 Code (Slub) — Unofficial\" ||"
+          "after": "\"Slub Code\" ||"
         }
       ]
     },
@@ -68,11 +68,11 @@
       "edits": [
         {
           "before": "const APP_BASE_NAME = \"T3 Code\";",
-          "after": "const APP_BASE_NAME = \"T3 Code (Slub)\";"
+          "after": "const APP_BASE_NAME = \"Slub Code\";"
         },
         {
           "before": "displayName: `${APP_BASE_NAME} (${stageLabel})`,",
-          "after": "displayName: `${APP_BASE_NAME} — Unofficial`,"
+          "after": "displayName: APP_BASE_NAME,"
         },
         {
           "before": "isDevelopment ? \"com.t3tools.t3code.dev\" : \"com.t3tools.t3code\"",

@@ -1,4 +1,4 @@
-# T3 Code (Slub)
+# Slub Code
 
 An unofficial personal fork based on T3 Code, currently pinned to **v0.1.13**.
 It is not affiliated with or maintained by T3 Tools. The green Slub icon and

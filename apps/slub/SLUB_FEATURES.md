@@ -114,13 +114,13 @@ The dictation cleanup prompts and Apple Speech keep swear words verbatim instead
 
 ## Unofficial Slub name and icon
 
-Shows the app as "T3 Code (Slub) — Unofficial" with the green Slub icon and wordmark and its own macOS app ID, so it never looks like the official app.
+Shows the app as "Slub Code" with the green Slub icon and wordmark and its own macOS app ID, so it never looks like the official app.
 
 - **ID:** `unofficial-branding`
 - **Overlaps upstream:** App name, wordmark, icon, desktop identity
 - **Slub files:** `overrides/T3Wordmark.tsx`, `assets/icon.svg`, `assets/icon.png`
 - **Upstream overrides:**
-  - `apps/web/src/branding.ts`: 2 exact edits. Prominent unofficial app name.
+  - `apps/web/src/branding.ts`: 2 exact edits. Own app name (Slub Code), clearly not the official app.
   - `apps/web/src/components/T3Wordmark.tsx`: replaced by `overrides/T3Wordmark.tsx`. Replace the protected upstream wordmark.
   - `apps/desktop/src/app/DesktopEnvironment.ts`: 3 exact edits. Unofficial identity and own app ID.
 - **Also touches:** `apps/web/index.html` (outside overrides.json)

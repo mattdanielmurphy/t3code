@@ -14,7 +14,7 @@ const requireDesktop = NodeModule.createRequire(
   NodePath.resolve(repo, "apps/desktop/package.json"),
 );
 const executable = requireDesktop("electron") as string;
-const output = NodePath.resolve(slub, `release/${Date.now()}/T3 Code (Slub).app`);
+const output = NodePath.resolve(slub, `release/${Date.now()}/Slub Code.app`);
 await NodeFSP.mkdir(NodePath.dirname(output), { recursive: true });
 function command(cmd: string, args: string[]) {
   const result = NodeChildProcess.spawnSync(cmd, args, { stdio: "inherit" });
@@ -109,8 +109,8 @@ for (const [name, select] of [
 const info = NodePath.resolve(output, "Contents/Info.plist");
 for (const [key, value] of Object.entries({
   CFBundleIdentifier: "ca.mattmurphy.slub",
-  CFBundleDisplayName: "T3 Code (Slub)",
-  CFBundleName: "T3 Code (Slub)",
+  CFBundleDisplayName: "Slub Code",
+  CFBundleName: "Slub Code",
   CFBundleExecutable: "Slub",
   CFBundleIconFile: "slub.icns",
   NSMicrophoneUsageDescription: "Slub uses the microphone when you start dictation.",
