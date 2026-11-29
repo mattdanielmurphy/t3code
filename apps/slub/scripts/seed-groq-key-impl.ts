@@ -10,10 +10,10 @@ import * as Option from "effect/Option";
 import * as Redacted from "effect/Redacted";
 import * as FetchHttpClient from "effect/http/FetchHttpClient";
 import * as NetService from "@t3tools/shared/Net";
+import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import * as ServerSecretStore from "../../server/src/auth/ServerSecretStore.ts";
 import * as ServerConfig from "../../server/src/config.ts";
 import { resolveCliAuthConfig } from "../../server/src/cli/config.ts";
-import * as SqlitePersistence from "../../server/src/persistence/Sqlite.ts";
 import * as ManagedPolicy from "../../server/src/policy/ManagedPolicy.ts";
 import * as SecretResolver from "../../server/src/secrets/SecretResolver.ts";
 import * as ServerSettings from "../../server/src/serverSettings.ts";
@@ -40,7 +40,13 @@ export async function seed(input: { readonly key: string; readonly baseDir?: str
       Layer.provide(
         Layer.mergeAll(
           ServerSecretStore.layer,
-          SqlitePersistence.layerCliConfig,
+          // Saving a credential only needs history reads; never migrate or write the live database.
+          NodeSqliteClient.layer({
+            filename: config.dbPath,
+            readonly: true,
+            readerWorker: false,
+            writerWorker: false,
+          }),
           ManagedPolicy.layer,
         ),
       ),

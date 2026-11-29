@@ -43,3 +43,39 @@ audit was exercised without applying a future stable upgrade.
 
 See [README.md](README.md) for build/run/package commands and the complete
 shadowed-file inventory, and [overrides.json](overrides.json) for audited blobs.
+
+## Groq follow-up
+
+The Groq provider, batch-only path, first-run preference, HTTP 429 fallback,
+and fallback toast were already present in the committed overlay. No physical
+upstream edit was needed: server and contracts are successfully transformed by
+the same build plugin. The existing manifest flags all four Groq integration
+points for prominent review during upgrades.
+
+| Upstream source                                           | Build-time patch | Physical changes |
+| --------------------------------------------------------- | ---------------- | ---------------- |
+| `packages/contracts/src/speech.ts`                        | +6 / -1          | 0                |
+| `packages/contracts/src/settings.ts`                      | +4 / -2          | 0                |
+| `apps/server/src/speech/CloudSpeech.ts`                   | +5 / -3          | 0                |
+| `apps/web/src/components/settings/VoiceSettingsPanel.tsx` | +6 / -0          | 0                |
+
+The key importer now uses a read-only SQLite connection rather than the CLI
+database initializer. With a fake key in an isolated existing home, import and
+repeat import passed, and a SHA-256 check confirmed unchanged database bytes.
+The real key was then imported once from your specified environment file through
+`CloudSpeech.setKey`, without printing it, copying it to a test home, or starting
+another backend. Presence checks afterward reported both Groq and OpenRouter
+configured in your normal install's settings.
+
+The full relevant existing suites passed: contracts speech/settings (44 tests),
+server cloud speech/HTTP (12), browser Voice settings/voice input (33), and the
+Slub overlay suite (17). That is 106 tests across 11 files. The existing upstream
+suites run against upstream source; the Slub suite exercises the transformed
+Groq contracts and server requests, first-run preference, and fallback. Slub
+typecheck, formatting, and lint also pass.
+
+The running installed app was not replaced or restarted. Saving the key alone
+does not make that app dictate through Groq; the fork must be launched and its
+actual microphone flow verified. The prior no-cloud-key fresh-home smoke test
+used Apple Speech, while Groq selection with a saved key is covered by the
+overlay tests.

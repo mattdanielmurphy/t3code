@@ -90,7 +90,11 @@ updates are disabled by default so they cannot replace this fork.
 To import an existing Groq key, the optional `seed-groq-key` script takes the
 path to its environment file and `--base-dir <isolated-home>` for testing.
 It writes through the app's speech settings store and prints presence flags,
-never the key. Do not run it against a live backend's home.
+never the key. The existing database is opened read-only, without migrations;
+start the app once before importing into a new home. Importing a key does not
+change the running app's selected dictation destination or enable a provider
+its installed build does not support. An older upstream build can discard the
+unknown Groq setting when it later saves settings, so switch to Slub after import.
 
 ## Weekly stable upgrade
 
