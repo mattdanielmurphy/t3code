@@ -18,3 +18,33 @@ Risks: the server serving a swappable web folder is an upstream change (needs an
 - **Web lane, done:** `bun run ship-web` swaps the web bundle in `~/.slub/web/current`; windows reload, agents keep running. A compatibility key keeps web bundles on the app they were built for. See README "Ship web changes without a restart".
 - **Next:** a launchd tick that runs the web lane from origin/slub by itself.
 - **Then, app lane:** hud-kit `selfupdate.sh` builds and swaps the whole app, only while no thread is mid-turn (`su_busy`), and rolls back if the new app doesn't come up.
+
+## 2026-11-29 · Every code snippet is runnable, including inline code and Python/JS
+
+**Idea (Matt):** All code snippets should be runnable (his screenshot: inline `mc play --id 787464206` had no Run button). If a snippet is plain Python or JavaScript, Run should run it with `python3` / `bun` automatically.
+
+**Take:** Strong and small. Today the "Run in terminal" button only shows on fenced blocks tagged sh/bash/zsh/etc. (`apps/web/src/components/chat/MarkdownCodeBlock.tsx` `canRun`), so inline code never gets one. Plan: a small hover Run on inline code that looks like a command (first word is on PATH or a known CLI, no spaces-only prose), plus `python`/`py` fences → `python3 -c`/temp file and `js`/`ts` fences → `bun run` temp file. Risk: one click runs code an agent wrote; keep it a visible terminal run, never silent. Size: small.
+
+## 2026-11-29 · Asana integration (on hold)
+
+**Idea (Matt):** Probably want Asana integration, but hold off until we're sure we like Asana and are sticking with it.
+
+**Take:** Right call to wait. A claude.ai Asana connector already exists (needs sign-in), so agents can read and write tasks without Slub code; a native integration only makes sense once Asana is where tasks actually live, and it would compete with the queue below. Size: big, parked.
+
+## 2026-11-29 · Quick queue for tiny changes, with agents batch-building the approved ones
+
+**Idea (Matt):** A way to very quickly jot tiny changes or small feature ideas without deciding on them or having Claude act right away, like `/queue`. Each item can be marked "OK for Claude to just build" (most things), and agents periodically look at those and build similar ones together to be efficient.
+
+**Take:** Strong; it's `/queue` promoted to a real app feature. The `/queue` skill already writes IDEAS.md entries with a small/big size; the new parts are (1) a capture box that takes one line and returns instantly, (2) a per-item "auto-build OK" flag, (3) a scheduled task that groups OK'd items by project/area and hands each group to one grunt-tier agent, then reports what shipped. Risk: an agent building something you'd have vetoed; keep auto-build items to small, reversible ones and show a daily "built for you" list with one-tap revert. Size: big (capture is small; the batching agent is the real work).
+
+## 2026-11-29 · ⌘N = "New task": ask for anything, it gets routed and the right model picked
+
+**Idea (Matt):** ⌘N should be "new task": hit it, ask for anything, and it's handled properly, including choosing the best model. Reuse the "New task" thing already built for the Claude sidebar.
+
+**Take:** Strong, and it's the same "one inbox for every ask" idea from ai-os IDEAS.md (2026-11-11), now landing in Slub Code. A cheap model classifies the ask (queue it / answer / build / route to an existing thread) and picks the model via `grunt_tier.py`; always show "sent to X with model Y" with one-tap change, because a silent misroute loses the task. ⌘N currently means new thread, so the plain new-thread action needs another shortcut. Size: big.
+
+## 2026-11-29 · Better screen capture: mark up, screen recording, and it opens New task
+
+**Idea (Matt):** The hold-both-Shift-keys capture has great polish (animation, sound), but it shouldn't just drop the shot into whatever thread is open. You should be able to mark it up, there should be screen recording too, and finishing a capture should open the ⌘N New task box with it attached.
+
+**Take:** Strong; fixes a real misfire (shots landing in the wrong thread). Keep the existing Hammerspoon trigger, animation and sound; after capture open a markup step (macOS's built-in Markup via Quick Look is free to reuse before building our own) and then the New task box. Recording can use `screencapture -v` or ScreenCaptureKit. Depends on ⌘N New task existing first. Size: big.
