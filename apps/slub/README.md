@@ -1,0 +1,174 @@
+# T3 Code (Slub)
+
+An unofficial personal fork based on T3 Code, currently pinned to **v0.1.13**.
+It is not affiliated with or maintained by T3 Tools. The green Slub icon and
+wordmark distinguish it from the official app.
+
+All maintained fork files live here. Upstream source files remain unchanged;
+the workspace lockfile is the only permitted change outside `apps/slub`.
+The build imports upstream's Vite and desktop bundler configurations, redirects
+the few replaced modules, and applies checked, exact source edits to the rest.
+It does not copy the web application into this package.
+
+## Build, verify, and run
+
+Use the repository's Node version, `vp`, Bun, and Xcode 26 or later on macOS 26.
+Install workspace dependencies from the repository root:
+
+```sh
+vp i
+cd apps/slub
+bun run typecheck
+bun run test
+bun run build
+bun run smoke
+bun run start
+```
+
+`build` puts the web client, server, desktop bundles, and Apple Speech helper
+inside `dist/app`. It builds the native helper from a small temporary staging
+directory here; prior staging directories go to Trash. The source launch uses
+`apps/slub/tmp/home`, and every smoke run gets a new `tmp/smoke-home-*` directory.
+Both the backend and Chromium profile stay in that selected home. Source launches
+never attach to your installed app's database.
+
+`smoke` runs Electron with an invisible window, checks automatic dictation
+configuration before visiting Settings, checks the displayed shortcuts, saves
+`tmp/smoke.png`, and closes its own app. It does not record the microphone.
+Source artifacts use links to installed workspace dependencies, so keep the
+checkout and its dependencies in place when running them.
+
+## Package
+
+After a successful build, run this from `apps/slub`:
+
+```sh
+bun run package
+```
+
+This creates an ad-hoc-signed macOS `.app` in `release/<timestamp>/`, including
+its runtime dependency graph and Apple Speech helper. The exact path is written
+to `dist/package-path.txt`. Packaging does not install or open it. The app is
+for local use; it is not notarized for distribution. Windows and Linux packaging
+are not implemented here.
+
+**A packaged launch uses normal `~/.t3` server data unless `T3CODE_HOME` is set.**
+Quit the official app before using that home: only one backend may own it.
+The Slub Chromium profile is separate, under `<T3CODE_HOME>/slub-electron`
+(default `~/.t3/slub-electron`). For packaged testing, pass a separate home
+directly to the app's executable:
+
+```sh
+T3CODE_HOME="$PWD/tmp/package-home" "$(cat dist/package-path.txt)/Contents/MacOS/Slub"
+```
+
+Do not use `~/.t3/userdata` for development or tests. Upstream automatic app
+updates are disabled by default so they cannot replace this fork.
+
+## Dictation and shortcuts
+
+- `Cmd-D` starts or finishes dictation. `Cmd-Shift-D` toggles the diff.
+  Both apply outside terminal focus; terminal split shortcuts are preserved.
+  Explicit custom keybindings continue to take precedence.
+- Long recordings use ordered background transcription requests, with a quiet
+  frame preferred between 3:58 and 4:00 and a hard four-minute chunk ceiling.
+  Capture continues across requests. If two chunks remain unfinished, the app
+  warns; a third unfinished chunk stops capture while transcription catches up.
+- First run selects a saved Groq key first, then a saved OpenRouter key whose
+  catalog contains the configured transcription model, then Apple Speech,
+  another saved cloud key, or an installed environment engine. An explicit
+  previous choice or opt-out is preserved. Microphone permission is requested
+  when you start dictation, not during startup.
+- On macOS 26, Apple Speech works without a cloud key and downloads its language
+  model through Apple's preparation flow if needed. An older system with no
+  saved key and no installed environment engine still needs an engine configured.
+- Groq rate-limit fallback uses the existing OpenRouter key when available;
+  OpenRouter requests may be billed. Existing cleanup instructions remain in
+  effect. The inherited Groq changes also keep profanity in the default cleanup
+  prompt and remove Apple's etiquette replacement option in the staged helper.
+
+To import an existing Groq key, the optional `seed-groq-key` script takes the
+path to its environment file and `--base-dir <isolated-home>` for testing.
+It writes through the app's speech settings store and prints presence flags,
+never the key. Do not run it against a live backend's home.
+
+## Weekly stable upgrade
+
+Nothing is scheduled. Once a week, inspect the newest stable tag from the
+repository root:
+
+```sh
+bun apps/slub/scripts/upgrade.ts
+```
+
+The command fetches upstream tags, excludes prereleases, and compares every
+override's recorded blob with the newest stable tag. Groq-related source
+changes receive an additional prominent review warning. The current pin and
+all audited source hashes live in `overrides.json`.
+
+To merge the stable tag into a clean `slub` branch and run installation,
+typecheck, focused tests, and the complete Slub build:
+
+```sh
+bun apps/slub/scripts/upgrade.ts --apply
+```
+
+Changed overrides require a source audit. Inspect each reported file against
+its recorded blob, update any replacement or source edit, and commit those
+repairs. Only after reviewing them, run:
+
+```sh
+bun apps/slub/scripts/upgrade.ts --apply --accept-overrides
+```
+
+That records the accepted hashes and new pin. Inspect the resulting diff, run
+the isolated smoke test, commit the audited upgrade, and push only to origin.
+If a source edit no longer matches exactly once, the build fails with the
+affected upstream path. Never resolve that by editing the upstream file.
+
+## Override inventory
+
+The table below lists every upstream file shadowed by this build. `overrides.json`
+is authoritative and records each source blob, replacement path, exact edit,
+and upgrade-review flag. New Slub modules such as the segment coordinator and
+first-run bootstrap have no upstream file to shadow.
+
+| Upstream file                                                   | Why it is shadowed                                                                                  |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `apps/web/src/speech/browserPcmCapture.ts`                      | Bounded background transcription without a five-minute capture stop                                 |
+| `apps/web/src/speech/browserVoiceInput.ts`                      | Bounded background transcription without a five-minute capture stop                                 |
+| `apps/web/src/speech/pcmWorklet.ts`                             | Bounded background transcription without a five-minute capture stop                                 |
+| `apps/web/src/speech/voiceInputSession.ts`                      | Bounded background transcription without a five-minute capture stop                                 |
+| `packages/shared/src/keybindings.ts`                            | Dictation on mod+d, diff on mod+shift+d; terminal shortcuts preserved                               |
+| `apps/web/src/branding.ts`                                      | Prominent unofficial app name                                                                       |
+| `apps/web/src/components/T3Wordmark.tsx`                        | Replace the protected upstream wordmark                                                             |
+| `apps/desktop/src/app/DesktopEnvironment.ts`                    | Unofficial identity and own app ID                                                                  |
+| `apps/desktop/src/app/DesktopConfig.ts`                         | Weekly audited upgrades replace the upstream auto-update feed                                       |
+| `apps/desktop/src/app/DesktopUserData.ts`                       | Own Chromium profile under the selected T3 home, isolated from the official running app             |
+| `apps/web/src/routes/__root.tsx`                                | Mount automatic dictation configuration once after local authentication, including the welcome page |
+| `packages/contracts/src/speech.ts`                              | Groq cloud speech provider; cleanup prompt keeps profanity verbatim                                 |
+| `packages/contracts/src/settings.ts`                            | Groq cloud speech credential and dictation destination                                              |
+| `apps/server/src/speech/CloudSpeech.ts`                         | Groq Whisper endpoint on the OpenAI-style multipart path                                            |
+| `apps/web/src/components/settings/VoiceSettingsPanel.tsx`       | Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's)                       |
+| `apps/server/src/textGeneration/TranscriptionPostProcessing.ts` | Dictation cleanup keeps profanity verbatim                                                          |
+| `native/apple-speech/AppleSpeechEngine.swift`                   | Apple speech keeps profanity: no etiquette replacements (applied to a staged copy at build time)    |
+| `apps/web/src/i18n/translations/de.json`                        | Four long-dictation backlog warnings                                                                |
+| `apps/web/src/i18n/translations/en.json`                        | Four long-dictation backlog warnings                                                                |
+| `apps/web/src/i18n/translations/es.json`                        | Four long-dictation backlog warnings                                                                |
+| `apps/web/src/i18n/translations/fr.json`                        | Four long-dictation backlog warnings                                                                |
+| `apps/web/src/i18n/translations/ja.json`                        | Four long-dictation backlog warnings                                                                |
+| `apps/web/src/i18n/translations/ko.json`                        | Four long-dictation backlog warnings                                                                |
+| `apps/web/src/i18n/translations/pt-BR.json`                     | Four long-dictation backlog warnings                                                                |
+| `apps/web/src/i18n/translations/ru.json`                        | Four long-dictation backlog warnings                                                                |
+| `apps/web/src/i18n/translations/sv.json`                        | Four long-dictation backlog warnings                                                                |
+| `apps/web/src/i18n/translations/zh.json`                        | Four long-dictation backlog warnings                                                                |
+
+## Verification limits
+
+The focused tests cover chunk ordering and PCM preservation, quiet boundaries,
+backlog and cancellation behavior, keybinding defaults, first-run selection,
+Groq request and fallback behavior with mocked transport, translation additions,
+and upgrade reporting. The desktop smoke check exercises the built app with a
+separate home. A real microphone, actual macOS microphone permission interaction,
+paid-cloud fallback, and a complete future upstream upgrade still need a real
+end-to-end check. Mobile remains upstream and receives no Slub overlay.

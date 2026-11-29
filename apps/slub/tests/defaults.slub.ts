@@ -125,8 +125,31 @@ it("builds the Apple helper from a staged copy that keeps profanity", () => {
 });
 
 it("every surgical override still applies exactly once to the pinned source", () => {
+  const paths = manifest.overrides.map((entry) => entry.upstream);
+  expect(new Set(paths).size).toBe(paths.length);
   for (const entry of manifest.overrides) {
     const source = NodeFS.readFileSync(NodePath.resolve(repo, entry.upstream), "utf8");
     expect(() => applyEdits(source, entry), entry.upstream).not.toThrow();
+  }
+});
+
+it("adds all four dictation warnings to every locale without changing existing translations", () => {
+  const ids = ["966de4ab5b265f73", "afaa52a782a04417", "92176771de05a353", "498edf5047c025d2"];
+  const locales = manifest.overrides.filter((entry) =>
+    entry.upstream.includes("/i18n/translations/"),
+  );
+  const upstreamLocales = NodeFS.readdirSync(
+    NodePath.resolve(repo, "apps/web/src/i18n/translations"),
+  )
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => `apps/web/src/i18n/translations/${file}`);
+  expect(locales.map((entry) => entry.upstream).sort()).toEqual(upstreamLocales.sort());
+  for (const entry of locales) {
+    const source = NodeFS.readFileSync(NodePath.resolve(repo, entry.upstream), "utf8");
+    const original = JSON.parse(source);
+    const translated = JSON.parse(applyEdits(source, entry as Override));
+    for (const id of ids) expect(translated[id], entry.upstream).toBeTruthy();
+    for (const id of ids) delete translated[id];
+    expect(translated).toEqual(original);
   }
 });

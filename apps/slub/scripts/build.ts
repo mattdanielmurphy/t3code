@@ -2,6 +2,7 @@
 import * as NodeChildProcess from "node:child_process";
 import * as NodePath from "node:path";
 import * as NodeFSP from "node:fs/promises";
+import * as NodeOS from "node:os";
 
 import { build as buildWeb } from "vite-plus";
 import { build as pack } from "vite-plus/pack";
@@ -68,7 +69,14 @@ for (const name of ["desktop", "server"]) {
 }
 // Upstream's helper script builds the Swift beside it, so edit a staged copy instead of the repo.
 const swiftStage = NodePath.resolve(slub, "tmp/apple-speech-stage");
-await NodeFSP.rm(swiftStage, { recursive: true, force: true });
+try {
+  await NodeFSP.rename(
+    swiftStage,
+    NodePath.join(NodeOS.homedir(), ".Trash", `slub-apple-speech-stage-${Date.now()}`),
+  );
+} catch (cause) {
+  if (!(cause instanceof Error && "code" in cause && cause.code === "ENOENT")) throw cause;
+}
 await NodeFSP.mkdir(NodePath.resolve(swiftStage, "apps/desktop/scripts"), { recursive: true });
 await NodeFSP.mkdir(NodePath.resolve(swiftStage, "native/apple-speech"), { recursive: true });
 await NodeFSP.cp(
