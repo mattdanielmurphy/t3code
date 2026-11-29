@@ -1,4 +1,5 @@
 import { refreshTheme } from "../web/src/hooks/useTheme";
+import { useInkedBubbles } from "./inkedBubbles";
 import { seedSlubTheme } from "./slubTheme";
 import { useFirstRunDictation } from "./useFirstRunDictation";
 import { useWebUpdate } from "./useWebUpdate";
@@ -12,6 +13,7 @@ try {
 
 export function SlubBootstrap() {
   useFirstRunDictation();
+  useInkedBubbles();
   useWebUpdate();
   return null;
 }
