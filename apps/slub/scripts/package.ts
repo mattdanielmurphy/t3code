@@ -150,14 +150,29 @@ for (const size of [16, 32, 128, 256, 512]) {
   }
 }
 command("iconutil", ["-c", "icns", iconset, "-o", NodePath.resolve(resources, "slub.icns")]);
+// Sign with a real certificate when one is installed, so firewalls like Little Snitch and macOS
+// privacy prompts recognise every rebuild as the same app. Ad-hoc signing changes identity each build.
+const identities = NodeChildProcess.execFileSync(
+  "security",
+  ["find-identity", "-v", "-p", "codesigning"],
+  {
+    encoding: "utf8",
+  },
+);
+const signingIdentity =
+  process.env.SLUB_SIGN_IDENTITY ??
+  identities.match(/"((?:Developer ID Application|Apple Development): [^"]+)"/)?.[1] ??
+  "-";
 command("codesign", [
   "--force",
   "--deep",
   "--sign",
-  "-",
+  signingIdentity,
   "--preserve-metadata=entitlements",
   output,
 ]);
 command("codesign", ["--verify", "--deep", "--strict", output]);
 await NodeFSP.writeFile(NodePath.resolve(slub, "dist/package-path.txt"), output + "\n");
-console.log(`Unofficial, ad-hoc-signed Slub app: ${output}`);
+console.log(
+  `Slub app signed with ${signingIdentity === "-" ? "ad-hoc signature" : signingIdentity}: ${output}`,
+);
