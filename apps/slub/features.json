@@ -256,11 +256,40 @@
     {
       "id": "snooze-defaults",
       "name": "Slub snooze defaults",
-      "summary": "Snooze menus default to In 3 hours, This evening 6 pm, Tomorrow 9 am and In 7 days instead of upstream's five options.",
+      "summary": "Snooze menus default to In 3 hours, This evening 6 pm, Tomorrow 9 am and In 7 days; kept as the first entry of defaults.json.",
       "area": "Settings contract (packages/contracts/src/settings.ts)",
       "files": [],
       "upstream": ["packages/contracts/src/settings.ts"],
       "keywords": ["snooze", "snooze options", "snooze presets", "defaults"]
+    },
+    {
+      "id": "settings-defaults",
+      "name": "Settings defaults and change log",
+      "summary": "Slub's own defaults.json replaces upstream defaults; the owner can promote a changed setting to a default (committed and logged), and every server settings change is logged with credentials redacted.",
+      "area": "Settings contract, server RPC and settings service",
+      "files": [
+        "defaultsContract.ts",
+        "defaultsServer.ts",
+        "settingDefaults.ts",
+        "settingsChangeLog.ts"
+      ],
+      "upstream": [
+        "packages/contracts/src/rpc.ts",
+        "packages/contracts/src/clientRpcPermissions.ts",
+        "apps/server/src/observability/RpcInstrumentation.ts",
+        "apps/server/src/ws.ts",
+        "packages/client-runtime/src/state/server.ts",
+        "apps/server/src/serverSettings.ts",
+        "packages/contracts/src/settings.ts"
+      ],
+      "keywords": [
+        "defaults",
+        "make this the default",
+        "settings log",
+        "settings changes",
+        "promote default",
+        "owner"
+      ]
     }
   ]
 }

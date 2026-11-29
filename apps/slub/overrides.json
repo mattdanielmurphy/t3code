@@ -201,7 +201,7 @@
     {
       "upstream": "packages/contracts/src/settings.ts",
       "blob": "630527f75690b8c2859c4d9db4c9107a7dc18b67",
-      "reason": "Groq cloud speech credential and dictation destination; Slub's default snooze options",
+      "reason": "Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets",
       "loud": true,
       "edits": [
         {
@@ -221,8 +221,20 @@
           "after": "      openrouter: Schema.optionalKey(SettingsSecretValue),\n      groq: Schema.optionalKey(SettingsSecretValue),\n    }),"
         },
         {
-          "before": "  { kind: \"after\", minutes: 60 },\n  { kind: \"after\", minutes: 180 },\n  { kind: \"at\", day: \"today\", time: \"18:00\" },\n  { kind: \"at\", day: \"tomorrow\", time: \"09:00\" },\n  { kind: \"at\", day: \"monday\", time: \"09:00\" },\n];",
-          "after": "  { kind: \"after\", minutes: 180 },\n  { kind: \"at\", day: \"today\", time: \"18:00\" },\n  { kind: \"at\", day: \"tomorrow\", time: \"09:00\" },\n  { kind: \"after\", minutes: 7 * 24 * 60 },\n];"
+          "before": "import { EasDeviceHostConfigs, SimlockDeviceHostConfigs, SshDeviceHostConfigs } from \"./device.ts\";",
+          "after": "import slubDefaults from \"../../../apps/slub/defaults.json\" with { type: \"json\" };\nimport { EasDeviceHostConfigs, SimlockDeviceHostConfigs, SshDeviceHostConfigs } from \"./device.ts\";"
+        },
+        {
+          "before": "export const DEFAULT_SNOOZE_PRESETS: ReadonlyArray<SnoozePresetSetting> = [",
+          "after": "export const DEFAULT_SNOOZE_PRESETS: ReadonlyArray<SnoozePresetSetting> = (slubDefaults.snoozePresets as ReadonlyArray<SnoozePresetSetting> | undefined) ?? ["
+        },
+        {
+          "before": "Schema.decodeSync(ClientSettingsSchema)({});",
+          "after": "Schema.decodeUnknownSync(ClientSettingsSchema)(slubDefaults);"
+        },
+        {
+          "before": "Schema.decodeSync(ServerSettings)({});",
+          "after": "Schema.decodeUnknownSync(ServerSettings)(slubDefaults);"
         }
       ]
     },
@@ -616,6 +628,96 @@
         {
           "before": "import { requireOptionalNativeModule } from \"expo\";\nimport {\n  subscriptionUsageTimeline,\n  type SubscriptionUsageSnapshot,\n} from \"./subscriptionUsageSnapshot\";\n\nexport async function publishSubscriptionUsage(snapshot: SubscriptionUsageSnapshot) {\n  if (!requireOptionalNativeModule(\"ExpoWidgets\")) return;\n  const { default: widget } = await import(\"./SubscriptionUsage\");\n  widget.updateTimeline(subscriptionUsageTimeline(snapshot, Date.now()));\n}\n",
           "after": "import type { SubscriptionUsageSnapshot } from \"./subscriptionUsageSnapshot\";\n\nexport function publishSubscriptionUsage(_snapshot: SubscriptionUsageSnapshot) {}\n"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/contracts/src/rpc.ts",
+      "blob": "f99279b911a14d7705581b1feeb264678fc15512",
+      "reason": "Slub's two settings-defaults methods: read the live defaults, and promote one (owner only)",
+      "edits": [
+        {
+          "before": "import { SecretReference } from \"./secretReference.ts\";",
+          "after": "import { SecretReference } from \"./secretReference.ts\";\nimport {\n  SlubDefaultsError,\n  SlubDefaultsInfo,\n  SlubPromoteDefaultInput,\n  SlubPromoteDefaultResult,\n} from \"../../../apps/slub/defaultsContract.ts\";"
+        },
+        {
+          "before": "  serverCheckSecretSource: \"server.checkSecretSource\",",
+          "after": "  serverCheckSecretSource: \"server.checkSecretSource\",\n  serverSlubDefaultsInfo: \"server.slubDefaultsInfo\",\n  serverSlubPromoteDefault: \"server.slubPromoteDefault\","
+        },
+        {
+          "before": "const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {",
+          "after": "const WsServerSlubDefaultsInfoRpc = Rpc.make(WS_METHODS.serverSlubDefaultsInfo, {\n  payload: Schema.Struct({}),\n  success: SlubDefaultsInfo,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubPromoteDefaultRpc = Rpc.make(WS_METHODS.serverSlubPromoteDefault, {\n  payload: SlubPromoteDefaultInput,\n  success: SlubPromoteDefaultResult,\n  error: Schema.Union([SlubDefaultsError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
+        },
+        {
+          "before": "  WsServerCheckSecretSourceRpc,\n",
+          "after": "  WsServerCheckSecretSourceRpc,\n  WsServerSlubDefaultsInfoRpc,\n  WsServerSlubPromoteDefaultRpc,\n"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/contracts/src/clientRpcPermissions.ts",
+      "blob": "7d68cb5114c068035d8a83efbb55feff552ebc0a",
+      "reason": "Slub's settings-defaults methods are guarded like other settings methods",
+      "edits": [
+        {
+          "before": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n",
+          "after": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubDefaultsInfo]: AuthOrchestrationReadScope,\n  // Promoting a default edits the Slub checkout, so it needs the same scope as changing settings.\n  [WS_METHODS.serverSlubPromoteDefault]: AuthSettingsWriteScope,\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/observability/RpcInstrumentation.ts",
+      "blob": "33e53f64001c1e84f2b19241cdd0d6475553db08",
+      "reason": "Slub's settings-defaults methods are traced as server methods",
+      "edits": [
+        {
+          "before": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n",
+          "after": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n  [WS_METHODS.serverSlubDefaultsInfo]: \"server\",\n  [WS_METHODS.serverSlubPromoteDefault]: \"server\",\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/ws.ts",
+      "blob": "645942fb818da2f27b1d34d5d125b58cf9db9a9d",
+      "reason": "Slub's settings-defaults methods are served by the Slub overlay",
+      "edits": [
+        {
+          "before": "import { requestUrl } from \"./requestUrl.ts\";",
+          "after": "import { requestUrl } from \"./requestUrl.ts\";\nimport { promoteDefaultEffect, slubDefaultsInfoEffect } from \"../../slub/defaultsServer.ts\";"
+        },
+        {
+          "before": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n",
+          "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/client-runtime/src/state/server.ts",
+      "blob": "492a9e926871487557d97f825d1260995585f1f6",
+      "reason": "Slub's settings-defaults commands on the environment server atoms",
+      "edits": [
+        {
+          "before": "    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {",
+          "after": "    slubDefaultsInfo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-defaults-info\",\n      tag: WS_METHODS.serverSlubDefaultsInfo,\n    }),\n    slubPromoteDefault: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-promote-default\",\n      tag: WS_METHODS.serverSlubPromoteDefault,\n    }),\n    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/serverSettings.ts",
+      "blob": "1484df35853212461acd962cb2906c6a60dc1d57",
+      "reason": "Slub logs every server settings change to logs/settings-changes.jsonl, credentials redacted",
+      "edits": [
+        {
+          "before": "import * as ServerConfig from \"./config.ts\";",
+          "after": "import * as ServerConfig from \"./config.ts\";\nimport { logServerSettingsChanges } from \"../../slub/settingsChangeLog.ts\";"
+        },
+        {
+          "before": "const make = Effect.gen(function* () {\n  const { settingsPath } = yield* ServerConfig.ServerConfig;",
+          "after": "const make = Effect.gen(function* () {\n  const { settingsPath, logsDir } = yield* ServerConfig.ServerConfig;"
+        },
+        {
+          "before": "        yield* Cache.set(settingsCache, cacheKey, { settings: next, parseFailure: Option.none() });\n        const resolved",
+          "after": "        yield* Cache.set(settingsCache, cacheKey, { settings: next, parseFailure: Option.none() });\n        yield* Effect.sync(() => logServerSettingsChanges(logsDir, current, next));\n        const resolved"
         }
       ]
     }

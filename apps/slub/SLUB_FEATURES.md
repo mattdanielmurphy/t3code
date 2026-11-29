@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 15 features covering 42 upstream overrides.
+Pinned to T3 v0.1.13: 16 features covering 48 upstream overrides.
 
 ## Long dictation without a stop
 
@@ -63,7 +63,7 @@ Adds Groq (whisper-large-v3-turbo) as a cloud speech provider with its own saved
 - **Overlaps upstream:** Cloud speech providers (contracts, server CloudSpeech, voice settings)
 - **Upstream overrides:**
   - `packages/contracts/src/speech.ts`: 5 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
-  - `packages/contracts/src/settings.ts`: 5 exact edits. Groq cloud speech credential and dictation destination; Slub's default snooze options. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 8 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
   - `apps/server/src/speech/CloudSpeech.ts`: 4 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path. Hand review on every upgrade.
   - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 1 exact edit. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
 - **Keywords the audit matches:** groq, whisper, cloud speech, speech provider
@@ -226,13 +226,32 @@ Local Xcode builds with production APNs, own Clerk identity and Cloudflare relay
 
 ## Slub snooze defaults
 
-Snooze menus default to In 3 hours, This evening 6 pm, Tomorrow 9 am and In 7 days instead of upstream's five options.
+Snooze menus default to In 3 hours, This evening 6 pm, Tomorrow 9 am and In 7 days; kept as the first entry of defaults.json.
 
 - **ID:** `snooze-defaults`
 - **Overlaps upstream:** Settings contract (packages/contracts/src/settings.ts)
 - **Upstream overrides:**
-  - `packages/contracts/src/settings.ts`: 5 exact edits. Groq cloud speech credential and dictation destination; Slub's default snooze options. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 8 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
 - **Keywords the audit matches:** snooze, snooze options, snooze presets, defaults
+
+## Settings defaults and change log
+
+Slub's own defaults.json replaces upstream defaults; the owner can promote a changed setting to a default (committed and logged), and every server settings change is logged with credentials redacted.
+
+- **ID:** `settings-defaults`
+- **Overlaps upstream:** Settings contract, server RPC and settings service
+- **Slub files:** `defaultsContract.ts`, `defaultsServer.ts`, `settingDefaults.ts`, `settingsChangeLog.ts`
+- **Upstream overrides:**
+  - `packages/contracts/src/rpc.ts`: 4 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
+  - `packages/contracts/src/clientRpcPermissions.ts`: 1 exact edit. Slub's settings-defaults methods are guarded like other settings methods.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 1 exact edit. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 2 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `packages/client-runtime/src/state/server.ts`: 1 exact edit. Slub's settings-defaults commands on the environment server atoms.
+  - `apps/server/src/serverSettings.ts`: 3 exact edits. Slub logs every server settings change to logs/settings-changes.jsonl, credentials redacted.
+  - `packages/contracts/src/settings.ts`: 8 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
+- **Upstream code it imports:**
+  - `packages/contracts/src/settings.ts`: `ClientSettingsSchema`, `DEFAULT_CLIENT_SETTINGS`, `DEFAULT_SERVER_SETTINGS`, `ServerSettings`
+- **Keywords the audit matches:** defaults, make this the default, settings log, settings changes, promote default, owner
 
 ## Tooling (not features)
 
