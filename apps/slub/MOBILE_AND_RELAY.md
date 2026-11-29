@@ -76,7 +76,7 @@ Create a **public OAuth application**, authorization code + PKCE, and set
 desktop/server CLI authentication uses that loopback redirect, not the custom
 scheme. Enable scopes openid, profile, email, offline_access. Enable the device
 authorization grant if you need headless server login (Clerk may require support
-to enable it). Add **https://relay.slub.cc/v1/webhooks/clerk**, event user.deleted;
+to enable it). Optional (deploy works without it): add **https://relay.slub.cc/v1/webhooks/clerk**, event user.deleted;
 set **CLERK_WEBHOOK_SIGNING_SECRET** from that endpoint's signing secret. This
 allows upstream account-deletion cleanup to revoke rows and managed tunnels.
 Do not configure T3 Chat linking or Firebase/FCM.

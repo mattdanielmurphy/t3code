@@ -67,7 +67,6 @@ if (action === "migrate") {
       "CLERK_SECRET_KEY",
       "SLUB_CLERK_PUBLISHABLE_KEY",
       "CLERK_JWT_AUDIENCE",
-      "CLERK_WEBHOOK_SIGNING_SECRET",
       "APNS_KEY_ID",
       "APNS_PRIVATE_KEY",
     ]) {
