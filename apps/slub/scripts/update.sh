@@ -39,10 +39,10 @@ fi
 read -r TAG URL < <(curl -fsSL "https://api.github.com/repos/$REPO/releases?per_page=30" |
   /usr/bin/python3 -c '
 import json, sys
-for r in json.load(sys.stdin):
-    if r["tag_name"].startswith("slub-code-") and not r["draft"]:
-        dmg = [a["browser_download_url"] for a in r["assets"] if a["name"].endswith(".dmg")]
-        if dmg: print(r["tag_name"], dmg[0]); break
+rs = [r for r in json.load(sys.stdin) if r["tag_name"].startswith("slub-code-") and not r["draft"] and r["published_at"]]
+for r in sorted(rs, key=lambda r: r["published_at"], reverse=True):
+    dmg = [a["browser_download_url"] for a in r["assets"] if a["name"].endswith(".dmg")]
+    if dmg: print(r["tag_name"], dmg[0]); break
 ') || true
 [[ -n "${TAG:-}" ]] || { echo "No Slub Code release found."; exit 1; }
 if [[ -d "$APP" && "$(cat "$STATE" 2>/dev/null)" == "$TAG" ]]; then
