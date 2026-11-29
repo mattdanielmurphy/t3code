@@ -1,0 +1,159 @@
+{
+  "$comment": "Every Slub feature. scripts/features.ts renders SLUB_FEATURES.md from this file, overrides.json and the overlay source imports; tests/features.test.ts fails when an override or overlay source file belongs to no feature.",
+  "features": [
+    {
+      "id": "long-dictation",
+      "name": "Long dictation without a stop",
+      "summary": "Recordings of any length are transcribed in ordered background chunks of at most four minutes, with a warning and a pause if transcription falls behind, instead of upstream's five-minute capture stop.",
+      "area": "Web voice input (apps/web/src/speech) and its translations",
+      "files": [
+        "overrides/browserPcmCapture.ts",
+        "overrides/browserVoiceInput.ts",
+        "overrides/pcmWorklet.ts",
+        "overrides/voiceInputSession.ts",
+        "overrides/segmentedTranscription.ts"
+      ],
+      "upstream": [
+        "apps/web/src/speech/browserPcmCapture.ts",
+        "apps/web/src/speech/browserVoiceInput.ts",
+        "apps/web/src/speech/pcmWorklet.ts",
+        "apps/web/src/speech/voiceInputSession.ts",
+        "apps/web/src/i18n/translations/de.json",
+        "apps/web/src/i18n/translations/en.json",
+        "apps/web/src/i18n/translations/es.json",
+        "apps/web/src/i18n/translations/fr.json",
+        "apps/web/src/i18n/translations/ja.json",
+        "apps/web/src/i18n/translations/ko.json",
+        "apps/web/src/i18n/translations/pt-BR.json",
+        "apps/web/src/i18n/translations/ru.json",
+        "apps/web/src/i18n/translations/sv.json",
+        "apps/web/src/i18n/translations/zh.json"
+      ],
+      "keywords": [
+        "long dictation",
+        "long recording",
+        "transcription",
+        "five-minute",
+        "recording limit",
+        "voice input",
+        "dictation"
+      ]
+    },
+    {
+      "id": "dictation-shortcut",
+      "name": "Cmd-D dictation shortcut",
+      "summary": "Cmd-D starts or finishes dictation and Cmd-Shift-D toggles the diff (upstream has them the other way round); terminal shortcuts are untouched.",
+      "area": "Default keybindings (packages/shared)",
+      "files": [],
+      "upstream": ["packages/shared/src/keybindings.ts"],
+      "keywords": [
+        "mod+d",
+        "mod+shift+d",
+        "dictation shortcut",
+        "diff.toggle",
+        "composer.dictation"
+      ]
+    },
+    {
+      "id": "groq-provider",
+      "name": "Groq Whisper cloud speech",
+      "summary": "Adds Groq (whisper-large-v3-turbo) as a cloud speech provider with its own saved key, destination and Settings → Voice entry.",
+      "area": "Cloud speech providers (contracts, server CloudSpeech, voice settings)",
+      "files": [],
+      "upstream": [
+        "packages/contracts/src/speech.ts",
+        "packages/contracts/src/settings.ts",
+        "apps/server/src/speech/CloudSpeech.ts",
+        "apps/web/src/components/settings/VoiceSettingsPanel.tsx"
+      ],
+      "keywords": ["groq", "whisper", "cloud speech", "speech provider"]
+    },
+    {
+      "id": "groq-fallback",
+      "name": "Groq rate-limit fallback",
+      "summary": "When Groq's free quota runs out mid-recording, the same audio goes to OpenRouter's Whisper if an OpenRouter key is saved.",
+      "area": "Web voice input (cloud transcription errors)",
+      "files": ["groqFallback.ts"],
+      "upstream": ["apps/web/src/speech/browserVoiceInput.ts"],
+      "keywords": ["groq", "rate limit", "rate-limit", "openrouter whisper"]
+    },
+    {
+      "id": "first-run-dictation",
+      "name": "Dictation works on first launch",
+      "summary": "On first run, picks a dictation engine automatically (saved Groq key, then OpenRouter, then Apple Speech, then any other saved key or installed engine) unless you already chose or opted out.",
+      "area": "Voice settings defaults and onboarding",
+      "files": ["Bootstrap.tsx", "firstRun.ts", "useFirstRunDictation.ts"],
+      "upstream": ["apps/web/src/routes/__root.tsx"],
+      "keywords": [
+        "default dictation",
+        "dictation default",
+        "apple speech",
+        "voice consent",
+        "transcription destination",
+        "dictation setup"
+      ]
+    },
+    {
+      "id": "profanity-verbatim",
+      "name": "Dictation keeps profanity",
+      "summary": "The dictation cleanup prompts and Apple Speech keep swear words verbatim instead of censoring or softening them.",
+      "area": "Dictation cleanup prompts and the Apple Speech helper",
+      "files": [],
+      "upstream": [
+        "packages/contracts/src/speech.ts",
+        "apps/server/src/textGeneration/TranscriptionPostProcessing.ts",
+        "native/apple-speech/AppleSpeechEngine.swift"
+      ],
+      "keywords": ["profanity", "censor", "transcription cleanup", "etiquette"]
+    },
+    {
+      "id": "unofficial-branding",
+      "name": "Unofficial Slub name and icon",
+      "summary": "Shows the app as \"T3 Code (Slub) — Unofficial\" with the green Slub icon and wordmark and its own macOS app ID, so it never looks like the official app.",
+      "area": "App name, wordmark, icon, desktop identity",
+      "files": ["overrides/T3Wordmark.tsx", "assets/icon.svg", "assets/icon.png"],
+      "upstream": [
+        "apps/web/src/branding.ts",
+        "apps/web/src/components/T3Wordmark.tsx",
+        "apps/desktop/src/app/DesktopEnvironment.ts"
+      ],
+      "alsoTouches": ["apps/web/index.html"],
+      "keywords": [
+        "app icon",
+        "app name",
+        "wordmark",
+        "bundle id",
+        "app id",
+        "display name",
+        "branding"
+      ]
+    },
+    {
+      "id": "no-auto-update",
+      "name": "Upstream auto-update off",
+      "summary": "Turns off upstream's automatic app updates, so only the weekly audited upgrade can move this fork.",
+      "area": "Desktop auto-updater",
+      "files": [],
+      "upstream": ["apps/desktop/src/app/DesktopConfig.ts"],
+      "keywords": ["auto-update", "auto update", "autoupdate", "updater", "update feed"]
+    },
+    {
+      "id": "isolated-profile",
+      "name": "Own browser profile",
+      "summary": "Keeps the app's Chromium profile in <T3 home>/slub-electron, so it never shares one with the official app running beside it.",
+      "area": "Desktop user-data location",
+      "files": [],
+      "upstream": ["apps/desktop/src/app/DesktopUserData.ts"],
+      "keywords": ["user data", "userdata", "chromium profile", "electron profile"]
+    },
+    {
+      "id": "groq-key-import",
+      "name": "Groq key import",
+      "summary": "An optional script imports an existing Groq key from an environment file into the app's speech settings store, printing only presence flags.",
+      "area": "Server settings and secret store",
+      "files": ["scripts/seed-groq-key.ts", "scripts/seed-groq-key-impl.ts"],
+      "upstream": [],
+      "keywords": ["groq", "speech key", "secret store"]
+    }
+  ]
+}

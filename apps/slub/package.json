@@ -22,6 +22,8 @@
     "start": "bun scripts/start.ts",
     "package": "bun scripts/package.ts",
     "upgrade": "bun scripts/upgrade.ts",
+    "audit": "bun scripts/audit.ts",
+    "features": "bun scripts/features.ts",
     "smoke": "bun scripts/smoke.ts",
     "seed-groq-key": "node scripts/seed-groq-key.ts"
   },

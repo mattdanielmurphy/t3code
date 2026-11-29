@@ -98,8 +98,8 @@ unknown Groq setting when it later saves settings, so switch to Slub after impor
 
 ## Weekly stable upgrade
 
-Nothing is scheduled. Once a week, inspect the newest stable tag from the
-repository root:
+Nothing is scheduled. Once a week, run the overlap audit above, then inspect the
+newest stable tag from the repository root:
 
 ```sh
 bun apps/slub/scripts/upgrade.ts
@@ -129,6 +129,45 @@ That records the accepted hashes and new pin. Inspect the resulting diff, run
 the isolated smoke test, commit the audited upgrade, and push only to origin.
 If a source edit no longer matches exactly once, the build fails with the
 affected upstream path. Never resolve that by editing the upstream file.
+
+## Feature list and upstream overlap audit
+
+[`SLUB_FEATURES.md`](SLUB_FEATURES.md) lists every Slub feature: what it does, the
+overlay files and upstream overrides it uses, the upstream area it overlaps, and the
+upstream modules its own code imports. It is generated; edit `features.json` and run:
+
+```sh
+bun run features
+```
+
+`bun run test` fails when an entry in `overrides.json` or an overlay source file
+belongs to no feature, or when `SLUB_FEATURES.md` is stale. A new override therefore
+needs a feature in `features.json` (or a new feature) before the tests pass.
+
+Before the weekly upgrade, run the overlap audit from `apps/slub`:
+
+```sh
+bun run audit                      # pin → newest stable tag (newest prerelease if no stable is newer)
+bun run audit -- --target v0.1.15  # a specific tag
+bun run audit -- --no-ai           # git checks only, no Claude call
+```
+
+It fetches upstream tags, reads release notes (`gh release view`) and commits between
+the pin and the target, then reports each feature as one of:
+
+- **duplicate**: T3 now ships the same capability. The report gives a
+  "keep ours / take T3's" decision line with a suggestion.
+- **conflict**: an exact source edit no longer applies, T3 changed a file Slub replaces
+  wholesale, a deleted file or a missing export breaks Slub's imports (all "must fix"),
+  or T3 changed files the feature depends on while the edits still apply ("review").
+- **safe**: nothing the feature depends on changed.
+
+The conflict checks are plain git. Only the duplicate (and "same behaviour, different
+direction") judgement asks Claude (`claude -p`, Sonnet, no tools), from the commit list,
+release notes and the commits that touch each feature. The report is saved in
+`audits/<date>-<pin>-to-<target>.md`; the command exits 2 when a duplicate or a
+must-fix conflict needs a decision. It never moves the pin, merges, or edits source.
+[First report](audits/2026-11-28-v0.1.13-to-v0.1.14-nightly.20261128.5413.md).
 
 ## Override inventory
 
