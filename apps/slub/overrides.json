@@ -62,6 +62,32 @@
       "replacement": "overrides/T3Wordmark.tsx"
     },
     {
+      "upstream": "apps/web/src/components/sidebar/SidebarChrome.tsx",
+      "blob": "637921f1f91003578bf0bc5acf1a89ea113227b8",
+      "reason": "Sidebar shows only a small Slub mark, no app name text",
+      "edits": [
+        {
+          "before": "      <T3Wordmark aria-label=\"T3\" className=\"h-[1cap] w-auto shrink-0\" />\n      <span\n        className={cn(\n          \"truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1\",\n          onBackdrop ? \"text-white/70\" : \"text-muted-foreground\",\n        )}\n      >\n        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}\n        {\"Code\"}\n      </span>\n",
+          "after": "      <T3Wordmark className=\"h-4 w-auto shrink-0 self-center opacity-70\" />\n"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/shared/src/themePalettes.ts",
+      "blob": "00a6a9ac44e6fff81ab20ad228b6b20ce593b3f6",
+      "reason": "Built-in Slub theme in the icon's green and straw",
+      "edits": [
+        {
+          "before": "export const BUILT_IN_THEME_IDS = [\"t3-chat\",",
+          "after": "import { makeSlubTheme } from \"../../../apps/slub/slubTheme\";\n\nexport const BUILT_IN_THEME_IDS = [\"slub\", \"t3-chat\","
+        },
+        {
+          "before": "export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [\n",
+          "after": "export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [\n  makeSlubTheme(GROVE_THEME),\n"
+        }
+      ]
+    },
+    {
       "upstream": "apps/desktop/src/app/DesktopEnvironment.ts",
       "blob": "d012b5afe6f345f95bcd352f007e30dd00cf76d7",
       "reason": "Unofficial identity and own app ID",

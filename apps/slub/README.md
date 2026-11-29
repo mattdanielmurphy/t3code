@@ -1,8 +1,10 @@
 # Slub Code
 
 An unofficial personal fork based on T3 Code, currently pinned to **v0.1.13**.
-It is not affiliated with or maintained by T3 Tools. The green Slub icon and
-wordmark distinguish it from the official app.
+It is not affiliated with or maintained by T3 Tools. The green Slub icon, the small
+Slub mark in the sidebar and the built-in Slub theme distinguish it from the
+official app. `bun run icon` redraws the icon files (it needs Chrome and the
+shared stamp drawing in `~/projects/pages/site/muzak-icon-stamp`).
 
 All maintained fork files live here. Upstream source files remain unchanged;
 the workspace lockfile is the only permitted change outside `apps/slub`.

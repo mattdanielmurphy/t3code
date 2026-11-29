@@ -53,6 +53,15 @@ try {
     .first()
     .waitFor({ timeout: 30_000 });
   console.log("APP", (await page.locator("body").innerText()).slice(0, 2000));
+  const theme = await page.evaluate(() => localStorage.getItem("t3code:theme"));
+  if (theme !== "slub") throw new Error(`Slub theme was not picked on first launch: ${theme}`);
+  await page.screenshot({ path: NodePath.resolve(slub, "tmp/smoke-first-paint.png") });
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.waitForFunction(() => document.documentElement.classList.contains("dark"));
+  await page.screenshot({ path: NodePath.resolve(slub, "tmp/smoke-app-dark.png") });
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.waitForFunction(() => !document.documentElement.classList.contains("dark"));
+  await page.screenshot({ path: NodePath.resolve(slub, "tmp/smoke-app.png") });
   // The desktop app routes through the URL hash.
   await page.evaluate(() => {
     window.location.hash = "/settings/keybindings";

@@ -39,7 +39,7 @@ export const TOOLING = [
   "scripts/overlay.ts",
   "scripts/package.ts",
   "scripts/paths.ts",
-  "scripts/render-icon.swift",
+  "scripts/icon.ts",
   "scripts/smoke-entry.cjs",
   "scripts/smoke.ts",
   "scripts/start.ts",

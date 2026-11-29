@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 10 features covering 27 upstream overrides.
+Pinned to T3 v0.1.13: 10 features covering 29 upstream overrides.
 
 ## Long dictation without a stop
 
@@ -91,6 +91,7 @@ On first run, picks a dictation engine automatically (saved Groq key, then OpenR
 - **Upstream overrides:**
   - `apps/web/src/routes/__root.tsx`: 2 exact edits. Mount automatic dictation configuration once after local authentication, including the welcome page.
 - **Upstream code it imports:**
+  - `apps/web/src/hooks/useTheme.ts`: `refreshTheme`
   - `apps/web/src/speech/appleSpeech.ts`: `useAppleSpeechLocales`
   - `apps/web/src/speech/runEnvironmentSpeech.ts`: `runEnvironmentSpeech`
   - `apps/web/src/speech/voiceConsent.ts`: `chooseAudioDestination`, `useAudioChoice`
@@ -114,16 +115,20 @@ The dictation cleanup prompts and Apple Speech keep swear words verbatim instead
 
 ## Unofficial Slub name and icon
 
-Shows the app as "Slub Code" with the green Slub icon and wordmark and its own macOS app ID, so it never looks like the official app.
+Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (a thread with a slub in it, in the stamp style shared with Mattinee and Muzak), so it never looks like the official app. The sidebar shows only a small Slub mark, no name. A built-in Slub theme in the icon's green and straw (light and dark) is picked on first launch.
 
 - **ID:** `unofficial-branding`
-- **Overlaps upstream:** App name, wordmark, icon, desktop identity
-- **Slub files:** `overrides/T3Wordmark.tsx`, `assets/icon.svg`, `assets/icon.png`
+- **Overlaps upstream:** App name, wordmark, icon, theme, desktop identity
+- **Slub files:** `overrides/T3Wordmark.tsx`, `overrides/slubMark.ts`, `assets/icon.svg`, `assets/icon.png`, `assets/icon-small.png`, `slubTheme.ts`
 - **Upstream overrides:**
   - `apps/web/src/branding.ts`: 2 exact edits. Own app name (Slub Code), clearly not the official app.
   - `apps/web/src/components/T3Wordmark.tsx`: replaced by `overrides/T3Wordmark.tsx`. Replace the protected upstream wordmark.
+  - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 1 exact edit. Sidebar shows only a small Slub mark, no app name text.
+  - `packages/shared/src/themePalettes.ts`: 2 exact edits. Built-in Slub theme in the icon's green and straw.
   - `apps/desktop/src/app/DesktopEnvironment.ts`: 3 exact edits. Unofficial identity and own app ID.
 - **Also touches:** `apps/web/index.html` (outside overrides.json)
+- **Upstream code it imports:**
+  - `packages/shared/src/themePalettes.ts`: `ThemeAppearance`, `ThemeColors`, `ThemeDefinition`
 - **Keywords the audit matches:** app icon, app name, wordmark, bundle id, app id, display name, branding
 
 ## Upstream auto-update off
@@ -168,4 +173,4 @@ An optional script imports an existing Groq key from an environment file into th
 ## Tooling (not features)
 
 These files build, test, package or audit the fork and change no app behaviour:
-`scripts/audit.ts`, `scripts/build.ts`, `scripts/features.ts`, `scripts/overlay.ts`, `scripts/package.ts`, `scripts/paths.ts`, `scripts/render-icon.swift`, `scripts/smoke-entry.cjs`, `scripts/smoke.ts`, `scripts/start.ts`, `scripts/typecheck.ts`, `scripts/upgrade.ts`, `vite.config.ts`.
+`scripts/audit.ts`, `scripts/build.ts`, `scripts/features.ts`, `scripts/overlay.ts`, `scripts/package.ts`, `scripts/paths.ts`, `scripts/icon.ts`, `scripts/smoke-entry.cjs`, `scripts/smoke.ts`, `scripts/start.ts`, `scripts/typecheck.ts`, `scripts/upgrade.ts`, `vite.config.ts`.

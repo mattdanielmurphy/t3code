@@ -128,7 +128,8 @@ for (const size of [16, 32, 128, 256, 512]) {
       "-z",
       String(size * scale),
       String(size * scale),
-      NodePath.resolve(slub, "assets/icon.png"),
+      // Icons this small use the simpler master: the stamp texture turns to static below 64 px.
+      NodePath.resolve(slub, size * scale <= 64 ? "assets/icon-small.png" : "assets/icon.png"),
       "--out",
       NodePath.resolve(iconset, `icon_${size}x${size}${scale === 2 ? "@2x" : ""}.png`),
     ]);
