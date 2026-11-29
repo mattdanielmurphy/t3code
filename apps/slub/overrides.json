@@ -392,7 +392,7 @@
     {
       "upstream": "apps/web/src/components/sidebar/SidebarThreadRow.tsx",
       "blob": "0be1b2cb3a127fe1a4ee5fb244e85c5018d154e3",
-      "reason": "Sidebar thread cards show the project icon as a large side column",
+      "reason": "Sidebar thread cards show the project icon as a large side column and can leave out a shared provider icon",
       "edits": [
         {
           "before": "            \"relative z-10 h-[4.875rem] px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)\",\n            metaLineEmpty && \"h-auto\",\n          )}\n        >\n          <div className=\"flex h-5 min-w-0 items-center gap-1.5\">\n            {draftIndicator}\n            {props.project ? (\n              <ProjectFavicon project={props.project} className=\"size-4 shrink-0\" />\n            ) : null}\n",
@@ -401,17 +401,41 @@
         {
           "before": "            {titleLineIcons}\n          </div>\n          {metaLine}\n        </div>\n      </ThreadHoverCardTrigger>",
           "after": "            {titleLineIcons}\n          </div>\n          {metaLine}\n          </div>\n        </div>\n      </ThreadHoverCardTrigger>"
+        },
+        {
+          "before": "  providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;\n  timestampFormat: TimestampFormat;\n  onThreadClick:",
+          "after": "  providerEntryByInstanceId: ReadonlyMap<string, SidebarProviderEntry>;\n  hideProviderIcon?: boolean;\n  timestampFormat: TimestampFormat;\n  onThreadClick:"
+        },
+        {
+          "before": "        <SidebarProviderStack\n          thread={thread}\n          providerEntryByInstanceId={props.providerEntryByInstanceId}\n        />\n",
+          "after": "        {props.hideProviderIcon ? null : (\n          <SidebarProviderStack\n            thread={thread}\n            providerEntryByInstanceId={props.providerEntryByInstanceId}\n          />\n        )}\n"
+        },
+        {
+          "before": "      <SidebarProviderStack\n        thread={thread}\n        providerEntryByInstanceId={props.providerEntryByInstanceId}\n      />\n",
+          "after": "      {props.hideProviderIcon ? null : (\n        <SidebarProviderStack\n          thread={thread}\n          providerEntryByInstanceId={props.providerEntryByInstanceId}\n        />\n      )}\n"
         }
       ]
     },
     {
       "upstream": "apps/web/src/components/Sidebar.tsx",
       "blob": "5d9e0310afd53005c0cea77293ba67c90ec86ad9",
-      "reason": "Sidebar rows name the machine only for threads on another machine",
+      "reason": "Sidebar rows leave out a machine or provider that every row shares",
       "edits": [
         {
           "before": "  const environmentLabelById = new Map(\n    environments.map((environment) => [environment.environmentId, environment.label] as const),\n  );",
           "after": "  // This Mac's own threads need no machine name; only other machines are labelled.\n  const primaryEnvironmentId = usePrimaryEnvironmentId();\n  const environmentLabelById = new Map(\n    environments\n      .filter((environment) => environment.environmentId !== primaryEnvironmentId)\n      .map((environment) => [environment.environmentId, environment.label] as const),\n  );"
+        },
+        {
+          "before": "  threadRuntimeCanArchive,\n  type EnvironmentThreadShell,\n} from \"@t3tools/client-runtime/state/models\";",
+          "after": "  resolveThreadProviderStack,\n  threadRuntimeCanArchive,\n  type EnvironmentThreadShell,\n} from \"@t3tools/client-runtime/state/models\";"
+        },
+        {
+          "before": "      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),\n  });\n",
+          "after": "      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),\n  });\n  // A provider every listed thread shares tells the reader nothing, so rows leave it out.\n  const hideSharedProvider =\n    new Set(searchableThreads.flatMap((thread) => resolveThreadProviderStack(thread))).size <= 1;\n"
+        },
+        {
+          "before": "                          providerEntryByInstanceId={\n                            providerEntriesByEnvironment.get(thread.environmentId) ??\n                            EMPTY_PROVIDER_ENTRIES\n                          }\n                          timestampFormat={timestampFormat}\n",
+          "after": "                          providerEntryByInstanceId={\n                            providerEntriesByEnvironment.get(thread.environmentId) ??\n                            EMPTY_PROVIDER_ENTRIES\n                          }\n                          timestampFormat={timestampFormat}\n                          hideProviderIcon={hideSharedProvider}\n"
         }
       ]
     }

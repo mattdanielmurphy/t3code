@@ -183,14 +183,14 @@ Keeps the app's data in ~/.slub instead of ~/.t3 and opens slubcode:// links the
 
 ## Sidebar cards with large project icons
 
-Thread cards in the sidebar show the project icon as a large side column, and name the machine only for threads that run on another machine.
+Thread cards in the sidebar show the project icon as a large side column, and leave out the machine name and provider icon when every thread shares them.
 
 - **ID:** `sidebar-cards`
 - **Overlaps upstream:** Web sidebar (apps/web/src/components/Sidebar.tsx, sidebar/SidebarThreadRow.tsx)
 - **Upstream overrides:**
-  - `apps/web/src/components/Sidebar.tsx`: 1 exact edit. Sidebar rows name the machine only for threads on another machine.
-  - `apps/web/src/components/sidebar/SidebarThreadRow.tsx`: 2 exact edits. Sidebar thread cards show the project icon as a large side column.
-- **Keywords the audit matches:** project icon, sidebar card, favicon, machine label, environment label
+  - `apps/web/src/components/Sidebar.tsx`: 4 exact edits. Sidebar rows leave out a machine or provider that every row shares.
+  - `apps/web/src/components/sidebar/SidebarThreadRow.tsx`: 5 exact edits. Sidebar thread cards show the project icon as a large side column and can leave out a shared provider icon.
+- **Keywords the audit matches:** project icon, sidebar card, favicon, machine label, environment label, provider icon
 
 ## Tooling (not features)
 
