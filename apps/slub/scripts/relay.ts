@@ -23,6 +23,8 @@ if (action === "migrate") {
   // Password travels only in the child environment. psql never receives a URL in argv/logs.
   const env = {
     ...process.env,
+    // Homebrew installs psql keg-only (libpq), so it is not on PATH by default.
+    PATH: `/opt/homebrew/opt/libpq/bin:${process.env.PATH ?? ""}`,
     PGHOST: url.hostname,
     PGPORT: url.port || "5432",
     PGDATABASE: decodeURIComponent(url.pathname.slice(1)),
