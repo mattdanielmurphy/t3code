@@ -109,7 +109,7 @@
     {
       "id": "unofficial-branding",
       "name": "Unofficial Slub name and icon",
-      "summary": "Shows the app as \"Slub Code\" with its own macOS app ID and the green Slub icon (a thread with a slub in it, in the stamp style shared with Mattinee and Muzak), so it never looks like the official app. The sidebar shows only a small Slub mark, no name. A built-in Slub theme in the icon's green and straw (light and dark) is picked on first launch. In it, your own message bubbles are Mattinee's pale green bean with a smooth hand-inked outline, each its own shape.",
+      "summary": "Shows the app as \"Slub Code\" with its own macOS app ID and the green Slub icon (a thread with a slub in it, in the stamp style shared with Mattinee and Muzak), so it never looks like the official app. The sidebar shows only a small Slub mark, no name. A built-in Slub theme in the icon's green and straw (light and dark) is picked on first launch. In it, your own message bubbles are Mattinee's pale green.",
       "area": "App name, wordmark, icon, theme, desktop identity",
       "files": [
         "overrides/T3Wordmark.tsx",
@@ -118,7 +118,6 @@
         "assets/icon.png",
         "assets/icon-small.png",
         "slubTheme.ts",
-        "inkedBubbles.ts",
         "scripts/branding.ts"
       ],
       "upstream": [

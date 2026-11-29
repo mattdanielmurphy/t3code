@@ -34,3 +34,10 @@ it("picks the Slub theme once and never overrides a later choice", () => {
   seedSlubTheme(storage);
   expect(store.get("t3code:theme")).toBe("ocean");
 });
+
+it("colours your message bubbles pale green in light and dark", () => {
+  const theme = makeSlubTheme(GROVE_THEME);
+  expect(theme.colors.messageSurface).toBe("#cfe9cc");
+  expect(theme.variants?.dark?.messageSurface).toBe("#445542");
+  expect(theme.variants?.dark?.messageForeground).toBe("#fff");
+});

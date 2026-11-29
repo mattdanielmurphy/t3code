@@ -7,6 +7,12 @@ const oklch = (l: number, c: number, h: number) => `oklch(${l} ${c} ${h})`;
 const ICON_GREEN = oklch(GREEN.l, GREEN.c, GREEN.h);
 const ICON_STRAW = oklch(STRAW.l, STRAW.c, STRAW.h);
 
+// Your own message bubbles: Mattinee's pale green bean and its text colour.
+const BEAN = {
+  light: { messageSurface: "#cfe9cc", messageForeground: "#2a3528" },
+  dark: { messageSurface: "#445542", messageForeground: "#fff" },
+};
+
 const PINNED: Record<ThemeAppearance, Partial<Record<keyof ThemeColors, string>>> = {
   light: {
     accent: ICON_GREEN,
@@ -17,6 +23,7 @@ const PINNED: Record<ThemeAppearance, Partial<Record<keyof ThemeColors, string>>
     messageAction: ICON_GREEN,
     messageActionHover: oklch(0.27, 0.04, GREEN.h),
     messageActionForeground: ICON_STRAW,
+    ...BEAN.light,
   },
   dark: {
     accent: ICON_STRAW,
@@ -27,6 +34,7 @@ const PINNED: Record<ThemeAppearance, Partial<Record<keyof ThemeColors, string>>
     messageAction: ICON_STRAW,
     messageActionHover: oklch(0.84, 0.085, STRAW.h),
     messageActionForeground: oklch(0.22, 0.035, GREEN.h),
+    ...BEAN.dark,
   },
 };
 

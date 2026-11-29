@@ -115,11 +115,11 @@ The dictation cleanup prompts and Apple Speech keep swear words verbatim instead
 
 ## Unofficial Slub name and icon
 
-Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (a thread with a slub in it, in the stamp style shared with Mattinee and Muzak), so it never looks like the official app. The sidebar shows only a small Slub mark, no name. A built-in Slub theme in the icon's green and straw (light and dark) is picked on first launch. In it, your own message bubbles are Mattinee's pale green bean with a smooth hand-inked outline, each its own shape.
+Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (a thread with a slub in it, in the stamp style shared with Mattinee and Muzak), so it never looks like the official app. The sidebar shows only a small Slub mark, no name. A built-in Slub theme in the icon's green and straw (light and dark) is picked on first launch. In it, your own message bubbles are Mattinee's pale green.
 
 - **ID:** `unofficial-branding`
 - **Overlaps upstream:** App name, wordmark, icon, theme, desktop identity
-- **Slub files:** `overrides/T3Wordmark.tsx`, `overrides/slubMark.ts`, `assets/icon.svg`, `assets/icon.png`, `assets/icon-small.png`, `slubTheme.ts`, `inkedBubbles.ts`, `scripts/branding.ts`
+- **Slub files:** `overrides/T3Wordmark.tsx`, `overrides/slubMark.ts`, `assets/icon.svg`, `assets/icon.png`, `assets/icon-small.png`, `slubTheme.ts`, `scripts/branding.ts`
 - **Upstream overrides:**
   - `apps/web/src/branding.ts`: 2 exact edits. Own app name (Slub Code), clearly not the official app.
   - `apps/web/src/components/T3Wordmark.tsx`: replaced by `overrides/T3Wordmark.tsx`. Replace the protected upstream wordmark.
