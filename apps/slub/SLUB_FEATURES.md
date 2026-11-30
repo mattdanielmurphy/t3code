@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 24 features covering 95 upstream overrides.
+Pinned to T3 v0.1.13: 24 features covering 96 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -335,6 +335,7 @@ A full-screen Slub account gate with Mac QR ticket or native email sign-in, rela
   - `apps/mobile/src/features/cloud/ConnectOnboardingRouteScreen.tsx`: replaced by `mobile/ConnectOnboardingRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/features/connection/ConnectionsRouteScreen.tsx`: replaced by `mobile/ConnectionsRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/lib/fontFamilies.ts`: 1 exact edit. Slub uses the native system font, matching its macOS desktop theme. Hand review on every upgrade.
+  - `apps/server/src/cloud/CloudLink.ts`: 1 exact edit. Slub relay: drop a computer link made with T3's relay, so the Mac can be linked to the Slub account and seen by the iPhone. Hand review on every upgrade.
 - **Also touches:** `apps/mobile/src/i18n/translations` (outside overrides.json)
 - **Keywords the audit matches:** iPhone, ticket, sign-in, Slub account, QR, relay
 

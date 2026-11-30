@@ -379,7 +379,8 @@
         "apps/mobile/src/features/cloud/connectOnboarding.ts",
         "apps/mobile/src/features/cloud/ConnectOnboardingRouteScreen.tsx",
         "apps/mobile/src/features/connection/ConnectionsRouteScreen.tsx",
-        "apps/mobile/src/lib/fontFamilies.ts"
+        "apps/mobile/src/lib/fontFamilies.ts",
+        "apps/server/src/cloud/CloudLink.ts"
       ],
       "alsoTouches": ["apps/mobile/src/i18n/translations"],
       "keywords": ["iPhone", "ticket", "sign-in", "Slub account", "QR", "relay"]

@@ -1514,6 +1514,18 @@
           "after": "          <ThreadTitleInstructionsSettings />\n          <SlubThreadSummarySetting />\n"
         }
       ]
+    },
+    {
+      "upstream": "apps/server/src/cloud/CloudLink.ts",
+      "blob": "6c9c70246b67e7b081f0eb088b37de40021bc1ff",
+      "reason": "Slub relay: drop a computer link made with T3's relay, so the Mac can be linked to the Slub account and seen by the iPhone",
+      "loud": true,
+      "edits": [
+        {
+          "before": "  if (!ManagedLimits.allowsConnect(managedPolicy)) {\n    // Reading state and unlinking stay available so clients can show and leave the old link.\n",
+          "after": "  // Slub: a link made with another relay (T3's, inherited through ~/.t3) is invisible to Slub clients.\n  const slubLinkedRelay = yield* secrets.get(RELAY_URL_SECRET).pipe(Effect.orElseSucceed(() => Option.none<Uint8Array>()));\n  const slubRelay = yield* requireRelayUrl.pipe(Effect.option);\n  if (\n    Option.isSome(slubLinkedRelay) &&\n    Option.isSome(slubRelay) &&\n    normalizeSecureRelayUrl(bytesToString(slubLinkedRelay.value)) !== slubRelay.value\n  ) {\n    yield* unlink().pipe(\n      Effect.tap(() => Effect.logInfo(\"Unlinked a link made with another relay; link this computer to your Slub account again.\")),\n      Effect.catch((cause) => Effect.logWarning(\"Failed to unlink a link made with another relay\", { cause })),\n    );\n  }\n\n  if (!ManagedLimits.allowsConnect(managedPolicy)) {\n    // Reading state and unlinking stay available so clients can show and leave the old link.\n"
+        }
+      ]
     }
   ]
 }
