@@ -129,6 +129,27 @@ refuses when its key differs from the installed app's; then the change needs a f
 does not match its own, so a newer app never runs an older web bundle. `--home` and
 `--app` point it at a test home and package instead of `~/.slub` and `/Applications`.
 
+## Automatic updates from your local branch
+
+From `apps/slub`, opt in with `bun run self-update --install`. Every five minutes
+(not at login), it checks the local `slub` branch of the checkout in
+`~/.slub/owner.json` (`repo`, falling back to `~/projects/slub-code`). It never
+pulls or builds your working tree: it uses the sibling `slub-code-update`
+detached worktree. Compatible web changes ship without a restart. Other changes
+build once, then wait until no runs are active and either you have been idle for
+ten minutes or Slub Code is in the background. The app reopens without taking
+focus. If its new server does not answer within 90 seconds, the exact previous
+app is restored from Trash. Failed commits are skipped until the branch advances.
+
+`bun run self-update --now` runs a tick, `--status` prints the bar status, and
+`--uninstall` removes the launch agent. Logs are in `~/.slub/self-update.log`;
+the bar reads `~/.local/state/selfupdate/slub-code.json`. Build and pending state
+live in `~/.slub/self-update`. Manual rebuilds and automatic updates share a lock.
+For isolated checks, `--home <data-dir>` selects a test Slub home (with an
+`owner.json` and `userdata/statev2.sqlite`), and `--app <path>` selects a test app.
+The status and Trash folders are placed beside that data directory. The optional
+`--health-timeout <seconds>` shortens the 90-second probe window for tests.
+
 ## Setting defaults, change log and votes
 
 `defaults.json` holds Slub's own defaults; it is applied over the compiled ones (the snooze presets are the first entry). On the owner's machine (`~/.slub/owner.json` names a checkout that contains `apps/slub/defaults.json`) a changed settings row shows **Make this the default**, which edits `defaults.json`, appends to `DEFAULTS_LOG.md`, commits just those two files and tries to push. Promote the old value again to undo it. Everyone else sees a muted dot on a changed row, "Default: …" on its reset arrow, and **I think this should be the default**, an anonymous vote sent to `feedback/` (see its README; nothing is deployed until you run `bun run feedback:deploy`). The vote carries the key, the value only when it holds no free text, the app version and a random install id; if the backend is unreachable the vote is queued and retried. Server settings changes are appended to `<logsDir>/settings-changes.jsonl`; device settings changes go to a capped list in the browser's local storage (`slub.settingsChanges.v1`). Credentials are never logged, voted on or promoted. Rows are matched by `settingKeys` or by the id table in `settingRowKeys.json`; a row with neither shows the dot only. Web and desktop only, English copy only.

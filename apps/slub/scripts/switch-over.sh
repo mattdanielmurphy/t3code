@@ -7,36 +7,79 @@ set -euo pipefail
 if [[ "${1:-}" != --detached ]]; then
   LOG=~/.slub/switch-over.log
   mkdir -p ~/.slub
-  nohup perl -e 'use POSIX "setsid"; setsid(); exec @ARGV' -- zsh "${0:A}" --detached >"$LOG" 2>&1 </dev/null &!
+  nohup perl -e 'use POSIX "setsid"; setsid(); exec @ARGV' -- zsh "${0:A}" --detached "$@" >"$LOG" 2>&1 </dev/null &!
   echo "Installing the newest Slub Code: it quits, updates and reopens by itself. Log: $LOG"
   exit 0
 fi
+shift
+BACKGROUND=false
+SLUB_HOME="$HOME/.slub"
+APP="/Applications/Slub Code.app"
+NEW_APP=""
+PREVIOUS_FILE=""
+while (( $# )); do
+  case "$1" in
+    --background) BACKGROUND=true; shift ;;
+    --home|--app|--package|--previous-file)
+      (( $# >= 2 )) || exit 2
+      case "$1" in
+        --home) SLUB_HOME="${2:A}" ;;
+        --app) APP="${2:A}" ;;
+        --package) NEW_APP="${2:A}" ;;
+        --previous-file) PREVIOUS_FILE="${2:A}" ;;
+      esac
+      shift 2 ;;
+    *) echo "Unknown switch-over argument: $1" >&2; exit 2 ;;
+  esac
+done
 
 SLUB_DIR="${0:A:h:h}"
-NEW_APP="$(head -n1 "$SLUB_DIR/dist/package-path.txt")"
+[[ -n "$NEW_APP" ]] || NEW_APP="$(head -n1 "$SLUB_DIR/dist/package-path.txt")"
 [[ -d "$NEW_APP" ]] || { echo "No packaged app at $NEW_APP. Run 'bun run package' first."; exit 1; }
 REPO="${SLUB_DIR:h:h}"
 
-osascript -e 'quit app "Slub Code"' || true
-for _ in {1..30}; do pgrep -xq Slub || break; sleep 1; done
-if pgrep -xq Slub; then echo "Slub Code is still running. Quit it, then run this again."; exit 1; fi
+APP_PID=$(lsappinfo info -only pid "$APP" | awk '/^[[:space:]]*("pid"|pid)[[:space:]]*=/ {sub(/^[^=]*=[[:space:]]*/,""); print $1}')
+SERVER_PID=$(python3 -c 'import json,sys
+try:
+ p=json.load(open(sys.argv[1]))["pid"]
+ if isinstance(p,int) and p>0: print(p)
+except (OSError,ValueError,KeyError): pass' "$SLUB_HOME/userdata/server-runtime.json")
+osascript - "$APP" <<EOF
+on run argv
+  set appPath to POSIX file (item 1 of argv)
+  if application appPath is running then tell application appPath to quit
+end run
+EOF
+for pid in "$APP_PID" "$SERVER_PID"; do
+  [[ "$pid" == <-> ]] || continue
+  for _ in {1..30}; do kill -0 "$pid" 2>/dev/null || break; sleep 1; done
+  if kill -0 "$pid" 2>/dev/null; then echo "Slub Code PID $pid is still running; refusing to replace it."; exit 1; fi
+done
 
-if [[ -d ~/.t3 && ! -L ~/.t3 && ! -e ~/.slub ]]; then
+if [[ "$SLUB_HOME" == "$HOME/.slub" && -d ~/.t3 && ! -L ~/.t3 && ! -e ~/.slub ]]; then
   mv ~/.t3 ~/.slub
   ln -s ~/.slub ~/.t3
   echo "Moved ~/.t3 to ~/.slub (~/.t3 now points to it)."
 fi
 
-if [[ "$REPO" == ~/projects/t3code && ! -L ~/projects/t3code && ! -e ~/projects/slub-code ]]; then
+if [[ "$SLUB_HOME" == "$HOME/.slub" && "$REPO" == ~/projects/t3code && ! -L ~/projects/t3code && ! -e ~/projects/slub-code ]]; then
   mv ~/projects/t3code ~/projects/slub-code
   ln -s ~/projects/slub-code ~/projects/t3code
   NEW_APP="${NEW_APP/#$HOME\/projects\/t3code/$HOME/projects/slub-code}"
   echo "Moved ~/projects/t3code to ~/projects/slub-code (the old path points to it)."
 fi
 
-if [[ -d "/Applications/Slub Code.app" ]]; then
-  mv "/Applications/Slub Code.app" ~/.Trash/"Slub Code old $(date +%s).app"
+TRASH="${SLUB_HOME:h}/.Trash"
+mkdir -p "$TRASH"
+if [[ -d "$APP" ]]; then
+  BACKUP="$TRASH/Slub Code old $(date +%s)-$$.app"
+  # Persist the recovery path before the destructive step, including if copying fails.
+  if [[ -n "$PREVIOUS_FILE" ]]; then print -r -- "$BACKUP" > "$PREVIOUS_FILE.next"; mv "$PREVIOUS_FILE.next" "$PREVIOUS_FILE"; fi
+  mv "$APP" "$BACKUP"
 fi
-cp -R "$NEW_APP" /Applications/
-open "/Applications/Slub Code.app"
+cp -R "$NEW_APP" "$APP"
+OPEN_ARGS=()
+$BACKGROUND && OPEN_ARGS+=(-g -j)
+[[ "$SLUB_HOME" == "$HOME/.slub" ]] || OPEN_ARGS+=(--env "T3CODE_HOME=$SLUB_HOME")
+open "${OPEN_ARGS[@]}" "$APP"
 echo "Slub Code is installed and open."

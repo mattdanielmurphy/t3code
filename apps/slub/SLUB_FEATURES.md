@@ -6,7 +6,16 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 21 features covering 77 upstream overrides.
+Pinned to T3 v0.1.13: 22 features covering 77 upstream overrides.
+
+## Automatic local branch updates
+
+An opt-in five-minute launch agent builds the local slub branch in a dedicated detached worktree. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer.
+
+- **ID:** `local-self-update`
+- **Overlaps upstream:** Local macOS build and install workflow
+- **Slub files:** `scripts/self-update.sh`, `scripts/switch-over.sh`
+- **Keywords the audit matches:** self-update, launchd, rollback, local update
 
 ## Long dictation without a stop
 
@@ -360,4 +369,4 @@ Restore the last route, timeline anchor and disclosures, and sidebar scroll from
 ## Tooling (not features)
 
 These files build, test, package or audit the fork and change no app behaviour:
-`scripts/audit.ts`, `scripts/build.ts`, `scripts/features.ts`, `scripts/overlay.ts`, `scripts/package.ts`, `scripts/paths.ts`, `scripts/release.ts`, `assets/entitlements.mac.plist`, `scripts/icon.ts`, `scripts/smoke-entry.cjs`, `scripts/smoke.ts`, `scripts/start.ts`, `scripts/switch-over.sh`, `scripts/typecheck.ts`, `scripts/upgrade.ts`, `scripts/update.sh`, `vite.config.ts`.
+`scripts/audit.ts`, `scripts/build.ts`, `scripts/features.ts`, `scripts/overlay.ts`, `scripts/package.ts`, `scripts/paths.ts`, `scripts/release.ts`, `assets/entitlements.mac.plist`, `scripts/icon.ts`, `scripts/smoke-entry.cjs`, `scripts/smoke.ts`, `scripts/start.ts`, `scripts/typecheck.ts`, `scripts/upgrade.ts`, `scripts/update.sh`, `vite.config.ts`.
