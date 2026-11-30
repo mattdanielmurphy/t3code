@@ -478,15 +478,15 @@
         },
         {
           "before": "      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),\n  });\n",
-          "after": "      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),\n  });\n  // A provider every listed thread shares tells the reader nothing, so rows leave it out.\n  const hideSharedProvider =\n    providerIconIsRedundant(searchableThreads.map((thread) => resolveThreadProviderStack(thread)));\n"
+          "after": "      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),\n  });\n  // Only rows on a different provider than most show an icon.\n  const sharedProvider = usualProvider(\n    searchableThreads.map((thread) => resolveThreadProviderStack(thread)),\n  );\n"
         },
         {
           "before": "                          providerEntryByInstanceId={\n                            providerEntriesByEnvironment.get(thread.environmentId) ??\n                            EMPTY_PROVIDER_ENTRIES\n                          }\n                          timestampFormat={timestampFormat}\n",
-          "after": "                          providerEntryByInstanceId={\n                            providerEntriesByEnvironment.get(thread.environmentId) ??\n                            EMPTY_PROVIDER_ENTRIES\n                          }\n                          timestampFormat={timestampFormat}\n                          hideProviderIcon={hideSharedProvider}\n"
+          "after": "                          providerEntryByInstanceId={\n                            providerEntriesByEnvironment.get(thread.environmentId) ??\n                            EMPTY_PROVIDER_ENTRIES\n                          }\n                          timestampFormat={timestampFormat}\n                          hideProviderIcon={providerIconIsRedundant(\n                            resolveThreadProviderStack(thread),\n                            sharedProvider,\n                          )}\n"
         },
         {
           "before": "import { cn } from \"~/lib/utils\";\n",
-          "after": "import { cn } from \"~/lib/utils\";\nimport { providerIconIsRedundant } from \"../../../slub/sharedProvider.ts\";\n"
+          "after": "import { cn } from \"~/lib/utils\";\nimport { providerIconIsRedundant, usualProvider } from \"../../../slub/sharedProvider.ts\";\n"
         }
       ]
     },
