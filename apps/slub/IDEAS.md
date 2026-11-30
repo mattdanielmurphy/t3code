@@ -67,6 +67,8 @@ Risks: the server serving a swappable web folder is an upstream change (needs an
 
 **Take:** Strong; it is the "anything not about this thread" box from slub-hq IDEAS (2026-11-28), done inline. `#` beats `/` (the slash menu is full, and `#` already reads as a tag). Watch for `#123` issue refs and Markdown headings: only open the menu for `#` + a letter at a word start. `#triage` should start a thread in a fixed triage project whose agent files a note, reminder or queued task, or routes it on. The old Claude-app `#overseer` hook (ai-os `coord_tag_hook.py`) is the precedent; this replaces it inside Slub Code. Size: medium (web composer first, then iPhone).
 
+**Decided (Matt, 2026-11-30):** A tag covers only its own line by default. Pressing Enter inside a tagged block extends it to the new line (its border grows); pressing Enter again on the empty line ends the block (the border snaps back). Putting the cursor back inside lets you edit or extend it. Tagging a line between existing lines tags just that line. `#triage` goes to a triage model that assigns the thread to the right project, or leaves it as an independent thread when none fits.
+
 ## 2026-11-29 · Every project has its own colour and texture
 
 **Idea (Matt):** Each project gets a distinct colour plus a subtle pattern, derived from its icon, used for the thread's background, text and accents, so you feel which project you're in without reading. Slub Code's own teal accent goes away; the app chrome (Settings too) turns neutral, and all colour comes from the project.
