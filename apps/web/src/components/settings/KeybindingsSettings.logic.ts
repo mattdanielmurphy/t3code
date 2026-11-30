@@ -492,6 +492,7 @@ const COMMAND_LABELS: Partial<Record<KeybindingCommand, string>> = {
   "theme.select": msg("Theme: Select"),
   "appearance.cycle": msg("Appearance: Cycle"),
   "themeEditor.toggle": msg("Theme Editor: Toggle"),
+  "composer.saveDraft": msg("Composer: Save as Draft"),
   "composer.stash": msg("Composer: Stash"),
   "composer.host": msg("Composer: Host"),
   "composer.cycleHost": msg("Composer: Cycle Host"),

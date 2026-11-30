@@ -119,7 +119,8 @@ import {
   useComposerThreadDraft,
 } from "../../composerDraftStore";
 import { buildDraftThreadRouteParams, buildThreadRouteParams } from "../../threadRoutes";
-import { ComposerStashBadge, ComposerStashButton } from "./ComposerStashBadge";
+import { ComposerSaveDraftButton } from "./ComposerSaveDraftButton";
+import { ComposerStashBadge } from "./ComposerStashBadge";
 import { ComposerStashMenu } from "./ComposerStashMenu";
 import { useComposerTriggerState } from "./useComposerTriggerState";
 import { useComposerMenuItems } from "./useComposerMenuItems";
@@ -299,6 +300,7 @@ import {
 } from "../../state/runtimeModeLimits";
 import { useComposerProviderModel } from "./useComposerProviderModel";
 import { useComposerImageGroups } from "./useComposerImageGroups";
+import { useComposerSaveDraft } from "./useComposerSaveDraft";
 import { useComposerStash } from "./useComposerStash";
 import { useComposerContextImport } from "./useComposerContextImport";
 import { useComposerAttachmentIntake } from "./useComposerAttachmentIntake";
@@ -2675,9 +2677,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     restoreStashEntryStable,
     deleteStashEntryStable,
     toggleStashMenuStable,
-    stashCurrentPromptStable,
   } = useComposerStash({
     environmentId,
+    activeProjectId,
     composerDraftTarget,
     promptRef,
     readAttachmentDraft: () => ({
@@ -2704,6 +2706,16 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     setComposerTrigger,
     importContextRecords,
     expandMobileComposer: expandMobileComposerStable,
+  });
+  const { saveDraft } = useComposerSaveDraft({
+    environmentId,
+    activeProjectId,
+    routeKind,
+    composerDraftTarget,
+    promptRef,
+    routeThreadRef,
+    canSaveDraft: pendingUserInputs.length === 0 && activePendingProgress === null,
+    isRevertingCheckpoint: () => isRevertingCheckpointRef.current,
   });
   const hasBlockingComposerTopDrawer = pendingUserInputs.length > 0;
   const composerControlsCollapsed = isComposerCollapsedMobile;
@@ -4237,11 +4249,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     pendingUserInputs.length === 0 &&
                     !projectSelectionRequired &&
                     activePendingProgress === null ? (
-                      <ComposerStashButton
-                        shortcutLabel={shortcutLabelForCommand(keybindings, "composer.stash", {
+                      <ComposerSaveDraftButton
+                        shortcutLabel={shortcutLabelForCommand(keybindings, "composer.saveDraft", {
                           context: { terminalFocus: false, terminalOpen, modelPickerOpen: false },
                         })}
-                        onStash={() => void stashCurrentPromptStable()}
+                        onSaveDraft={saveDraft}
                       />
                     ) : null}
                     <VoiceInputSetup

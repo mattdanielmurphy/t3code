@@ -27,6 +27,8 @@ const StashEntrySchema = Schema.Struct({
   unreadableImageNames: Schema.optionalKey(Schema.Array(Schema.String)),
   pendingImageCount: Schema.optionalKey(Schema.Number),
   records: Schema.optionalKey(ForwardCompatibleArray(ComposerContextRecord)),
+  /** Logical project key the prompt was stashed in; null is the no-project bucket. Absent on entries from before stashes were per project. */
+  projectKey: Schema.optionalKey(Schema.NullOr(Schema.String)),
 });
 export type PromptStashEntry = typeof StashEntrySchema.Type;
 
@@ -51,6 +53,16 @@ function clearOrphanedPendingImages(entry: PromptStashEntry): PromptStashEntry {
       ),
     ],
   };
+}
+
+/** Entries from before stashes were per project carry no key and show in every project. */
+export function stashEntriesForProject(
+  entries: ReadonlyArray<PromptStashEntry>,
+  projectKey: string | null,
+): ReadonlyArray<PromptStashEntry> {
+  return entries.filter(
+    (entry) => entry.projectKey === undefined || entry.projectKey === projectKey,
+  );
 }
 
 export function partitionStashAttachments(

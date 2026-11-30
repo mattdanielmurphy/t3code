@@ -103,9 +103,13 @@ On web and desktop, select **Edit from here** under a sent message to rewind the
 
 Rewinding removes later messages from the active thread and provider history (requires provider rewind support), but cannot undo external actions or separate provider memory.
 
+## Saving drafts
+
+Composer text is kept as a draft automatically. Press `Cmd+S` (macOS) or `Ctrl+S` (Windows/Linux), or click the save button next to Send, to save it as a draft on purpose: in a new thread the draft stays in the sidebar and a fresh composer opens in the same project; in an existing thread the text stays in the composer.
+
 ## Prompt stash
 
-On web and desktop, press `Cmd+S` (macOS) or `Ctrl+S` (Windows/Linux) to stash the current draft and its attachments (wait for uploads to finish first). You can also click the save button next to Send. Press the same shortcut in an empty composer to restore the stash (or open the stash menu if you have multiple).
+On web and desktop, press `Cmd+Option+S` (macOS) or `Ctrl+Alt+S` (Windows/Linux) to stash the current draft and its attachments (wait for uploads to finish first), clearing the composer. Press the same shortcut in an empty composer to restore the stash (or open the stash menu if you have multiple). Stashes belong to the project they were made in, and the badge and menu show only that project's stashes.
 
 - Holds up to 100 prompts in browser storage; stashes are never auto-deleted.
 - Stashes with uploaded files must be restored in their original environment. Uploads expire after 24 hours; use **Attach again** or remove expired files before sending.

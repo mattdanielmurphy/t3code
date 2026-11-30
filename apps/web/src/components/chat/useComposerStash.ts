@@ -4,6 +4,7 @@ import type { ChatComposerProps } from "./ChatComposer";
 import {
   type ComposerContextRecord,
   type EnvironmentId,
+  type ProjectId,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   type PreviewAnnotationPayload,
   type ThreadContextRecord,
@@ -25,8 +26,13 @@ import {
   MAX_STASH_ENTRIES,
   type PromptStashEntry,
   partitionStashAttachments,
+  stashEntriesForProject,
   usePromptStashStore,
 } from "../../promptStashStore";
+import { resolveStashProjectKey } from "../../lib/promptStashProject";
+import { selectProjectGroupingSettings } from "@t3tools/client-runtime/state/project-grouping";
+import { useProjects } from "../../state/entities";
+import { useClientSettings } from "../../hooks/useSettings";
 import type { PendingUserInputProgress } from "../../pendingUserInput";
 import { type PendingUserInput } from "../../session-logic";
 import { type ReviewCommentContext } from "../../reviewCommentContext";
@@ -73,10 +79,11 @@ import { useStableCallback } from "../../hooks/useStableCallback";
 
 /**
  * The prompt stash: saving the draft aside, restoring or deleting an entry, the badge pulse,
- * and the stash shortcut. Its state lives here so the composer body only wires it up.
+ * and the stash shortcut. Each project has its own stash. Its state lives here so the composer body only wires it up.
  */
 export function useComposerStash(input: {
   readonly environmentId: EnvironmentId;
+  readonly activeProjectId: ProjectId | null;
   readonly composerDraftTarget: ChatComposerProps["composerDraftTarget"];
   readonly promptRef: ChatComposerProps["promptRef"];
   readonly readAttachmentDraft: () => Pick<ComposerThreadDraftState, "images" | "files">;
@@ -107,6 +114,7 @@ export function useComposerStash(input: {
 }) {
   const {
     environmentId,
+    activeProjectId,
     composerDraftTarget,
     promptRef,
     readAttachmentDraft,
@@ -157,7 +165,17 @@ export function useComposerStash(input: {
   const [stashPulseKey, setStashPulseKey] = useState(0);
   const stashInFlightRef = useRef<Set<string>>(new Set());
 
-  const stashQueue = usePromptStashStore((state) => state.entries);
+  const allStashEntries = usePromptStashStore((state) => state.entries);
+  const projects = useProjects();
+  const projectGroupingSettings = useClientSettings(selectProjectGroupingSettings);
+  const stashProjectKey = resolveStashProjectKey({
+    environmentId,
+    projectId: activeProjectId,
+    projects,
+    groupingSettings: projectGroupingSettings,
+  });
+  // Each project sees its own stashes; entries from before stashes were scoped show everywhere.
+  const stashQueue = stashEntriesForProject(allStashEntries, stashProjectKey);
   const stashEntryToQueue = usePromptStashStore((state) => state.stashEntry);
   const takeStashEntry = usePromptStashStore((state) => state.takeEntry);
   const finalizeStashEntryImages = usePromptStashStore((state) => state.finalizeEntryImages);
@@ -540,7 +558,10 @@ export function useComposerStash(input: {
       ),
     ];
     if (prompt.length === 0 && images.length === 0 && files.length === 0) {
-      const entries = usePromptStashStore.getState().entries;
+      const entries = stashEntriesForProject(
+        usePromptStashStore.getState().entries,
+        stashProjectKey,
+      );
       const entry = entries.length === 1 ? entries[0] : undefined;
       if (entry && !entry.pendingImageCount) {
         await restoreStashEntry(entry);
@@ -612,6 +633,7 @@ export function useComposerStash(input: {
         droppedImageNames: [],
         unreadableImageNames: [],
         pendingImageCount: images.length,
+        projectKey: stashProjectKey,
         ...(stashedRecords.length > 0 ? { records: stashedRecords } : {}),
       });
 
@@ -808,6 +830,5 @@ export function useComposerStash(input: {
     restoreStashEntryStable,
     deleteStashEntryStable,
     toggleStashMenuStable,
-    stashCurrentPromptStable,
   };
 }

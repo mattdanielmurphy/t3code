@@ -1,10 +1,8 @@
 import { useGT } from "gt-react";
-import { BookmarkIcon, SaveIcon } from "lucide-react";
+import { BookmarkIcon } from "lucide-react";
 import { memo } from "react";
 
 import { cn } from "~/lib/utils";
-import { Button } from "../ui/button";
-import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ComposerBanner } from "./ComposerBanner";
 
 export const ComposerStashBadge = memo(function ComposerStashBadge(props: {
@@ -66,27 +64,3 @@ export const ComposerStashBadge = memo(function ComposerStashBadge(props: {
     </ComposerBanner.Root>
   );
 });
-
-/** Saves the current prompt to the stash, the same as the stash shortcut. */
-export function ComposerStashButton(props: { shortcutLabel: string | null; onStash: () => void }) {
-  const gt = useGT();
-  const label = gt("Save to stash");
-  return (
-    <SharedTooltipTrigger
-      label={props.shortcutLabel ? `${label} (${props.shortcutLabel})` : label}
-      render={
-        <Button
-          type="button"
-          size="icon-sm"
-          variant="ghost"
-          aria-label={label}
-          onPointerDown={(event) => event.preventDefault()}
-          onClick={props.onStash}
-          className="shrink-0"
-        >
-          <SaveIcon />
-        </Button>
-      }
-    />
-  );
-}

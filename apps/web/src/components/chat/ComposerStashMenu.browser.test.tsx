@@ -40,7 +40,7 @@ function Composer({ dialog = false }: { dialog?: boolean }) {
         <ComposerStashMenu
           composerFormRef={composerFormRef}
           entries={entries}
-          stashShortcutLabel="Ctrl+S"
+          stashShortcutLabel="Ctrl+Alt+S"
           onRestore={(entry) => {
             setDraft(entry.prompt);
             setEntries((current) => current.filter(({ id }) => id !== entry.id));

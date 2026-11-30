@@ -249,6 +249,43 @@ describe("settle thread shortcut", () => {
   });
 });
 
+describe("save draft and stash shortcuts", () => {
+  it("saves a draft on Mod+S, stashes on Mod+Alt+S, and leaves Mod+Shift+S to settle", () => {
+    const resolve = (overrides: Partial<ShortcutEventLike>, platform: string) =>
+      resolveShortcutCommand(
+        event({ key: "s", code: "KeyS", ...overrides }),
+        DEFAULT_RESOLVED_KEYBINDINGS,
+        {
+          platform,
+        },
+      );
+    assert.strictEqual(resolve({ metaKey: true }, "MacIntel"), "composer.saveDraft");
+    assert.strictEqual(resolve({ ctrlKey: true }, "Win32"), "composer.saveDraft");
+    assert.strictEqual(resolve({ metaKey: true, altKey: true }, "MacIntel"), "composer.stash");
+    assert.strictEqual(
+      resolve({ key: "ß", metaKey: true, altKey: true }, "MacIntel"),
+      "composer.stash",
+    );
+    assert.strictEqual(resolve({ ctrlKey: true, altKey: true }, "Win32"), "composer.stash");
+    assert.strictEqual(resolve({ metaKey: true, shiftKey: true }, "MacIntel"), "thread.settle");
+  });
+
+  it("does not take either shortcut from the terminal", () => {
+    for (const overrides of [{ ctrlKey: true }, { ctrlKey: true, altKey: true }]) {
+      assert.isNull(
+        resolveShortcutCommand(
+          event({ key: "s", code: "KeyS", ...overrides }),
+          DEFAULT_RESOLVED_KEYBINDINGS,
+          {
+            platform: "Win32",
+            context: { terminalFocus: true },
+          },
+        ),
+      );
+    }
+  });
+});
+
 describe("thread undo shortcut", () => {
   it("leaves native undo alone inside text fields and terminals", () => {
     assert.isNull(
