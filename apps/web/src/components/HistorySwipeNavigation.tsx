@@ -116,6 +116,17 @@ export function isMomentumTail(deltas: readonly number[]): boolean {
 export function HistorySwipeNavigation() {
   const [swipe, setSwipe] = useState<SwipeIndicatorState | null>(null);
 
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window listener replaces Chromium's own thumb-button history step
+  useEffect(() => {
+    const onMouseUp = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 3) return;
+      event.preventDefault();
+      navigateHistory("back");
+    };
+    window.addEventListener("mouseup", onMouseUp);
+    return () => window.removeEventListener("mouseup", onMouseUp);
+  }, []);
+
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- window wheel and desktop gesture listeners track trackpad swipes
   useEffect(() => {
     if (!isMacPlatform(navigator.platform)) return;

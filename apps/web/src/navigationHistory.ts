@@ -11,9 +11,35 @@ export function canNavigateHistory(direction: HistoryDirection): boolean {
   return direction === "back" ? window.navigation.canGoBack : window.navigation.canGoForward;
 }
 
+// Pressing back repeatedly in a row skips pages already passed during that run, so a history like
+// B C B C B C doesn't bounce between the same two pages. Any other navigation starts a new run.
+let backRun: { landingKey: string; seen: Set<string> } | null = null;
+
 export function navigateHistory(direction: HistoryDirection) {
-  if (direction === "back") window.history.back();
-  else window.history.forward();
+  if (direction === "forward") {
+    window.history.forward();
+    return;
+  }
+  const nav = window.navigation;
+  if (!nav?.currentEntry) {
+    window.history.back();
+    return;
+  }
+  const path = (entry: NavigationHistoryEntry) =>
+    entry.url ? new URL(entry.url).pathname : (entry.key as string);
+  const entries = nav.entries();
+  const current = nav.currentEntry;
+  if (backRun?.landingKey !== current.key) {
+    backRun = { landingKey: current.key, seen: new Set([path(current)]) };
+  }
+  for (let index = current.index - 1; index >= 0; index--) {
+    const entry = entries[index]!;
+    if (backRun.seen.has(path(entry))) continue;
+    backRun.seen.add(path(entry));
+    backRun.landingKey = entry.key;
+    nav.traverseTo(entry.key).finished?.catch(() => undefined);
+    return;
+  }
 }
 
 /** Only for Electron: the Navigation API is Chromium-only. */
