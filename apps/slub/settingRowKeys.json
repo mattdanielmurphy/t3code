@@ -3,6 +3,7 @@
   "setting-glass-opacity": ["glassOpacity"],
   "chat-width": ["chatWidth"],
   "html-preview-width": ["htmlPreviewWidth"],
+  "thread-details-items": ["threadDetailsItems"],
   "effort-display": ["effortDisplay"],
   "math-rendering": ["mathRenderingEnabled"],
   "panel-animations": ["panelAnimationDurationMs"],

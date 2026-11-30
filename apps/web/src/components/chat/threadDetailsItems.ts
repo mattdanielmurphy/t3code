@@ -1,4 +1,4 @@
-import type { ClientSettings } from "@t3tools/contracts";
+import { DEFAULT_CLIENT_SETTINGS, type ClientSettings } from "@t3tools/contracts";
 import { msg } from "gt-react";
 
 // Ids are stored in client settings, so never rename one.
@@ -67,11 +67,15 @@ export function setThreadDetailsItem(
 }
 
 export function isDefaultThreadDetailsVisibility(visibility: ThreadDetailsVisibility) {
-  return THREAD_DETAILS_ITEMS.every((item) => visibility[item.id] === item.defaultVisible);
+  const defaults = resolveThreadDetailsVisibility({
+    threadDetailsItems: DEFAULT_CLIENT_SETTINGS.threadDetailsItems,
+    threadDetailsUsageEnabled: false,
+  });
+  return THREAD_DETAILS_ITEMS.every((item) => visibility[item.id] === defaults[item.id]);
 }
 
-/** Also clears the retired Labs flag, so Usage and Context return to off. */
+/** Also clears the retired Labs flag. The stored map is the whole choice, so a default Slub set lands here. */
 export const RESET_THREAD_DETAILS_ITEMS = {
-  threadDetailsItems: {},
+  threadDetailsItems: DEFAULT_CLIENT_SETTINGS.threadDetailsItems,
   threadDetailsUsageEnabled: false,
 } satisfies Partial<ClientSettings>;
