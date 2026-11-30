@@ -5687,5 +5687,7 @@
   "99451a5d2d40440f": "已由 {by} 撤回。",
   "3ee30a50b70fffab": "已由 {by} 撤回：{reason}",
   "201490988858b511": "已由 {by} 撤回",
-  "46d614fa7b4bf1e5": "工作流运行"
+  "46d614fa7b4bf1e5": "工作流运行",
+  "e29e712f5d365db8": "Open questions. Answer from web or desktop.",
+  "213686dea8eec820": "Required before sending"
 }

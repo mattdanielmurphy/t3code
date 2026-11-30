@@ -871,6 +871,7 @@ export function useComposerSend(input: ComposerSendInput) {
       imageCount: composerImages.length + composerFiles.length,
       terminalContexts: composerTerminalContexts,
       elementContextCount:
+        (sendCtx?.questionAnswers?.length ?? 0) +
         composerPreviewAnnotations.length +
         composerReviewComments.length +
         composerThreadContexts.length +
@@ -1085,8 +1086,8 @@ export function useComposerSend(input: ComposerSendInput) {
     // Records bind attachments by the id each side knows: the local id for the optimistic
     // row, the upload id (or local id on the data-URL path) on the wire; the server
     // rebinds them to the persisted id.
-    const buildOutgoingMessageContext = (attachmentIds: ReadonlyArray<string>) =>
-      buildMessageContext({
+    const buildOutgoingMessageContext = (attachmentIds: ReadonlyArray<string>) => {
+      const context = buildMessageContext({
         terminalContexts: composerTerminalContextsSnapshot,
         reviewComments: composerReviewCommentsSnapshot,
         previewAnnotations: composerPreviewAnnotationsSnapshot,
@@ -1098,6 +1099,15 @@ export function useComposerSend(input: ComposerSendInput) {
           attachmentId: attachmentIds[index] ?? attachment.id,
         })),
       });
+      return sendCtx?.questionAnswers?.length
+        ? {
+            ...context,
+            version: 1 as const,
+            records: context?.records ?? [],
+            questionAnswers: sendCtx.questionAnswers,
+          }
+        : context;
+    };
     const outgoingMessageContext = buildOutgoingMessageContext(
       composerAttachmentsSnapshot.map((attachment) => attachment.id),
     );
@@ -1108,7 +1118,9 @@ export function useComposerSend(input: ComposerSendInput) {
       model: ctxSelectedModel,
       models: ctxSelectedProviderModels,
       effort: ctxSelectedPromptEffort,
-      text: messageTextForSend || ATTACHMENT_ONLY_BOOTSTRAP_PROMPT,
+      text:
+        messageTextForSend ||
+        (sendCtx?.questionAnswers?.length ? "" : ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),
     });
     if (
       isCurrentRouteThread() &&

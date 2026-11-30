@@ -1,4 +1,6 @@
 import { copySnapshot } from "./copySnapshot";
+import { questionHasAnswer, type ThreadQuestionAnswer } from "@t3tools/contracts";
+import { ComposerQuestions } from "./ComposerQuestions";
 import { VoiceInputSetup } from "./VoiceInputSetup";
 import { useComposerTypingGuard } from "./useComposerTypingGuard";
 import { insertAttachmentReferencesForDraft } from "./composerAttachmentReferences";
@@ -356,6 +358,7 @@ export interface ChatComposerHandle {
   }) => void;
   addTerminalContext: (selection: TerminalContextSelection) => void;
   getSendContext: () => {
+    questionAnswers?: readonly ThreadQuestionAnswer[];
     answeringPendingUserInput: boolean;
     prompt: string;
     images: ComposerImageAttachment[];
@@ -633,6 +636,24 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   });
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const composerDraftTargetKey = composerTargetKey(composerDraftTarget);
+  const [formAnswers, setFormAnswers] = useState<
+    Record<string, Record<string, ThreadQuestionAnswer>>
+  >({});
+  const formAnswersRef = useRef(formAnswers);
+  const [heldQuestions, setHeldQuestions] = useState(false);
+  const openQuestions = activeThread?.openQuestions ?? [];
+  const questionAnswers = formAnswers[composerDraftTargetKey] ?? {};
+  const changeQuestionAnswer = (answer: ThreadQuestionAnswer) => {
+    const next = {
+      ...formAnswersRef.current,
+      [composerDraftTargetKey]: {
+        ...formAnswersRef.current[composerDraftTargetKey],
+        [answer.questionId]: answer,
+      },
+    };
+    formAnswersRef.current = next;
+    setFormAnswers(next);
+  };
   const {
     heldRequestIds,
     onDraftChange: onTypingGuardDraftChange,
@@ -1344,8 +1365,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         isComplete: Boolean(activePendingResolvedAnswers),
       }
     : null;
-  const hasMessageToSend = composerSendState.hasSendableContent || messageHasPreparingImages;
+  const hasMessageToSend =
+    composerSendState.hasSendableContent || messageHasPreparingImages || openQuestions.length > 0;
   const showResumeAction =
+    openQuestions.length === 0 &&
     canResume &&
     !composerDraftHasUserContent(composerDraft) &&
     !messageHasPreparingImages &&
@@ -2420,8 +2443,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       onResume();
       return true;
     }
+    if (
+      openQuestions.some(
+        (question) =>
+          !questionHasAnswer(formAnswersRef.current[composerDraftTargetKey]?.[question.id]),
+      )
+    ) {
+      event?.preventDefault();
+      setHeldQuestions(true);
+      return false;
+    }
     const submission = submitComposerDraft({
-      prompt: promptRef.current,
+      prompt: promptRef.current || (openQuestions.length ? "Answers" : ""),
       submissionTarget,
       event,
       onSend: (sendEvent) => {
@@ -2442,6 +2475,13 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     });
     setComposerSubmissionError(submission.validationMessage);
     if (!submission.didDispatch) return false;
+    setHeldQuestions(false);
+    if (formAnswersRef.current[composerDraftTargetKey]) {
+      const rest = { ...formAnswersRef.current };
+      delete rest[composerDraftTargetKey];
+      formAnswersRef.current = rest;
+      setFormAnswers(rest);
+    }
     onTypingGuardSend();
     if (shouldBlurMobileComposerOnSubmit()) {
       blurMobileComposerAfterSend();
@@ -3501,6 +3541,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         });
       },
       getSendContext: () => ({
+        questionAnswers: openQuestions.flatMap((question) => {
+          const answer = formAnswersRef.current[composerDraftTargetKey]?.[question.id];
+          return answer ? [answer] : [];
+        }),
         answeringPendingUserInput: activePendingProgress !== null,
         shownPendingApprovalIds: pendingApprovals
           .map((approval) => approval.requestId)
@@ -3545,6 +3589,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     }),
     [
       activeThread,
+      openQuestions,
+      composerDraftTargetKey,
       addComposerAttachments,
       addComposerFoldersStable,
       foldPastedText,
@@ -3711,6 +3757,28 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       <ComposerBanner.Dock>
         <ComposerBanner.Column>
           <ComposerBannerStack items={shelfItems} />
+          <ComposerQuestions
+            questions={openQuestions}
+            answers={questionAnswers}
+            disabled={!canOperateThread}
+            held={heldQuestions}
+            onChange={changeQuestionAnswer}
+            onSendAnyway={() => {
+              for (const question of openQuestions) {
+                if (
+                  !questionHasAnswer(formAnswersRef.current[composerDraftTargetKey]?.[question.id])
+                ) {
+                  changeQuestionAnswer({
+                    questionId: question.id,
+                    selections: [],
+                    text: "",
+                    skipped: true,
+                  });
+                }
+              }
+              submitComposerStable();
+            }}
+          />
           {showComposerTopDrawer ? (
             <ComposerBanner.Attachment>
               <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
