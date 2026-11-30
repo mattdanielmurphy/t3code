@@ -2477,7 +2477,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     if (!submission.didDispatch) return false;
     setHeldQuestions(false);
     if (formAnswersRef.current[composerDraftTargetKey]) {
-      const { [composerDraftTargetKey]: _sent, ...rest } = formAnswersRef.current;
+      const rest = { ...formAnswersRef.current };
+      delete rest[composerDraftTargetKey];
       formAnswersRef.current = rest;
       setFormAnswers(rest);
     }
