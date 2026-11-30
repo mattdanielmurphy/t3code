@@ -231,3 +231,32 @@ Pair it with making Tyler's daily check install in the background when he's idle
 **Matt's words (verbatim):**
 
 > yeah I think maybe we do this: every so often, if there's some meaningful updates that Tyler hasn't been given, I get a prompt asking if I want to send them downstream (upstream? or is that the wrong term entirely?), and I consider whether I've personally vetted it enough and deicde.
+
+### Update 2026-11-30 · A release badge instead of a prompt
+
+**Matt's words (verbatim):**
+
+> wait you're saying I wouldn't even be alerted until 2 days after the update has been added? That's insane, I work way too quickly for that, and there's no need to be so cautious
+
+> literally I'm picturing like, when we have a meaningful update (things that he'd notice) that I've been using for 6 hours... idk, now that I think of it, I don't really want to be bothered... maybe we add a little button next to Slub Code threads? Or even, it'd be better if we could roll things out piecemeal, on a thread by thread basis.
+> Then again, that's not what I'm testing, I'm testing the whole shebang. So I could think something's fine, roll out just 1 of several of the beta things I've got going, and that 1 thing could be broken on its own without those other things running you know?
+> But still, a button/badge combo somewhere, even next to every thread for that app (all the btns do the same thing) to roll out updates, which doesn't even appear until you've for sure actually had it running on your mac under the conditions in which you could properly test it... and that badge shows how long and how vetted it is, AND how risky it is... I like that idea a lot actaully.
+> So the main thing that badge should show I guess is: How risky at this point is it (roughly and according to the AI, so it's not perfect) to deploy right now?
+> But the thing is, I'm constantly working on this, so if we waited until I stopped and tested it for 2 days we would not ship an update for a while; could easily be weeks. and we want to be delivering like 2 or 3+ updates a day probably. I mean, maybe just to make my life easier, I'll just make it a rule: I only update apps once a day, unless there's an emergency fix that's needed.
+
+**Take:** Much better than a prompt, and you're right that 2 days was far too cautious.
+
+- **Vetted means hours of real use.** Count the hours the exact build ran on your Mac while you were active, with no rollback and no new errors in the logs. A few hours is plenty for daily releases.
+- **Drop the per-thread rollout.** Your own reason is right: you test the whole build, so releasing one piece alone sends Tyler a combination nobody has run.
+- **One badge, not one per thread.** The same button on every row is noise (and goes against "hide labels that are the same on every row"). Put it once, on the Slub Code project row in the sidebar or in the app's top bar.
+- **What the badge shows:** a rough AI risk level (low/medium/high, from how big the change is, whether server or database code changed, and errors seen), hours vetted, and what Tyler would notice. One click releases. Emergencies can go out any time.
+- **The once-a-day rule fits.** The badge can stay quiet until a set time each day, so it never interrupts.
+- Size: small to medium. It reuses the self-updater's state (installed commit, rollback marks) and `release.ts`.
+
+## 2026-11-30 · Guided test walkthroughs
+
+**Matt's words (verbatim):**
+
+> hey, I wouldn't mind doing automated tests where I'm walked through stuff, just to be more thourough... like, it goes through several scenarios automatically and asks me to comment on any irregularities and/or to interact etc
+
+**Take:** Strong. The parts already exist: agents can drive the app (`test-t3-app`, the free Replay provider) and ask questions with the reply form. A walkthrough would be a list of scenarios per feature. The agent sets each one up, takes you there, and asks "anything look off?" or "now try X". It also pairs well with the release badge: "walked through today" could lower the risk level. Size: medium. Start with one walkthrough for the newest feature.
