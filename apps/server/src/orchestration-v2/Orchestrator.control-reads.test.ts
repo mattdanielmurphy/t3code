@@ -1,5 +1,6 @@
 import * as NodeSqlite from "node:sqlite";
 
+import * as SecureRandom from "effect/crypto/SecureRandom";
 import { assert, it } from "@effect/vitest";
 import {
   CommandId,
@@ -82,6 +83,7 @@ const layerTest = Layer.mergeAll(
   ),
 );
 
+let questionRandomSeed = 0;
 it.effect(
   "persists accumulating form questions and resolves them atomically with a user message",
   () =>
@@ -154,6 +156,15 @@ it.effect(
     }).pipe(
       Effect.provide(
         ThreadQuestions.layer.pipe(
+          Layer.provide(
+            Layer.succeed(
+              SecureRandom.SecureRandom,
+              SecureRandom.make((size) => {
+                questionRandomSeed += 1;
+                return new Uint8Array(size).fill(questionRandomSeed);
+              }),
+            ),
+          ),
           Layer.provide(
             Layer.unwrap(
               Effect.map(Orchestrator.OrchestratorV2, (orchestrator) =>
