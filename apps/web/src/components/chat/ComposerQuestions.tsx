@@ -31,91 +31,100 @@ export function ComposerQuestions({
   return (
     <ComposerBanner.Attachment>
       <ComposerBanner.Root variant="info">
-        <div className="max-h-64 space-y-3 overflow-y-auto px-3 py-2" data-composer-questions>
-          {questions.map((question) => {
-            const answer = answers[question.id] ?? {
-              questionId: question.id,
-              selections: [],
-              text: "",
-              skipped: false,
-            };
-            return (
-              <fieldset
-                key={question.id}
-                disabled={disabled}
-                className="min-w-0 space-y-1.5"
-                data-question-id={question.id}
-              >
-                <legend className="text-sm font-medium text-foreground">
-                  {question.text}{" "}
-                  {question.required && (
-                    <span className="text-xs text-muted-foreground">{gt("Required")}</span>
-                  )}
-                </legend>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {question.options?.map((option) => (
-                    <Button
-                      key={option.label}
-                      size="xs"
-                      variant={answer.selections.includes(option.label) ? "secondary" : "outline"}
-                      aria-pressed={answer.selections.includes(option.label)}
-                      data-question-option
-                      title={option.description}
-                      onPointerDown={(event) => event.preventDefault()}
-                      onClick={() =>
-                        onChange({
-                          ...answer,
-                          skipped: false,
-                          selections: question.multiSelect
-                            ? answer.selections.includes(option.label)
-                              ? answer.selections.filter((value) => value !== option.label)
-                              : [...answer.selections, option.label]
-                            : answer.selections.includes(option.label)
-                              ? []
-                              : [option.label],
-                        })
-                      }
-                    >
-                      {question.multiSelect && (
-                        <CheckboxMark checked={answer.selections.includes(option.label)} />
-                      )}
-                      {option.label}
-                    </Button>
-                  ))}
-                  {!question.required && (
-                    <Button
-                      size="xs"
-                      variant="ghost"
-                      aria-pressed={answer.skipped}
-                      onPointerDown={(event) => event.preventDefault()}
-                      onClick={() =>
-                        onChange({
-                          questionId: question.id,
-                          selections: [],
-                          text: "",
-                          skipped: !answer.skipped,
-                        })
-                      }
-                    >
-                      {answer.skipped ? gt("Skipped") : gt("Skip")}
-                    </Button>
-                  )}
-                </div>
-                <Input
-                  maxLength={4000}
-                  value={answer.text}
-                  placeholder={gt("Other answer")}
-                  aria-label={gt("Other answer for: {question}", { question: question.text })}
-                  onChange={(event) =>
-                    onChange({ ...answer, text: event.target.value, skipped: false })
-                  }
-                  onKeyDown={(event) => event.stopPropagation()}
-                />
-              </fieldset>
-            );
-          })}
+        <div data-composer-questions>
+          <div className="max-h-64 space-y-3 overflow-y-auto px-3 py-2">
+            {questions.map((question) => {
+              const answer = answers[question.id] ?? {
+                questionId: question.id,
+                selections: [],
+                text: "",
+                skipped: false,
+              };
+              return (
+                <fieldset
+                  key={question.id}
+                  disabled={disabled}
+                  className="min-w-0 space-y-1.5"
+                  data-question-id={question.id}
+                >
+                  <legend className="text-sm font-medium text-foreground">
+                    {question.text}{" "}
+                    {question.required && (
+                      <span className="text-xs text-muted-foreground">{gt("Required")}</span>
+                    )}
+                  </legend>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {question.options?.map((option) => (
+                      <Button
+                        key={option.label}
+                        size="xs"
+                        variant={
+                          !question.multiSelect && answer.selections.includes(option.label)
+                            ? "default"
+                            : "outline"
+                        }
+                        aria-pressed={answer.selections.includes(option.label)}
+                        data-question-option
+                        title={option.description}
+                        onPointerDown={(event) => event.preventDefault()}
+                        onClick={() =>
+                          onChange({
+                            ...answer,
+                            skipped: false,
+                            selections: question.multiSelect
+                              ? answer.selections.includes(option.label)
+                                ? answer.selections.filter((value) => value !== option.label)
+                                : [...answer.selections, option.label]
+                              : answer.selections.includes(option.label)
+                                ? []
+                                : [option.label],
+                          })
+                        }
+                      >
+                        {question.multiSelect && (
+                          <CheckboxMark checked={answer.selections.includes(option.label)} />
+                        )}
+                        {option.label}
+                      </Button>
+                    ))}
+                    {!question.required && (
+                      <Button
+                        size="xs"
+                        variant={answer.skipped ? "default" : "ghost"}
+                        aria-pressed={answer.skipped}
+                        onPointerDown={(event) => event.preventDefault()}
+                        onClick={() =>
+                          onChange({
+                            questionId: question.id,
+                            selections: [],
+                            text: "",
+                            skipped: !answer.skipped,
+                          })
+                        }
+                      >
+                        {answer.skipped ? gt("Skipped") : gt("Skip")}
+                      </Button>
+                    )}
+                  </div>
+                  <Input
+                    maxLength={4000}
+                    value={answer.text}
+                    placeholder={gt("Other answer")}
+                    aria-label={gt("Other answer for: {question}", { question: question.text })}
+                    onChange={(event) =>
+                      onChange({ ...answer, text: event.target.value, skipped: false })
+                    }
+                    onKeyDown={(event) => event.stopPropagation()}
+                  />
+                </fieldset>
+              );
+            })}
+          </div>
           {held && unanswered.length > 0 && (
-            <div role="status" className="space-y-1 text-sm text-muted-foreground">
+            <div
+              role="status"
+              className="space-y-1 border-t px-3 py-2 text-sm text-muted-foreground"
+            >
               <p>
                 {gt(
                   "{count, plural, one {{count} question unanswered} other {{count} questions unanswered}}",
