@@ -374,6 +374,15 @@
       ],
       "alsoTouches": ["apps/mobile/src/i18n/translations"],
       "keywords": ["iPhone", "ticket", "sign-in", "Slub account", "QR", "relay"]
+    },
+    {
+      "id": "rebuild-and-restart",
+      "name": "Rebuild and Restart",
+      "summary": "The macOS app menu rebuilds the owner checkout in the background, packages it, then installs and reopens Slub Code after confirmation. A lock prevents overlapping rebuilds; failures leave the installed app running.",
+      "area": "Desktop macOS app menu and local build/install workflow",
+      "files": ["rebuildMenu.ts", "scripts/rebuild.sh"],
+      "upstream": ["apps/desktop/src/window/DesktopApplicationMenu.ts"],
+      "keywords": ["rebuild", "restart", "macOS menu", "local update"]
     }
   ]
 }

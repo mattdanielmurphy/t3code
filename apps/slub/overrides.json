@@ -1128,6 +1128,21 @@
           "after": "export const FONT_FAMILIES = { regular: \"System\", medium: \"System\", bold: \"System\" } as const;\n"
         }
       ]
+    },
+    {
+      "upstream": "apps/desktop/src/window/DesktopApplicationMenu.ts",
+      "blob": "6c9cb3fe02bf08624cab33c4ef0dbbb984705bf4",
+      "reason": "Launch the local Slub rebuild, package and restart workflow from the macOS app menu.",
+      "edits": [
+        {
+          "before": "import * as DesktopWindow from \"./DesktopWindow.ts\";",
+          "after": "import * as DesktopWindow from \"./DesktopWindow.ts\";\nimport { rebuildFromMenu } from \"../../../slub/rebuildMenu.ts\";"
+        },
+        {
+          "before": "            click: checkForUpdatesClick,\n          },\n          { type: \"separator\" },",
+          "after": "            click: checkForUpdatesClick,\n          },\n          {\n            label: \"Rebuild and Restart…\",\n            click: () => runMenuEffect(\"rebuild-and-restart\", Effect.gen(function* () {\n              const dialog = yield* ElectronDialog.ElectronDialog;\n              yield* rebuildFromMenu(dialog);\n            })),\n          },\n          { type: \"separator\" },"
+        }
+      ]
     }
   ]
 }
