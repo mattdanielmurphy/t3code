@@ -170,3 +170,16 @@ One message, several ideas. Takes per idea, then Matt's full words.
 > Holy fuck, so I told you I was going to now read and reply to your questions and make sure I read everything... I can't do that anymore lol I'm too tired.
 >
 > Your next response to me should have a list of questions that I'm to answer interactively, please.
+
+## 2026-11-30 · Decisions from the question card
+
+- **Build first: the reply box as a form.** Design step next (logic confirmed before any code).
+- **Make into project:** creates a new folder in the projects folder named after the thread; you can rename it before confirming.
+- **Cold threads:** messaging a thread idle for over an hour starts a fresh session from the live summary, with a small "new session" marker. Needs live thread summaries first.
+- **Areas: pinned.** Areas are life domains, separate from the parent-project idea (which stays as sub-projects). **Take:** agreed they're different things; sub-projects can go ahead without areas. Areas could later be a per-person tag set on projects rather than a fixed list.
+
+  **Matt's words (verbatim):**
+
+  > so, that's distinct from [the reply: "Grouping and sub-projects can be one feature: a project can have a parent. A top-level parent is an area you switch to, like Slub or bg-audio. Its children are sub-projects, like Slub Code's Settings or iOS. Each one keeps its own icon and takes on the parent's colour."] right?
+  > Honestly, the real "areas" are like Health, Projects, School, Music, Slub (big overlap with projects obviously, but this also includes like business stuff and co. logistics stuff)... something like that.
+  > But it'd be diff for each person, so it's a little hard to say what would be the right way to make it work for everyone. Let's put a pin in this for now
