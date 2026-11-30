@@ -214,3 +214,20 @@ A menu item in Slub Code that does a full rebuild: build and package in the back
 
 > Can you make an asana board for all my stuff?
 > And then I want to integrate that into Slub Code. I know that's another thing, but we don't have to do anything crazy. I just need to start being able to keep track of this stuff.
+
+## 2026-11-30 · Ask before releasing to Tyler
+
+**Idea (Matt):** Every so often, when there are meaningful updates Tyler hasn't been given, you get a prompt asking whether to send them to him. You decide based on whether you've vetted them enough yourself.
+
+**Take:** Strong, and the right amount of control. Your Mac already runs every commit first through the self-updater, so it is the test machine. A small check (daily, in the self-updater) would:
+
+- compare the last release with what's on your Mac;
+- skip it unless something user-visible changed and that version has run on your Mac for a day or two without being rolled back;
+- ask you through a notification, listing what changed in plain words;
+- if you say yes, package, notarize and publish the release.
+
+Pair it with making Tyler's daily check install in the background when he's idle, instead of asking him to quit. Size: small to medium. Term: "release" (or "promote to Tyler"). "Upstream" already means T3 Code here.
+
+**Matt's words (verbatim):**
+
+> yeah I think maybe we do this: every so often, if there's some meaningful updates that Tyler hasn't been given, I get a prompt asking if I want to send them downstream (upstream? or is that the wrong term entirely?), and I consider whether I've personally vetted it enough and deicde.
