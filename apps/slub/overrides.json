@@ -1087,12 +1087,20 @@
       "loud": true,
       "edits": [
         {
+          "before": "showsAddEnvironment: !emptyState.loading && !catalogState.hasReadyEnvironment,",
+          "after": "showsAddEnvironment: false,"
+        },
+        {
           "before": "Checking saved environments on this device.",
           "after": "Checking the computers on your Slub account."
         },
         {
           "before": "Add an environment to load projects and start coding sessions.",
-          "after": "Sign in to your Slub account on your computer to see it here."
+          "after": "Open Slub Code on your Mac and sign in to the same Slub account. Your Mac shows up here by itself."
+        },
+        {
+          "before": "title: resolve(msg(\"No environments connected\")),",
+          "after": "title: resolve(msg(\"Waiting for your Mac\")),"
         }
       ]
     },

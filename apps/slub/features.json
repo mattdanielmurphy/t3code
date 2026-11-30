@@ -362,7 +362,8 @@
         "mobile/SlubSignInGate.tsx",
         "mobile/ConnectOnboardingRouteScreen.tsx.template",
         "mobile/RelayComputers.tsx",
-        "scripts/mobileOverlay.ts"
+        "scripts/mobileOverlay.ts",
+        "SlubAutoLink.tsx"
       ],
       "upstream": [
         "apps/mobile/src/features/cloud/CloudAuthProvider.tsx",

@@ -1,19 +1,37 @@
-import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import { type StaticScreenProps } from "@react-navigation/native";
 import type { EnvironmentId } from "@t3tools/contracts";
-import { View } from "react-native";
-import { AppBar } from "../../components/ui/AppBar";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ScreenScrollView as ScrollView } from "../../components/ui/ScreenScrollView";
+import { SettingsScreen } from "../settings/components/SettingsScreen";
 import { RelayComputers } from "../../slub/RelayComputers";
 
-export function ConnectionsNewRouteScreen(_props: StaticScreenProps<{
-  readonly mode?: string;
-  readonly pairingUrl?: string;
-  readonly autoConnect?: string;
-  readonly routeFor?: EnvironmentId;
-  readonly linked?: string;
-} | undefined>) {
-  const navigation = useNavigation();
-  return <View className="flex-1 bg-screen">
-    <AppBar title="Your computers" onClose={() => navigation.goBack()} />
-    <RelayComputers />
-  </View>;
+export function ConnectionsNewRouteScreen(
+  _props: StaticScreenProps<
+    | {
+        readonly mode?: string;
+        readonly pairingUrl?: string;
+        readonly autoConnect?: string;
+        readonly routeFor?: EnvironmentId;
+        readonly linked?: string;
+      }
+    | undefined
+  >,
+) {
+  const insets = useSafeAreaInsets();
+  return (
+    <SettingsScreen title="Your computers">
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        showsVerticalScrollIndicator={false}
+        className="flex-1"
+        contentContainerStyle={{
+          paddingHorizontal: 16,
+          paddingTop: 4,
+          paddingBottom: Math.max(insets.bottom, 18) + 18,
+        }}
+      >
+        <RelayComputers />
+      </ScrollView>
+    </SettingsScreen>
+  );
 }

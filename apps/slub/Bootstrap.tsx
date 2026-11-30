@@ -3,6 +3,7 @@ import { seedSlubTheme } from "./slubTheme";
 import { useFirstRunDictation } from "./useFirstRunDictation";
 import { useSessionRestore } from "./useSessionRestore";
 import { ThreadSummaryHost } from "./ThreadSummary";
+import { SlubAutoLink } from "./SlubAutoLink";
 import { useWebUpdate } from "./useWebUpdate";
 
 try {
@@ -16,5 +17,10 @@ export function SlubBootstrap() {
   useSessionRestore();
   useFirstRunDictation();
   useWebUpdate();
-  return <ThreadSummaryHost />;
+  return (
+    <>
+      <ThreadSummaryHost />
+      <SlubAutoLink />
+    </>
+  );
 }

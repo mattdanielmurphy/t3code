@@ -1,7 +1,8 @@
 import { useAuth } from "@clerk/expo";
 import { useNavigation } from "@react-navigation/native";
 import { useEffect, useRef } from "react";
-import { ScrollView, Text, View } from "react-native";
+import { View } from "react-native";
+import { AppText as Text } from "../components/ui/AppText";
 import { CloudEnvironmentRows } from "../features/connection/CloudEnvironmentRows";
 import { useConnectionController } from "../features/connection/useConnectionController";
 import { useRemoteConnections } from "../state/use-remote-environment-registry";
@@ -28,20 +29,20 @@ export function RelayComputers() {
   const { connectedEnvironments, onSetEnvironmentEnabled, onRemoveEnvironmentPress } =
     useRemoteConnections();
   return (
-    <View className="px-5 pb-3" style={{ maxHeight: 270 }}>
-      <ScrollView contentInsetAdjustmentBehavior="never">
-        <CloudEnvironmentRows
-          connectedCloudEnvironments={connectedEnvironments.filter((entry) => entry.isRelayManaged)}
-          onOpenEnvironment={(environmentId) =>
-            navigation.navigate("SettingsEnvironmentDetail", { environmentId })
-          }
-          onSetEnvironmentEnabled={onSetEnvironmentEnabled}
-          onRemoveEnvironment={onRemoveEnvironmentPress}
-        />
-        <Text className="text-sm text-foreground-muted mt-3">
-          Your computers appear here when they’re signed in to your Slub account.
-        </Text>
-      </ScrollView>
+    <View collapsable={false} className="gap-3">
+      <CloudEnvironmentRows
+        showHeader={false}
+        connectedCloudEnvironments={connectedEnvironments.filter((entry) => entry.isRelayManaged)}
+        onOpenEnvironment={(environmentId) =>
+          navigation.navigate("SettingsEnvironmentDetail", { environmentId })
+        }
+        onSetEnvironmentEnabled={onSetEnvironmentEnabled}
+        onRemoveEnvironment={onRemoveEnvironmentPress}
+      />
+      <Text className="px-4 text-sm leading-normal text-foreground-muted">
+        Computers signed in to your Slub account show up here by themselves. If yours is missing,
+        open Slub Code on it, go to Settings → Connections and turn on Slub account for This Mac.
+      </Text>
     </View>
   );
 }
