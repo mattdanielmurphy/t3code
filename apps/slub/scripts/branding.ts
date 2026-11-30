@@ -38,17 +38,19 @@ export const preservedNames = [
   "t3code://",
   "T3CODE_",
   "t3-code",
-  "T3 Connect",
   "T3 Chat",
   "T3.workflow",
   "T3.Env",
 ] as const;
 
 export function renameDisplayText(source: string): string {
-  return source.replace(
-    /T3%20Code|T3 Code|\bT3(?=\s+(?!Connect\b|Chat\b)\p{L}|'s\b|["']|<\/|$|[^\x00-\x7F])/gu,
-    (text) => (text === "T3 Code" ? "Slub Code" : text === "T3%20Code" ? "Slub%20Code" : "Slub"),
-  );
+  return source
+    .replace(/Sign in to T3\s+Connect/g, "Sign in to your Slub account")
+    .replace(/T3\s+Connect/g, "Slub account")
+    .replace(
+      /T3%20Code|T3 Code|\bT3(?=\s+(?!Connect\b|Chat\b)\p{L}|'s\b|["']|<\/|$|[^\x00-\x7F])/gu,
+      (text) => (text === "T3 Code" ? "Slub Code" : text === "T3%20Code" ? "Slub%20Code" : "Slub"),
+    );
 }
 
 export function renameSource(source: string, file: string): string {
@@ -157,7 +159,7 @@ export const outputAllowlist = [
 export function remainingBranding(source: string, file: string): string[] {
   for (const entry of outputAllowlist)
     if (entry.files.test(file)) source = source.replaceAll(entry.text, "");
-  return [...source.matchAll(/T3 Code/g)].map((hit) =>
+  return [...source.matchAll(/T3 Code|T3\s+Connect/g)].map((hit) =>
     source.slice(Math.max(0, hit.index - 55), hit.index + 100),
   );
 }

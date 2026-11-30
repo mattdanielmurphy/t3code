@@ -48,6 +48,7 @@ export const TOOLING = [
   "scripts/switch-over.sh",
   "scripts/typecheck.ts",
   "scripts/upgrade.ts",
+  "scripts/update.sh",
   "vite.config.ts",
 ];
 

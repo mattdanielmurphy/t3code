@@ -242,10 +242,13 @@ processing, add yourself as a TestFlight tester and install through TestFlight.
 
 ## 6. Sign in and test a real push
 
-1. Open the newly built Slub desktop, sign into Connect using the Slub Clerk
+1. Open the newly built Slub desktop, sign into **Slub account** in Settings using the Slub Clerk
    email code, and register this environment. Confirm its tunnel is in slub.cc.
-2. Install Slub Code from TestFlight, sign in using the **same Clerk account**
-   and email code, connect to the registered environment, and allow notifications.
+2. Install Slub Code from TestFlight. In desktop Settings → Slub account, choose
+   **Sign in on iPhone** and scan the code with the iPhone app. Each code works
+   once for two minutes; choose **New code** after expiry. Email-code sign-in
+   with the **same Clerk account** remains available. Connect to the registered
+   environment and allow notifications.
    Push registration stays enabled despite reusing the Personal Team path to
    remove extensions. The build reports a normal paid-team push capability.
 3. In mobile notification settings enable notifications. Lock the phone or put

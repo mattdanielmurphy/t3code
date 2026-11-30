@@ -1,10 +1,15 @@
 import { CloudSpeechModelId } from "@t3tools/contracts";
+
 import type {
   CloudSpeechKeys,
   EnvironmentId,
   VoiceTranscriptionDestination,
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
+
+export function shouldOfferSlubAccount(storage: Pick<Storage, "getItem">, signedIn: boolean) {
+  return !signedIn && storage.getItem("slub.accountOnboarding.v1") !== "done";
+}
 
 /** The Whisper model OpenRouter serves when no Groq key is saved or Groq runs out of quota. */
 export const OPENROUTER_WHISPER = Schema.decodeSync(CloudSpeechModelId)(

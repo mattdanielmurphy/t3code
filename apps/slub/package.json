@@ -5,6 +5,7 @@
   "description": "Unofficial personal fork based on T3 Code",
   "type": "module",
   "exports": {
+    "./SlubAccount": "./SlubAccount.tsx",
     "./Bootstrap": "./Bootstrap.tsx",
     "./SlubRowDefault": "./SlubRowDefault.tsx",
     "./useFirstRunDictation": "./useFirstRunDictation.ts",
@@ -35,11 +36,13 @@
     "seed-groq-key": "node scripts/seed-groq-key.ts"
   },
   "dependencies": {
+    "@clerk/react": "catalog:",
     "@t3tools/client-runtime": "workspace:*",
     "@t3tools/contracts": "workspace:*",
     "@t3tools/shared": "workspace:*",
     "effect": "catalog:",
     "gt-react": "11.4.18",
+    "lucide-react": "^0.564.0",
     "react": "catalog:"
   },
   "devDependencies": {

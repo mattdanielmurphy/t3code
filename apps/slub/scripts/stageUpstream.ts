@@ -49,20 +49,59 @@ export function stageUpstream(kind: "mobile" | "relay") {
   }
   // Preserve upstream relative imports/Metro workspace paths in an isolated mirror. Checked blobs
   // plus exact edits make config and worker upgrades fail loudly instead of silently inheriting T3.
-  for (const name of [
-    "scripts",
-    "packages",
-    "native",
-    "node_modules",
-    "third-party-licenses",
-    "assets",
-  ]) {
+  for (const name of ["scripts", "native", "node_modules", "third-party-licenses", "assets"]) {
     NodeFS.symlinkSync(NodePath.join(repo, name), NodePath.join(destination, name));
   }
-  NodeFS.symlinkSync(
-    NodePath.join(repo, upstream, "node_modules"),
-    NodePath.join(target, "node_modules"),
-  );
+  const stagedPackages = NodePath.join(destination, "packages");
+  NodeFS.mkdirSync(stagedPackages);
+  for (const entry of NodeFS.readdirSync(NodePath.join(repo, "packages"))) {
+    const source = NodePath.join(repo, "packages", entry);
+    const output = NodePath.join(stagedPackages, entry);
+    if (entry !== "contracts") {
+      NodeFS.symlinkSync(source, output);
+      continue;
+    }
+    NodeFS.cpSync(source, output, {
+      recursive: true,
+      filter: (path) => !path.includes("/node_modules"),
+    });
+    NodeFS.symlinkSync(
+      NodePath.join(source, "node_modules"),
+      NodePath.join(output, "node_modules"),
+    );
+    for (const override of manifest.overrides.filter(
+      (item) => item.upstream === "packages/contracts/src/relay.ts",
+    )) {
+      NodeFS.writeFileSync(
+        NodePath.join(destination, override.upstream),
+        auditedSource(override.upstream),
+      );
+    }
+  }
+  const modules = NodePath.join(target, "node_modules");
+  NodeFS.mkdirSync(modules);
+  for (const entry of NodeFS.readdirSync(NodePath.join(repo, upstream, "node_modules"))) {
+    const source = NodePath.join(repo, upstream, "node_modules", entry);
+    const output = NodePath.join(modules, entry);
+    if (entry !== "@t3tools") {
+      NodeFS.symlinkSync(source, output);
+      continue;
+    }
+    NodeFS.mkdirSync(output);
+    for (const name of NodeFS.readdirSync(source)) {
+      NodeFS.symlinkSync(
+        name === "contracts"
+          ? NodePath.join(stagedPackages, "contracts")
+          : NodePath.join(source, name),
+        NodePath.join(output, name),
+      );
+    }
+  }
+  if (kind === "relay")
+    NodeFS.copyFileSync(
+      NodePath.join(slub, "phoneSignIn.ts"),
+      NodePath.join(target, "src/slubPhoneSignIn.ts"),
+    );
   NodeFS.mkdirSync(NodePath.join(destination, "apps"), { recursive: true });
   NodeFS.mkdirSync(NodePath.join(destination, "apps/slub"), { recursive: true });
   NodeFS.symlinkSync(NodePath.join(slub, "assets"), NodePath.join(destination, "apps/slub/assets"));

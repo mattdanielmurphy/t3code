@@ -835,6 +835,81 @@
           "after": "          className={cn(\"size-3.5 shrink-0 rounded-[25%] object-contain\", className)}\n          style={fit ? { transform: fit } : undefined}\n          onLoad={(event) => setFit(measureProjectIconFit(event.currentTarget))}\n"
         }
       ]
+    },
+    {
+      "upstream": "apps/web/src/components/settings/SettingsSidebarNav.tsx",
+      "blob": "088673194ed48690a9f14eec0c69615c94eb00fc",
+      "reason": "Slub account onboarding and one-time iPhone sign-in",
+      "edits": [
+        {
+          "before": "const T3ConnectSidebarSignIn = lazy(() =>",
+          "after": "const SlubAccountSettingsItem = lazy(() => import(\"../../../../slub/SlubAccount\").then((module) => ({ default: module.SlubAccountSettingsItem })));\n\nconst T3ConnectSidebarSignIn = lazy(() =>"
+        },
+        {
+          "before": "{navGroups.map((group, index) => (",
+          "after": "<Suspense fallback={null}><SlubAccountSettingsItem /></Suspense>\n                  {navGroups.map((group, index) => ("
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/clerk/BrowserManagedAuthShell.tsx",
+      "blob": "843329421873cff3339acdf0aebfa8e56a2ca64f",
+      "reason": "Slub account onboarding and one-time iPhone sign-in",
+      "edits": [
+        {
+          "before": "import { clerkAppearance }",
+          "after": "import { SlubAccountFirstRun } from \"../../../../slub/SlubAccount\";\nimport { clerkAppearance }"
+        },
+        {
+          "before": "<ManagedRelayAuthProvider>{children}</ManagedRelayAuthProvider>",
+          "after": "<ManagedRelayAuthProvider>{children}<SlubAccountFirstRun /></ManagedRelayAuthProvider>"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/clerk/ElectronManagedAuthShell.tsx",
+      "blob": "8ed4de1ffba10f19b530e29cbfd23a6fe6badf85",
+      "reason": "Slub account onboarding and one-time iPhone sign-in",
+      "edits": [
+        {
+          "before": "import { clerkAppearance }",
+          "after": "import { SlubAccountFirstRun } from \"../../../../slub/SlubAccount\";\nimport { clerkAppearance }"
+        },
+        {
+          "before": "<ManagedRelayAuthProvider>{children}</ManagedRelayAuthProvider>",
+          "after": "<ManagedRelayAuthProvider>{children}<SlubAccountFirstRun /></ManagedRelayAuthProvider>"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/contracts/src/relay.ts",
+      "blob": "503959bfbf7c5752838af7d923cc0d8e2c3ac87b",
+      "reason": "Slub account onboarding and one-time iPhone sign-in",
+      "edits": [
+        {
+          "before": "const RelayClientGroup = HttpApiGroup.make(\"client\")",
+          "after": "export const SlubPhoneSignInResponse = Schema.Struct({ token: TrimmedNonEmptyString, expiresAt: Schema.String });\n\nconst RelayClientGroup = HttpApiGroup.make(\"client\")"
+        },
+        {
+          "before": "const RelayClientGroup = HttpApiGroup.make(\"client\")\n  .add(",
+          "after": "const RelayClientGroup = HttpApiGroup.make(\"client\")\n  .add(\n    HttpApiEndpoint.post(\"slubPhoneSignIn\", \"/v1/slub/phone-sign-in\", {\n      headers: RelayBearerRequestHeaders,\n      success: SlubPhoneSignInResponse,\n      error: RelayAuthAndInternalErrors,\n    }).annotate(OpenApi.Summary, \"Create a one-time iPhone sign-in ticket\"),"
+        }
+      ]
+    },
+    {
+      "upstream": "infra/relay/src/http/Api.ts",
+      "blob": "259d62a6b80d8e35ba4a7e53832260d5d71cab47",
+      "reason": "Slub account onboarding and one-time iPhone sign-in",
+      "edits": [
+        {
+          "before": "import { createClerkClient, verifyToken }",
+          "after": "import { createPhoneSignInToken } from \"../slubPhoneSignIn.ts\";\nimport { createClerkClient, verifyToken }"
+        },
+        {
+          "before": "    return handlers\n      .handle(\n        \"listEnvironments\",",
+          "after": "    return handlers\n      .handle(\n        \"slubPhoneSignIn\",\n        Effect.fn(\"relay.api.client.slubPhoneSignIn\")(function* () {\n          const { userId } = yield* RelayClientPrincipal;\n          yield* appendRelayCredentialResponseHeaders;\n          return yield* Effect.tryPromise({ try: () => createPhoneSignInToken(userId, Redacted.value(config.clerkSecretKey)), catch: () => ({ _tag: \"SlubPhoneSignInUnavailable\" as const }) }).pipe(\n            Effect.catch(() => relayInternalErrorResponse(\"upstream_unavailable\")),\n          );\n        }, mapRelayCommonApiErrors(\"not_authorized\")),\n      )\n      .handle(\n        \"listEnvironments\","
+        }
+      ]
     }
   ]
 }

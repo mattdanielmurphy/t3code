@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 17 features covering 53 upstream overrides.
+Pinned to T3 v0.1.13: 18 features covering 58 upstream overrides.
 
 ## Long dictation without a stop
 
@@ -271,7 +271,7 @@ Settings rows show a dot and "Default: …" when changed; the owner can make a v
   - `apps/web/src/branding.ts`: `APP_VERSION`
   - `apps/web/src/components/ui/button.tsx`: `Button`
   - `apps/web/src/components/ui/tooltip.tsx`: `Tooltip`, `TooltipPopup`, `TooltipTrigger`
-  - `apps/web/src/hooks/useSettings.ts`: `usePrimarySettings`
+  - `apps/web/src/hooks/useSettings.ts`: `usePrimarySettings`, `useUpdatePrimarySettings`
   - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
   - `apps/web/src/state/environments.ts`: `usePrimaryEnvironmentId`
   - `apps/web/src/state/query.ts`: `formatEnvironmentQueryError`
@@ -281,7 +281,29 @@ Settings rows show a dot and "Default: …" when changed; the owner can make a v
   - `packages/contracts/src/settings.ts`: `ClientSettingsSchema`, `ServerSettings`
 - **Keywords the audit matches:** default, vote, changed dot, make this the default, feedback, settings row
 
+## Slub account and iPhone sign-in
+
+A top-level account item, skippable first-run sign-in, and authenticated one-time iPhone QR tickets that expire after two minutes.
+
+- **ID:** `slub-account`
+- **Overlaps upstream:** Web/desktop Clerk sign-in and relay client API
+- **Slub files:** `SlubAccount.tsx`, `phoneSignIn.ts`
+- **Upstream overrides:**
+  - `apps/web/src/components/settings/SettingsSidebarNav.tsx`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
+  - `apps/web/src/components/clerk/BrowserManagedAuthShell.tsx`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
+  - `apps/web/src/components/clerk/ElectronManagedAuthShell.tsx`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
+  - `packages/contracts/src/relay.ts`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
+  - `infra/relay/src/http/Api.ts`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
+- **Upstream code it imports:**
+  - `apps/web/src/cloud/publicConfig.ts`: `hasCloudPublicConfig`, `resolveCloudPublicConfig`, `resolveRelayClerkTokenOptions`
+  - `apps/web/src/components/clerk/useT3ConnectAuthPrompt.tsx`: `useT3ConnectAuthPrompt`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogPopup`, `DialogTitle`, `DialogDescription`, `DialogHeader`
+  - `apps/web/src/components/ui/qr-code.tsx`: `QRCodeSvg`
+  - `apps/web/src/components/ui/sidebar.tsx`: `SidebarMenu`, `SidebarMenuButton`, `SidebarMenuItem`
+- **Keywords the audit matches:** Clerk, account, QR, sign-in, sign in
+
 ## Tooling (not features)
 
 These files build, test, package or audit the fork and change no app behaviour:
-`scripts/audit.ts`, `scripts/build.ts`, `scripts/features.ts`, `scripts/overlay.ts`, `scripts/package.ts`, `scripts/paths.ts`, `scripts/release.ts`, `assets/entitlements.mac.plist`, `scripts/icon.ts`, `scripts/smoke-entry.cjs`, `scripts/smoke.ts`, `scripts/start.ts`, `scripts/switch-over.sh`, `scripts/typecheck.ts`, `scripts/upgrade.ts`, `vite.config.ts`.
+`scripts/audit.ts`, `scripts/build.ts`, `scripts/features.ts`, `scripts/overlay.ts`, `scripts/package.ts`, `scripts/paths.ts`, `scripts/release.ts`, `assets/entitlements.mac.plist`, `scripts/icon.ts`, `scripts/smoke-entry.cjs`, `scripts/smoke.ts`, `scripts/start.ts`, `scripts/switch-over.sh`, `scripts/typecheck.ts`, `scripts/upgrade.ts`, `scripts/update.sh`, `vite.config.ts`.
