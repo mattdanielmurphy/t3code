@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 19 features covering 73 upstream overrides.
+Pinned to T3 v0.1.13: 20 features covering 74 upstream overrides.
 
 ## Long dictation without a stop
 
@@ -328,6 +328,19 @@ A full-screen Slub account gate with Mac QR ticket or native email sign-in, rela
   - `apps/mobile/src/lib/fontFamilies.ts`: 1 exact edit. Slub uses the native system font, matching its macOS desktop theme. Hand review on every upgrade.
 - **Also touches:** `apps/mobile/src/i18n/translations` (outside overrides.json)
 - **Keywords the audit matches:** iPhone, ticket, sign-in, Slub account, QR, relay
+
+## Rebuild and Restart
+
+The macOS app menu rebuilds the owner checkout in the background, packages it, then installs and reopens Slub Code after confirmation. A lock prevents overlapping rebuilds; failures leave the installed app running.
+
+- **ID:** `rebuild-and-restart`
+- **Overlaps upstream:** Desktop macOS app menu and local build/install workflow
+- **Slub files:** `rebuildMenu.ts`, `scripts/rebuild.sh`
+- **Upstream overrides:**
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 2 exact edits. Launch the local Slub rebuild, package and restart workflow from the macOS app menu..
+- **Upstream code it imports:**
+  - `apps/desktop/src/electron/ElectronDialog.ts`: `ElectronDialog`
+- **Keywords the audit matches:** rebuild, restart, macOS menu, local update
 
 ## Tooling (not features)
 
