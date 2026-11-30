@@ -383,6 +383,19 @@
       "files": ["rebuildMenu.ts", "scripts/rebuild.sh"],
       "upstream": ["apps/desktop/src/window/DesktopApplicationMenu.ts"],
       "keywords": ["rebuild", "restart", "macOS menu", "local update"]
+    },
+    {
+      "id": "session-restore",
+      "name": "Resume after restart or web reload",
+      "summary": "Restore the last route, timeline anchor and disclosures, and sidebar scroll from a bounded one-day device snapshot. Explicit deep links win. Composer drafts retain upstream persistence.",
+      "area": "Web and desktop session state",
+      "files": ["timelinePersistence.ts", "sessionSnapshot.ts", "useSessionRestore.ts"],
+      "upstream": [
+        "apps/web/src/components/chat/timelineScrollAnchoring.ts",
+        "apps/web/src/components/chat/MessagesTimeline.tsx",
+        "apps/web/src/router.ts"
+      ],
+      "keywords": ["restart", "reload", "scroll", "session", "disclosures"]
     }
   ]
 }
