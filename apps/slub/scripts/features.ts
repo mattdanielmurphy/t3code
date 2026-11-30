@@ -67,6 +67,7 @@ export function overlaySourceFiles(root = slub): string[] {
     ...list("scripts", /./),
     ...list("feedback", /\.(?:ts|sql)$|^\.env\.example$/),
     ...list("relay", /\.(?:ts|cjs)(?:\.template)?$|^\.env\.example$/),
+    ...list("mobile", /\.(?:ts|tsx)(?:\.template)?$/),
   ]
     .filter((file) => !TOOLING.includes(file))
     .sort();

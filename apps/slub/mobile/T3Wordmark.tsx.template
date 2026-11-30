@@ -1,0 +1,9 @@
+import { Text, type ColorValue } from "react-native";
+
+export function T3Wordmark(props: {
+  readonly height: number;
+  readonly color?: ColorValue;
+  readonly colorClassName?: string;
+}) {
+  return <Text accessibilityLabel="Slub Code" className="font-t3-bold text-primary" style={{ fontSize: props.height, lineHeight: props.height * 1.3, color: props.color }}>Slub</Text>;
+}

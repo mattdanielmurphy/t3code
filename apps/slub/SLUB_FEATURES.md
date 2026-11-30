@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 18 features covering 58 upstream overrides.
+Pinned to T3 v0.1.13: 19 features covering 74 upstream overrides.
 
 ## Long dictation without a stop
 
@@ -218,7 +218,7 @@ Local Xcode builds with production APNs, own Clerk identity and Cloudflare relay
 - **Overlaps upstream:** iOS identity, agent awareness registration, relay provisioning and build-time public configuration
 - **Slub files:** `scripts/relayEnv.ts`, `scripts/stageUpstream.ts`, `scripts/mobile.ts`, `scripts/relay.ts`, `relay/alchemy.run.ts.template`, `relay/db.ts.template`, `relay/observability.ts.template`, `relay/.env.example`, `assets/mobile-icon.png`
 - **Upstream overrides:**
-  - `apps/mobile/app.config.ts`: 9 exact edits. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
+  - `apps/mobile/app.config.ts`: 10 exact edits. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
   - `infra/relay/src/worker.ts`: 10 exact edits. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
   - `infra/relay/src/db.ts`: replaced by `relay/db.ts.template`. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
   - `infra/relay/src/observability.ts`: replaced by `relay/observability.ts.template`. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
@@ -302,6 +302,33 @@ A top-level account item, skippable first-run sign-in, and authenticated one-tim
   - `apps/web/src/components/ui/qr-code.tsx`: `QRCodeSvg`
   - `apps/web/src/components/ui/sidebar.tsx`: `SidebarMenu`, `SidebarMenuButton`, `SidebarMenuItem`
 - **Keywords the audit matches:** Clerk, account, QR, sign-in, sign in
+
+## Slub iPhone account remote control
+
+A full-screen Slub account gate with Mac QR ticket or native email sign-in, relay-only computers connected automatically, and Slub colors, system typography and identity.
+
+- **ID:** `mobile-account`
+- **Overlaps upstream:** Mobile sign-in, navigation, connection persistence and theme tokens
+- **Slub files:** `mobile/connectOnboarding.ts.template`, `mobile/ConnectionsNewRouteScreen.tsx.template`, `mobile/T3Wordmark.tsx.template`, `mobile/SettingsAuthRouteScreen.tsx.template`, `mobile/ConnectionsRouteScreen.tsx.template`, `mobile/signIn.ts`, `mobile/SlubSignInGate.tsx`, `mobile/ConnectOnboardingRouteScreen.tsx.template`, `mobile/RelayComputers.tsx`, `scripts/mobileOverlay.ts`
+- **Upstream overrides:**
+  - `apps/mobile/src/features/cloud/CloudAuthProvider.tsx`: 3 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/App.tsx`: 7 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx`: replaced by `mobile/ConnectionsNewRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/features/settings/SettingsAuthRouteScreen.tsx`: replaced by `mobile/SettingsAuthRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/components/T3Wordmark.tsx`: replaced by `mobile/T3Wordmark.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/components/brandAssets.ts`: 1 exact edit. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/lib/mobileTheme.ts`: 3 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/global.css`: 4 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/connection/storage.ts`: 1 exact edit. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/features/home/HomeRouteScreen.tsx`: 2 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/features/home/home-empty-state.ts`: 3 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx`: 3 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/features/cloud/connectOnboarding.ts`: replaced by `mobile/connectOnboarding.ts.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/features/cloud/ConnectOnboardingRouteScreen.tsx`: replaced by `mobile/ConnectOnboardingRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/features/connection/ConnectionsRouteScreen.tsx`: replaced by `mobile/ConnectionsRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/lib/fontFamilies.ts`: 1 exact edit. Slub uses the native system font, matching its macOS desktop theme. Hand review on every upgrade.
+- **Also touches:** `apps/mobile/src/i18n/translations` (outside overrides.json)
+- **Keywords the audit matches:** iPhone, ticket, sign-in, Slub account, QR, relay
 
 ## Tooling (not features)
 

@@ -1,0 +1,19 @@
+import { useNavigation, type StaticScreenProps } from "@react-navigation/native";
+import type { EnvironmentId } from "@t3tools/contracts";
+import { View } from "react-native";
+import { AppBar } from "../../components/ui/AppBar";
+import { RelayComputers } from "../../slub/RelayComputers";
+
+export function ConnectionsNewRouteScreen(_props: StaticScreenProps<{
+  readonly mode?: string;
+  readonly pairingUrl?: string;
+  readonly autoConnect?: string;
+  readonly routeFor?: EnvironmentId;
+  readonly linked?: string;
+} | undefined>) {
+  const navigation = useNavigation();
+  return <View className="flex-1 bg-screen">
+    <AppBar title="Your computers" onClose={() => navigation.goBack()} />
+    <RelayComputers />
+  </View>;
+}

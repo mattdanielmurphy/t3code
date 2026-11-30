@@ -1,0 +1,15 @@
+import { useClerk } from "@clerk/expo";
+import { useNavigation } from "@react-navigation/native";
+import { Pressable, Text, View } from "react-native";
+import { AppBar } from "../../components/ui/AppBar";
+
+export function SettingsAuthRouteScreen() {
+  const { signOut } = useClerk();
+  const navigation = useNavigation();
+  return <View className="flex-1 bg-sheet">
+    <AppBar title="Slub account" onClose={() => navigation.goBack()} />
+    <Pressable accessibilityRole="button" className="m-5 rounded-2xl bg-grouped-card p-5" onPress={() => void signOut()}>
+      <Text className="text-base text-danger-foreground">Sign out of your Slub account</Text>
+    </Pressable>
+  </View>;
+}
