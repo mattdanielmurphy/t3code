@@ -196,10 +196,10 @@ Thread cards in the sidebar show the project icon as a large side column, and le
 
 - **ID:** `sidebar-cards`
 - **Overlaps upstream:** Web sidebar (apps/web/src/components/Sidebar.tsx, sidebar/SidebarThreadRow.tsx) and project state (apps/web/src/state/projects.ts)
-- **Slub files:** `projectDisplayName.ts`, `projectIconBox.ts`
+- **Slub files:** `projectDisplayName.ts`, `projectIconBox.ts`, `sharedProvider.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/ProjectFavicon.tsx`: 7 exact edits. Project icons fill the same box whatever their kind: image margins are trimmed and glyph icons can sit on a tile.
-  - `apps/web/src/components/Sidebar.tsx`: 4 exact edits. Sidebar rows leave out a machine or provider that every row shares.
+  - `apps/web/src/components/Sidebar.tsx`: 5 exact edits. Sidebar rows leave out a machine or provider that every row shares.
   - `apps/web/src/components/sidebar/SidebarThreadRow.tsx`: 7 exact edits. Sidebar thread cards show the project icon as a large side column with a tight name and title pair, and can leave out a shared provider icon.
   - `apps/web/src/sidebarProjectGrouping.ts`: 2 exact edits. Project groups named after a repository slug show in title case.
   - `apps/web/src/state/projects.ts`: 2 exact edits. Project names that are slugs show in title case everywhere the web client reads a project.
