@@ -47,6 +47,8 @@ import * as DelegatedTaskQuestionReactor from "./DelegatedTaskQuestionReactor.ts
 import * as EffectOutbox from "./EffectOutbox.ts";
 import * as EventSink from "./EventSink.ts";
 import * as Orchestrator from "./Orchestrator.ts";
+import * as ThreadQuestions from "./ThreadQuestions.ts";
+import * as ThreadManagementService from "./ThreadManagementService.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "./ProviderAdapterRegistry.ts";
 import * as ProviderReplayHarness from "./testkit/ProviderReplayHarness.ts";
@@ -78,6 +80,85 @@ const layerTest = Layer.mergeAll(
     ProviderAdapterRegistry.layerFromAdapters([adapter]),
     { databaseLayer: layerDatabase, runEffectWorker: false },
   ),
+);
+
+it.effect(
+  "persists accumulating form questions and resolves them atomically with a user message",
+  () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const questions = yield* ThreadQuestions.ThreadQuestions;
+      const threadId = ThreadId.make("thread:reply-form");
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        commandId: CommandId.make("create:reply-form"),
+        threadId,
+        projectId: ProjectId.make("project:reply-form"),
+        title: "Reply form",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: null,
+        createdBy: "user",
+        creationSource: "web",
+      });
+      yield* questions.ask(threadId, {
+        questions: [{ id: "format", text: "Which format?", required: true }],
+      });
+      yield* questions.ask(threadId, { questions: [{ id: "style", text: "Which style?" }] });
+      assert.equal((yield* projections.getThreadShell(threadId))?.openQuestions?.length, 2);
+      const message = {
+        type: "message.dispatch" as const,
+        commandId: CommandId.make("send:reply-form:blocked"),
+        threadId,
+        messageId: MessageId.make("message:reply-form"),
+        text: "Keep going",
+        attachments: [],
+        dispatchMode: { type: "defer_start" as const },
+        createdBy: "user" as const,
+        creationSource: "web" as const,
+      };
+      assert.equal((yield* Effect.exit(orchestrator.dispatch(message)))._tag, "Failure");
+      assert.equal((yield* projections.getThreadProjection(threadId)).messages.length, 0);
+      assert.equal((yield* projections.getThreadShell(threadId))?.openQuestions?.length, 2);
+      yield* orchestrator.dispatch({
+        ...message,
+        commandId: CommandId.make("send:reply-form:answered"),
+        context: {
+          version: 1,
+          records: [],
+          questionAnswers: [
+            { questionId: "format", selections: [], text: "JSON", skipped: false },
+            { questionId: "style", selections: [], text: "", skipped: true },
+          ],
+        },
+      });
+      const persisted = yield* projections.getThreadProjection(threadId);
+      assert.deepEqual(persisted.thread.openQuestions, []);
+      assert.deepEqual((yield* projections.getThreadShell(threadId))?.openQuestions, []);
+      assert.equal(persisted.messages.length, 1);
+      assert.equal(
+        persisted.messages[0]?.text,
+        "Keep going\n\n## Answers\n\n> Which format?\n\nJSON\n\n> Which style?\n\nSkipped",
+      );
+    }).pipe(
+      Effect.provide(
+        ThreadQuestions.layer.pipe(
+          Layer.provide(
+            Layer.unwrap(
+              Effect.map(Orchestrator.OrchestratorV2, (orchestrator) =>
+                Layer.mock(ThreadManagementService.ThreadManagementService)({
+                  dispatch: orchestrator.dispatch,
+                }),
+              ),
+            ),
+          ),
+          Layer.provideMerge(layerTest),
+        ),
+      ),
+    ),
 );
 
 it.effect.each(

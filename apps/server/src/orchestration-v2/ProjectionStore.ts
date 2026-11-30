@@ -1969,6 +1969,9 @@ export function threadShellFromProjection(
       ? {}
       : { branchPullRequest: projection.thread.branchPullRequest }),
     ...(projection.thread.issues === undefined ? {} : { issues: projection.thread.issues }),
+    ...(projection.thread.openQuestions === undefined
+      ? {}
+      : { openQuestions: projection.thread.openQuestions }),
     ...(projection.thread.activeOrderKey === undefined
       ? {}
       : { activeOrderKey: projection.thread.activeOrderKey }),
@@ -2290,6 +2293,9 @@ function shellFromState(input: {
       ? {}
       : { branchPullRequest: input.state.thread.branchPullRequest }),
     ...(input.state.thread.issues === undefined ? {} : { issues: input.state.thread.issues }),
+    ...(input.state.thread.openQuestions === undefined
+      ? {}
+      : { openQuestions: input.state.thread.openQuestions }),
     ...(input.state.thread.activeOrderKey === undefined
       ? {}
       : { activeOrderKey: input.state.thread.activeOrderKey }),

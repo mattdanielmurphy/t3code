@@ -13025,5 +13025,12 @@
       "v": "v"
     },
     " till i Länkade objekt"
-  ]
+  ],
+  "0dfc582858939130": "Skipped",
+  "061aa6178bdc4597": "Other answer",
+  "954ee60ae06c8b27": "Other answer for: {question}",
+  "5dbb3db5a20bcd9c": "{count, plural, one {{count} question unanswered} other {{count} questions unanswered}}",
+  "88deafadf451784b": "Answer required questions before sending. The agent needs these decisions to continue.",
+  "29ea79cb3aeabe1a": "Answer",
+  "d88bba07909897af": "Send anyway"
 }

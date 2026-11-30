@@ -28,7 +28,7 @@ import { StackActions, useFocusEffect, useNavigation } from "@react-navigation/n
 import { msg, T, useGT, useMessages } from "gt-react-native";
 import type { ReactNode } from "react";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
-import { Keyboard, Platform, View } from "react-native";
+import { Keyboard, Platform, ScrollView, View } from "react-native";
 import { composerImageGallery } from "../../lib/composerImageGallery";
 import { filePreviewGallery } from "../../lib/filePreviewGallery";
 import { FilePreviewModal, type FilePreviewSource } from "../../components/ui/FilePreviewModal";
@@ -797,6 +797,31 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
           />
         ) : null}
 
+        {props.selectedThread.openQuestions?.length ? (
+          <ScrollView className="max-h-48" nestedScrollEnabled keyboardShouldPersistTaps="handled">
+            <View className="gap-2 px-4 py-2">
+              <Text className="text-xs text-muted-foreground">
+                {gt("Open questions. Answer from web or desktop.")}
+              </Text>
+              {props.selectedThread.openQuestions.map((question) => (
+                <View key={question.id} className="gap-1">
+                  <Text className="text-sm text-foreground">{question.text}</Text>
+                  {question.required ? (
+                    <Text className="text-xs text-warning-foreground">
+                      {gt("Required before sending")}
+                    </Text>
+                  ) : null}
+                  {question.options?.map((option) => (
+                    <Text key={option.label} className="text-xs text-muted-foreground">
+                      {option.label}
+                      {option.description ? `: ${option.description}` : ""}
+                    </Text>
+                  ))}
+                </View>
+              ))}
+            </View>
+          </ScrollView>
+        ) : null}
         <ComposerSurface
           animateLayout={false}
           style={{

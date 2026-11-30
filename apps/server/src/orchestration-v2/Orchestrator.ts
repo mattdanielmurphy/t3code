@@ -1,3 +1,4 @@
+import { addThreadQuestions, resolveThreadQuestions } from "./formReplies.ts";
 import type {
   OrchestrationV2ThreadLinkMetadata,
   GuestShareId,
@@ -5053,6 +5054,18 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
       markUnreadVisitedAt = DateTime.subtract(latestRunCompletedAt, { milliseconds: 1 });
     }
+    const addedQuestions =
+      command.type === "thread.metadata.update" && command.addQuestions !== undefined
+        ? yield* Effect.try({
+            try: () => addThreadQuestions(thread.openQuestions ?? [], command.addQuestions!),
+            catch: (cause) =>
+              new OrchestratorDispatchError({
+                commandId: command.commandId,
+                commandType: command.type,
+                cause,
+              }),
+          })
+        : undefined;
     const updatedThread: OrchestrationV2AppThread = (() => {
       switch (command.type) {
         case "thread.archive":
@@ -5220,6 +5233,11 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
                   };
           return {
             ...thread,
+            ...(addedQuestions === undefined
+              ? {}
+              : {
+                  openQuestions: addedQuestions,
+                }),
             ...(command.title === undefined ? {} : { title: command.title, titleRenamed: true }),
             ...(command.limitRecovery === undefined ? {} : { limitRecovery }),
             ...(command.limitRecovery !== undefined &&
@@ -7943,11 +7961,44 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
             outcome: "updated" as const,
             summary: "Resumed thread",
           };
+    const questionResolution =
+      command.createdBy === "user" && command.notification === undefined
+        ? yield* Effect.try({
+            try: () =>
+              resolveThreadQuestions(
+                projection.thread.openQuestions ?? [],
+                command.context?.questionAnswers ?? [],
+              ),
+            catch: (cause) =>
+              new OrchestratorDispatchError({
+                commandId: command.commandId,
+                commandType: command.type,
+                cause,
+              }),
+          })
+        : undefined;
+    if (questionResolution && command.context?.questionAnswers?.length) {
+      const now = yield* DateTime.now;
+      const event = yield* emit(
+        events,
+        command,
+      )({
+        type: "thread.metadata-updated",
+        threadId: command.threadId,
+        occurredAt: now,
+        payload: {
+          ...projection.thread,
+          openQuestions: questionResolution.openQuestions,
+          updatedAt: now,
+        },
+      });
+      projection = applyToProjection(projection, event);
+    }
     const dispatchText =
       command.manualContinuationOfRunId !== undefined
         ? ""
         : delegatedCompletion === undefined
-          ? command.text
+          ? [command.text, questionResolution?.section].filter(Boolean).join("\n\n")
           : delegatedCompletionWakeDetail(delegatedCompletion.taskIds, projection.subagents);
     const sourcePlanProjection =
       command.sourcePlanRef === undefined
