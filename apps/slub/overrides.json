@@ -1061,31 +1061,11 @@
       ]
     },
     {
-      "upstream": "apps/mobile/src/features/home/HomeRouteScreen.tsx",
-      "blob": "2550f965087299c5f7d2e6fb74b298dc4261542b",
-      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
-      "loud": true,
-      "edits": [
-        {
-          "before": "import { useSavedRemoteConnections }",
-          "after": "import { RelayComputers } from \"../../slub/RelayComputers\";\nimport { useSavedRemoteConnections }"
-        },
-        {
-          "before": "        <HomeScreen",
-          "after": "        <RelayComputers />\n        <HomeScreen"
-        }
-      ]
-    },
-    {
       "upstream": "apps/mobile/src/features/home/home-empty-state.ts",
       "blob": "6d8791211db9cb846f6d1209f1d2c2844a93bb96",
       "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
       "loud": true,
       "edits": [
-        {
-          "before": "showsAddEnvironment: !emptyState.loading && !catalogState.hasReadyEnvironment,",
-          "after": "showsAddEnvironment: false,"
-        },
         {
           "before": "Checking saved environments on this device.",
           "after": "Checking the computers on your Slub account."
