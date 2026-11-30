@@ -1,5 +1,18 @@
 # Slub Code ideas
 
+## 2026-11-30 · Model picker overhaul: cost per task, easy 2D comparisons, and measured Claude quota per task
+
+**Idea (Matt):** The model picker should be minimal at first but expand to dive deep, tied in with the Artificial Analysis 3D chart work (model-charts). Always show cost per task. The expanded view skips the 3D chart (a gimmick for now) and does what Artificial Analysis makes painful: hide the ~30 models far from the Pareto frontier, filter to one provider (only Claude, only OpenAI), and show clear, configurable 2D charts. Big part: measure how much each Fable run moves the weekly Claude quota (simplest: only count threads running solo), so the picker can show **Claude quota per task** instead of API cost. Fable low beats Opus high on intelligence per dollar but costs far more quota, and nobody knows whether API prices for Sonnet and Opus match quota cost.
+
+**Take:** Strong, and the quota data is the genuinely new part; nobody publishes it.
+
+- **Slub already reads the quota.** The Claude adapter gets weekly used % from `get_usage` and streamed `rate_limit_event`s (`apps/server/src/provider/claudeUsageLimits.ts`), including per-model weekly windows. So the first step is just logging: each turn's tokens by model (input, output, cache) plus a quota reading before and after.
+- **"Solo" is weaker than it looks.** Claude runs outside Slub (terminal, Claude desktop, phone) spend the same weekly quota and Slub can't see them, so a solo Slub thread isn't truly solo. Better: fit quota-per-token per model across every logged window (a simple regression), and use clean solo windows to check the fit. More data, fewer bad samples.
+- **Precision is the unknown.** If the quota only moves in whole percents, one small task moves 0%; we'd have to average over many tasks. Log raw values for a week before designing the display.
+- **Publishing risk.** Artificial Analysis' cost/time-per-task numbers are scraped and can't be republished (model-charts README), so a shippable Slub can't bundle them. Slub's own measured cost per task (from users' token logs) avoids that, and is better data anyway.
+- **Picker shape:** collapsed = model, effort, one "per task" number (quota % on a subscription, $ on an API key). Expanded = 2D score vs cost-per-task chart with the frontier line, far-off models hidden by default, provider chips, fuzzy search to add one back. Leave 3D out, agreed.
+  Size: logging is small; the picker is medium-large (web + mobile, every provider needs a "no data" state).
+
 ## 2026-11-30 · "Save as draft" means draft threads; stash should show in the sidebar
 
 **Idea (Matt):** The save button next to Send was meant to keep the text as a _draft thread_ (the pencil-icon cards in the sidebar), not stash it. Maybe stash and draft threads should be one thing, visible both in the stash menu and the sidebar. Worry: the sidebar fills up fast. Main complaint: stashed prompts never show in the sidebar, so it's easy to stash something and forget it.
