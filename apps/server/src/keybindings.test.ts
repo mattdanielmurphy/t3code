@@ -240,9 +240,9 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
         yield* writeKeybindingsConfig(keybindingsConfigPath, [
           { key: "mod+shift+y", command: "terminal.toggle" },
           { key: "mod+shift+r", command: "script.run-tests.run" },
-          { key: "mod+shift+b", command: "script.custom-panel.run" },
+          { key: "mod+shift+7", command: "script.custom-panel.run" },
           {
-            key: "mod+shift+b",
+            key: "mod+shift+7",
             command: "script.custom-composer.run",
             when: "composerFocus",
           },
@@ -269,9 +269,9 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
         const configState = yield* keybindings.loadConfigState;
         assert.deepEqual(
           configState.keybindings
-            .filter((entry) => entry.shortcut.key === "b" && entry.shortcut.shiftKey)
+            .filter((entry) => entry.shortcut.key === "7" && entry.shortcut.shiftKey)
             .map((entry) => entry.command),
-          ["threadPanel.toggle", "script.custom-panel.run", "script.custom-composer.run"],
+          ["script.custom-panel.run", "script.custom-composer.run"],
         );
       }).pipe(Effect.provide(layerKeybindings())),
   );
