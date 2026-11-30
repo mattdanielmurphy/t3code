@@ -503,6 +503,18 @@
         {
           "before": "          case \"rename\":\n            startThreadRename(threadRef, thread.title);",
           "after": "          case \"summary\":\n            void openThreadSummary(threadRef, thread.title);\n            return;\n          case \"rename\":\n            startThreadRename(threadRef, thread.title);"
+        },
+        {
+          "before": "                          onSettle={attemptSettle}\n",
+          "after": "                          onSettle={(threadRef) => {\n                            attemptSettle(threadRef);\n                            openSettleNote({\n                              environmentId: threadRef.environmentId,\n                              threadId: threadRef.threadId,\n                              title: thread.title,\n                            });\n                          }}\n"
+        },
+        {
+          "before": "      <SidebarChromeFooter />\n    </SidebarFolderDrop>",
+          "after": "      <SettleNoteField />\n      <SidebarChromeFooter />\n    </SidebarFolderDrop>"
+        },
+        {
+          "before": "import { SidebarContent, SidebarGroup, useSidebar } from \"./ui/sidebar\";\n",
+          "after": "import { SidebarContent, SidebarGroup, useSidebar } from \"./ui/sidebar\";\nimport { openSettleNote, SettleNoteField } from \"../../../slub/SettleNoteField\";\n"
         }
       ]
     },
@@ -1532,6 +1544,17 @@
         {
           "before": "  if (!ManagedLimits.allowsConnect(managedPolicy)) {\n    // Reading state and unlinking stay available so clients can show and leave the old link.\n",
           "after": "  // Slub: a link made with another relay (T3's, inherited through ~/.t3) is invisible to Slub clients.\n  const slubLinkedRelay = yield* secrets.get(RELAY_URL_SECRET).pipe(Effect.orElseSucceed(() => Option.none<Uint8Array>()));\n  const slubRelay = yield* requireRelayUrl.pipe(Effect.option);\n  if (\n    Option.isSome(slubLinkedRelay) &&\n    Option.isSome(slubRelay) &&\n    normalizeSecureRelayUrl(bytesToString(slubLinkedRelay.value)) !== slubRelay.value\n  ) {\n    yield* unlink().pipe(\n      Effect.tap(() => Effect.logInfo(\"Unlinked a link made with another relay; link this computer to your Slub account again.\")),\n      Effect.catch((cause) => Effect.logWarning(\"Failed to unlink a link made with another relay\", { cause })),\n    );\n  }\n\n  if (!ManagedLimits.allowsConnect(managedPolicy)) {\n    // Reading state and unlinking stay available so clients can show and leave the old link.\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
+      "blob": "99f5fafef38ecd6c7648a93c6c85c5e16e68a002",
+      "reason": "Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red",
+      "edits": [
+        {
+          "before": "bg-destructive/90 text-white shadow-xs shadow-destructive/24 inset-shadow-control-highlight transition-colors duration-150 hover:bg-destructive active:inset-shadow-control-pressed active:shadow-none disabled:cursor-default disabled:opacity-64 disabled:hover:bg-destructive/90 [&_svg]:pointer-events-none",
+          "after": "bg-message-action text-message-action-foreground shadow-xs shadow-message-action/24 inset-shadow-control-highlight transition-colors duration-150 hover:bg-message-action-hover active:inset-shadow-control-pressed active:shadow-none disabled:cursor-default disabled:opacity-64 disabled:hover:bg-message-action [&_svg]:pointer-events-none"
         }
       ]
     }

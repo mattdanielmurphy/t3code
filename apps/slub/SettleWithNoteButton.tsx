@@ -1,8 +1,9 @@
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
-import { NotebookPenIcon } from "lucide-react";
+import { CheckIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "../web/src/components/ui/button";
+import { Spinner } from "../web/src/components/ui/spinner";
 import { Kbd } from "../web/src/components/ui/kbd";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../web/src/components/ui/tooltip";
 import { useStableCallback } from "../web/src/hooks/useStableCallback";
@@ -24,8 +25,8 @@ export function isSettleWithNoteShortcut(
 }
 
 /**
- * Next to Send in the composer: settles the thread and keeps what is typed as its Settlement note
- * instead of sending it as a message.
+ * Next to Send in the composer, only while something is typed: settles the thread and keeps what
+ * is typed as its Settlement note instead of sending it as a message.
  */
 export function SettleWithNoteButton(props: {
   readonly environmentId: EnvironmentId;
@@ -61,6 +62,7 @@ export function SettleWithNoteButton(props: {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [mac, submit]);
   const shortcut = mac ? "⌘⌥S" : "Ctrl+Alt+S";
+  if (note === "") return null;
   const label = tooLong
     ? gt("A note can be up to {max} characters", { max: SETTLEMENT_NOTE_MAX_LENGTH })
     : gt("Settle and save this as a note");
@@ -69,13 +71,15 @@ export function SettleWithNoteButton(props: {
       <TooltipTrigger render={<span className="inline-flex" />}>
         <Button
           type="button"
-          variant="ghost-muted"
-          size="icon-sm"
+          variant="outline"
+          size="sm"
           aria-label={label}
           aria-disabled={unavailable}
+          aria-busy={saving || undefined}
           onClick={() => void submit()}
         >
-          <NotebookPenIcon aria-hidden="true" />
+          {saving ? <Spinner size="sm" /> : <CheckIcon aria-hidden="true" />}
+          {gt("Settle")}
         </Button>
       </TooltipTrigger>
       <TooltipPopup>

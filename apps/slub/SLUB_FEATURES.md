@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 24 features covering 96 upstream overrides.
+Pinned to T3 v0.1.13: 25 features covering 97 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -199,7 +199,7 @@ Thread cards in the sidebar show the project icon as a large side column, and le
 - **Slub files:** `projectDisplayName.ts`, `projectIconBox.ts`, `sharedProvider.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/ProjectFavicon.tsx`: 7 exact edits. Project icons fill the same box whatever their kind: image margins are trimmed and glyph icons can sit on a tile.
-  - `apps/web/src/components/Sidebar.tsx`: 7 exact edits. Sidebar rows leave out a machine or provider that every row shares.
+  - `apps/web/src/components/Sidebar.tsx`: 10 exact edits. Sidebar rows leave out a machine or provider that every row shares.
   - `apps/web/src/components/sidebar/SidebarThreadRow.tsx`: 7 exact edits. Sidebar thread cards show the project icon as a large side column with a tight name and title pair, and can leave out a shared provider icon.
   - `apps/web/src/sidebarProjectGrouping.ts`: 2 exact edits. Project groups named after a repository slug show in title case.
   - `apps/web/src/state/projects.ts`: 2 exact edits. Project names that are slugs show in title case everywhere the web client reads a project.
@@ -373,11 +373,11 @@ Restore the last route, timeline anchor and disclosures, and sidebar scroll from
 
 ## Settle with a note and outcome
 
-A settled thread can carry a Settlement: a short note and an outcome (Worked, Didn't work, On hold), both optional. It shows as a small row at the end of the thread, never reaches the agent, and earlier Settlements stay visible as history after un-settling. The composer has a Settle-with-note button (Cmd+Alt+S), and the MCP thread tool's settle action accepts a note and outcome. Mobile does not show Settlements yet.
+A settled thread can carry a Settlement: a short note and an outcome (Worked, Didn't work, On hold), both optional. It shows as a small row at the end of the thread, never reaches the agent, and earlier Settlements stay visible as history after un-settling. The composer shows a Settle button (Cmd+Alt+S) while something is typed, which settles with that text as the note. Settling from a sidebar row shows a small note field above the sidebar footer right after (Enter saves, Escape or leaving it empty closes it). The MCP thread tool's settle action accepts a note and outcome. Mobile does not show Settlements yet.
 
 - **ID:** `settlements`
 - **Overlaps upstream:** Thread lifecycle on web, desktop and MCP
-- **Slub files:** `settlement.ts`, `SettlementLines.tsx`, `SettleWithNoteButton.tsx`, `useSaveSettlement.ts`
+- **Slub files:** `settlement.ts`, `SettlementLines.tsx`, `SettleWithNoteButton.tsx`, `SettleNoteField.tsx`, `useSaveSettlement.ts`
 - **Upstream overrides:**
   - `packages/contracts/src/orchestrationV2.ts`: 4 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread.
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
@@ -391,11 +391,14 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `apps/web/src/components/chat/ThreadStatusLine.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 4 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
+  - `apps/web/src/components/Sidebar.tsx`: 10 exact edits. Sidebar rows leave out a machine or provider that every row shares.
 - **Also touches:** `apps/web/src/i18n/translations` (outside overrides.json)
 - **Upstream code it imports:**
   - `apps/web/src/components/ui/button.tsx`: `Button`, `InlineButton`
+  - `apps/web/src/components/ui/input.tsx`: `Input`
   - `apps/web/src/components/ui/kbd.tsx`: `Kbd`
   - `apps/web/src/components/ui/popover.tsx`: `Popover`, `PopoverPopup`, `PopoverTrigger`
+  - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
   - `apps/web/src/components/ui/textarea.tsx`: `Textarea`
   - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
   - `apps/web/src/components/ui/toggle-group.tsx`: `Toggle`, `ToggleGroup`
@@ -410,6 +413,16 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `packages/client-runtime/src/state/runtime.ts`: `isAtomCommandInterrupted`, `squashAtomCommandFailure`
   - `packages/contracts/src/index.ts`: `EnvironmentId`, `ThreadId`
 - **Keywords the audit matches:** settle, note, outcome, settlement, history, worked
+
+## Stop button matches Send
+
+The composer's Stop button uses the same message-action colours as Send, so it reads as the same pill with a square icon instead of a loud red that clashes with the Slub theme.
+
+- **ID:** `stop-button-theme`
+- **Overlaps upstream:** Composer primary actions
+- **Upstream overrides:**
+  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 1 exact edit. Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red.
+- **Keywords the audit matches:** stop, interrupt, send, composer, colour
 
 ## Live thread summaries
 
@@ -430,7 +443,7 @@ Each thread keeps a rolling summary, updated with the text-generation model when
   - `packages/client-runtime/src/state/server.ts`: 1 exact edit. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/threadActionMenu.logic.ts`: 3 exact edits. A Summary item in the thread menu.
   - `apps/web/src/hooks/useThreadActionMenu.ts`: 2 exact edits. The Summary menu item opens the summary dialog.
-  - `apps/web/src/components/Sidebar.tsx`: 7 exact edits. Sidebar rows leave out a machine or provider that every row shares.
+  - `apps/web/src/components/Sidebar.tsx`: 10 exact edits. Sidebar rows leave out a machine or provider that every row shares.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 2 exact edits. Thread summaries switch in Settings.
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/Orchestrator.ts`
