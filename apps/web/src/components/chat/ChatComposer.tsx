@@ -119,7 +119,7 @@ import {
   useComposerThreadDraft,
 } from "../../composerDraftStore";
 import { buildDraftThreadRouteParams, buildThreadRouteParams } from "../../threadRoutes";
-import { ComposerStashBadge } from "./ComposerStashBadge";
+import { ComposerStashBadge, ComposerStashButton } from "./ComposerStashBadge";
 import { ComposerStashMenu } from "./ComposerStashMenu";
 import { useComposerTriggerState } from "./useComposerTriggerState";
 import { useComposerMenuItems } from "./useComposerMenuItems";
@@ -2675,6 +2675,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     restoreStashEntryStable,
     deleteStashEntryStable,
     toggleStashMenuStable,
+    stashCurrentPromptStable,
   } = useComposerStash({
     environmentId,
     composerDraftTarget,
@@ -4230,6 +4231,18 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                           onStart={() => void speechInput.start()}
                         />
                       </>
+                    ) : null}
+                    {hasMessageToSend &&
+                    !voiceInputActive &&
+                    pendingUserInputs.length === 0 &&
+                    !projectSelectionRequired &&
+                    activePendingProgress === null ? (
+                      <ComposerStashButton
+                        shortcutLabel={shortcutLabelForCommand(keybindings, "composer.stash", {
+                          context: { terminalFocus: false, terminalOpen, modelPickerOpen: false },
+                        })}
+                        onStash={() => void stashCurrentPromptStable()}
+                      />
                     ) : null}
                     <VoiceInputSetup
                       environmentId={speechInput.transcriptionEnvironmentId}
