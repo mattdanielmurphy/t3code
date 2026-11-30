@@ -60,7 +60,7 @@ COMMIT=""
 TRAPEXIT() {
   local result=$?
   if (( result != 0 )); then
-    write_status failed "Update failed; see $SLUB_HOME/self-update.log"
+    write_status failed "Slub Code update failed; see $SLUB_HOME/self-update.log"
     [[ -z "$COMMIT" ]] || put last-commit "$COMMIT"
   fi
 }
@@ -91,7 +91,7 @@ finish_pending() {
   [[ -d "$package" ]] || { echo "Pending package is missing: $package"; return 1; }
   # A receipt means a previous tick stopped during a swap. Recover before doing anything else.
   if [[ ! -s "$WORK/previous-app" ]]; then
-    if ! safe_to_swap; then write_status waiting "Built; waiting for no active runs and an idle or background app"; return 0; fi
+    if ! safe_to_swap; then write_status waiting "Slub Code update ready; installs once no threads are running and Slub Code is in the background"; return 0; fi
     OLD_START=$(read_field "$SLUB_HOME/userdata/server-runtime.json" startedAt 2>/dev/null || true)
     put old-start "$OLD_START"
     write_status updating "Installing Slub Code in the background"
@@ -118,7 +118,7 @@ finish_pending() {
   put last-commit "$COMMIT"
   mv "$WORK/pending-commit" "$WORK/failed-commit"
   mv "$WORK/previous-app" "$WORK/last-previous-app"
-  write_status failed "New server did not start; restored the previous app"
+  write_status failed "Slub Code update did not start; went back to the previous version"
 }
 
 REPO="$HOME/projects/slub-code"
@@ -133,7 +133,7 @@ fi
 COMMIT=$(git -C "$REPO" rev-parse --verify 'refs/heads/slub^{commit}')
 [[ ! -f "$WORK/last-commit" || "$(<"$WORK/last-commit")" != "$COMMIT" ]] || exit 0
 echo "$(date): updating $COMMIT"
-write_status building "Building Slub Code"
+write_status building "Building a Slub Code update"
 if [[ ! -e "$TREE" ]]; then git -C "$REPO" worktree add --detach "$TREE" "$COMMIT"; fi
 [[ "$(git -C "$TREE" rev-parse --show-toplevel)" == "$TREE" ]] || { echo "Not the updater worktree"; exit 1; }
 [[ "$(git -C "$TREE" rev-parse --path-format=absolute --git-common-dir)" == "$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)" ]] || { echo "Worktree belongs to another repo"; exit 1; }
