@@ -235,6 +235,14 @@
         {
           "before": "Schema.decodeSync(ServerSettings)({});",
           "after": "Schema.decodeUnknownSync(ServerSettings)(slubDefaults);"
+        },
+        {
+          "before": "  threadTitleInstructions: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(\"\"))),\n",
+          "after": "  threadTitleInstructions: TrimmedString.pipe(Schema.withDecodingDefault(Effect.succeed(\"\"))),\n  threadSummariesEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),\n"
+        },
+        {
+          "before": "  threadTitleInstructions: Schema.optionalKey(TrimmedString),\n  branchNamingMode: Schema.optionalKey(BranchNamingMode),\n",
+          "after": "  threadTitleInstructions: Schema.optionalKey(TrimmedString),\n  threadSummariesEnabled: Schema.optionalKey(Schema.Boolean),\n  branchNamingMode: Schema.optionalKey(BranchNamingMode),\n"
         }
       ]
     },
@@ -487,6 +495,14 @@
         {
           "before": "import { cn } from \"~/lib/utils\";\n",
           "after": "import { cn } from \"~/lib/utils\";\nimport { providerIconIsRedundant, usualProvider } from \"../../../slub/sharedProvider.ts\";\n"
+        },
+        {
+          "before": "import { type AnyRouter, useRouter } from \"@tanstack/react-router\";",
+          "after": "import { type AnyRouter, useRouter } from \"@tanstack/react-router\";\nimport { openThreadSummary } from \"../../../slub/threadSummaryStore\";"
+        },
+        {
+          "before": "          case \"rename\":\n            startThreadRename(threadRef, thread.title);",
+          "after": "          case \"summary\":\n            void openThreadSummary(threadRef, thread.title);\n            return;\n          case \"rename\":\n            startThreadRename(threadRef, thread.title);"
         }
       ]
     },
@@ -654,19 +670,19 @@
       "edits": [
         {
           "before": "import { SecretReference } from \"./secretReference.ts\";",
-          "after": "import { SecretReference } from \"./secretReference.ts\";\nimport {\n  SlubDefaultsError,\n  SlubDefaultsInfo,\n  SlubPromoteDefaultInput,\n  SlubPromoteDefaultResult,\n} from \"../../../apps/slub/defaultsContract.ts\";"
+          "after": "import { SecretReference } from \"./secretReference.ts\";\nimport {\n  SlubDefaultsError,\n  SlubDefaultsInfo,\n  SlubPromoteDefaultInput,\n  SlubPromoteDefaultResult,\n} from \"../../../apps/slub/defaultsContract.ts\";\nimport {\n  SlubThreadSummaryError,\n  SlubThreadSummaryInput,\n  SlubThreadSummaryResult,\n} from \"../../../apps/slub/threadSummaryContract.ts\";"
         },
         {
           "before": "  serverCheckSecretSource: \"server.checkSecretSource\",",
-          "after": "  serverCheckSecretSource: \"server.checkSecretSource\",\n  serverSlubDefaultsInfo: \"server.slubDefaultsInfo\",\n  serverSlubPromoteDefault: \"server.slubPromoteDefault\","
+          "after": "  serverCheckSecretSource: \"server.checkSecretSource\",\n  serverSlubDefaultsInfo: \"server.slubDefaultsInfo\",\n  serverSlubPromoteDefault: \"server.slubPromoteDefault\",\n  serverSlubThreadSummary: \"server.slubThreadSummary\","
         },
         {
           "before": "const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {",
-          "after": "const WsServerSlubDefaultsInfoRpc = Rpc.make(WS_METHODS.serverSlubDefaultsInfo, {\n  payload: Schema.Struct({}),\n  success: SlubDefaultsInfo,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubPromoteDefaultRpc = Rpc.make(WS_METHODS.serverSlubPromoteDefault, {\n  payload: SlubPromoteDefaultInput,\n  success: SlubPromoteDefaultResult,\n  error: Schema.Union([SlubDefaultsError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
+          "after": "const WsServerSlubDefaultsInfoRpc = Rpc.make(WS_METHODS.serverSlubDefaultsInfo, {\n  payload: Schema.Struct({}),\n  success: SlubDefaultsInfo,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubPromoteDefaultRpc = Rpc.make(WS_METHODS.serverSlubPromoteDefault, {\n  payload: SlubPromoteDefaultInput,\n  success: SlubPromoteDefaultResult,\n  error: Schema.Union([SlubDefaultsError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubThreadSummaryRpc = Rpc.make(WS_METHODS.serverSlubThreadSummary, {\n  payload: SlubThreadSummaryInput,\n  success: SlubThreadSummaryResult,\n  error: Schema.Union([SlubThreadSummaryError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
         },
         {
           "before": "  WsServerCheckSecretSourceRpc,\n",
-          "after": "  WsServerCheckSecretSourceRpc,\n  WsServerSlubDefaultsInfoRpc,\n  WsServerSlubPromoteDefaultRpc,\n"
+          "after": "  WsServerCheckSecretSourceRpc,\n  WsServerSlubDefaultsInfoRpc,\n  WsServerSlubPromoteDefaultRpc,\n  WsServerSlubThreadSummaryRpc,\n"
         }
       ]
     },
@@ -677,7 +693,7 @@
       "edits": [
         {
           "before": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n",
-          "after": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubDefaultsInfo]: AuthOrchestrationReadScope,\n  // Promoting a default edits the Slub checkout, so it needs the same scope as changing settings.\n  [WS_METHODS.serverSlubPromoteDefault]: AuthSettingsWriteScope,\n"
+          "after": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubDefaultsInfo]: AuthOrchestrationReadScope,\n  // Promoting a default edits the Slub checkout, so it needs the same scope as changing settings.\n  [WS_METHODS.serverSlubPromoteDefault]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n"
         }
       ]
     },
@@ -688,7 +704,7 @@
       "edits": [
         {
           "before": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n",
-          "after": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n  [WS_METHODS.serverSlubDefaultsInfo]: \"server\",\n  [WS_METHODS.serverSlubPromoteDefault]: \"server\",\n"
+          "after": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n  [WS_METHODS.serverSlubDefaultsInfo]: \"server\",\n  [WS_METHODS.serverSlubPromoteDefault]: \"server\",\n  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n"
         }
       ]
     },
@@ -699,11 +715,11 @@
       "edits": [
         {
           "before": "import { requestUrl } from \"./requestUrl.ts\";",
-          "after": "import { requestUrl } from \"./requestUrl.ts\";\nimport { promoteDefaultEffect, slubDefaultsInfoEffect } from \"../../slub/defaultsServer.ts\";"
+          "after": "import { requestUrl } from \"./requestUrl.ts\";\nimport { promoteDefaultEffect, slubDefaultsInfoEffect } from \"../../slub/defaultsServer.ts\";\nimport { slubThreadSummaryEffect } from \"../../slub/threadSummaryServer.ts\";"
         },
         {
           "before": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n",
-          "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n"
+          "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n"
         }
       ]
     },
@@ -714,7 +730,7 @@
       "edits": [
         {
           "before": "    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {",
-          "after": "    slubDefaultsInfo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-defaults-info\",\n      tag: WS_METHODS.serverSlubDefaultsInfo,\n    }),\n    slubPromoteDefault: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-promote-default\",\n      tag: WS_METHODS.serverSlubPromoteDefault,\n    }),\n    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {"
+          "after": "    slubDefaultsInfo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-defaults-info\",\n      tag: WS_METHODS.serverSlubDefaultsInfo,\n    }),\n    slubPromoteDefault: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-promote-default\",\n      tag: WS_METHODS.serverSlubPromoteDefault,\n    }),\n    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {"
         }
       ]
     },
@@ -1398,6 +1414,104 @@
         {
           "before": "                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n",
           "after": "                  {routeKind === \"server\" &&\n                  activeThreadId !== null &&\n                  canOperateThread &&\n                  !dictationTakesFooter ? (\n                    <SettleWithNoteButton\n                      environmentId={environmentId}\n                      threadId={activeThreadId}\n                      text={prompt}\n                      disabled={isSendBusy || openQuestions.length > 0}\n                      onSettled={() => setPrompt(\"\")}\n                    />\n                  ) : null}\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/contracts/src/orchestratorMcp.ts",
+      "blob": "49595364ad78677fe9d15f26e2314c692ec4a2cd",
+      "reason": "Agents read a thread's rolling summary with t3_thread_read",
+      "edits": [
+        {
+          "before": "  earlierPosition: Schema.optional(Schema.NullOr(NonNegativeInt)),\n});\nexport type OrchestratorMcpThreadReadResult",
+          "after": "  earlierPosition: Schema.optional(Schema.NullOr(NonNegativeInt)),\n  /** The thread's rolling summary, when it has one. */\n  summary: Schema.optional(Schema.String),\n});\nexport type OrchestratorMcpThreadReadResult"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/mcp/OrchestratorMcpService.ts",
+      "blob": "5c80c95805dea2ca0b72d942a7daf8e45cfd3a9b",
+      "reason": "t3_thread_read returns the thread's rolling summary",
+      "edits": [
+        {
+          "before": "import { formatThreadLink } from \"@t3tools/shared/threadLinks\";",
+          "after": "import { formatThreadLink } from \"@t3tools/shared/threadLinks\";\nimport { formatSummaryForAgent } from \"../../../slub/threadSummaryContract.ts\";\nimport { readThreadSummary } from \"../../../slub/threadSummaryServer.ts\";"
+        },
+        {
+          "before": "      return {\n        thread,\n        recentRuns,\n        items,\n        nextPosition: items.at(-1)?.position ?? null,",
+          "after": "      const threadSummary = yield* readThreadSummary(input.threadId);\n      return {\n        thread,\n        recentRuns,\n        items,\n        nextPosition: items.at(-1)?.position ?? null,"
+        },
+        {
+          "before": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n      } satisfies OrchestratorMcpThreadReadResult;",
+          "after": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n        ...(threadSummary.enabled && threadSummary.summary !== null\n          ? { summary: formatSummaryForAgent(threadSummary.summary) }\n          : {}),\n      } satisfies OrchestratorMcpThreadReadResult;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/server.ts",
+      "blob": "491669209f7bf5e4e149f378720a9ab2bb11c64b",
+      "reason": "Keeps each thread's rolling summary up to date when a turn settles",
+      "edits": [
+        {
+          "before": "import * as ThreadSettlementService from \"./orchestration-v2/ThreadSettlementService.ts\";",
+          "after": "import * as ThreadSettlementService from \"./orchestration-v2/ThreadSettlementService.ts\";\nimport * as SlubThreadSummary from \"../../slub/threadSummaryServer.ts\";"
+        },
+        {
+          "before": "const layerThreadPullRequestWorker = Layer.effectDiscard(",
+          "after": "const layerThreadSummaryWorker = Layer.effectDiscard(\n  SlubThreadSummary.make().pipe(Effect.flatMap((service) => service.start())),\n).pipe(Layer.provide(ProjectionStoreV2.layer));\n\nconst layerThreadPullRequestWorker = Layer.effectDiscard("
+        },
+        {
+          "before": "  layerThreadSettlementWorker,\n  layerIdleCompactionWorker,\n",
+          "after": "  layerThreadSettlementWorker,\n  layerIdleCompactionWorker,\n  layerThreadSummaryWorker,\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/threadActionMenu.logic.ts",
+      "blob": "211e812c671f786e3310f0d8d6723c2d91734452",
+      "reason": "A Summary item in the thread menu",
+      "edits": [
+        {
+          "before": "  | \"find\"\n  | \"new-thread-on-branch\"",
+          "after": "  | \"find\"\n  | \"summary\"\n  | \"new-thread-on-branch\""
+        },
+        {
+          "before": "    \"find\",\n    \"new-thread-on-branch\",",
+          "after": "    \"find\",\n    \"summary\",\n    \"new-thread-on-branch\","
+        },
+        {
+          "before": "      ? [{ id: \"find\" as const, label: resolve(msg(\"Find in thread\")), icon: \"text-search\" }]\n      : []),\n",
+          "after": "      ? [{ id: \"find\" as const, label: resolve(msg(\"Find in thread\")), icon: \"text-search\" }]\n      : []),\n    { id: \"summary\" as const, label: \"Summary\", icon: \"message-square\" },\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/hooks/useThreadActionMenu.ts",
+      "blob": "9c3bda0413ea2a9eafbe7d089588986989fecced",
+      "reason": "The Summary menu item opens the summary dialog",
+      "edits": [
+        {
+          "before": "import { useRouter } from \"@tanstack/react-router\";",
+          "after": "import { useRouter } from \"@tanstack/react-router\";\nimport { openThreadSummary } from \"../../../slub/threadSummaryStore\";"
+        },
+        {
+          "before": "        case \"find\":\n          onFind?.(threadRef);\n          return;",
+          "after": "        case \"summary\":\n          void openThreadSummary(threadRef, thread.title);\n          return;\n        case \"find\":\n          onFind?.(threadRef);\n          return;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/settings/SettingsPanels.tsx",
+      "blob": "10d4e2c6fab5d0cc55332e0a361a4faa789bee32",
+      "reason": "Thread summaries switch in Settings",
+      "edits": [
+        {
+          "before": "import { ThreadTitleInstructionsSettings } from \"./ThreadTitleInstructionsSettings\";",
+          "after": "import { ThreadTitleInstructionsSettings } from \"./ThreadTitleInstructionsSettings\";\nimport { SlubThreadSummarySetting } from \"../../../../slub/ThreadSummary\";"
+        },
+        {
+          "before": "          <ThreadTitleInstructionsSettings />\n",
+          "after": "          <ThreadTitleInstructionsSettings />\n          <SlubThreadSummarySetting />\n"
         }
       ]
     }
