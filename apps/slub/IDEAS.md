@@ -13,6 +13,35 @@
 - **Picker shape:** collapsed = model, effort, one "per task" number (quota % on a subscription, $ on an API key). Expanded = 2D score vs cost-per-task chart with the frontier line, far-off models hidden by default, provider chips, fuzzy search to add one back. Leave 3D out, agreed.
   Size: logging is small; the picker is medium-large (web + mobile, every provider needs a "no data" state).
 
+## 2026-11-30 · Drafts vs stash, decided; stash per project and to other projects
+
+**Decided (Matt):**
+
+- **⌘S saves a draft**, exactly like navigating away does. It never stashes. On an existing thread it keeps the current behaviour: the sidebar card is labelled as a draft (don't undo that).
+- **Stash is per project**, not global. You only see a project's stash in that project.
+- **Stash shortcut:** Matt asked for ⌘⇧S, but that's Settle. Proposed instead: ⌥⌘S (free).
+- **Later:** a stashed item can be assigned to another project or to #triage, then either sent there right away (starts a thread) or kept stashed for that project.
+
+**Take:** Clean split: a draft is "this message, not yet", a stash is "an idea for this project, someday". Assigning a stash to another project and keeping it there _is_ the quick queue (2026-11-29 entry), so build one feature, not two: the project's stash is its queue, and "send now" reuses the #project tag path. No conflict with the in-thread message queue (⌘⇧Enter, ⌥↑), which is a different thing: messages waiting for a running turn. The earlier proposal (one "Drafts · N" sidebar row mixing both) is dropped; a per-project stash count on the project row in the sidebar would fix "stash is invisible". Size: ⌘S + per-project stash is small; assign/send is medium.
+
+**Matt's words (verbatim):**
+
+> What I really don't like about Stashing right now is, you don't see it JUST for the project you stashed it in, which is how it should work in my opinion.
+> honestly, I think cmd-S should make it a draft in the exact same way, it should NOT stash it.
+> If you want to Stash it, you can do that with cmd-shift-S (let me know if something else is using that already), and it'll be stashed to the PROJECT, not this thread specifically.
+> And I suppose if you stash something, it would be nice to be able to actually assign it to another project or to triage, and to send it to them right away or just keep it stashed, but for them. That seems like a smart thing to do. And I guess it would make sense to integrate with the idea of queueing things too...
+
+## 2026-11-30 · Reply-as-a-form v2: the thread IS the form
+
+**Idea (Matt):** The v1 reply form works and is good, but it grew out of the text box ("extend the text box into a form"), so it feels like a bottom text area. The thread itself should be the form: keep everything the thread body has, with the form fields built into it.
+
+**Take:** Right, and it's the natural v2. Each question renders as a field inside the agent's message, at the spot where it's asked; your answer stays there in the transcript; the composer at the bottom just shows "2 answered, 1 left · Send". v1's question tool, soft/hard gate and sent-answer clearing all carry over; mostly a rendering move from the composer into the message timeline. Watch timeline performance with many live inputs. Size: medium.
+
+**Matt's words (verbatim):**
+
+> I think it was made from the approach of: let's extend the text box to be a form with more text in it. which is fair enough... but it's too bottom-text-area and not enough the-thread-IS-a-form; you get me?
+> Like, we want all the bells and whistles of the thread body area, but the form elements are INTEGRATED into it.
+
 ## 2026-11-30 · "Save as draft" means draft threads; stash should show in the sidebar
 
 **Idea (Matt):** The save button next to Send was meant to keep the text as a _draft thread_ (the pencil-icon cards in the sidebar), not stash it. Maybe stash and draft threads should be one thing, visible both in the stash menu and the sidebar. Worry: the sidebar fills up fast. Main complaint: stashed prompts never show in the sidebar, so it's easy to stash something and forget it.
