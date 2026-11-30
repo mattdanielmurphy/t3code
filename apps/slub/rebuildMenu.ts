@@ -41,16 +41,6 @@ export const rebuildFromMenu = Effect.fn("slub.rebuildFromMenu")(function* (
     });
     return;
   }
-  const { response } = yield* dialog.showMessageBox({
-    type: "question",
-    message: "Rebuild and restart Slub Code?",
-    detail:
-      "Builds the latest code in the background (a few minutes), then quits and reopens. Running agents are interrupted at the restart.",
-    buttons: ["Rebuild", "Cancel"],
-    defaultId: 1,
-    cancelId: 1,
-  });
-  if (response !== 0) return;
   yield* Effect.tryPromise({
     try: () =>
       new Promise<void>((resolve, reject) => {

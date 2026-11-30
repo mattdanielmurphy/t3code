@@ -44,12 +44,17 @@ try:
  p=json.load(open(sys.argv[1]))["pid"]
  if isinstance(p,int) and p>0: print(p)
 except (OSError,ValueError,KeyError): pass' "$SLUB_HOME/userdata/server-runtime.json")
-osascript - "$APP" <<EOF
+# Quit by bundle id: "application (POSIX file …)" fails with -1728 and aborted every update.
+BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist" 2>/dev/null || true)
+if [[ -n "$BUNDLE_ID" ]]; then
+  osascript - "$BUNDLE_ID" <<'EOF' || echo "Could not ask Slub Code to quit; stopping it directly."
 on run argv
-  set appPath to POSIX file (item 1 of argv)
-  if application appPath is running then tell application appPath to quit
+  if application id (item 1 of argv) is running then tell application id (item 1 of argv) to quit
 end run
 EOF
+fi
+# Electron quits cleanly on SIGTERM; it covers a quit that AppleScript could not deliver.
+[[ "$APP_PID" == <-> ]] && kill -0 "$APP_PID" 2>/dev/null && { sleep 5; kill -TERM "$APP_PID" 2>/dev/null || true; }
 for pid in "$APP_PID" "$SERVER_PID"; do
   [[ "$pid" == <-> ]] || continue
   for _ in {1..30}; do kill -0 "$pid" 2>/dev/null || break; sleep 1; done

@@ -22,21 +22,6 @@ function dialog(response = 0) {
   return { showMessageBox: vi.fn(() => Effect.succeed({ response, checkboxChecked: false })) };
 }
 
-it.effect("cancel never starts a process", () =>
-  Effect.gen(function* () {
-    const dialogs = dialog(1);
-    yield* rebuildFromMenu(dialogs);
-    expect(NodeChildProcess.spawn).not.toHaveBeenCalled();
-    expect(dialogs.showMessageBox).toHaveBeenCalledWith(
-      expect.objectContaining({
-        message: "Rebuild and restart Slub Code?",
-        buttons: ["Rebuild", "Cancel"],
-        cancelId: 1,
-      }),
-    );
-  }),
-);
-
 it.effect("reports the missing script path without spawning", () =>
   Effect.gen(function* () {
     vi.mocked(NodeFS.existsSync).mockReturnValue(false);

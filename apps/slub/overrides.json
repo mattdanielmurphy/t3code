@@ -1168,7 +1168,7 @@
         },
         {
           "before": "            click: checkForUpdatesClick,\n          },\n          { type: \"separator\" },",
-          "after": "            click: checkForUpdatesClick,\n          },\n          {\n            label: \"Rebuild and Restart…\",\n            click: () => runMenuEffect(\"rebuild-and-restart\", Effect.gen(function* () {\n              const dialog = yield* ElectronDialog.ElectronDialog;\n              yield* rebuildFromMenu(dialog);\n            })),\n          },\n          { type: \"separator\" },"
+          "after": "            click: checkForUpdatesClick,\n          },\n          {\n            label: \"Rebuild and Update\",\n            click: () => runMenuEffect(\"rebuild-and-restart\", Effect.gen(function* () {\n              const dialog = yield* ElectronDialog.ElectronDialog;\n              yield* rebuildFromMenu(dialog);\n            })),\n          },\n          { type: \"separator\" },"
         }
       ]
     },

@@ -6,8 +6,14 @@ if [[ "${1:-}" != --worker ]]; then
   if [[ "${1:-}" == --dry-run ]]; then
     exec /bin/zsh -l "$SCRIPT" --worker "$@"
   fi
+  if [[ "${1:-}" == --foreground ]]; then
+    # Manual fallback: same steps, with the output in this terminal as well as the log.
+    mkdir -p "$HOME/.slub"
+    /bin/zsh -l "$SCRIPT" --worker 2>&1 | tee -a "$HOME/.slub/rebuild.log"
+    exit ${pipestatus[1]}
+  fi
   if (( $# )); then
-    echo "Usage: $0 [--dry-run [--fail-build|--fail-package]]" >&2
+    echo "Usage: $0 [--foreground | --dry-run [--fail-build|--fail-package]]" >&2
     exit 2
   fi
   mkdir -p "$HOME/.slub"
@@ -55,12 +61,13 @@ TRAPEXIT() {
 
 cd "${SCRIPT:h:h}"
 echo "Rebuild started: $(date). Checkout: $PWD"
-notify "Rebuilding Slub Code…"
+notify "Updating Slub Code (1 of 3): building, about 2 minutes"
 if $DRY_RUN; then
   echo "PATH=$PATH"
   echo "bun: $(command -v bun); vp: $(command -v vp); node: $(command -v node)"
 fi
 for step in build package; do
+  [[ "$step" == package ]] && notify "Updating Slub Code (2 of 3): packaging"
   if $DRY_RUN; then
     echo "Would run: bun run $step"
     [[ "$FAIL_STEP" != "$step" ]] || { echo "Simulated $step failure"; exit 1; }
@@ -68,7 +75,7 @@ for step in build package; do
     bun run "$step"
   fi
 done
-notify "Restarting Slub Code"
+notify "Updating Slub Code (3 of 3): restarting into the new version"
 if $DRY_RUN; then
   echo "Would run: scripts/switch-over.sh"
 else

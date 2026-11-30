@@ -85,12 +85,14 @@ T3CODE_HOME="$PWD/tmp/package-home" "$(cat dist/package-path.txt)/Contents/MacOS
 Do not use `~/.slub/userdata` (or `~/.t3/userdata`) for development or tests. Upstream automatic app
 updates are disabled by default so they cannot replace this fork.
 
-**Rebuild and Restart:** choose **Slub Code → Rebuild and Restart…** on macOS to
+**Rebuild and Update:** choose **Slub Code → Rebuild and Update** on macOS to
 build the checked-out code and package it in the background, then install and reopen
-the app. Confirm only when a restart can interrupt your running agents. It uses the
-checkout in `~/.slub/owner.json` (or `~/projects/slub-code`), never pulls from git,
-and leaves the installed app running if build or packaging fails. Notifications
-report progress; logs are in `~/.slub/rebuild.log`. Only one rebuild runs at a time.
+the app. It starts right away, without a confirmation. It uses the checkout in
+`~/.slub/owner.json` (or `~/projects/slub-code`), never pulls from git, and leaves the
+installed app running if build or packaging fails. Numbered notifications (1 of 3 to
+3 of 3) show each step; logs are in `~/.slub/rebuild.log`. Only one rebuild runs at a
+time. If the menu item fails, run `~/projects/slub-code/apps/slub/scripts/rebuild.sh --foreground`
+in Terminal to do the same steps with the output on screen.
 
 ## Release a notarized download
 

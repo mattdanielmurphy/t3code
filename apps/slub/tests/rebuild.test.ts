@@ -18,9 +18,9 @@ it("applies the audited menu edits exactly once beside the macOS update item", (
   if (!entry) throw new Error("Missing rebuild menu override");
   const source = NodeFS.readFileSync(NodePath.resolve(slub, "../..", entry.upstream), "utf8");
   const edited = applyEdits(source, entry);
-  expect(edited.match(/label: "Rebuild and Restart…"/g)).toHaveLength(1);
+  expect(edited.match(/label: "Rebuild and Update"/g)).toHaveLength(1);
   expect(edited).toContain('runMenuEffect("rebuild-and-restart", Effect.gen');
-  expect(edited.indexOf('label: "Rebuild and Restart…"')).toBeGreaterThan(
+  expect(edited.indexOf('label: "Rebuild and Update"')).toBeGreaterThan(
     edited.indexOf('if (environment.platform === "darwin") {\n      template.push'),
   );
 });
@@ -57,7 +57,7 @@ it("loads the login PATH, puts the working Node first and prints the ordered ste
   expect(result.stdout).toContain(`node: ${bin}/node`);
   expect(result.stdout).toContain(`bun: ${bin}/bun; vp: ${bin}/vp`);
   expect(result.stdout).toMatch(
-    /Rebuilding Slub Code…[\s\S]*bun run build[\s\S]*bun run package[\s\S]*Restarting Slub Code[\s\S]*scripts\/switch-over.sh/,
+    /\(1 of 3\): building[\s\S]*bun run build[\s\S]*bun run package[\s\S]*\(3 of 3\): restarting[\s\S]*scripts\/switch-over.sh/,
   );
   expect(dryRun(env).status).toBe(0);
 });
@@ -69,7 +69,7 @@ it.each(["build", "package"])(
     const result = dryRun(env, `--fail-${step}`);
     expect(result.status).toBe(1);
     expect(result.stdout).toContain("Rebuild failed, see ~/.slub/rebuild.log");
-    expect(result.stdout).not.toContain("Restarting Slub Code");
+    expect(result.stdout).not.toContain("(3 of 3): restarting");
     expect(result.stdout).not.toContain("switch-over.sh");
     if (step === "build") expect(result.stdout).not.toContain("bun run package");
     expect(dryRun(env).status).toBe(0);
