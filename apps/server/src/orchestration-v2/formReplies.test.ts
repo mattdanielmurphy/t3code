@@ -23,10 +23,13 @@ it("accumulates questions and keeps retries from replacing an unanswered decisio
 
 it("gates required answers, validates choices, and records skips and Other text", () => {
   const required = { ...format, required: true };
-  expect(() => resolveThreadQuestions([required], [])).toThrow(/required questions/);
+  expect(resolveThreadQuestions([required], [])).toEqual({
+    openQuestions: [required],
+    section: "",
+  });
   expect(() =>
     resolveThreadQuestions([required], [{ ...answer, selections: [], skipped: true }]),
-  ).toThrow(/required questions/);
+  ).toThrow(/can't be skipped/);
   expect(() => resolveThreadQuestions([format], [{ ...answer, selections: ["XML"] }])).toThrow(
     /options/,
   );

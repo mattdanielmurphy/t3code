@@ -2476,6 +2476,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     setComposerSubmissionError(submission.validationMessage);
     if (!submission.didDispatch) return false;
     setHeldQuestions(false);
+    if (formAnswersRef.current[composerDraftTargetKey]) {
+      const { [composerDraftTargetKey]: _sent, ...rest } = formAnswersRef.current;
+      formAnswersRef.current = rest;
+      setFormAnswers(rest);
+    }
     onTypingGuardSend();
     if (shouldBlurMobileComposerOnSubmit()) {
       blurMobileComposerAfterSend();

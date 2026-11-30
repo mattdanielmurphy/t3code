@@ -1,2 +1,0 @@
-- Thread state is persisted through orchestration events and JSON projections; web and desktop share the web composer, and mobile consumes the shared client runtime.
-- Reply-form questions use thread metadata events; answers travel in message context and resolve in the same transaction as message dispatch. Mobile v1 displays open questions read-only.

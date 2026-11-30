@@ -43,9 +43,10 @@ export function resolveThreadQuestions(
   const sections: string[] = [];
   for (const question of open) {
     const answer = byId.get(question.id);
-    if (question.required && (!questionHasAnswer(answer) || answer?.skipped)) {
+    // Clients without the form (mobile, older builds) send no answers; the question stays open.
+    if (question.required && answer?.skipped) {
       throw new Error(
-        "Answer required questions before sending. The agent needs these decisions to continue.",
+        "Required questions can't be skipped. The agent needs these decisions to continue.",
       );
     }
     if (!answer) continue;

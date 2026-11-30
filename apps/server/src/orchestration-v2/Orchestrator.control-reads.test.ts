@@ -120,7 +120,15 @@ it.effect(
         createdBy: "user" as const,
         creationSource: "web" as const,
       };
-      assert.equal((yield* Effect.exit(orchestrator.dispatch(message)))._tag, "Failure");
+      const skippedRequired = {
+        ...message,
+        context: {
+          version: 1 as const,
+          records: [],
+          questionAnswers: [{ questionId: "format", selections: [], text: "", skipped: true }],
+        },
+      };
+      assert.equal((yield* Effect.exit(orchestrator.dispatch(skippedRequired)))._tag, "Failure");
       assert.equal((yield* projections.getThreadProjection(threadId)).messages.length, 0);
       assert.equal((yield* projections.getThreadShell(threadId))?.openQuestions?.length, 2);
       yield* orchestrator.dispatch({

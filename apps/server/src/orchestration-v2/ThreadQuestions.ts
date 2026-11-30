@@ -29,9 +29,7 @@ const make = Effect.gen(function* () {
     yield* threads
       .dispatch({
         type: "thread.metadata.update",
-        commandId: CommandId.make(
-          `questions:${[threadId, ...input.questions.map((question) => question.id).sort()].map((id) => `${id.length}:${id}`).join("")}`,
-        ),
+        commandId: CommandId.make(`questions:${threadId}:${crypto.randomUUID()}`),
         threadId,
         addQuestions: input.questions,
       })
