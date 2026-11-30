@@ -27,6 +27,7 @@
     "start": "bun scripts/start.ts",
     "package": "bun scripts/package.ts",
     "ship-web": "bun scripts/ship-web.ts",
+    "self-update": "zsh scripts/self-update.sh",
     "release": "bun scripts/release.ts",
     "upgrade": "bun scripts/upgrade.ts",
     "audit": "bun scripts/audit.ts",

@@ -1,0 +1,272 @@
+// @effect-diagnostics nodeBuiltinImport:off -- Shell script fixtures on disk.
+import * as NodeChildProcess from "node:child_process";
+import * as NodeFS from "node:fs";
+import * as NodeHttp from "node:http";
+import * as NodePath from "node:path";
+
+import { afterEach, describe, expect, it } from "vite-plus/test";
+
+const root = NodePath.resolve(import.meta.dirname, "..");
+const fixtures: string[] = [];
+const write = (file: string, text: string) => {
+  NodeFS.mkdirSync(NodePath.dirname(file), { recursive: true });
+  NodeFS.writeFileSync(file, text);
+};
+const executable = (file: string, text: string) => {
+  write(file, `#!/bin/zsh\nset -eu\n${text}\n`);
+  NodeFS.chmodSync(file, 0o755);
+};
+afterEach(() => {
+  // These are disposable fixtures under apps/slub/tmp, never live user data.
+  for (const dir of fixtures.splice(0)) NodeFS.rmSync(dir, { recursive: true, force: true });
+});
+
+function fixture(installedKey = "same") {
+  NodeFS.mkdirSync(NodePath.join(root, "tmp"), { recursive: true });
+  const dir = NodeFS.mkdtempSync(NodePath.join(root, "tmp/self-update-"));
+  fixtures.push(dir);
+  const home = NodePath.join(dir, "home");
+  const data = NodePath.join(home, ".slub");
+  const repo = NodePath.join(dir, "checkout");
+  const app = NodePath.join(dir, "Slub Code.app");
+  const bin = NodePath.join(home, ".bun/bin");
+  const calls = NodePath.join(dir, "calls");
+  const env = { ...process.env, HOME: home, PATH: `${bin}:${process.env.PATH}`, FIXTURE: dir };
+  const command = (cmd: string, args: string[], cwd = repo) => {
+    const result = NodeChildProcess.spawnSync(cmd, args, { cwd, env, encoding: "utf8" });
+    if (result.status !== 0) throw new Error(`${cmd}: ${result.stderr} ${result.stdout}`);
+    return result.stdout.trim();
+  };
+  write(NodePath.join(repo, "pnpm-lock.yaml"), "lockfileVersion: 9\n");
+  write(NodePath.join(repo, "apps/slub/defaults.json"), "{}");
+  for (const script of ["self-update.sh", "switch-over.sh"]) {
+    const target = NodePath.join(repo, "apps/slub/scripts", script);
+    write(target, NodeFS.readFileSync(NodePath.join(root, "scripts", script), "utf8"));
+    NodeFS.chmodSync(target, 0o755);
+  }
+  write(NodePath.join(data, "owner.json"), JSON.stringify({ repo }));
+  write(
+    NodePath.join(app, "Contents/Resources/app/apps/server/dist/client/slub-web.json"),
+    JSON.stringify({ key: installedKey }),
+  );
+  write(NodePath.join(app, "version"), "old");
+  executable(
+    NodePath.join(bin, "vp"),
+    'print -r -- "vp $*" >> "$FIXTURE/calls"; mkdir -p node_modules',
+  );
+  executable(
+    NodePath.join(bin, "bun"),
+    `
+if [[ "$1" == -e ]]; then echo same; exit; fi
+print -r -- "bun $*" >> "$FIXTURE/calls"
+[[ ! -f "$FIXTURE/fail-build" ]] || exit 1
+if [[ "$2" == package ]]; then
+  mkdir -p "$PWD/release/new.app" dist
+  echo new > "$PWD/release/new.app/version"
+  print -r -- "$PWD/release/new.app" > dist/package-path.txt
+fi`,
+  );
+  executable(
+    NodePath.join(bin, "osascript"),
+    `
+if [[ "$1" == -e ]]; then cat "$FIXTURE/front"; else
+  print -r -- "quit $*" >> "$FIXTURE/calls"
+  cat >/dev/null
+fi`,
+  );
+  executable(NodePath.join(bin, "ioreg"), 'echo "HIDIdleTime = $(cat "$FIXTURE/idle")"');
+  executable(NodePath.join(bin, "lsappinfo"), "exit 0");
+  executable(
+    NodePath.join(bin, "open"),
+    `
+print -r -- "open $*" >> "$FIXTURE/calls"
+if [[ -f "$FIXTURE/runtime-next" ]]; then cp "$FIXTURE/runtime-next" "$HOME/.slub/userdata/server-runtime.json"; fi`,
+  );
+  executable(NodePath.join(bin, "launchctl"), 'print -r -- "launchctl $*" >> "$FIXTURE/calls"');
+  write(NodePath.join(dir, "idle"), "0");
+  write(NodePath.join(dir, "front"), "ca.mattmurphy.slub");
+  NodeFS.mkdirSync(NodePath.join(data, "userdata"), { recursive: true });
+  command("sqlite3", [
+    NodePath.join(data, "userdata/statev2.sqlite"),
+    "create table orchestration_v2_projection_runs (status text); insert into orchestration_v2_projection_runs values ('running');",
+  ]);
+  command("git", ["init", "-b", "slub"]);
+  command("git", ["config", "user.email", "test@example.invalid"]);
+  command("git", ["config", "user.name", "Self update test"]);
+  command("git", ["add", "."]);
+  command("git", ["commit", "-qm", "fixture"]);
+  const sha = command("git", ["rev-parse", "HEAD"]);
+  const script = NodePath.join(root, "scripts/self-update.sh");
+  const args = [script, "--home", data, "--app", app, "--health-timeout", "1"];
+  const tick = (...extra: string[]) => command("zsh", [...args, ...extra]);
+  const status = () =>
+    JSON.parse(
+      NodeFS.readFileSync(NodePath.join(home, ".local/state/selfupdate/slub-code.json"), "utf8"),
+    );
+  const log = () => (NodeFS.existsSync(calls) ? NodeFS.readFileSync(calls, "utf8") : "");
+  const idle = () =>
+    command("sqlite3", [
+      NodePath.join(data, "userdata/statev2.sqlite"),
+      "delete from orchestration_v2_projection_runs;",
+    ]);
+  return {
+    dir,
+    home,
+    data,
+    repo,
+    app,
+    bin,
+    env,
+    command,
+    sha,
+    script,
+    args,
+    tick,
+    status,
+    log,
+    idle,
+  };
+}
+
+describe("local self updater", () => {
+  it("ships the local branch from a detached worktree once, ignoring owner edits", () => {
+    const f = fixture();
+    write(NodePath.join(f.repo, "pnpm-lock.yaml"), "uncommitted owner changes");
+    f.tick("--now");
+    expect(f.status().state).toBe("updated");
+    expect(f.log()).toContain("bun run ship-web --home");
+    expect(f.log()).not.toContain("open ");
+    expect(NodeFS.readFileSync(NodePath.join(f.repo, "pnpm-lock.yaml"), "utf8")).toBe(
+      "uncommitted owner changes",
+    );
+    const tree = NodePath.join(f.dir, "slub-code-update");
+    expect(f.command("git", ["rev-parse", "HEAD"], tree)).toBe(f.sha);
+    expect(f.command("git", ["branch", "--show-current"], tree)).toBe("");
+    const before = f.log();
+    f.tick();
+    expect(f.log()).toBe(before);
+    write(NodePath.join(f.repo, "next"), "next");
+    f.command("git", ["add", "next"]);
+    f.command("git", ["commit", "-qm", "next"]);
+    f.tick();
+    expect(f.log().match(/vp i/g)).toHaveLength(1);
+    write(NodePath.join(f.repo, "pnpm-lock.yaml"), "lockfileVersion: 10\n");
+    f.command("git", ["add", "pnpm-lock.yaml"]);
+    f.command("git", ["commit", "-qm", "dependency change"]);
+    f.tick();
+    expect(f.log().match(/vp i/g)).toHaveLength(2);
+  });
+
+  it("keeps a package pending while busy or frontmost, then swaps in the background", async () => {
+    const f = fixture("different");
+    f.tick();
+    expect(f.status().state).toBe("waiting");
+    expect(f.log()).not.toContain("quit ");
+    const before = f.log();
+    f.tick();
+    expect(f.log()).toBe(before);
+    f.idle();
+    f.tick();
+    expect(f.status().state).toBe("waiting");
+    write(NodePath.join(f.dir, "front"), "com.apple.finder");
+    const server = NodeHttp.createServer((_req, res) => res.end("ready"));
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const address = server.address();
+      if (!address || typeof address === "string") throw new Error("missing address");
+      write(
+        NodePath.join(f.dir, "runtime-next"),
+        JSON.stringify({ pid: process.pid, port: address.port, startedAt: "new" }),
+      );
+      // Async child lets the fixture HTTP server answer the health probe.
+      const child = NodeChildProcess.spawn("zsh", f.args, { cwd: f.repo, env: f.env });
+      expect(await new Promise((resolve) => child.on("exit", resolve))).toBe(0);
+      expect(f.status().state).toBe("updated");
+      expect(f.log()).toContain("open -g -j");
+      expect(NodeFS.readFileSync(NodePath.join(f.app, "version"), "utf8").trim()).toBe("new");
+      const backup = NodeFS.readFileSync(
+        NodePath.join(f.data, "self-update/last-previous-app"),
+        "utf8",
+      ).trim();
+      expect(NodeFS.readFileSync(NodePath.join(backup, "version"), "utf8")).toBe("old");
+      expect(f.log().match(/bun run build/g)).toHaveLength(1);
+    } finally {
+      server.close();
+    }
+  });
+
+  it("rolls back an unresponsive package and does not retry that commit", () => {
+    const f = fixture("different");
+    f.idle();
+    write(NodePath.join(f.dir, "idle"), "600000000000");
+    f.tick();
+    expect(f.status().state).toBe("failed");
+    expect(NodeFS.readFileSync(NodePath.join(f.app, "version"), "utf8")).toBe("old");
+    expect(f.log().match(/open -g -j/g)).toHaveLength(2);
+    const before = f.log();
+    f.tick();
+    expect(f.log()).toBe(before);
+  });
+
+  it("records build failures without touching the installed app", () => {
+    const f = fixture("different");
+    write(NodePath.join(f.dir, "fail-build"), "yes");
+    expect(() => f.tick()).toThrow();
+    expect(f.status().state).toBe("failed");
+    expect(f.log()).not.toContain("quit ");
+    const before = f.log();
+    f.tick();
+    expect(f.log()).toBe(before);
+  });
+
+  it("fails closed when the read-only database cannot be queried", () => {
+    const f = fixture("different");
+    f.command("sqlite3", [
+      NodePath.join(f.data, "userdata/statev2.sqlite"),
+      "drop table orchestration_v2_projection_runs;",
+    ]);
+    write(NodePath.join(f.dir, "idle"), "600000000000");
+    f.tick();
+    expect(f.status().state).toBe("waiting");
+    expect(f.log()).not.toContain("quit ");
+  });
+
+  it.each(["self-update.lock", "rebuild.lock"])("exits quietly with %s held", async (lock) => {
+    const f = fixture();
+    const child = NodeChildProcess.spawn(
+      "zsh",
+      [
+        "-c",
+        'zmodload zsh/system; touch "$1"; zsystem flock -f fd "$1"; echo ready; read answer',
+        "lock",
+        NodePath.join(f.data, lock),
+      ],
+      { env: f.env },
+    );
+    await new Promise<void>((resolve) => child.stdout.once("data", () => resolve()));
+    try {
+      f.tick();
+      expect(f.log()).toBe("");
+    } finally {
+      child.stdin.end("done\n");
+      await new Promise((resolve) => child.on("exit", resolve));
+    }
+  });
+
+  it("writes an opt-in five-minute launch agent and removes it to Trash", () => {
+    const f = fixture();
+    f.tick("--install");
+    const plist = NodePath.join(f.home, "Library/LaunchAgents/cc.slub.self-update.plist");
+    const text = NodeFS.readFileSync(plist, "utf8");
+    expect(text).toContain("<integer>300</integer>");
+    expect(text).toMatch(/<key>RunAtLoad<\/key>\s*<false\/>/);
+    expect(text).toContain(fallbackPath(f.home));
+    f.tick("--uninstall");
+    expect(NodeFS.existsSync(plist)).toBe(false);
+    expect(NodeFS.readdirSync(NodePath.join(f.home, ".Trash"))).toHaveLength(1);
+  });
+});
+
+function fallbackPath(home: string) {
+  return `${home}/.local/share/vite-plus/fallback-bin`;
+}
