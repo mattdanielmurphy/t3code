@@ -1,5 +1,16 @@
 # Slub Code ideas
 
+## 2026-11-30 · "Save as draft" means draft threads; stash should show in the sidebar
+
+**Idea (Matt):** The save button next to Send was meant to keep the text as a _draft thread_ (the pencil-icon cards in the sidebar), not stash it. Maybe stash and draft threads should be one thing, visible both in the stash menu and the sidebar. Worry: the sidebar fills up fast. Main complaint: stashed prompts never show in the sidebar, so it's easy to stash something and forget it.
+
+**Take:** Right diagnosis; the button I built (83a44ea593) misread the ask. Proposal:
+
+- **The button saves a draft thread** when you're in a new-thread composer: the text stays as a draft card, you get a fresh empty composer. Inside an existing thread it stashes, since a half-written reply isn't a new thread.
+- **One "Drafts · N" row per project in the sidebar**, collapsed by default, holding both draft threads and stashed prompts. That fixes the invisibility without the clutter.
+- **The stash menu lists the same items**, so it's one store seen in two places, not two features.
+  Risk: draft threads live server-side-ish per project while stash is a global localStorage list with no project field; merging means giving stash entries a project (default: the one you stashed from). Size: medium.
+
 ## 2026-11-29 · Self-update, with the backend split from the frontend (like Muzak)
 
 **Idea (Matt):** Slub Code should update itself whenever it safely can, and the backend should be separate from the frontend so we can ship more often, the way Muzak's player keeps running while its app updates.
