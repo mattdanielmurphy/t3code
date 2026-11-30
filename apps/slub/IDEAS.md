@@ -193,3 +193,13 @@ One message, several ideas. Takes per idea, then Matt's full words.
 **Matt's words on the gate (verbatim):**
 
 > Soft is the strong default; Hard should be used when it makes sense. There ARE times when it makes sense to say: "it doesn't make sense to move on until you give me SOME decision on this." to the user (not in those exact words necessarily)
+
+## 2026-11-30 · "Rebuild and restart" in the menu
+
+A menu item in Slub Code that does a full rebuild: build and package in the background while the app keeps working, then quit, install and reopen. This is the manual first step toward Mattinee-Beta-style auto-updates.
+
+**Take:** strong and small. The scripts already exist (`build` → `package` → `scripts/switch-over.sh`, which detaches itself so it survives the quit). The menu item only needs to start them and show progress. It must warn before quitting when an agent is mid-turn. It goes first in the auto-update thread.
+
+**Matt's words (verbatim):**
+
+> but how do I do a rebuild? Is it so much to ask for a menu bar option that does the equivalent of running the command that quits, rebuilds, and opens?
