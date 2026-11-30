@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 20 features covering 74 upstream overrides.
+Pinned to T3 v0.1.13: 21 features covering 77 upstream overrides.
 
 ## Long dictation without a stop
 
@@ -341,6 +341,21 @@ The macOS app menu rebuilds the owner checkout in the background, packages it, t
 - **Upstream code it imports:**
   - `apps/desktop/src/electron/ElectronDialog.ts`: `ElectronDialog`
 - **Keywords the audit matches:** rebuild, restart, macOS menu, local update
+
+## Resume after restart or web reload
+
+Restore the last route, timeline anchor and disclosures, and sidebar scroll from a bounded one-day device snapshot. Explicit deep links win. Composer drafts retain upstream persistence.
+
+- **ID:** `session-restore`
+- **Overlaps upstream:** Web and desktop session state
+- **Slub files:** `timelinePersistence.ts`, `sessionSnapshot.ts`, `useSessionRestore.ts`
+- **Upstream overrides:**
+  - `apps/web/src/components/chat/timelineScrollAnchoring.ts`: 1 exact edit. Persist timeline anchors and expanded disclosures across restart and web reload.
+  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 2 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
+  - `apps/web/src/router.ts`: 2 exact edits. Restore the saved route before upstream root-page bootstrap can create or open another thread.
+- **Upstream code it imports:**
+  - `apps/web/src/components/chat/timelineScrollAnchoring.ts`: `RememberedTimelinePosition`
+- **Keywords the audit matches:** restart, reload, scroll, session, disclosures
 
 ## Tooling (not features)
 

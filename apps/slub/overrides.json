@@ -1143,6 +1143,47 @@
           "after": "            click: checkForUpdatesClick,\n          },\n          {\n            label: \"Rebuild and Restart…\",\n            click: () => runMenuEffect(\"rebuild-and-restart\", Effect.gen(function* () {\n              const dialog = yield* ElectronDialog.ElectronDialog;\n              yield* rebuildFromMenu(dialog);\n            })),\n          },\n          { type: \"separator\" },"
         }
       ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/timelineScrollAnchoring.ts",
+      "blob": "50ac2cbe7d24d3b25e31d65bc24c934ac49babf1",
+      "reason": "Persist timeline anchors and expanded disclosures across restart and web reload",
+      "edits": [
+        {
+          "before": "const rememberedTimelinePositions = new Map<string, RememberedTimelinePosition>();",
+          "after": "import { timelinePositions as rememberedTimelinePositions } from \"../../../../slub/timelinePersistence\";"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/MessagesTimeline.tsx",
+      "blob": "07e42d0a6542e480a996fcc21b277ea871c1f356",
+      "reason": "Persist timeline anchors and expanded disclosures across restart and web reload",
+      "edits": [
+        {
+          "before": "  const handleScroll = () => {",
+          "after": "  useTimelineSessionCapture(useStableCallback(() => {\n    rememberPosition(liveFollowEnabled && !anchoredEndSpace);\n  }));\n\n  const handleScroll = () => {"
+        },
+        {
+          "before": "import { T, useGT, useMessages, Var } from \"gt-react\";",
+          "after": "import { useTimelineSessionCapture } from \"../../../../slub/useSessionRestore\";\nimport { T, useGT, useMessages, Var } from \"gt-react\";"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/router.ts",
+      "blob": "e8fd2b71d73f130e8c356bc1d429efb6bce95123",
+      "reason": "Restore the saved route before upstream root-page bootstrap can create or open another thread",
+      "edits": [
+        {
+          "before": "import { routeTree } from \"./routeTree.gen\";",
+          "after": "import { routeTree } from \"./routeTree.gen\";\nimport { restoreSessionRoute } from \"../../slub/useSessionRestore\";"
+        },
+        {
+          "before": "  return createRouter({",
+          "after": "  restoreSessionRoute(history);\n  return createRouter({"
+        }
+      ]
     }
   ]
 }
