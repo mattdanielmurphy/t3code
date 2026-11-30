@@ -396,6 +396,34 @@
         "apps/web/src/router.ts"
       ],
       "keywords": ["restart", "reload", "scroll", "session", "disclosures"]
+    },
+    {
+      "id": "settlements",
+      "name": "Settle with a note and outcome",
+      "summary": "A settled thread can carry a Settlement: a short note and an outcome (Worked, Didn't work, On hold), both optional. It shows as a small row at the end of the thread, never reaches the agent, and earlier Settlements stay visible as history after un-settling. The composer has a Settle-with-note button (Cmd+Alt+S), and the MCP thread tool's settle action accepts a note and outcome. Mobile does not show Settlements yet.",
+      "area": "Thread lifecycle on web, desktop and MCP",
+      "files": [
+        "settlement.ts",
+        "SettlementLines.tsx",
+        "SettleWithNoteButton.tsx",
+        "useSaveSettlement.ts"
+      ],
+      "upstream": [
+        "packages/contracts/src/orchestrationV2.ts",
+        "apps/server/src/orchestration-v2/Orchestrator.ts",
+        "apps/server/src/orchestration-v2/ProjectionStore.ts",
+        "apps/server/src/orchestration-v2/ThreadManagementService.ts",
+        "apps/server/src/mcp/toolkits/thread/tools.ts",
+        "apps/server/src/mcp/toolkits/thread/handlers.ts",
+        "packages/client-runtime/src/operations/commands.ts",
+        "packages/client-runtime/src/state/threadCommands.ts",
+        "packages/client-runtime/src/state/models.ts",
+        "apps/web/src/components/chat/ThreadStatusLine.tsx",
+        "apps/web/src/components/chat/useThreadLifecycle.tsx",
+        "apps/web/src/components/chat/ChatComposer.tsx"
+      ],
+      "alsoTouches": ["apps/web/src/i18n/translations"],
+      "keywords": ["settle", "note", "outcome", "settlement", "history", "worked"]
     }
   ]
 }
