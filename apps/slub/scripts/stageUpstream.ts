@@ -5,6 +5,7 @@ import * as NodeCrypto from "node:crypto";
 import manifest from "../overrides.json" with { type: "json" };
 import { applyEdits, type Override } from "./overlay.ts";
 import { repo, slub } from "./paths.ts";
+import { applyMobileOverlay } from "./mobileOverlay.ts";
 
 export function auditedSource(upstream: string) {
   const entry = manifest.overrides.find((item) => item.upstream === upstream) as
@@ -47,6 +48,7 @@ export function stageUpstream(kind: "mobile" | "relay") {
   )) {
     NodeFS.writeFileSync(NodePath.join(destination, entry.upstream), auditedSource(entry.upstream));
   }
+  if (kind === "mobile") applyMobileOverlay(target);
   // Preserve upstream relative imports/Metro workspace paths in an isolated mirror. Checked blobs
   // plus exact edits make config and worker upgrades fail loudly instead of silently inheriting T3.
   for (const name of [

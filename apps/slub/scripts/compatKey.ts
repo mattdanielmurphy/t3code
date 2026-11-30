@@ -41,7 +41,9 @@ const resolveImport = (repo: string, from: string, specifier: string) => {
 export function nonWebOverrideFiles(repo: string, overrides: readonly Override[]): string[] {
   const files = new Set<string>();
   for (const entry of overrides) {
-    if (entry.upstream.startsWith("apps/web/")) continue;
+    // The web client and the iPhone app are not part of the server/desktop build.
+    if (entry.upstream.startsWith("apps/web/") || entry.upstream.startsWith("apps/mobile/"))
+      continue;
     if (entry.replacement) files.add(NodePath.join("apps/slub", entry.replacement));
     for (const edit of entry.edits ?? []) {
       for (const match of edit.after.matchAll(/from "([^"]*slub\/[^"]+)"/g))

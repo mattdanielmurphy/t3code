@@ -527,6 +527,10 @@
         {
           "before": "    \"./plugins/withAndroidPredictiveBackCompat.cjs\",\n    // MainActivity mods run in reverse order; extend the tablet-orientation override.\n    \"./plugins/withAndroidWindowDisplayMetrics.cjs\",\n    \"./plugins/withAndroidTabletOrientation.cjs\",\n    ...(isIosPersonalTeamBuild ? [\"./plugins/withoutIosPersonalTeamCapabilities.cjs\"] : []),\n  ],\n  extra: {\n    appVariant: APP_VARIANT,\n    iosPersonalTeamBuild: isIosPersonalTeamBuild,\n    relay: {\n      url: repoEnv.T3CODE_RELAY_URL ?? null,\n    },\n    clerk: {\n      publishableKey: repoEnv.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? null,\n      jwtTemplate: repoEnv.EXPO_PUBLIC_CLERK_JWT_TEMPLATE ?? null,\n    },\n    // Clerk reads these exact names at prebuild. Omit unset values: manifest null becomes truthy {}.\n    EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID,\n    EXPO_PUBLIC_CLERK_GOOGLE_IOS_CLIENT_ID: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_IOS_CLIENT_ID,\n    EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID,\n    EXPO_PUBLIC_CLERK_GOOGLE_IOS_URL_SCHEME: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_IOS_URL_SCHEME,\n    observability: {\n      tracesUrl: repoEnv.EXPO_PUBLIC_OTLP_TRACES_URL ?? \"https://api.axiom.co/v1/traces\",\n      tracesDataset: repoEnv.EXPO_PUBLIC_OTLP_TRACES_DATASET ?? null,\n      tracesToken: repoEnv.EXPO_PUBLIC_OTLP_TRACES_TOKEN ?? null,\n    },\n    eas: {\n      projectId: \"d763fcb8-d37c-41ea-a773-b54a0ab4a454\",\n      observe: { endpointUrl: observeEndpointUrl },\n    },\n  },\n  owner: \"pingdotgg\",\n  experiments: {\n    // Metro only runs babel-plugin-react-compiler when this is set; see src/reactCompilerCoverage.test.ts.\n    reactCompiler: true,\n  },\n",
           "after": "    \"./plugins/withAndroidPredictiveBackCompat.cjs\",\n    // MainActivity mods run in reverse order; extend the tablet-orientation override.\n    \"./plugins/withAndroidWindowDisplayMetrics.cjs\",\n    \"./plugins/withAndroidTabletOrientation.cjs\",\n    \n  ],\n  extra: {\n    appVariant: APP_VARIANT,\n    iosPersonalTeamBuild: false,\n    relay: {\n      url: repoEnv.T3CODE_RELAY_URL ?? null,\n    },\n    clerk: {\n      publishableKey: repoEnv.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? null,\n      jwtTemplate: repoEnv.EXPO_PUBLIC_CLERK_JWT_TEMPLATE ?? null,\n    },\n    // Clerk reads these exact names at prebuild. Omit unset values: manifest null becomes truthy {}.\n    observability: {\n      tracesUrl: null,\n      tracesDataset: null,\n      tracesToken: null,\n    },\n\n  },\n\n  experiments: {\n    // Metro only runs babel-plugin-react-compiler when this is set; see src/reactCompilerCoverage.test.ts.\n    reactCompiler: true,\n  },\n"
+        },
+        {
+          "before": "cameraPermission: \"Allow Slub Code to access your camera so you can scan pairing QR codes.\",",
+          "after": "cameraPermission: \"Slub Code uses the camera to scan the sign-in code from your Mac.\","
         }
       ]
     },
@@ -833,6 +837,240 @@
         {
           "before": "          className={cn(\"size-3.5 shrink-0 rounded-[25%] object-contain\", className)}\n",
           "after": "          className={cn(\"size-3.5 shrink-0 rounded-[25%] object-contain\", className)}\n          style={fit ? { transform: fit } : undefined}\n          onLoad={(event) => setFit(measureProjectIconFit(event.currentTarget))}\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/cloud/CloudAuthProvider.tsx",
+      "blob": "df20ef805cd1d58f12b6fc78d6181d87001161f3",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "edits": [
+        {
+          "before": "import type { ReactNode } from \"react\";",
+          "after": "import type { ReactNode } from \"react\";\nimport { SlubSignInGate } from \"../../slub/SlubSignInGate\";"
+        },
+        {
+          "before": "    return props.children;",
+          "after": "    throw new Error(\"Slub account configuration is required.\");"
+        },
+        {
+          "before": "      {props.children}",
+          "after": "      <SlubSignInGate>{props.children}</SlubSignInGate>"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/App.tsx",
+      "blob": "7193fcb9b7af8312261575b1ec999b63fbef72b4",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "edits": [
+        {
+          "before": "  pairingFormLinkAction,\n  startDevAutoConnect,\n",
+          "after": "  pairingFormLinkAction,\n"
+        },
+        {
+          "before": "import { CloudAuthProvider } from \"./features/cloud/CloudAuthProvider\";",
+          "after": "import { CloudAuthProvider } from \"./features/cloud/CloudAuthProvider\";\nimport { RelayAutoConnect } from \"./slub/RelayComputers\";"
+        },
+        {
+          "before": "    startDevAutoConnect,\n",
+          "after": ""
+        },
+        {
+          "before": "    \"t3code://\",\n    \"t3code-dev://\",\n    \"t3code-preview://\",",
+          "after": "    \"slubcode://\","
+        },
+        {
+          "before": "  filter: (url: string) => shouldHandleAppLink(url, hasCloudPublicConfig()),",
+          "after": "  filter: (url: string) => url.startsWith(\"slubcode://\") && !url.startsWith(\"slubcode://sign-in\") && !/pairingUrl|autoConnect|connections\\/new|environment-new/.test(url) && shouldHandleAppLink(url, hasCloudPublicConfig()),"
+        },
+        {
+          "before": "      <CloudAuthProvider>\n        <AppearancePreferencesProvider>\n          <I18nProvider>\n            <AppContent />\n          </I18nProvider>\n        </AppearancePreferencesProvider>\n      </CloudAuthProvider>",
+          "after": "      <AppearancePreferencesProvider>\n        <I18nProvider>\n          <CloudAuthProvider>\n            <AppContent />\n          </CloudAuthProvider>\n        </I18nProvider>\n      </AppearancePreferencesProvider>"
+        },
+        {
+          "before": "      <QuickActionsLanguage />",
+          "after": "      <QuickActionsLanguage />\n      <RelayAutoConnect />"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx",
+      "blob": "d1dab03ae4da6c6285737cf66f4917c733a13eb0",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "replacement": "mobile/ConnectionsNewRouteScreen.tsx.template"
+    },
+    {
+      "upstream": "apps/mobile/src/features/settings/SettingsAuthRouteScreen.tsx",
+      "blob": "276f51fcb389188d1df3d6fc1f0b53b66366ff43",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "replacement": "mobile/SettingsAuthRouteScreen.tsx.template"
+    },
+    {
+      "upstream": "apps/mobile/src/components/T3Wordmark.tsx",
+      "blob": "d7cac80d8f58f9db2ba62e49d99051c46dca6b98",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "replacement": "mobile/T3Wordmark.tsx.template"
+    },
+    {
+      "upstream": "apps/mobile/src/components/brandAssets.ts",
+      "blob": "dbf7ab552aa8c72bf7d9c095d7de5849c7b23f0a",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "edits": [
+        {
+          "before": "import Constants from \"expo-constants\";\n\nconst appVariant = Constants.expoConfig?.extra?.appVariant;\n\nexport const T3_CODE_BRAND_MARK_SOURCE =\n  appVariant === \"development\"\n    ? require(\"../../../../assets/dev/blueprint-ios-1024.png\")\n    : appVariant === \"preview\"\n      ? require(\"../../../../assets/nightly/nightly-ios-1024.png\")\n      : require(\"../../../../assets/prod/black-ios-1024.png\");\n",
+          "after": "export const T3_CODE_BRAND_MARK_SOURCE = require(\"../../../../apps/slub/assets/mobile-icon.png\");\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/lib/mobileTheme.ts",
+      "blob": "369a4e7f3fda99cc8db3b89064e2771c5a39135e",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "edits": [
+        {
+          "before": "  T3_CODE_LIGHT_THEME_COLORS,\n  T3_CODE_DARK_THEME_COLORS,",
+          "after": "  GROVE_THEME,"
+        },
+        {
+          "before": "export const DEFAULT_MOBILE_THEME_ID",
+          "after": "import { makeSlubTheme } from \"../slub/slubTheme\";\n\nconst slubTheme = makeSlubTheme(GROVE_THEME);\n\nexport const DEFAULT_MOBILE_THEME_ID"
+        },
+        {
+          "before": "    return appearance === \"dark\" ? T3_CODE_DARK_THEME_COLORS : T3_CODE_LIGHT_THEME_COLORS;",
+          "after": "    return getThemeColorsForAppearance(slubTheme, appearance) ?? slubTheme.colors;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/global.css",
+      "blob": "79010054c1492141c7396ab838a1a9daf67c1954",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "edits": [
+        {
+          "before": "--font-sans: \"DMSans-Regular\";",
+          "after": "--font-sans: \"System\";"
+        },
+        {
+          "before": "--font-medium: \"DMSans-Medium\";",
+          "after": "--font-medium: \"System\";"
+        },
+        {
+          "before": "--font-bold: \"DMSans-Bold\";",
+          "after": "--font-bold: \"System\";"
+        },
+        {
+          "before": "@utility font-t3-medium {\n  font-family: var(--font-medium);",
+          "after": "@utility font-t3-medium {\n  font-family: var(--font-medium);\n  font-weight: 500;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/connection/storage.ts",
+      "blob": "b412fadede0d9b619761f453814a897145e347d4",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "edits": [
+        {
+          "before": "Effect.map((document) => document.targets),",
+          "after": "Effect.map((document) => document.targets.filter((target) => target._tag === \"RelayConnectionTarget\")),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/home/HomeRouteScreen.tsx",
+      "blob": "2550f965087299c5f7d2e6fb74b298dc4261542b",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "edits": [
+        {
+          "before": "import { useSavedRemoteConnections }",
+          "after": "import { RelayComputers } from \"../../slub/RelayComputers\";\nimport { useSavedRemoteConnections }"
+        },
+        {
+          "before": "        <HomeScreen",
+          "after": "        <RelayComputers />\n        <HomeScreen"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/home/home-empty-state.ts",
+      "blob": "6d8791211db9cb846f6d1209f1d2c2844a93bb96",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "edits": [
+        {
+          "before": "showsAddEnvironment: !emptyState.loading && !catalogState.hasReadyEnvironment,",
+          "after": "showsAddEnvironment: false,"
+        },
+        {
+          "before": "Checking saved environments on this device.",
+          "after": "Checking the computers on your Slub account."
+        },
+        {
+          "before": "Add an environment to load projects and start coding sessions.",
+          "after": "Sign in to your Slub account on your computer to see it here."
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx",
+      "blob": "7d6a742aaaf108752033b8f801180323af91aba3",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "edits": [
+        {
+          "before": "      actions={[\n        {\n          accessibilityLabel: gt(\"Add environment\"),\n          icon: \"plus\",\n          tintColor: headerIconColor,\n          onPress: () => navigation.navigate(\"SettingsEnvironmentNew\"),\n        },\n      ]}\n",
+          "after": ""
+        },
+        {
+          "before": "  const headerIconColor = useUniwindTheme()[\"--color-icon\"];\n",
+          "after": ""
+        },
+        {
+          "before": "import { useUniwindTheme } from \"../../lib/useUniwindTheme\";\n",
+          "after": ""
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/cloud/connectOnboarding.ts",
+      "blob": "1be4cee1e201d3581b65852e05d840e60fffc357",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "replacement": "mobile/connectOnboarding.ts.template"
+    },
+    {
+      "upstream": "apps/mobile/src/features/cloud/ConnectOnboardingRouteScreen.tsx",
+      "blob": "a48b237880906a9919ad04d106f74214c3971df4",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "replacement": "mobile/ConnectOnboardingRouteScreen.tsx.template"
+    },
+    {
+      "upstream": "apps/mobile/src/features/connection/ConnectionsRouteScreen.tsx",
+      "blob": "15dd76b7aac6bdf68a2dc8114bb038805d54ca9d",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "loud": true,
+      "replacement": "mobile/ConnectionsRouteScreen.tsx.template"
+    },
+    {
+      "upstream": "apps/mobile/src/lib/fontFamilies.ts",
+      "blob": "38602ec7c98928e6e166c762aacb3d01ab69920a",
+      "reason": "Slub uses the native system font, matching its macOS desktop theme",
+      "loud": true,
+      "edits": [
+        {
+          "before": "export const FONT_FAMILIES = {\n  regular: \"DMSans-Regular\",\n  medium: \"DMSans-Medium\",\n  bold: \"DMSans-Bold\",\n} as const;\n",
+          "after": "export const FONT_FAMILIES = { regular: \"System\", medium: \"System\", bold: \"System\" } as const;\n"
         }
       ]
     }

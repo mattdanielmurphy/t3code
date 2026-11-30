@@ -82,23 +82,27 @@ export function renameSource(source: string, file: string): string {
 
 // GT keys hash the English message. Add aliases for the renamed source, including JSX's
 // pre-indexed catalog strings, so switching languages still resolves the same translation.
-function renameTranslation(value: unknown): unknown {
-  if (typeof value === "string") return renameDisplayText(value);
-  if (Array.isArray(value)) return value.map(renameTranslation);
+function renameTranslation(value: unknown, rename: (text: string) => string): unknown {
+  if (typeof value === "string") return rename(value);
+  if (Array.isArray(value)) return value.map((child) => renameTranslation(child, rename));
   if (value && typeof value === "object")
     return Object.fromEntries(
-      Object.entries(value).map(([key, child]) => [key, renameTranslation(child)]),
+      Object.entries(value).map(([key, child]) => [key, renameTranslation(child, rename)]),
     );
   return value;
 }
 
-export function renameCatalog(source: string, english: Record<string, unknown>): string {
+export function renameCatalog(
+  source: string,
+  english: Record<string, unknown>,
+  rename = renameDisplayText,
+): string {
   const catalog = JSON.parse(source) as Record<string, unknown>;
   const renamed: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(catalog)) {
-    renamed[key] = renameTranslation(value);
+    renamed[key] = renameTranslation(value, rename);
     const original = english[key];
-    const display = renameTranslation(original);
+    const display = renameTranslation(original, rename);
     if (!original || JSON.stringify(original) === JSON.stringify(display)) continue;
     const options = [{ $format: "ICU" }, { $format: "JSX" }, {}].find(
       (options) => hashMessage(original, options) === key,

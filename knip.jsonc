@@ -52,6 +52,10 @@
       // knip run beside it in check:changed must not report.
       "ignore": ["npm-launcher/**", ".knip-test-*/**"],
     },
+    "apps/slub": {
+      // mobileOverlay.ts copies these into the staged iPhone app, which imports them there.
+      "ignore": ["mobile/*.tsx"],
+    },
     "apps/server": {
       // Vite+ pack entries and the launcher used by installed background services.
       "entry": [

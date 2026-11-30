@@ -322,6 +322,44 @@
         "feedback",
         "settings row"
       ]
+    },
+    {
+      "id": "mobile-account",
+      "name": "Slub iPhone account remote control",
+      "summary": "A full-screen Slub account gate with Mac QR ticket or native email sign-in, relay-only computers connected automatically, and Slub colors, system typography and identity.",
+      "area": "Mobile sign-in, navigation, connection persistence and theme tokens",
+      "files": [
+        "mobile/connectOnboarding.ts.template",
+        "mobile/ConnectionsNewRouteScreen.tsx.template",
+        "mobile/T3Wordmark.tsx.template",
+        "mobile/SettingsAuthRouteScreen.tsx.template",
+        "mobile/ConnectionsRouteScreen.tsx.template",
+        "mobile/signIn.ts",
+        "mobile/SlubSignInGate.tsx",
+        "mobile/ConnectOnboardingRouteScreen.tsx.template",
+        "mobile/RelayComputers.tsx",
+        "scripts/mobileOverlay.ts"
+      ],
+      "upstream": [
+        "apps/mobile/src/features/cloud/CloudAuthProvider.tsx",
+        "apps/mobile/src/App.tsx",
+        "apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx",
+        "apps/mobile/src/features/settings/SettingsAuthRouteScreen.tsx",
+        "apps/mobile/src/components/T3Wordmark.tsx",
+        "apps/mobile/src/components/brandAssets.ts",
+        "apps/mobile/src/lib/mobileTheme.ts",
+        "apps/mobile/global.css",
+        "apps/mobile/src/connection/storage.ts",
+        "apps/mobile/src/features/home/HomeRouteScreen.tsx",
+        "apps/mobile/src/features/home/home-empty-state.ts",
+        "apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx",
+        "apps/mobile/src/features/cloud/connectOnboarding.ts",
+        "apps/mobile/src/features/cloud/ConnectOnboardingRouteScreen.tsx",
+        "apps/mobile/src/features/connection/ConnectionsRouteScreen.tsx",
+        "apps/mobile/src/lib/fontFamilies.ts"
+      ],
+      "alsoTouches": ["apps/mobile/src/i18n/translations"],
+      "keywords": ["iPhone", "ticket", "sign-in", "Slub account", "QR", "relay"]
     }
   ]
 }
