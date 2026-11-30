@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 22 features covering 77 upstream overrides.
+Pinned to T3 v0.1.13: 23 features covering 89 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -29,16 +29,16 @@ Recordings of any length are transcribed in ordered background chunks of at most
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/pcmWorklet.ts`: replaced by `overrides/pcmWorklet.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/voiceInputSession.ts`: replaced by `overrides/voiceInputSession.ts`. Bounded background transcription without a five-minute capture stop.
-  - `apps/web/src/i18n/translations/de.json`: 1 exact edit. Four long-dictation backlog warnings.
-  - `apps/web/src/i18n/translations/en.json`: 1 exact edit. Four long-dictation backlog warnings.
-  - `apps/web/src/i18n/translations/es.json`: 1 exact edit. Four long-dictation backlog warnings.
-  - `apps/web/src/i18n/translations/fr.json`: 1 exact edit. Four long-dictation backlog warnings.
-  - `apps/web/src/i18n/translations/ja.json`: 1 exact edit. Four long-dictation backlog warnings.
-  - `apps/web/src/i18n/translations/ko.json`: 1 exact edit. Four long-dictation backlog warnings.
-  - `apps/web/src/i18n/translations/pt-BR.json`: 1 exact edit. Four long-dictation backlog warnings.
-  - `apps/web/src/i18n/translations/ru.json`: 1 exact edit. Four long-dictation backlog warnings.
-  - `apps/web/src/i18n/translations/sv.json`: 1 exact edit. Four long-dictation backlog warnings.
-  - `apps/web/src/i18n/translations/zh.json`: 1 exact edit. Four long-dictation backlog warnings.
+  - `apps/web/src/i18n/translations/de.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
+  - `apps/web/src/i18n/translations/en.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
+  - `apps/web/src/i18n/translations/es.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
+  - `apps/web/src/i18n/translations/fr.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
+  - `apps/web/src/i18n/translations/ja.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
+  - `apps/web/src/i18n/translations/ko.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
+  - `apps/web/src/i18n/translations/pt-BR.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
+  - `apps/web/src/i18n/translations/ru.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
+  - `apps/web/src/i18n/translations/sv.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
+  - `apps/web/src/i18n/translations/zh.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
 - **Upstream code it imports:**
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
   - `apps/web/src/i18n/messages.ts`: `m`
@@ -365,6 +365,46 @@ Restore the last route, timeline anchor and disclosures, and sidebar scroll from
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/timelineScrollAnchoring.ts`: `RememberedTimelinePosition`
 - **Keywords the audit matches:** restart, reload, scroll, session, disclosures
+
+## Settle with a note and outcome
+
+A settled thread can carry a Settlement: a short note and an outcome (Worked, Didn't work, On hold), both optional. It shows as a small row at the end of the thread, never reaches the agent, and earlier Settlements stay visible as history after un-settling. The composer has a Settle-with-note button (Cmd+Alt+S), and the MCP thread tool's settle action accepts a note and outcome. Mobile does not show Settlements yet.
+
+- **ID:** `settlements`
+- **Overlaps upstream:** Thread lifecycle on web, desktop and MCP
+- **Slub files:** `settlement.ts`, `SettlementLines.tsx`, `SettleWithNoteButton.tsx`, `useSaveSettlement.ts`
+- **Upstream overrides:**
+  - `packages/contracts/src/orchestrationV2.ts`: 4 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/orchestration-v2/ProjectionStore.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 5 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/mcp/toolkits/thread/tools.ts`: 3 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `packages/client-runtime/src/operations/commands.ts`: 3 exact edits. Settlements: settle a thread with a note and outcome.
+  - `packages/client-runtime/src/state/threadCommands.ts`: 1 exact edit. Settlements: settle a thread with a note and outcome.
+  - `packages/client-runtime/src/state/models.ts`: 2 exact edits. Settlements: carry a thread's saved settlements to the clients.
+  - `apps/web/src/components/chat/ThreadStatusLine.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
+  - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 4 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
+- **Also touches:** `apps/web/src/i18n/translations` (outside overrides.json)
+- **Upstream code it imports:**
+  - `apps/web/src/components/ui/button.tsx`: `Button`, `InlineButton`
+  - `apps/web/src/components/ui/kbd.tsx`: `Kbd`
+  - `apps/web/src/components/ui/popover.tsx`: `Popover`, `PopoverPopup`, `PopoverTrigger`
+  - `apps/web/src/components/ui/textarea.tsx`: `Textarea`
+  - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
+  - `apps/web/src/components/ui/toggle-group.tsx`: `Toggle`, `ToggleGroup`
+  - `apps/web/src/components/ui/tooltip.tsx`: `Tooltip`, `TooltipPopup`, `TooltipTrigger`
+  - `apps/web/src/hooks/useStableCallback.ts`: `useStableCallback`
+  - `apps/web/src/i18n/messages.ts`: `m`
+  - `apps/web/src/lib/utils.ts`: `isMacPlatform`
+  - `apps/web/src/state/threads.ts`: `threadEnvironment`
+  - `apps/web/src/state/use-orchestration-command.ts`: `threadTriagePermitted`, `useOrchestrationCommand`
+  - `apps/web/src/timestampFormat.ts`: `formatRelativeTimeLabel`
+  - `packages/client-runtime/src/errors/index.ts`: `thrownErrorMessage`
+  - `packages/client-runtime/src/state/runtime.ts`: `isAtomCommandInterrupted`, `squashAtomCommandFailure`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`, `ThreadId`
+- **Keywords the audit matches:** settle, note, outcome, settlement, history, worked
 
 ## Tooling (not features)
 

@@ -133,8 +133,24 @@ it("every surgical override still applies exactly once to the pinned source", ()
   }
 });
 
-it("adds all four dictation warnings to every locale without changing existing translations", () => {
-  const ids = ["966de4ab5b265f73", "afaa52a782a04417", "92176771de05a353", "498edf5047c025d2"];
+it("adds the dictation warnings and Settlements copy to every locale without changing existing translations", () => {
+  const ids = [
+    // Dictation backlog warnings.
+    "966de4ab5b265f73",
+    "afaa52a782a04417",
+    "92176771de05a353",
+    "498edf5047c025d2",
+    // Settlements.
+    "333ca2faa4e935a3",
+    "de570747e1e7cdfa",
+    "d3d206fd083f7aa4",
+    "15b6a43a4e22cae9",
+    "f3439d1621a2cd1a",
+    "22d86168569bb964",
+    "83be7b76863cadb1",
+    "0c0761b14de67cd1",
+    "8f9c27e04115b56c",
+  ];
   const locales = manifest.overrides.filter((entry) =>
     entry.upstream.includes("/i18n/translations/"),
   );
