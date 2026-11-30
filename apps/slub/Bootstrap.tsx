@@ -2,6 +2,7 @@ import { refreshTheme } from "../web/src/hooks/useTheme";
 import { seedSlubTheme } from "./slubTheme";
 import { useFirstRunDictation } from "./useFirstRunDictation";
 import { useSessionRestore } from "./useSessionRestore";
+import { ThreadSummaryHost } from "./ThreadSummary";
 import { useWebUpdate } from "./useWebUpdate";
 
 try {
@@ -15,5 +16,5 @@ export function SlubBootstrap() {
   useSessionRestore();
   useFirstRunDictation();
   useWebUpdate();
-  return null;
+  return <ThreadSummaryHost />;
 }

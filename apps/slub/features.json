@@ -396,6 +396,34 @@
         "apps/web/src/router.ts"
       ],
       "keywords": ["restart", "reload", "scroll", "session", "disclosures"]
+    },
+    {
+      "id": "thread-summaries",
+      "name": "Live thread summaries",
+      "summary": "Each thread keeps a rolling summary, updated with the text-generation model when a turn settles (skipped under 3 turns, incremental, rewritten shorter when long). View it from the thread menu's Summary item; agents get it from t3_thread_read. On by default, with a switch in Settings.",
+      "area": "Server reactor and store, websocket method, MCP thread read, thread menu, Settings",
+      "files": [
+        "threadSummaryContract.ts",
+        "threadSummaryServer.ts",
+        "threadSummaryStore.ts",
+        "ThreadSummary.tsx"
+      ],
+      "upstream": [
+        "packages/contracts/src/rpc.ts",
+        "packages/contracts/src/clientRpcPermissions.ts",
+        "packages/contracts/src/settings.ts",
+        "packages/contracts/src/orchestratorMcp.ts",
+        "apps/server/src/observability/RpcInstrumentation.ts",
+        "apps/server/src/ws.ts",
+        "apps/server/src/server.ts",
+        "apps/server/src/mcp/OrchestratorMcpService.ts",
+        "packages/client-runtime/src/state/server.ts",
+        "apps/web/src/components/threadActionMenu.logic.ts",
+        "apps/web/src/hooks/useThreadActionMenu.ts",
+        "apps/web/src/components/Sidebar.tsx",
+        "apps/web/src/components/settings/SettingsPanels.tsx"
+      ],
+      "keywords": ["summary", "thread summary", "chains", "cold thread", "rolling summary"]
     }
   ]
 }

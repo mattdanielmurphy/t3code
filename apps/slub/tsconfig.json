@@ -4,7 +4,12 @@
     "composite": false,
     "rootDir": "../..",
     "types": ["node", "vite-plus/client"],
-    "paths": { "~/*": ["../web/src/*"] }
+    "paths": {
+      "~/*": ["../web/src/*"],
+      // `paths` replaces the web project's own, so the web code the overlay reaches needs these.
+      "@pierre/words/core": ["../web/node_modules/@pierre/words/dist/core"],
+      "@pierre/words/wasm": ["../web/node_modules/@pierre/words/dist/words.wasm.mjs"]
+    }
   },
   "include": [
     "overrides",
@@ -13,7 +18,15 @@
     "*.ts",
     "*.tsx",
     "feedback",
-    "../web/src/vite-env.d.ts"
+    "../web/src/vite-env.d.ts",
+    "../web/src/markdown/wordsWasm.d.ts"
   ],
-  "exclude": ["tmp", "dist", "node_modules", "scripts/seed-groq-key-impl.ts"]
+  "exclude": [
+    "tmp",
+    "dist",
+    "node_modules",
+    "scripts/seed-groq-key-impl.ts",
+    "threadSummaryServer.ts",
+    "tests/threadSummary.test.ts"
+  ]
 }
