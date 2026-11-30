@@ -203,3 +203,14 @@ A menu item in Slub Code that does a full rebuild: build and package in the back
 **Matt's words (verbatim):**
 
 > but how do I do a rebuild? Is it so much to ask for a menu bar option that does the equivalent of running the command that quits, rebuilds, and opens?
+
+## 2026-11-30 · One board for all your stuff (Asana), then in Slub Code
+
+**Idea (Matt):** An Asana board that tracks all of your stuff, then a simple integration in Slub Code so you can start keeping track of everything.
+
+**Take:** Good. The problem is real: today the open work lives across many projects' `IDEAS.md`, slub-hq `TASKS.md`, Apple Reminders and threads. Asana is a fine home for it, with an API, a phone app and sharing with Tyler and Kristy. The risk is a second list that drifts away from the IDEAS files. Keep IDEAS.md as the place for your words and the board for status, with one card per idea linking back. In Slub Code, start small: a "Board" panel showing your open cards, and a way to link a thread to a card. Size: the board is small; the Slub panel is small to medium. Blocked first on the Asana connector sign-in.
+
+**Matt's words (verbatim):**
+
+> Can you make an asana board for all my stuff?
+> And then I want to integrate that into Slub Code. I know that's another thing, but we don't have to do anything crazy. I just need to start being able to keep track of this stuff.
