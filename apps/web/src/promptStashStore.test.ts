@@ -13,6 +13,7 @@ import {
   PROMPT_STASH_STORAGE_KEY,
   MAX_STASH_ENTRY_ATTACHMENT_CHARS,
   partitionStashAttachments,
+  stashEntriesForProject,
   usePromptStashStore,
   writePromptStashStorageForTest,
   type PromptStashEntry,
@@ -22,9 +23,11 @@ function makeEntry(input: {
   id: string;
   prompt?: string;
   attachmentChars?: number;
+  projectKey?: string | null;
 }): PromptStashEntry {
   return {
     id: input.id,
+    ...(input.projectKey !== undefined ? { projectKey: input.projectKey } : {}),
     createdAt: "2026-07-24T12:00:00.000Z",
     prompt: input.prompt ?? `prompt ${input.id}`,
     attachments:
@@ -374,5 +377,55 @@ describe("prompt stash context records", () => {
     );
     const taken = usePromptStashStore.getState().takeEntry("entry-records");
     expect(taken.entry?.records).toEqual(records);
+  });
+});
+
+describe("stashEntriesForProject", () => {
+  afterEach(resetPromptStashStore);
+
+  const entries = [
+    makeEntry({ id: "a", projectKey: "project-a" }),
+    makeEntry({ id: "b", projectKey: "project-b" }),
+    makeEntry({ id: "none", projectKey: null }),
+    makeEntry({ id: "legacy" }),
+  ];
+
+  it("keeps a project's own entries and entries from before stashes were scoped", () => {
+    expect(stashEntriesForProject(entries, "project-a").map((entry) => entry.id)).toEqual([
+      "a",
+      "legacy",
+    ]);
+  });
+
+  it("gives threads without a project their own bucket", () => {
+    expect(stashEntriesForProject(entries, null).map((entry) => entry.id)).toEqual([
+      "none",
+      "legacy",
+    ]);
+  });
+
+  it("shows legacy entries in every project so nothing vanishes", () => {
+    for (const key of ["project-a", "project-b", "project-c", null]) {
+      expect(stashEntriesForProject(entries, key).map((entry) => entry.id)).toContain("legacy");
+    }
+  });
+
+  it("round-trips the project key through storage and reads entries saved without one", () => {
+    writePromptStashStorageForTest(
+      JSON.stringify({ version: 2, state: { entries: entries.map((entry) => ({ ...entry })) } }),
+    );
+    expect(
+      usePromptStashStore
+        .getState()
+        .entries.map((entry) => [
+          entry.id,
+          entry.projectKey === undefined ? "unscoped" : entry.projectKey,
+        ]),
+    ).toEqual([
+      ["a", "project-a"],
+      ["b", "project-b"],
+      ["none", null],
+      ["legacy", "unscoped"],
+    ]);
   });
 });
