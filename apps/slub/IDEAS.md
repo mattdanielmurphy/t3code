@@ -124,3 +124,49 @@ Risks: the server serving a swappable web folder is an upstream change (needs an
 **Take:** Strong and expected now. Note the 2026-11-27 TypeWhisper lesson in ai-os IDEAS: the live preview must already be clean, not just the pasted result. A cheap model can tidy each finished sentence while the next one is being spoken, then do one whole-message pass at the end (dictation often corrects itself a sentence later). Never lose raw audio or raw text if cleanup fails. Size: medium.
 
 **Matt's words (verbatim):** see "Areas and sub-projects" above: "we definitely gotta improve the dictation, by the way. We need it to do the, cleanup, and it also should appear and clean up as it goes, like, Claude's does."
+
+## 2026-11-30 · Split threads, live summaries, reply-as-a-form, asides
+
+One message, several ideas. Takes per idea, then Matt's full words.
+
+- **Split a thread into columns.** When you've given it a lot, the chain splits into two side-by-side threads you bounce between; behind the scenes it's a fork or a handoff. Each side knows the other through live summaries, with an easy way to share things across. **Take:** strong, but as you said, dramatic. Start with a manual "Split" action (pick the messages or topics that go right), auto-suggest later. Columns on desktop; tabs on iPhone. Size: large.
+- **Live thread summary, kept by scripts.** Each thread keeps a rolling summary, re-summarized when it gets long, so a handoff, fork or split is instant. **Take:** strongest of the batch, cheap, and it's the base for chains, splits and instant handoffs. A cheap model updates it when a turn settles, stored on the thread. Risk: a small cost on every turn; skip threads under a few turns. Size: small to medium.
+- **The reply box is a form (fixes "leapfrogging").** The agent's reply arrives in short pieces you can answer in place; its questions become fields; sending is held until each question is answered or skipped. Nothing has to be asked twice. **Take:** very strong, and it fixes the pain you hit every day. Make it a soft gate ("2 questions unanswered: answer, skip, or send anyway"), not a hard block. Agents ask through a question tool (AskUserQuestion-style) so the UI knows what's a question. Size: large.
+- **Bracket-pair highlighting while typing.** **Take:** small and easy; colour matching ( ) [ ] { } pairs in the composer, and show the pair for the bracket by the cursor. Size: small.
+- **`/aside` and a triage step that tidies prompts.** Mark a context-independent aside, or have a triage step that groups asides and cleans up a messy message before the agent reads it, so you can "vomit onto the keyboard". **Take:** worth an experiment; it matches the slub-hq 2026-11-01 "triage step reads the whole prompt" refinement. Always send your original alongside the tidy version so nothing is lost in a rewrite. Size: medium.
+- **Hybrid typing + dictation as a thinking aid.** **Take:** interesting, explore later; big to do well.
+- **Mac autocorrect that fixes sloppy typing as you go.** Already filed: ai-os IDEAS 2026-11-13 "Sloppy-typing autocorrect + dictation HUD".
+
+**Matt's words (verbatim, nothing cut):**
+
+> oh; that reminds me of another ui idea I think is pretty sweet; it's natural when having a conversation... and that's what all these threads are, really... to have multiple things at once. but the thread being one linear thing is unideal. I think we should try a thing where the thread splits sometimes, if I've given you a ton of stuff. And that could be handled in the background a number of ways (like, it's really a chain splitting), it could be a true fork of the original thread or, it's basically a handoff.
+> And on the handoff point: I think we want to make it so, ideally just done by scripts, we have a thread summary that's automatically created, and that gets re-summarized if it gets super long, and so when we want to do a handoff, we can do it basically instantly, because the summary of the thread is already there.
+>
+> And here's another thing, and I'm encountering it right now...
+> I guess the splitting would handle this better... and re- the splitting, it's basically like the page is split into two columns, and you can kind of bounce back and forth between each thread, and then things don't get lost; because right now, I'm responding to what you wrote before your reply came in, but it's easy to forget that not now I have to read the reply that's sitting above the textbox... it's a game of leapfrog and it's easy to just drop it and miss one of your replies, you know what I mean?
+> And I think it really hurts the brain of the user AND is potentially confusing and more overhead for the AI too.
+>
+> I wonder if this might be a good pattern... because you can only split a thread so much, and it's kind of a dramatic act, and there IS a consequence to doing it: the split doesn't know about the other's context. Now, since we're doing live summaries, it's actually totally possible for them to be aware of each other on a high level, and we could easily make it so we can explicitly share whatever between them and make it easy to do in the UI... but still, I think a split is a dramatic act, so to speak.
+> Basically, I realized, what I am going to do is, I'm not going to send this reply, because there's the leapfrogging issue... I'm going to exercise the discipline of actually forcing myself to read your replies from above and address them all at once to help us all out.
+>
+> And it dawned on me: what the UI just basically didn't LET me send this until I answer all the questions I was asked?
+> I actually really like the idea that my textarea is by default almost structured like a form.
+> In fact, that's where you should the majority of your response too, because I should read a sentence or two, and then be able to respond (or not), and if you have a question, I should immediately be able to answer it right there, and by making it incredibly easy to respond right then and there, it helps the user to comply fully and answer things as soon as they're asked, and nothing has to get re-asked (that's the biggest problem with the leapfrogging.. .agents have to remember to re-ask me, and sometimes they gotta ask me like a dozen times and it's so wasteful and stupid... this is where having control over the UI actually helps enormously. I actually think llms are probably good enough to do insane shit but the shitty UI is holding us back more than anything. that and harnesses and rule systems.)
+>
+> (I'm just reminded, I'm a huge fan of parenthetical and nested parentheticals... we need to make the UI make it easier on me to track where I am etc. we won't spend TOO long on that because I think dictation is where it's at, but I actually think a hybrid typing and dictation system would be cool, where you kind of delineate things with the keyboard and help you arrange things visually in your mind as a thinking aid... something to explore for sure, has potential but it'd probably be a lot of work to get something good—for now, all I want is just like simple syntax highlighting for when I'm typing that shows bracket pairs, I guess)
+>
+> And you know what, that aside really does no benefit being in the middle of this message, right? I think it'd be smart to have like `/aside` or something, but it must be clear that what you're saying is: this doesn't depend on the context of this message. idk, maybe that's a bit too much optimizing. I just was thinking, maybe you could just group all the context-independent asides and put them at the start or end to make it more reasonable for the llm... and I guess that does make sense but, maybe we just always have a triage step that structures, organizes, and rewrites our prompts for us? I want to experiment with that at least.
+>
+> Wow, you know what's funny, is I went SO deep on the nesting and asiding there that it took me a while to get back to the initial sentence. Sometimes, the answer isn't: make the app conform to your deranged way of writing, it's: don't write like this.
+> Then again, I'm just doing what's natural, and I think if you look at podcast transcripts of people having real conversations, it's similar to this.
+> And you know, I'm not writing something that I'm trying to put any real effort into, this is a one-time deal and not being read by a human, it's entirely utilitarian.
+> however, what really gives me pause is the amount of time I spend typing to Claude. I wonder sometimes if it's super inefficient or wasteful. But you know what, I think that thought might just be missing what's really going on here.
+> The typing IS the thinking. This is where the thoughts come from.
+> Still, I would imagine that having a live voice call with Claude would be far better in the end, and so... Jesus christ, I think I started by saying, we don't have to do much here BECAUSE I know that in the end, typing isn't the way to go, and dictation is far superior; and part of that is because I'm this optimizing weirdo, and I WILL dutifully nest all my parentheticals properly, even switching to square brackets... and it's basically all for naught.
+> That's actually why we need a triage cleanup step, so that I can just vomit onto the keyboard without worrying at all. If I stop capitalizing stuff, if I get real lax with the punctuation, I can type way faster, but then I think: Claude IS going to be worse.
+>
+> I also really gotta get the super nice autocorrect going on my mac for typing, so that not only can I just vomit onto the keyboard, it'll get fixed before my eyes so if I have to read back anything, I won't be distracted from the mistakes and tempted to fix them.
+>
+> Holy fuck, so I told you I was going to now read and reply to your questions and make sure I read everything... I can't do that anymore lol I'm too tired.
+>
+> Your next response to me should have a list of questions that I'm to answer interactively, please.
