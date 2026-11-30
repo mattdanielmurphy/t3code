@@ -183,3 +183,13 @@ One message, several ideas. Takes per idea, then Matt's full words.
   > so, that's distinct from [the reply: "Grouping and sub-projects can be one feature: a project can have a parent. A top-level parent is an area you switch to, like Slub or bg-audio. Its children are sub-projects, like Slub Code's Settings or iOS. Each one keeps its own icon and takes on the parent's colour."] right?
   > Honestly, the real "areas" are like Health, Projects, School, Music, Slub (big overlap with projects obviously, but this also includes like business stuff and co. logistics stuff)... something like that.
   > But it'd be diff for each person, so it's a little hard to say what would be the right way to make it work for everyone. Let's put a pin in this for now
+
+## 2026-11-30 · Reply-as-a-form: v1 decisions
+
+- **Gate:** soft by default (send anyway, unanswered ones go as skipped); hard only for questions the agent marks required.
+- **Reply spots:** fields for questions only; other blocks use the existing quote-to-reply.
+- **Process:** build a first version straight away (in progress on branch `slub/form-replies`).
+
+**Matt's words on the gate (verbatim):**
+
+> Soft is the strong default; Hard should be used when it makes sense. There ARE times when it makes sense to say: "it doesn't make sense to move on until you give me SOME decision on this." to the user (not in those exact words necessarily)
