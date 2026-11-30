@@ -435,7 +435,7 @@
       "edits": [
         {
           "before": "            \"relative z-10 h-[4.875rem] px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)\",\n            metaLineEmpty && \"h-auto\",\n          )}\n        >\n          <div className=\"flex h-5 min-w-0 items-center gap-1.5\">\n            {draftIndicator}\n            {props.project ? (\n              <ProjectFavicon project={props.project} className=\"size-4 shrink-0\" />\n            ) : null}\n",
-          "after": "            \"relative z-10 flex h-[4.875rem] gap-2.5 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)\",\n            metaLineEmpty && \"h-auto\",\n          )}\n        >\n          {props.project ? (\n            <ProjectFavicon project={props.project} tile className=\"mt-[3px] size-8 shrink-0\" />\n          ) : null}\n          <div className=\"min-w-0 flex-1\">\n          <div className=\"flex h-4 min-w-0 items-center gap-1.5\">\n            {draftIndicator}\n"
+          "after": "            \"relative z-10 flex h-[4.875rem] gap-2.5 px-(--sidebar-row-content-inset) py-(--sidebar-content-inset)\",\n            metaLineEmpty && \"h-auto\",\n          )}\n        >\n          {props.project ? (\n            <ProjectFavicon project={props.project} tile className={cn(\"size-8 shrink-0\", metaLine === null ? \"mt-[3px]\" : \"mt-3\")} />\n          ) : null}\n          <div className=\"min-w-0 flex-1\">\n          <div className=\"flex h-4 min-w-0 items-center gap-1.5\">\n            {draftIndicator}\n"
         },
         {
           "before": "          <div className=\"mt-1 flex min-w-0 items-center gap-1.5\">\n            {title}\n",
@@ -478,11 +478,15 @@
         },
         {
           "before": "      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),\n  });\n",
-          "after": "      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),\n  });\n  // A provider every listed thread shares tells the reader nothing, so rows leave it out.\n  const hideSharedProvider =\n    new Set(searchableThreads.flatMap((thread) => resolveThreadProviderStack(thread))).size <= 1;\n"
+          "after": "      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),\n  });\n  // A provider every listed thread shares tells the reader nothing, so rows leave it out.\n  const hideSharedProvider =\n    providerIconIsRedundant(searchableThreads.map((thread) => resolveThreadProviderStack(thread)));\n"
         },
         {
           "before": "                          providerEntryByInstanceId={\n                            providerEntriesByEnvironment.get(thread.environmentId) ??\n                            EMPTY_PROVIDER_ENTRIES\n                          }\n                          timestampFormat={timestampFormat}\n",
           "after": "                          providerEntryByInstanceId={\n                            providerEntriesByEnvironment.get(thread.environmentId) ??\n                            EMPTY_PROVIDER_ENTRIES\n                          }\n                          timestampFormat={timestampFormat}\n                          hideProviderIcon={hideSharedProvider}\n"
+        },
+        {
+          "before": "import { cn } from \"~/lib/utils\";\n",
+          "after": "import { cn } from \"~/lib/utils\";\nimport { providerIconIsRedundant } from \"../../../slub/sharedProvider.ts\";\n"
         }
       ]
     },
