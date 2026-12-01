@@ -1,20 +1,25 @@
 #!/bin/zsh
-# Local slub branch only; builds never run in the owner's checkout.
+# Builds every new commit on the local slub branch (never in the owner's checkout) and keeps the
+# newest package ready, so Update and Restart buttons only install. --install-now means "install the
+# newest as soon as it exists".
 set -euo pipefail
 SCRIPT="${0:A}"
 SLUB_HOME="$HOME/.slub"
 APP="/Applications/Slub Code.app"
 ACTION=tick
 HEALTH_TIMEOUT=90
+SETTLE=60
 while (( $# )); do
   case "$1" in
     --home|--app) (( $# >= 2 )) || exit 2; if [[ "$1" == --home ]]; then SLUB_HOME="${2:A}"; else APP="${2:A}"; fi; shift 2 ;;
     --install|--uninstall|--now|--status|--install-now) ACTION="${1#--}"; shift ;;
     --health-timeout) (( $# >= 2 )) || exit 2; HEALTH_TIMEOUT="$2"; shift 2 ;;
+    --settle) (( $# >= 2 )) || exit 2; SETTLE="$2"; shift 2 ;;
     *) echo "Usage: $0 [--install|--uninstall|--now|--status|--install-now] [--home data-dir] [--app app-path]" >&2; exit 2 ;;
   esac
 done
 [[ "$HEALTH_TIMEOUT" == <-> ]] && (( HEALTH_TIMEOUT >= 1 && HEALTH_TIMEOUT <= 90 )) || exit 2
+[[ "$SETTLE" == <-> ]] || exit 2
 export PATH="$HOME/.local/share/vite-plus/fallback-bin:$HOME/.bun/bin:/opt/homebrew/bin:$PATH"
 WORK="$SLUB_HOME/self-update"
 STATUS="${SLUB_HOME:h}/.local/state/selfupdate/slub-code.json"
@@ -35,7 +40,8 @@ discard() {
     [[ ! -e "$WORK/$file" ]] || mv "$WORK/$file" "$WORK/discarded-$file"
   done
 }
-notify() { osascript -e "display notification \"$1\" with title \"Slub Code\"" || true; }
+# Notifications run only while an install is queued, so quiet ticks stay quiet.
+notify() { if [[ -f "$WORK/install-when-ready" ]]; then osascript -e "display notification \"$1\" with title \"Slub Code\"" || true; fi; }
 repo_path() {
   REPO="$HOME/projects/slub-code"
   if [[ -f "$SLUB_HOME/owner.json" ]]; then REPO=$(read_field "$SLUB_HOME/owner.json" repo); fi
@@ -64,16 +70,17 @@ with open(f,"wb") as out: plistlib.dump(dict(Label="cc.slub.self-update",Program
 fi
 
 zmodload zsh/system
+INSTALL_NOW=false
 if [[ "$ACTION" == install-now ]]; then
+  INSTALL_NOW=true
   put install-when-ready yes
-  if [[ -f "$WORK/pending-commit" ]]; then
-    notify "Installing the ready Slub Code update"
-  else
-    notify "Building the newest Slub Code update; it restarts when ready"
-  fi
 fi
 : >> "$SLUB_HOME/self-update.lock"
-zsystem flock -t 0 -f update_fd "$SLUB_HOME/self-update.lock" || exit 0
+# A tick already running sees the flag after its build and installs; never wait for it.
+zsystem flock -t 0 -f update_fd "$SLUB_HOME/self-update.lock" || {
+  notify "Building the newest Slub Code update; it restarts when ready"
+  exit 0
+}
 : >> "$SLUB_HOME/rebuild.lock"
 zsystem flock -t 0 -f rebuild_fd "$SLUB_HOME/rebuild.lock" || exit 0
 exec >> "$SLUB_HOME/self-update.log" 2>&1
@@ -107,6 +114,13 @@ try:
  with urllib.request.urlopen("http://127.0.0.1:%d/"%port,timeout=2) as r: assert r.status==200
 except Exception: sys.exit(1)' "$SLUB_HOME/userdata/server-runtime.json" "$OLD_START"
 }
+# The newest committed switch-over script, not whatever an older updater worktree still holds.
+switch_over() {
+  local script="$WORK/switch-over.sh"
+  git -C "$REPO" show 'refs/heads/slub:apps/slub/scripts/switch-over.sh' > "$script.next" 2>/dev/null \
+    && mv "$script.next" "$script" || script="$REPO/apps/slub/scripts/switch-over.sh"
+  zsh "$script" "$@"
+}
 finish_pending() {
   local package backup old_start
   package=$(<"$WORK/pending-package")
@@ -114,10 +128,11 @@ finish_pending() {
   # A receipt means a previous tick stopped during a swap. Recover before doing anything else.
   if [[ ! -s "$WORK/previous-app" ]]; then
     if [[ ! -f "$WORK/install-when-ready" ]] && ! safe_to_swap; then write_status waiting "Slub Code update ready; installs once no threads are running and Slub Code is in the background"; return 0; fi
+    notify "Installing the ready Slub Code update"
     OLD_START=$(read_field "$SLUB_HOME/userdata/server-runtime.json" startedAt 2>/dev/null || true)
     put old-start "$OLD_START"
     write_status updating "Installing Slub Code in the background"
-    if ! "$REPO/apps/slub/scripts/switch-over.sh" --detached --background --home "$SLUB_HOME" --app "$APP" --package "$package" --previous-file "$WORK/previous-app"; then
+    if ! switch_over --detached --background --home "$SLUB_HOME" --app "$APP" --package "$package" --previous-file "$WORK/previous-app"; then
       [[ -s "$WORK/previous-app" ]] || return 1
     fi
   fi
@@ -137,7 +152,7 @@ finish_pending() {
   backup=$(<"$WORK/previous-app")
   [[ -d "$backup" ]] || { echo "Rollback app is missing: $backup"; return 1; }
   echo "New server did not answer in 90 seconds; restoring $backup"
-  "$REPO/apps/slub/scripts/switch-over.sh" --detached --background --home "$SLUB_HOME" --app "$APP" --package "$backup"
+  switch_over --detached --background --home "$SLUB_HOME" --app "$APP" --package "$backup"
   put last-commit "$COMMIT"
   mv "$WORK/pending-commit" "$WORK/failed-commit"
   mv "$WORK/previous-app" "$WORK/last-previous-app"
@@ -148,6 +163,7 @@ finish_pending() {
 repo_path
 TREE="${REPO:h}/slub-code-update"
 head_commit() { git -C "$REPO" rev-parse --verify 'refs/heads/slub^{commit}'; }
+# The commit a build was made from: the stamp's full hash, else the short hash ending the older stamp.
 stamp_commit() {
   python3 -c 'import json,re,sys
 try:
@@ -157,14 +173,29 @@ try:
  print(c)
 except (OSError,ValueError): pass' "$1"
 }
+# True when commit $1 is already part of the build made from commit $2.
 contains() { [[ -n "$2" ]] && git -C "$REPO" merge-base --is-ancestor "$1" "$2" 2>/dev/null; }
 up_to_date() {
   write_status updated "Slub Code is up to date"
-  if [[ -f "$WORK/install-when-ready" ]]; then notify "Slub Code is up to date"; fi
+  notify "Slub Code is up to date"
   discard install-when-ready
 }
+# Wait until slub has been still for SETTLE seconds; returns early if someone asks to install now.
+settle() {
+  $INSTALL_NOW || [[ "$ACTION" == now ]] || (( SETTLE == 0 )) || [[ -f "$WORK/install-when-ready" ]] && return 0
+  local ref_log ref_time remain
+  ref_log="$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)/logs/refs/heads/slub"
+  ref_time=$(python3 -c 'import os,sys; print(int(os.stat(sys.argv[1]).st_mtime))' "$ref_log" 2>/dev/null || git -C "$REPO" show -s --format=%ct "$COMMIT")
+  remain=$(( SETTLE - $(date +%s) + ref_time ))
+  (( remain > SETTLE )) && remain=$SETTLE
+  while (( remain > 0 )) && [[ ! -f "$WORK/install-when-ready" ]]; do
+    sleep $(( remain < 5 ? remain : 5 ))
+    remain=$(( remain - 5 ))
+  done
+}
+
 # Finish interrupted swaps before considering a different package or branch tip.
-if [[ -s "$WORK/previous-app" ]]; then
+if [[ -s "$WORK/previous-app" && -f "$WORK/pending-commit" ]]; then
   COMMIT=$(<"$WORK/pending-commit")
   finish_pending
   exit 0
@@ -175,6 +206,7 @@ for round in {1..3}; do
   if [[ -f "$WORK/pending-commit" ]]; then
     PENDING=$(<"$WORK/pending-commit")
     if contains "$PENDING" "$INSTALLED_COMMIT" || [[ "$PENDING" != "$COMMIT" ]]; then
+      # Already installed (never downgrade) or superseded by a newer slub commit.
       discard pending-commit pending-package
     else
       finish_pending
@@ -188,47 +220,49 @@ for round in {1..3}; do
     exit 0
   fi
   if [[ -f "$WORK/last-commit" && "$(<"$WORK/last-commit")" == "$COMMIT" ]]; then
-    if [[ -f "$WORK/install-when-ready" ]]; then up_to_date; fi
-    exit 0
+    # A commit that already failed is retried only when someone explicitly asks to install it.
+    if [[ "$(read_field "$STATUS" state 2>/dev/null || true)" == failed ]]; then
+      $INSTALL_NOW || { discard install-when-ready; exit 0; }
+    else
+      if [[ -f "$WORK/install-when-ready" ]]; then up_to_date; fi
+      exit 0
+    fi
   fi
-  if [[ ! -f "$WORK/install-when-ready" && "$ACTION" != now ]]; then
-    REF_LOG="$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)/logs/refs/heads/slub"
-    REF_TIME=$(python3 -c 'import os,sys; print(int(os.stat(sys.argv[1]).st_mtime))' "$REF_LOG" 2>/dev/null || git -C "$REPO" show -s --format=%ct "$COMMIT")
-    REMAIN=$(( 60 - $(date +%s) + REF_TIME ))
-    if (( REMAIN > 0 )); then sleep "$REMAIN"; fi
-    [[ "$(head_commit)" == "$COMMIT" ]] || continue
+  settle
+  [[ "$(head_commit)" == "$COMMIT" ]] || continue
+  echo "$(date): updating $COMMIT"
+  notify "Building the newest Slub Code update; it restarts when ready"
+  write_status building "Building a Slub Code update"
+  if [[ ! -e "$TREE" ]]; then git -C "$REPO" worktree add --detach "$TREE" "$COMMIT"; fi
+  [[ "$(git -C "$TREE" rev-parse --show-toplevel)" == "$TREE" ]] || { echo "Not the updater worktree"; exit 1; }
+  [[ "$(git -C "$TREE" rev-parse --path-format=absolute --git-common-dir)" == "$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)" ]] || { echo "Worktree belongs to another repo"; exit 1; }
+  git -C "$TREE" checkout --detach "$COMMIT"
+  # Gitignored build settings live only in the owner's checkout; link, never copy or read.
+  if [[ -e "$REPO/apps/slub/relay/.env" ]]; then
+    mkdir -p "$TREE/apps/slub/relay"
+    ln -sfn "$REPO/apps/slub/relay/.env" "$TREE/apps/slub/relay/.env"
   fi
-echo "$(date): updating $COMMIT"
-write_status building "Building a Slub Code update"
-if [[ ! -e "$TREE" ]]; then git -C "$REPO" worktree add --detach "$TREE" "$COMMIT"; fi
-[[ "$(git -C "$TREE" rev-parse --show-toplevel)" == "$TREE" ]] || { echo "Not the updater worktree"; exit 1; }
-[[ "$(git -C "$TREE" rev-parse --path-format=absolute --git-common-dir)" == "$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)" ]] || { echo "Worktree belongs to another repo"; exit 1; }
-git -C "$TREE" checkout --detach "$COMMIT"
-# Gitignored build settings live only in the owner's checkout; link, never copy or read.
-if [[ -e "$REPO/apps/slub/relay/.env" ]]; then
-  mkdir -p "$TREE/apps/slub/relay"
-  ln -sfn "$REPO/apps/slub/relay/.env" "$TREE/apps/slub/relay/.env"
-fi
-LOCK=$(git -C "$TREE" rev-parse HEAD:pnpm-lock.yaml)
-if [[ ! -d "$TREE/node_modules" || ! -f "$WORK/lock-blob" || "$(<"$WORK/lock-blob")" != "$LOCK" ]]; then
-  (cd "$TREE"; vp i)
-  put lock-blob "$LOCK"
-fi
-cd "$TREE/apps/slub"
-KEY=$(bun -e 'import {compatKey} from "./scripts/compatKey.ts"; import m from "./overrides.json"; console.log(compatKey(process.cwd()+"/../..",m.overrides))')
-INSTALLED=$(read_field "$APP/Contents/Resources/app/apps/server/dist/client/slub-web.json" key 2>/dev/null || true)
-if [[ "$KEY" == "$INSTALLED" ]]; then
-  bun run ship-web --home "$SLUB_HOME" --app "$APP"
-  put last-commit "$COMMIT"
-  write_status updated "Web client updated without restarting"
-else
-  bun run build
-  bun run package
-  put pending-package "$(<dist/package-path.txt)"
-  put pending-commit "$COMMIT"
-fi
-
-  if [[ "$(head_commit)" != "$COMMIT" ]]; then continue; fi
+  LOCK=$(git -C "$TREE" rev-parse HEAD:pnpm-lock.yaml)
+  if [[ ! -d "$TREE/node_modules" || ! -f "$WORK/lock-blob" || "$(<"$WORK/lock-blob")" != "$LOCK" ]]; then
+    (cd "$TREE"; vp i)
+    put lock-blob "$LOCK"
+  fi
+  cd "$TREE/apps/slub"
+  KEY=$(bun -e 'import {compatKey} from "./scripts/compatKey.ts"; import m from "./overrides.json"; console.log(compatKey(process.cwd()+"/../..",m.overrides))')
+  INSTALLED=$(read_field "$APP/Contents/Resources/app/apps/server/dist/client/slub-web.json" key 2>/dev/null || true)
+  if [[ "$KEY" == "$INSTALLED" ]]; then
+    bun run ship-web --home "$SLUB_HOME" --app "$APP"
+    put last-commit "$COMMIT"
+    write_status updated "Web client updated without restarting"
+  else
+    bun run build
+    bun run package
+    put pending-package "$(<dist/package-path.txt)"
+    put pending-commit "$COMMIT"
+  fi
+  cd "$REPO"
+  # slub moved while building: build the newer commit instead (the last round settles for this one).
+  if [[ "$(head_commit)" != "$COMMIT" ]] && (( round < 3 )); then continue; fi
   if [[ -f "$WORK/pending-commit" ]]; then finish_pending; else discard install-when-ready; fi
   exit 0
 done

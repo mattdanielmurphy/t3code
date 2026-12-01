@@ -89,3 +89,11 @@ export function buildStamp(repo: string, now = new Date()): string {
   const when = `${month} ${now.getDate()} ${time}`;
   return `${when} · ${git("rev-parse", "--short", "HEAD")}${dirty ? "+" : ""}`;
 }
+
+/** Full hash of HEAD, so the self-updater can tell which commits an installed build contains. */
+export function buildCommit(repo: string): string {
+  return NodeChildProcess.execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: repo,
+    encoding: "utf8",
+  }).trim();
+}

@@ -10,6 +10,8 @@ export type WebStamp = {
   readonly stamp: string;
   /** Hash of everything outside the web client; a bundle only runs on an app with the same key. */
   readonly key: string;
+  /** Full commit the bundle was built from; older builds only carry the short hash in `stamp`. */
+  readonly commit?: string;
 };
 
 export function readWebStamp(dir: string): WebStamp | undefined {
