@@ -440,6 +440,7 @@
       "upstream": [
         "packages/contracts/src/orchestrationV2.ts",
         "apps/server/src/orchestration-v2/Orchestrator.ts",
+        "apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts",
         "apps/server/src/orchestration-v2/ProjectionStore.ts",
         "apps/server/src/orchestration-v2/ThreadManagementService.ts",
         "apps/server/src/orchestration-v2/ThreadMessageIntake.ts",
@@ -562,6 +563,68 @@
       "files": ["quotaLog.ts"],
       "upstream": ["packages/provider-core/src/server/managedProvider.ts"],
       "keywords": ["quota", "usage limits", "JSONL"]
+    },
+    {
+      "id": "thinking-effort",
+      "name": "Auto thinking level per prompt, with a lock",
+      "summary": "Claude and Codex effort gains Auto: a small local scorer picks a level for each prompt at send time (short follow-up low, ordinary the model's own default level, long or code or words like plan/debug/refactor high, 'think hard' the top), the composer previews it as 'Auto · high' and the sent message is labelled 'auto · high'. A manual pick applies to the next prompt only; a lock button beside the picker locks a level for this thread, this project or all projects (project and global use the existing default model selection). MCP t3_thread_send and t3_thread_launch accept effort/auto. Auto never changes the model and never adds a model-switch divider.",
+      "area": "Server send path (Orchestrator), provider option descriptors, composer, Settings default pickers, message rows (web, mobile), MCP send and launch",
+      "files": [
+        "thinkingEffort.ts",
+        "thinkingEffortDraft.ts",
+        "ThinkingLock.tsx",
+        "AutoEffortLabel.tsx"
+      ],
+      "upstream": [
+        "apps/web/src/i18n/translations/de.json",
+        "apps/web/src/i18n/translations/en.json",
+        "apps/web/src/i18n/translations/es.json",
+        "apps/web/src/i18n/translations/fr.json",
+        "apps/web/src/i18n/translations/ja.json",
+        "apps/web/src/i18n/translations/ko.json",
+        "apps/web/src/i18n/translations/pt-BR.json",
+        "apps/web/src/i18n/translations/ru.json",
+        "apps/web/src/i18n/translations/sv.json",
+        "apps/web/src/i18n/translations/zh.json",
+        "packages/contracts/src/orchestrationV2.ts",
+        "apps/server/src/orchestration-v2/Orchestrator.ts",
+        "packages/contracts/src/orchestratorMcp.ts",
+        "apps/server/src/mcp/OrchestratorMcpService.ts",
+        "apps/server/src/orchestration-v2/modelSwitch.ts",
+        "apps/server/src/claudeModelOptions.ts",
+        "apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts",
+        "apps/server/src/textGeneration/ClaudeTextGeneration.ts",
+        "apps/server/src/textGeneration/CodexTextGeneration.ts",
+        "apps/server/src/provider/ClaudeModelCatalog.ts",
+        "apps/server/src/provider/CodexProvider.ts",
+        "apps/server/src/mcp/toolkits/orchestrator/tools.ts",
+        "apps/server/src/mcp/toolkits/project/tools.ts",
+        "apps/server/src/mcp/toolkits/project/handlers.ts",
+        "apps/web/src/components/chat/useComposerSend.ts",
+        "apps/web/src/components/chat/ComposerControlsBar.tsx",
+        "apps/web/src/composerDraftStore.ts",
+        "apps/web/src/components/chat/TimelineUserMessageRow.tsx",
+        "apps/mobile/src/features/threads/ThreadFeed.tsx",
+        "apps/mobile/src/i18n/translations/de.json",
+        "apps/mobile/src/i18n/translations/es.json",
+        "apps/mobile/src/i18n/translations/fr.json",
+        "apps/mobile/src/i18n/translations/ja.json",
+        "apps/mobile/src/i18n/translations/ko.json",
+        "apps/mobile/src/i18n/translations/pt-BR.json",
+        "apps/mobile/src/i18n/translations/ru.json",
+        "apps/mobile/src/i18n/translations/sv.json",
+        "apps/mobile/src/i18n/translations/zh.json",
+        "apps/mobile/src/i18n/translations/en.json"
+      ],
+      "keywords": [
+        "effort",
+        "thinking level",
+        "reasoning effort",
+        "auto effort",
+        "lock",
+        "ultrathink",
+        "per prompt"
+      ]
     }
   ]
 }

@@ -162,6 +162,20 @@ it("adds the dictation warnings and Settlements copy to every locale without cha
     "587d58ac31d2211e",
     "fb35048d6efa39af",
     "3c0d93515a80a395",
+    // Thinking level: Auto preview, message label and lock menu.
+    "6f868c6291fb429f",
+    "4b31ba2c57b7f5ee",
+    "febf74bded3beeac",
+    "4e3fef93cd28dacd",
+    "f97b9f0eeb36f891",
+    "85e4d6d263d6e132",
+    "d41912827141ce0e",
+    "ae38e2d388f9b634",
+    "be59499d5beca27a",
+    "e58d9cbecfb7dfb6",
+    "549b015217a2090a",
+    "f5c6e34bfdc1ead6",
+    "604263177f28c892",
   ];
   const locales = manifest.overrides.filter((entry) =>
     entry.upstream.startsWith("apps/web/src/i18n/translations/"),
@@ -199,6 +213,8 @@ it("adds the fresh-session divider label to every mobile locale without changing
     const translated = JSON.parse(applyEdits(source, entry as Override));
     expect(translated[id], entry.upstream).toBeTruthy();
     delete translated[id];
+    // The thinking-effort feature adds its "auto · {level}" label to the same catalogs.
+    delete translated["4b31ba2c57b7f5ee"];
     expect(translated).toEqual(original);
   }
 });

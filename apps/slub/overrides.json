@@ -331,7 +331,7 @@
     {
       "upstream": "apps/web/src/i18n/translations/de.json",
       "blob": "ebebb8d288b1f801ca9db4addc7720f739052541",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
@@ -340,13 +340,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"Neue Sitzung aus der Zusammenfassung\",\n  \"3a672568f2d0fa05\": \"Der Thread war eine Weile inaktiv, daher hat diese Nachricht eine neue Agent-Sitzung gestartet. Diese bekam zuerst den folgenden Text.\",\n  \"22bda2064e375ed7\": \"Zusammenfassung wird geladen…\",\n  \"56ed6094062a029c\": \"Die Zusammenfassung konnte nicht geladen werden.\",\n  \"f4297f7b27ab6b92\": \"Die Zusammenfassung ist nicht mehr gespeichert.\",\n  \"8e8c07b645fb2482\": \"Rückgängig gemacht: Die Nachricht wurde erneut in der früheren Sitzung gesendet.\",\n  \"d5161033ace44d3e\": \"Wird rückgängig gemacht…\",\n  \"b87d7b05e88320ea\": \"Neue Sitzung · aus der Zusammenfassung\",\n  \"587d58ac31d2211e\": \"Die Zusammenfassung anzeigen, mit der diese Sitzung gestartet wurde\",\n  \"fb35048d6efa39af\": \"Neue Sitzung nach langer Inaktivität\",\n  \"3c0d93515a80a395\": \"Wenn Sie einem Thread schreiben, der über {idle} Minuten inaktiv war und viel Kontext enthält, wird eine neue Agent-Sitzung aus der Thread-Zusammenfassung gestartet, statt die alte fortzusetzen. Über die Trennlinie können Sie die Zusammenfassung ansehen und das Ganze rückgängig machen.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"966de4ab5b265f73\": \"Die Transkription kommt nicht hinterher\",\n  \"afaa52a782a04417\": \"Die Aufnahme wird gestoppt, wenn die Transkription nicht aufholen kann. Ihre aufgenommenen Worte werden weiterhin transkribiert.\",\n  \"92176771de05a353\": \"Aufnahme gestoppt, während die Transkription aufholt\",\n  \"498edf5047c025d2\": \"Ihre aufgenommenen Worte werden noch transkribiert.\",\n  \"333ca2faa4e935a3\": \"Hat nicht funktioniert\",\n  \"de570747e1e7cdfa\": \"Zurückgestellt\",\n  \"d3d206fd083f7aa4\": \"Ergebnis\",\n  \"15b6a43a4e22cae9\": \"Kurze Notiz hinzufügen (optional)\",\n  \"f3439d1621a2cd1a\": \"Notiz hinzufügen\",\n  \"22d86168569bb964\": \"Notiz bearbeiten\",\n  \"83be7b76863cadb1\": \"Abschluss konnte nicht gespeichert werden\",\n  \"0c0761b14de67cd1\": \"Abschließen und als Notiz speichern\",\n  \"8f9c27e04115b56c\": \"Eine Notiz darf bis zu {max} Zeichen lang sein\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Denkstufe für diesen Thread auf {level} festgelegt.\",\n  \"4e3fef93cd28dacd\": \"Denkstufe für dieses Projekt auf {level} festgelegt.\",\n  \"f97b9f0eeb36f891\": \"Denkstufe für alle Projekte auf {level} festgelegt.\",\n  \"85e4d6d263d6e132\": \"Die Denkstufe folgt Auto. Lege eine Stufe für einen Thread, ein Projekt oder alle Projekte fest.\",\n  \"d41912827141ce0e\": \"Denkstufe festlegen\",\n  \"ae38e2d388f9b634\": \"{level} für diesen Thread festlegen\",\n  \"be59499d5beca27a\": \"{level} für dieses Projekt festlegen\",\n  \"e58d9cbecfb7dfb6\": \"{level} für alle Projekte festlegen\",\n  \"549b015217a2090a\": \"Diesen Thread freigeben\",\n  \"f5c6e34bfdc1ead6\": \"Dieses Projekt freigeben\",\n  \"604263177f28c892\": \"Alle Projekte freigeben\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/en.json",
       "blob": "f07c9c1f0d6da89c18783f24078c82d9251f67a2",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
@@ -355,13 +359,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"New session from summary\",\n  \"3a672568f2d0fa05\": \"The thread sat idle for a while, so this message started a fresh agent session. It was given this text first.\",\n  \"22bda2064e375ed7\": \"Loading the summary…\",\n  \"56ed6094062a029c\": \"Could not load the summary.\",\n  \"f4297f7b27ab6b92\": \"The summary is no longer stored.\",\n  \"8e8c07b645fb2482\": \"Undone: the message was sent again on the earlier session.\",\n  \"d5161033ace44d3e\": \"Undoing…\",\n  \"b87d7b05e88320ea\": \"New session · from summary\",\n  \"587d58ac31d2211e\": \"Show the summary this session started from\",\n  \"fb35048d6efa39af\": \"Fresh session after a long idle\",\n  \"3c0d93515a80a395\": \"When you message a thread that has sat idle for over {idle} minutes and holds a lot of context, start a new agent session from the thread summary instead of resuming the old one. The divider lets you see the summary and undo.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"966de4ab5b265f73\": \"Transcription is falling behind\",\n  \"afaa52a782a04417\": \"Recording will stop if transcription cannot catch up. Your recorded words will still be transcribed.\",\n  \"92176771de05a353\": \"Recording stopped while transcription catches up\",\n  \"498edf5047c025d2\": \"Your recorded words are still being transcribed.\",\n  \"333ca2faa4e935a3\": \"Didn't work\",\n  \"de570747e1e7cdfa\": \"On hold\",\n  \"d3d206fd083f7aa4\": \"Outcome\",\n  \"15b6a43a4e22cae9\": \"Add a short note (optional)\",\n  \"f3439d1621a2cd1a\": \"Add note\",\n  \"22d86168569bb964\": \"Edit note\",\n  \"83be7b76863cadb1\": \"Failed to save settlement\",\n  \"0c0761b14de67cd1\": \"Settle and save this as a note\",\n  \"8f9c27e04115b56c\": \"A note can be up to {max} characters\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Thinking level locked to {level} for this thread.\",\n  \"4e3fef93cd28dacd\": \"Thinking level locked to {level} for this project.\",\n  \"f97b9f0eeb36f891\": \"Thinking level locked to {level} for all projects.\",\n  \"85e4d6d263d6e132\": \"Thinking level follows Auto. Lock a level for a thread, project or all projects.\",\n  \"d41912827141ce0e\": \"Thinking level lock\",\n  \"ae38e2d388f9b634\": \"Lock {level} for this thread\",\n  \"be59499d5beca27a\": \"Lock {level} for this project\",\n  \"e58d9cbecfb7dfb6\": \"Lock {level} for all projects\",\n  \"549b015217a2090a\": \"Unlock this thread\",\n  \"f5c6e34bfdc1ead6\": \"Unlock this project\",\n  \"604263177f28c892\": \"Unlock all projects\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/es.json",
       "blob": "51ad556830c87183b8295e6b880869ba6069912f",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
@@ -370,13 +378,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"Nueva sesión desde el resumen\",\n  \"3a672568f2d0fa05\": \"El hilo llevaba un tiempo inactivo, así que este mensaje inició una sesión de agente nueva. Recibió este texto primero.\",\n  \"22bda2064e375ed7\": \"Cargando el resumen…\",\n  \"56ed6094062a029c\": \"No se pudo cargar el resumen.\",\n  \"f4297f7b27ab6b92\": \"El resumen ya no está guardado.\",\n  \"8e8c07b645fb2482\": \"Deshecho: el mensaje se volvió a enviar en la sesión anterior.\",\n  \"d5161033ace44d3e\": \"Deshaciendo…\",\n  \"b87d7b05e88320ea\": \"Nueva sesión · desde el resumen\",\n  \"587d58ac31d2211e\": \"Mostrar el resumen con el que empezó esta sesión\",\n  \"fb35048d6efa39af\": \"Sesión nueva tras una larga inactividad\",\n  \"3c0d93515a80a395\": \"Cuando envías un mensaje a un hilo que lleva inactivo más de {idle} minutos y tiene mucho contexto, se inicia una sesión de agente nueva a partir del resumen del hilo en lugar de retomar la anterior. El separador te permite ver el resumen y deshacer.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"966de4ab5b265f73\": \"La transcripción se está retrasando\",\n  \"afaa52a782a04417\": \"La grabación se detendrá si la transcripción no puede ponerse al día. Tus palabras grabadas se seguirán transcribiendo.\",\n  \"92176771de05a353\": \"Grabación detenida mientras la transcripción se pone al día\",\n  \"498edf5047c025d2\": \"Tus palabras grabadas se siguen transcribiendo.\",\n  \"333ca2faa4e935a3\": \"No funcionó\",\n  \"de570747e1e7cdfa\": \"En espera\",\n  \"d3d206fd083f7aa4\": \"Resultado\",\n  \"15b6a43a4e22cae9\": \"Añade una nota breve (opcional)\",\n  \"f3439d1621a2cd1a\": \"Añadir nota\",\n  \"22d86168569bb964\": \"Editar nota\",\n  \"83be7b76863cadb1\": \"No se pudo guardar el cierre\",\n  \"0c0761b14de67cd1\": \"Resolver y guardar esto como nota\",\n  \"8f9c27e04115b56c\": \"Una nota puede tener hasta {max} caracteres\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Nivel de razonamiento fijado en {level} para este hilo.\",\n  \"4e3fef93cd28dacd\": \"Nivel de razonamiento fijado en {level} para este proyecto.\",\n  \"f97b9f0eeb36f891\": \"Nivel de razonamiento fijado en {level} para todos los proyectos.\",\n  \"85e4d6d263d6e132\": \"El nivel de razonamiento sigue en Auto. Fija un nivel para un hilo, un proyecto o todos los proyectos.\",\n  \"d41912827141ce0e\": \"Bloqueo del nivel de razonamiento\",\n  \"ae38e2d388f9b634\": \"Fijar {level} para este hilo\",\n  \"be59499d5beca27a\": \"Fijar {level} para este proyecto\",\n  \"e58d9cbecfb7dfb6\": \"Fijar {level} para todos los proyectos\",\n  \"549b015217a2090a\": \"Desbloquear este hilo\",\n  \"f5c6e34bfdc1ead6\": \"Desbloquear este proyecto\",\n  \"604263177f28c892\": \"Desbloquear todos los proyectos\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/fr.json",
       "blob": "7cb78bf164b121d4df7193840a118430fb73bddd",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
@@ -385,13 +397,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"Nouvelle session à partir du résumé\",\n  \"3a672568f2d0fa05\": \"Le fil était inactif depuis un moment, donc ce message a démarré une nouvelle session d'agent. Elle a d'abord reçu ce texte.\",\n  \"22bda2064e375ed7\": \"Chargement du résumé…\",\n  \"56ed6094062a029c\": \"Impossible de charger le résumé.\",\n  \"f4297f7b27ab6b92\": \"Le résumé n'est plus enregistré.\",\n  \"8e8c07b645fb2482\": \"Annulé : le message a été renvoyé dans la session précédente.\",\n  \"d5161033ace44d3e\": \"Annulation…\",\n  \"b87d7b05e88320ea\": \"Nouvelle session · à partir du résumé\",\n  \"587d58ac31d2211e\": \"Afficher le résumé avec lequel cette session a démarré\",\n  \"fb35048d6efa39af\": \"Nouvelle session après une longue inactivité\",\n  \"3c0d93515a80a395\": \"Quand vous écrivez dans un fil inactif depuis plus de {idle} minutes et qui contient beaucoup de contexte, une nouvelle session d'agent démarre à partir du résumé du fil au lieu de reprendre l'ancienne. Le séparateur permet de voir le résumé et d'annuler.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"966de4ab5b265f73\": \"La transcription prend du retard\",\n  \"afaa52a782a04417\": \"L’enregistrement s’arrêtera si la transcription ne peut pas rattraper son retard. Vos paroles enregistrées seront toujours transcrites.\",\n  \"92176771de05a353\": \"Enregistrement arrêté pendant que la transcription rattrape son retard\",\n  \"498edf5047c025d2\": \"Vos paroles enregistrées sont toujours en cours de transcription.\",\n  \"333ca2faa4e935a3\": \"N'a pas fonctionné\",\n  \"de570747e1e7cdfa\": \"En attente\",\n  \"d3d206fd083f7aa4\": \"Résultat\",\n  \"15b6a43a4e22cae9\": \"Ajouter une courte note (facultatif)\",\n  \"f3439d1621a2cd1a\": \"Ajouter une note\",\n  \"22d86168569bb964\": \"Modifier la note\",\n  \"83be7b76863cadb1\": \"Impossible d'enregistrer le règlement\",\n  \"0c0761b14de67cd1\": \"Régler et enregistrer ceci comme note\",\n  \"8f9c27e04115b56c\": \"Une note peut contenir jusqu'à {max} caractères\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Niveau de réflexion verrouillé sur {level} pour ce fil.\",\n  \"4e3fef93cd28dacd\": \"Niveau de réflexion verrouillé sur {level} pour ce projet.\",\n  \"f97b9f0eeb36f891\": \"Niveau de réflexion verrouillé sur {level} pour tous les projets.\",\n  \"85e4d6d263d6e132\": \"Le niveau de réflexion suit Auto. Verrouillez un niveau pour un fil, un projet ou tous les projets.\",\n  \"d41912827141ce0e\": \"Verrouillage du niveau de réflexion\",\n  \"ae38e2d388f9b634\": \"Verrouiller {level} pour ce fil\",\n  \"be59499d5beca27a\": \"Verrouiller {level} pour ce projet\",\n  \"e58d9cbecfb7dfb6\": \"Verrouiller {level} pour tous les projets\",\n  \"549b015217a2090a\": \"Déverrouiller ce fil\",\n  \"f5c6e34bfdc1ead6\": \"Déverrouiller ce projet\",\n  \"604263177f28c892\": \"Déverrouiller tous les projets\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/ja.json",
       "blob": "ba87bfdead1ad49bdd110f97af7cdd4fc039c4e4",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
@@ -400,13 +416,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"要約からの新しいセッション\",\n  \"3a672568f2d0fa05\": \"スレッドはしばらくの間アイドル状態だったため、このメッセージで新しいエージェントセッションが開始されました。最初に次のテキストが渡されています。\",\n  \"22bda2064e375ed7\": \"要約を読み込み中…\",\n  \"56ed6094062a029c\": \"要約を読み込めませんでした。\",\n  \"f4297f7b27ab6b92\": \"要約はすでに保存されていません。\",\n  \"8e8c07b645fb2482\": \"取り消しました：メッセージは以前のセッションで再送信されました。\",\n  \"d5161033ace44d3e\": \"取り消し中…\",\n  \"b87d7b05e88320ea\": \"新しいセッション · 要約から\",\n  \"587d58ac31d2211e\": \"このセッションの開始時に使われた要約を表示\",\n  \"fb35048d6efa39af\": \"長時間のアイドル後は新しいセッションにする\",\n  \"3c0d93515a80a395\": \"{idle} 分以上アイドル状態で多くのコンテキストを持つスレッドにメッセージを送ると、以前のセッションを再開する代わりに、スレッドの要約から新しいエージェントセッションを開始します。区切り線から要約を確認して取り消すことができます。\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"966de4ab5b265f73\": \"文字起こしが遅れています\",\n  \"afaa52a782a04417\": \"文字起こしが追いつかない場合、録音は停止します。録音済みの音声の文字起こしは続行されます。\",\n  \"92176771de05a353\": \"文字起こしが追いつくまで録音を停止しました\",\n  \"498edf5047c025d2\": \"録音済みの音声の文字起こしを続行しています。\",\n  \"333ca2faa4e935a3\": \"うまくいかなかった\",\n  \"de570747e1e7cdfa\": \"保留中\",\n  \"d3d206fd083f7aa4\": \"結果\",\n  \"15b6a43a4e22cae9\": \"短いメモを追加(任意)\",\n  \"f3439d1621a2cd1a\": \"メモを追加\",\n  \"22d86168569bb964\": \"メモを編集\",\n  \"83be7b76863cadb1\": \"決着の保存に失敗しました\",\n  \"0c0761b14de67cd1\": \"決着にしてこれをメモとして保存\",\n  \"8f9c27e04115b56c\": \"メモは最大{max}文字までです\",\n  \"6f868c6291fb429f\": \"自動 · {level}\",\n  \"4b31ba2c57b7f5ee\": \"自動 · {level}\",\n  \"febf74bded3beeac\": \"このスレッドの思考レベルを {level} に固定しました。\",\n  \"4e3fef93cd28dacd\": \"このプロジェクトの思考レベルを {level} に固定しました。\",\n  \"f97b9f0eeb36f891\": \"すべてのプロジェクトの思考レベルを {level} に固定しました。\",\n  \"85e4d6d263d6e132\": \"思考レベルは自動に従います。スレッド、プロジェクト、またはすべてのプロジェクトに固定できます。\",\n  \"d41912827141ce0e\": \"思考レベルの固定\",\n  \"ae38e2d388f9b634\": \"このスレッドを {level} に固定\",\n  \"be59499d5beca27a\": \"このプロジェクトを {level} に固定\",\n  \"e58d9cbecfb7dfb6\": \"すべてのプロジェクトを {level} に固定\",\n  \"549b015217a2090a\": \"このスレッドの固定を解除\",\n  \"f5c6e34bfdc1ead6\": \"このプロジェクトの固定を解除\",\n  \"604263177f28c892\": \"すべてのプロジェクトの固定を解除\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/ko.json",
       "blob": "99a605a50ae9239d8fec8435d6154b0521a681cb",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
@@ -415,13 +435,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"요약에서 시작한 새 세션\",\n  \"3a672568f2d0fa05\": \"스레드가 한동안 유휴 상태였기 때문에 이 메시지로 새 에이전트 세션이 시작되었습니다. 먼저 다음 텍스트가 전달되었습니다.\",\n  \"22bda2064e375ed7\": \"요약을 불러오는 중…\",\n  \"56ed6094062a029c\": \"요약을 불러오지 못했습니다.\",\n  \"f4297f7b27ab6b92\": \"요약이 더 이상 저장되어 있지 않습니다.\",\n  \"8e8c07b645fb2482\": \"실행 취소됨: 메시지가 이전 세션에서 다시 전송되었습니다.\",\n  \"d5161033ace44d3e\": \"실행 취소 중…\",\n  \"b87d7b05e88320ea\": \"새 세션 · 요약에서 시작\",\n  \"587d58ac31d2211e\": \"이 세션이 시작된 요약 보기\",\n  \"fb35048d6efa39af\": \"오래 유휴 상태였다면 새 세션 시작\",\n  \"3c0d93515a80a395\": \"{idle}분 넘게 유휴 상태이고 컨텍스트가 많은 스레드에 메시지를 보내면, 이전 세션을 재개하는 대신 스레드 요약에서 새 에이전트 세션을 시작합니다. 구분선에서 요약을 확인하고 실행 취소할 수 있습니다.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"966de4ab5b265f73\": \"받아쓰기가 지연되고 있습니다\",\n  \"afaa52a782a04417\": \"받아쓰기가 따라잡지 못하면 녹음이 중지됩니다. 녹음된 내용은 계속 받아쓰기됩니다.\",\n  \"92176771de05a353\": \"받아쓰기가 따라잡을 때까지 녹음이 중지되었습니다\",\n  \"498edf5047c025d2\": \"녹음된 내용을 계속 받아쓰고 있습니다.\",\n  \"333ca2faa4e935a3\": \"작동하지 않음\",\n  \"de570747e1e7cdfa\": \"보류 중\",\n  \"d3d206fd083f7aa4\": \"결과\",\n  \"15b6a43a4e22cae9\": \"짧은 메모 추가(선택 사항)\",\n  \"f3439d1621a2cd1a\": \"메모 추가\",\n  \"22d86168569bb964\": \"메모 편집\",\n  \"83be7b76863cadb1\": \"정산을 저장하지 못했습니다\",\n  \"0c0761b14de67cd1\": \"정산하고 메모로 저장\",\n  \"8f9c27e04115b56c\": \"메모는 최대 {max}자까지 입력할 수 있습니다\",\n  \"6f868c6291fb429f\": \"자동 · {level}\",\n  \"4b31ba2c57b7f5ee\": \"자동 · {level}\",\n  \"febf74bded3beeac\": \"이 스레드의 사고 수준을 {level}(으)로 고정했습니다.\",\n  \"4e3fef93cd28dacd\": \"이 프로젝트의 사고 수준을 {level}(으)로 고정했습니다.\",\n  \"f97b9f0eeb36f891\": \"모든 프로젝트의 사고 수준을 {level}(으)로 고정했습니다.\",\n  \"85e4d6d263d6e132\": \"사고 수준이 자동을 따릅니다. 스레드, 프로젝트 또는 모든 프로젝트에 수준을 고정할 수 있습니다.\",\n  \"d41912827141ce0e\": \"사고 수준 고정\",\n  \"ae38e2d388f9b634\": \"이 스레드를 {level}(으)로 고정\",\n  \"be59499d5beca27a\": \"이 프로젝트를 {level}(으)로 고정\",\n  \"e58d9cbecfb7dfb6\": \"모든 프로젝트를 {level}(으)로 고정\",\n  \"549b015217a2090a\": \"이 스레드 고정 해제\",\n  \"f5c6e34bfdc1ead6\": \"이 프로젝트 고정 해제\",\n  \"604263177f28c892\": \"모든 프로젝트 고정 해제\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/pt-BR.json",
       "blob": "4b25fae6328b0e0caf88ebd89f877df58eab288b",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
@@ -430,13 +454,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"Nova sessão a partir do resumo\",\n  \"3a672568f2d0fa05\": \"A conversa ficou inativa por um tempo, então esta mensagem iniciou uma nova sessão do agente. Ela recebeu este texto primeiro.\",\n  \"22bda2064e375ed7\": \"Carregando o resumo…\",\n  \"56ed6094062a029c\": \"Não foi possível carregar o resumo.\",\n  \"f4297f7b27ab6b92\": \"O resumo não está mais armazenado.\",\n  \"8e8c07b645fb2482\": \"Desfeito: a mensagem foi enviada novamente na sessão anterior.\",\n  \"d5161033ace44d3e\": \"Desfazendo…\",\n  \"b87d7b05e88320ea\": \"Nova sessão · a partir do resumo\",\n  \"587d58ac31d2211e\": \"Mostrar o resumo com que esta sessão começou\",\n  \"fb35048d6efa39af\": \"Nova sessão após longa inatividade\",\n  \"3c0d93515a80a395\": \"Quando você envia uma mensagem a uma conversa inativa há mais de {idle} minutos e com muito contexto, uma nova sessão do agente é iniciada a partir do resumo da conversa, em vez de retomar a anterior. O divisor permite ver o resumo e desfazer.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"966de4ab5b265f73\": \"A transcrição está ficando para trás\",\n  \"afaa52a782a04417\": \"A gravação será interrompida se a transcrição não conseguir acompanhar. Suas palavras gravadas continuarão sendo transcritas.\",\n  \"92176771de05a353\": \"Gravação interrompida enquanto a transcrição alcança o áudio\",\n  \"498edf5047c025d2\": \"Suas palavras gravadas ainda estão sendo transcritas.\",\n  \"333ca2faa4e935a3\": \"Não funcionou\",\n  \"de570747e1e7cdfa\": \"Em espera\",\n  \"d3d206fd083f7aa4\": \"Resultado\",\n  \"15b6a43a4e22cae9\": \"Adicione uma nota curta (opcional)\",\n  \"f3439d1621a2cd1a\": \"Adicionar nota\",\n  \"22d86168569bb964\": \"Editar nota\",\n  \"83be7b76863cadb1\": \"Falha ao salvar o fechamento\",\n  \"0c0761b14de67cd1\": \"Concluir e salvar isto como nota\",\n  \"8f9c27e04115b56c\": \"Uma nota pode ter até {max} caracteres\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Nível de raciocínio fixado em {level} para este thread.\",\n  \"4e3fef93cd28dacd\": \"Nível de raciocínio fixado em {level} para este projeto.\",\n  \"f97b9f0eeb36f891\": \"Nível de raciocínio fixado em {level} para todos os projetos.\",\n  \"85e4d6d263d6e132\": \"O nível de raciocínio segue o Auto. Fixe um nível para um thread, um projeto ou todos os projetos.\",\n  \"d41912827141ce0e\": \"Bloqueio do nível de raciocínio\",\n  \"ae38e2d388f9b634\": \"Fixar {level} para este thread\",\n  \"be59499d5beca27a\": \"Fixar {level} para este projeto\",\n  \"e58d9cbecfb7dfb6\": \"Fixar {level} para todos os projetos\",\n  \"549b015217a2090a\": \"Desbloquear este thread\",\n  \"f5c6e34bfdc1ead6\": \"Desbloquear este projeto\",\n  \"604263177f28c892\": \"Desbloquear todos os projetos\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/ru.json",
       "blob": "20cdd8617f61ba05b169155ca204d84fce36b5c6",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
@@ -445,13 +473,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"Новая сессия из сводки\",\n  \"3a672568f2d0fa05\": \"Поток некоторое время простаивал, поэтому это сообщение запустило новую сессию агента. Сначала ей был передан этот текст.\",\n  \"22bda2064e375ed7\": \"Загрузка сводки…\",\n  \"56ed6094062a029c\": \"Не удалось загрузить сводку.\",\n  \"f4297f7b27ab6b92\": \"Сводка больше не хранится.\",\n  \"8e8c07b645fb2482\": \"Отменено: сообщение отправлено повторно в прежней сессии.\",\n  \"d5161033ace44d3e\": \"Отмена…\",\n  \"b87d7b05e88320ea\": \"Новая сессия · из сводки\",\n  \"587d58ac31d2211e\": \"Показать сводку, с которой началась эта сессия\",\n  \"fb35048d6efa39af\": \"Новая сессия после долгого простоя\",\n  \"3c0d93515a80a395\": \"Когда вы пишете в поток, который простаивал более {idle} мин. и содержит много контекста, вместо возобновления старой сессии запускается новая сессия агента из сводки потока. Разделитель позволяет посмотреть сводку и отменить.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"966de4ab5b265f73\": \"Транскрипция отстает\",\n  \"afaa52a782a04417\": \"Запись остановится, если транскрипция не успеет обработать аудио. Записанные слова будут расшифрованы.\",\n  \"92176771de05a353\": \"Запись остановлена, пока транскрипция обрабатывает аудио\",\n  \"498edf5047c025d2\": \"Записанные слова все еще расшифровываются.\",\n  \"333ca2faa4e935a3\": \"Не сработало\",\n  \"de570747e1e7cdfa\": \"Отложено\",\n  \"d3d206fd083f7aa4\": \"Результат\",\n  \"15b6a43a4e22cae9\": \"Добавьте короткую заметку (необязательно)\",\n  \"f3439d1621a2cd1a\": \"Добавить заметку\",\n  \"22d86168569bb964\": \"Изменить заметку\",\n  \"83be7b76863cadb1\": \"Не удалось сохранить итог\",\n  \"0c0761b14de67cd1\": \"Завершить и сохранить это как заметку\",\n  \"8f9c27e04115b56c\": \"Заметка может содержать до {max} символов\",\n  \"6f868c6291fb429f\": \"Авто · {level}\",\n  \"4b31ba2c57b7f5ee\": \"авто · {level}\",\n  \"febf74bded3beeac\": \"Уровень рассуждения для этого треда закреплён на {level}.\",\n  \"4e3fef93cd28dacd\": \"Уровень рассуждения для этого проекта закреплён на {level}.\",\n  \"f97b9f0eeb36f891\": \"Уровень рассуждения для всех проектов закреплён на {level}.\",\n  \"85e4d6d263d6e132\": \"Уровень рассуждения определяется автоматически. Закрепите уровень для треда, проекта или всех проектов.\",\n  \"d41912827141ce0e\": \"Закрепление уровня рассуждения\",\n  \"ae38e2d388f9b634\": \"Закрепить {level} для этого треда\",\n  \"be59499d5beca27a\": \"Закрепить {level} для этого проекта\",\n  \"e58d9cbecfb7dfb6\": \"Закрепить {level} для всех проектов\",\n  \"549b015217a2090a\": \"Открепить этот тред\",\n  \"f5c6e34bfdc1ead6\": \"Открепить этот проект\",\n  \"604263177f28c892\": \"Открепить все проекты\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/sv.json",
       "blob": "dec8130de522acd420e5084593075c519002eec3",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
@@ -460,13 +492,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"Ny session från sammanfattningen\",\n  \"3a672568f2d0fa05\": \"Tråden hade varit inaktiv ett tag, så det här meddelandet startade en ny agentsession. Den fick först den här texten.\",\n  \"22bda2064e375ed7\": \"Läser in sammanfattningen…\",\n  \"56ed6094062a029c\": \"Det gick inte att läsa in sammanfattningen.\",\n  \"f4297f7b27ab6b92\": \"Sammanfattningen sparas inte längre.\",\n  \"8e8c07b645fb2482\": \"Ångrat: meddelandet skickades igen i den tidigare sessionen.\",\n  \"d5161033ace44d3e\": \"Ångrar…\",\n  \"b87d7b05e88320ea\": \"Ny session · från sammanfattningen\",\n  \"587d58ac31d2211e\": \"Visa sammanfattningen som den här sessionen startade från\",\n  \"fb35048d6efa39af\": \"Ny session efter lång inaktivitet\",\n  \"3c0d93515a80a395\": \"När du skriver i en tråd som varit inaktiv i över {idle} minuter och har mycket kontext startas en ny agentsession från trådens sammanfattning i stället för att den gamla återupptas. Avdelaren låter dig se sammanfattningen och ångra.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"966de4ab5b265f73\": \"Transkriberingen halkar efter\",\n  \"afaa52a782a04417\": \"Inspelningen stoppas om transkriberingen inte hinner ikapp. Dina inspelade ord kommer fortfarande att transkriberas.\",\n  \"92176771de05a353\": \"Inspelningen stoppades medan transkriberingen hinner ikapp\",\n  \"498edf5047c025d2\": \"Dina inspelade ord transkriberas fortfarande.\",\n  \"333ca2faa4e935a3\": \"Fungerade inte\",\n  \"de570747e1e7cdfa\": \"Pausad\",\n  \"d3d206fd083f7aa4\": \"Resultat\",\n  \"15b6a43a4e22cae9\": \"Lägg till en kort anteckning (valfritt)\",\n  \"f3439d1621a2cd1a\": \"Lägg till anteckning\",\n  \"22d86168569bb964\": \"Redigera anteckning\",\n  \"83be7b76863cadb1\": \"Det gick inte att spara avslutet\",\n  \"0c0761b14de67cd1\": \"Avsluta och spara detta som anteckning\",\n  \"8f9c27e04115b56c\": \"En anteckning kan vara högst {max} tecken\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Tänkenivån är låst till {level} för den här tråden.\",\n  \"4e3fef93cd28dacd\": \"Tänkenivån är låst till {level} för det här projektet.\",\n  \"f97b9f0eeb36f891\": \"Tänkenivån är låst till {level} för alla projekt.\",\n  \"85e4d6d263d6e132\": \"Tänkenivån följer Auto. Lås en nivå för en tråd, ett projekt eller alla projekt.\",\n  \"d41912827141ce0e\": \"Lås tänkenivå\",\n  \"ae38e2d388f9b634\": \"Lås {level} för den här tråden\",\n  \"be59499d5beca27a\": \"Lås {level} för det här projektet\",\n  \"e58d9cbecfb7dfb6\": \"Lås {level} för alla projekt\",\n  \"549b015217a2090a\": \"Lås upp den här tråden\",\n  \"f5c6e34bfdc1ead6\": \"Lås upp det här projektet\",\n  \"604263177f28c892\": \"Lås upp alla projekt\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/zh.json",
       "blob": "bb54babd6289397d32f2f9ded9805013049a8423",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
@@ -475,6 +511,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"从摘要开始的新会话\",\n  \"3a672568f2d0fa05\": \"该线程已闲置一段时间，因此这条消息启动了一个新的智能体会话。它首先收到了下面这段文字。\",\n  \"22bda2064e375ed7\": \"正在加载摘要…\",\n  \"56ed6094062a029c\": \"无法加载摘要。\",\n  \"f4297f7b27ab6b92\": \"摘要已不再保存。\",\n  \"8e8c07b645fb2482\": \"已撤销：消息已在之前的会话中重新发送。\",\n  \"d5161033ace44d3e\": \"正在撤销…\",\n  \"b87d7b05e88320ea\": \"新会话 · 来自摘要\",\n  \"587d58ac31d2211e\": \"显示此会话开始时使用的摘要\",\n  \"fb35048d6efa39af\": \"长时间闲置后开启新会话\",\n  \"3c0d93515a80a395\": \"当你向闲置超过 {idle} 分钟且上下文较多的线程发送消息时，会根据线程摘要启动新的智能体会话，而不是恢复旧会话。通过分隔线可以查看摘要并撤销。\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"966de4ab5b265f73\": \"转录进度落后\",\n  \"afaa52a782a04417\": \"如果转录无法赶上进度，录音将停止。已录制的内容仍会继续转录。\",\n  \"92176771de05a353\": \"录音已停止，正在等待转录赶上进度\",\n  \"498edf5047c025d2\": \"已录制的内容仍在转录中。\",\n  \"333ca2faa4e935a3\": \"没有成功\",\n  \"de570747e1e7cdfa\": \"已搁置\",\n  \"d3d206fd083f7aa4\": \"结果\",\n  \"15b6a43a4e22cae9\": \"添加简短备注(可选)\",\n  \"f3439d1621a2cd1a\": \"添加备注\",\n  \"22d86168569bb964\": \"编辑备注\",\n  \"83be7b76863cadb1\": \"保存结算失败\",\n  \"0c0761b14de67cd1\": \"结算并将此保存为备注\",\n  \"8f9c27e04115b56c\": \"备注最多可包含 {max} 个字符\",\n  \"6f868c6291fb429f\": \"自动 · {level}\",\n  \"4b31ba2c57b7f5ee\": \"自动 · {level}\",\n  \"febf74bded3beeac\": \"此对话的思考级别已锁定为 {level}。\",\n  \"4e3fef93cd28dacd\": \"此项目的思考级别已锁定为 {level}。\",\n  \"f97b9f0eeb36f891\": \"所有项目的思考级别已锁定为 {level}。\",\n  \"85e4d6d263d6e132\": \"思考级别跟随自动。可为单个对话、项目或所有项目锁定级别。\",\n  \"d41912827141ce0e\": \"思考级别锁定\",\n  \"ae38e2d388f9b634\": \"为此对话锁定 {level}\",\n  \"be59499d5beca27a\": \"为此项目锁定 {level}\",\n  \"e58d9cbecfb7dfb6\": \"为所有项目锁定 {level}\",\n  \"549b015217a2090a\": \"解锁此对话\",\n  \"f5c6e34bfdc1ead6\": \"解锁此项目\",\n  \"604263177f28c892\": \"解锁所有项目\"\n}"
         }
       ]
     },
@@ -1340,7 +1380,7 @@
     {
       "upstream": "packages/contracts/src/orchestrationV2.ts",
       "blob": "8255a1383f89e7339fc042177e62a79359b52814",
-      "reason": "Settlements: an optional note and outcome carried by the settle command and kept on the thread",
+      "reason": "Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too",
       "edits": [
         {
           "before": "import { ThreadQuestion } from \"./formReplies.ts\";",
@@ -1365,13 +1405,21 @@
         {
           "before": "    freshContext: OrchestrationV2Run.fields.freshContext,\n    inputIntent: OrchestrationV2UserMessageInputIntent,\n    text: Schema.String,\n    context: Schema.optional(OrchestrationMessageContext),",
           "after": "    freshContext: OrchestrationV2Run.fields.freshContext,\n    slubRotation: Schema.optional(Schema.Literals([\"summary\", \"undone\"])),\n    inputIntent: OrchestrationV2UserMessageInputIntent,\n    text: Schema.String,\n    context: Schema.optional(OrchestrationMessageContext),"
+        },
+        {
+          "before": "    attachments: Schema.Array(ChatAttachment),\n    modelSwitch: Schema.optional(OrchestrationV2ModelSwitch),\n  }),\n  Schema.Struct({\n    ...OrchestrationV2TurnItemBaseFields,\n    type: Schema.Literal(\"assistant_message\"),",
+          "after": "    attachments: Schema.Array(ChatAttachment),\n    modelSwitch: Schema.optional(OrchestrationV2ModelSwitch),\n    /** The effort level Auto picked for this prompt, when it did. */\n    autoEffort: Schema.optional(Schema.String),\n  }),\n  Schema.Struct({\n    ...OrchestrationV2TurnItemBaseFields,\n    type: Schema.Literal(\"assistant_message\"),"
+        },
+        {
+          "before": "    attachments: Schema.Array(ChatAttachment),\n    modelSwitch: Schema.optional(OrchestrationV2ModelSwitch),\n  }),\n  Schema.Struct({\n    ...OrchestrationV2TurnItemJsonBaseFields,\n    type: Schema.Literal(\"assistant_message\"),",
+          "after": "    attachments: Schema.Array(ChatAttachment),\n    modelSwitch: Schema.optional(OrchestrationV2ModelSwitch),\n    autoEffort: Schema.optional(Schema.String),\n  }),\n  Schema.Struct({\n    ...OrchestrationV2TurnItemJsonBaseFields,\n    type: Schema.Literal(\"assistant_message\"),"
         }
       ]
     },
     {
       "upstream": "apps/server/src/orchestration-v2/Orchestrator.ts",
       "blob": "cb0981623d47c74defc6810f7908fba662e6d7ba",
-      "reason": "Settlements: carry the settle note and outcome through the server",
+      "reason": "Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn; the thread keeps its Auto/lock mode",
       "edits": [
         {
           "before": "import { addThreadQuestions, resolveThreadQuestions } from \"./formReplies.ts\";",
@@ -1420,6 +1468,26 @@
         {
           "before": "        : projection.runs.filter(\n            (run) =>\n              isHandoffSourceRun(run) &&\n              run.ordinal >= contextBoundary &&\n              run.ordinal >\n                (requiresFullProviderSwitchContext",
           "after": "        : withoutUndoneRotationRuns(projection.runs, projection.turnItems).filter(\n            (run) =>\n              isHandoffSourceRun(run) &&\n              run.ordinal >= contextBoundary &&\n              run.ordinal >\n                (requiresFullProviderSwitchContext"
+        },
+        {
+          "before": "import { modelSwitchSince } from \"./modelSwitch.ts\";",
+          "after": "import { modelSwitchSince } from \"./modelSwitch.ts\";\nimport {\n  modelEffortChoicesFor,\n  resolveSendSelection,\n  threadSelectionAfterSend,\n  withoutAutoMarker,\n} from \"../../../slub/thinkingEffort.ts\";"
+        },
+        {
+          "before": "    let modelSelection = command.modelSelection ?? projection.thread.modelSelection;\n",
+          "after": "    let modelSelection = command.modelSelection ?? projection.thread.modelSelection;\n    // Auto thinking level: the run gets a resolved level; the thread keeps Auto or its lock.\n    const sendDriver = yield* providerAdapters.get(modelSelection.instanceId).pipe(\n      Effect.map((adapter) => adapter.driver as string | undefined),\n      Effect.orElseSucceed(() => undefined),\n    );\n    const effortChoices = modelEffortChoicesFor(\n      sendDriver === undefined || providerAdapters.getSnapshot === undefined\n        ? undefined\n        : (yield* providerAdapters\n            .getSnapshot(modelSelection.instanceId)\n            .pipe(Effect.orElseSucceed(() => undefined)))?.models,\n      modelSelection.model,\n      sendDriver ?? \"\",\n    );\n    const autoSelection =\n      sendDriver === undefined\n        ? { selection: modelSelection, threadSelection: modelSelection }\n        : resolveSendSelection({\n            driver: sendDriver,\n            sent: modelSelection,\n            thread: projection.thread.modelSelection,\n            text: command.text,\n            choices: effortChoices,\n            priorTurns: projection.runs.filter((run) => run.status !== \"rolled_back\").length,\n          });\n    modelSelection = autoSelection.selection;\n    let threadModelSelection = autoSelection.threadSelection;\n"
+        },
+        {
+          "before": "      modelSelection = queueTailModelSelection(projection);\n",
+          "after": "      modelSelection = queueTailModelSelection(projection);\n      // The tail's resolved level is not the thread's Auto or lock mode.\n      threadModelSelection =\n        sendDriver === undefined\n          ? modelSelection\n          : threadSelectionAfterSend(\n              withoutAutoMarker(modelSelection),\n              projection.thread.modelSelection,\n              sendDriver,\n            );\n"
+        },
+        {
+          "before": "    if (\n      !modelSelectionsEqual(projection.thread.modelSelection, modelSelection) ||\n      projection.thread.providerInstanceId !== modelSelection.instanceId\n    ) {\n      yield* emit(",
+          "after": "    if (\n      !modelSelectionsEqual(projection.thread.modelSelection, threadModelSelection) ||\n      projection.thread.providerInstanceId !== modelSelection.instanceId\n    ) {\n      yield* emit("
+        },
+        {
+          "before": "          ...projection.thread,\n          providerInstanceId: modelSelection.instanceId,\n          modelSelection,\n          updatedAt: now,",
+          "after": "          ...projection.thread,\n          providerInstanceId: modelSelection.instanceId,\n          modelSelection: threadModelSelection,\n          updatedAt: now,"
         }
       ]
     },
@@ -1615,18 +1683,22 @@
     {
       "upstream": "packages/contracts/src/orchestratorMcp.ts",
       "blob": "49595364ad78677fe9d15f26e2314c692ec4a2cd",
-      "reason": "Agents read a thread's rolling summary with t3_thread_read",
+      "reason": "Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included",
       "edits": [
         {
           "before": "  earlierPosition: Schema.optional(Schema.NullOr(NonNegativeInt)),\n});\nexport type OrchestratorMcpThreadReadResult",
           "after": "  earlierPosition: Schema.optional(Schema.NullOr(NonNegativeInt)),\n  /** The thread's rolling summary, when it has one. */\n  summary: Schema.optional(Schema.String),\n});\nexport type OrchestratorMcpThreadReadResult"
+        },
+        {
+          "before": "  mode: Schema.optional(Schema.Literals([\"auto\", \"queue\", \"steer\", \"restart\"])),\n  freshContext: Schema.optional(\n    Schema.Boolean.annotate({\n      description:\n        \"Start a new provider session without the thread's earlier context, like /clear. Never steers.\",\n    }),\n  ),\n  outputSchema: Schema.optional(\n    Schema.Record(Schema.String, Schema.Json).annotate({\n      description:\n        \"JSON Schema for a result the turn must return as data, read back as `output` from `t3_thread_wait`. Never steers.\",\n    }),\n  ),\n  clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),\n});\nexport type OrchestratorMcpThreadSendInput",
+          "after": "  mode: Schema.optional(Schema.Literals([\"auto\", \"queue\", \"steer\", \"restart\"])),\n  effort: Schema.optional(\n    Schema.String.annotate({\n      description:\n        \"Thinking level for this message only: `auto` (a level picked from the prompt) or a provider level such as `low`, `medium`, `high`. Claude and Codex only. Omit to follow the thread's own mode (Auto unless locked).\",\n    }),\n  ),\n  freshContext: Schema.optional(\n    Schema.Boolean.annotate({\n      description:\n        \"Start a new provider session without the thread's earlier context, like /clear. Never steers.\",\n    }),\n  ),\n  outputSchema: Schema.optional(\n    Schema.Record(Schema.String, Schema.Json).annotate({\n      description:\n        \"JSON Schema for a result the turn must return as data, read back as `output` from `t3_thread_wait`. Never steers.\",\n    }),\n  ),\n  clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),\n});\nexport type OrchestratorMcpThreadSendInput"
         }
       ]
     },
     {
       "upstream": "apps/server/src/mcp/OrchestratorMcpService.ts",
       "blob": "5c80c95805dea2ca0b72d942a7daf8e45cfd3a9b",
-      "reason": "t3_thread_read returns the thread's rolling summary",
+      "reason": "t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick)",
       "edits": [
         {
           "before": "import { formatThreadLink } from \"@t3tools/shared/threadLinks\";",
@@ -1641,8 +1713,16 @@
           "after": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n        ...(threadSummary.enabled && threadSummary.summary !== null\n          ? { summary: formatSummaryForAgent(threadSummary.summary) }\n          : {}),\n      } satisfies OrchestratorMcpThreadReadResult;"
         },
         {
-          "before": "          ...(input.freshContext ? { freshContext: true } : {}),",
-          "after": "          ...(input.freshContext === undefined ? {} : { freshContext: input.freshContext }),"
+          "before": "import * as ProviderRegistry from \"../provider/ProviderRegistry.ts\";",
+          "after": "import * as ProviderRegistry from \"../provider/ProviderRegistry.ts\";\nimport { withEffortMode } from \"../../../slub/thinkingEffort.ts\";"
+        },
+        {
+          "before": "      const mode = input.mode ?? \"auto\";\n      const key = yield* requestKey(input.clientRequestId);\n      const messageId = stableOperationMessageId({\n        scope,\n        requestKey: key,\n        operation: \"thread-send\",\n      });",
+          "after": "      const mode = input.mode ?? \"auto\";\n      const key = yield* requestKey(input.clientRequestId);\n      const messageId = stableOperationMessageId({\n        scope,\n        requestKey: key,\n        operation: \"thread-send\",\n      });\n      const effortDriver =\n        input.effort === undefined\n          ? undefined\n          : (yield* loadProviders).find(\n              (provider) => provider.instanceId === target.thread.modelSelection.instanceId,\n            )?.driver;"
+        },
+        {
+          "before": "          text: input.message,\n          attachments: [],\n          mode,\n          ...(input.freshContext ? { freshContext: true } : {}),",
+          "after": "          text: input.message,\n          attachments: [],\n          mode,\n          ...(input.effort !== undefined && effortDriver !== undefined\n            ? {\n                modelSelection: withEffortMode(\n                  target.thread.modelSelection,\n                  effortDriver,\n                  input.effort,\n                ),\n              }\n            : {}),\n          ...(input.freshContext === undefined ? {} : { freshContext: input.freshContext }),"
         }
       ]
     },
@@ -1895,136 +1975,406 @@
     {
       "upstream": "apps/web/src/components/chat/TimelineUserMessageRow.tsx",
       "blob": "92876af4f901540e8bf9d8b4a62f366f8b6e6c53",
-      "reason": "A session started from a thread summary says so, and opens the summary with Undo",
+      "reason": "A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small \"auto · level\" label under a message Auto picked the level for",
       "edits": [
         {
           "before": "import { FreshSessionRow, ModelSwitchRow } from \"./V2LifecycleRow\";",
-          "after": "import { ModelSwitchRow } from \"./V2LifecycleRow\";\nimport { SlubFreshSessionRow } from \"../../../../slub/ChainRotation\";"
+          "after": "import { ModelSwitchRow } from \"./V2LifecycleRow\";\nimport { SlubFreshSessionRow } from \"../../../../slub/ChainRotation\";\nimport { AutoEffortLabel } from \"../../../../slub/AutoEffortLabel.tsx\";"
         },
         {
           "before": "      {item?.type === \"user_message\" && item.freshContext ? <FreshSessionRow /> : null}",
           "after": "      {item?.type === \"user_message\" && item.freshContext ? (\n        <SlubFreshSessionRow\n          item={item}\n          environmentId={ctx.activeThreadEnvironmentId}\n          threadId={ctx.threadRef?.threadId ?? null}\n        />\n      ) : null}"
+        },
+        {
+          "before": "      <UserMessageContent row={row} />\n    </>",
+          "after": "      <UserMessageContent row={row} />\n      {item?.type === \"user_message\" && item.autoEffort ? (\n        <AutoEffortLabel level={item.autoEffort} />\n      ) : null}\n    </>"
         }
       ]
     },
     {
       "upstream": "apps/mobile/src/features/threads/ThreadFeed.tsx",
       "blob": "9deddb7e9fb7ffc6147e4e16f2f10bce1de19d9f",
-      "reason": "The mobile divider names a session started from a thread summary",
+      "reason": "The mobile divider names a session started from a thread summary; thinking-effort: \"auto · level\" divider for a message Auto picked the level for",
       "edits": [
         {
           "before": "              label={gt(\"New session\")}",
           "after": "              label={\n                info.item.message.projectedItem.item.slubRotation === undefined\n                  ? gt(\"New session\")\n                  : gt(\"New session · from summary\")\n              }"
+        },
+        {
+          "before": "          {renderFeedEntry(info, {\n            m,\n            userMessageGrouping: info.item.userMessageGrouping,",
+          "after": "          {info.item.type === \"message\" &&\n          info.item.message.projectedItem?.item.type === \"user_message\" &&\n          info.item.message.projectedItem.item.autoEffort ? (\n            <ThreadContextDivider\n              label={gt(\"auto · {level}\", {\n                level: info.item.message.projectedItem.item.autoEffort,\n              })}\n              iconColor={iconSubtleColor}\n            />\n          ) : null}\n          {renderFeedEntry(info, {\n            m,\n            userMessageGrouping: info.item.userMessageGrouping,"
         }
       ]
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/en.json",
       "blob": "9600ff5f6b5ede6e9a6c473d5a381d26777052d1",
-      "reason": "chain-rotation divider label",
+      "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"b87d7b05e88320ea\": \"New session · from summary\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/de.json",
       "blob": "73295d3123759ecb6ad0cfa3636783da15655380",
-      "reason": "chain-rotation divider label",
+      "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"b87d7b05e88320ea\": \"Neue Sitzung · aus der Zusammenfassung\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/es.json",
       "blob": "9e70765b24a6a2b949479722b9d3e574f2063a3f",
-      "reason": "chain-rotation divider label",
+      "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"b87d7b05e88320ea\": \"Nueva sesión · desde el resumen\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/fr.json",
       "blob": "e4c47a25ddbb02c35fb79ac2897b04a58473ff9e",
-      "reason": "chain-rotation divider label",
+      "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"b87d7b05e88320ea\": \"Nouvelle session · à partir du résumé\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ja.json",
       "blob": "c132090be453878ef8610e290fd6a5123c21f4ad",
-      "reason": "chain-rotation divider label",
+      "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"b87d7b05e88320ea\": \"新しいセッション · 要約から\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"自動 · {level}\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ko.json",
       "blob": "7f12443c1771ddaaaf0deec267e837d7c1bbed7c",
-      "reason": "chain-rotation divider label",
+      "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"b87d7b05e88320ea\": \"새 세션 · 요약에서 시작\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"자동 · {level}\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/pt-BR.json",
       "blob": "cd67e05b60f838c5a49f3fe9d769c9ef82749d68",
-      "reason": "chain-rotation divider label",
+      "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"b87d7b05e88320ea\": \"Nova sessão · a partir do resumo\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ru.json",
       "blob": "9aedde6ded33629193400b3d55db5c9a694b3eb0",
-      "reason": "chain-rotation divider label",
+      "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"b87d7b05e88320ea\": \"Новая сессия · из сводки\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"авто · {level}\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/sv.json",
       "blob": "3e24cd8ffb01b0eca9a837d9104b19442829ee31",
-      "reason": "chain-rotation divider label",
+      "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"b87d7b05e88320ea\": \"Ny session · från sammanfattningen\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/zh.json",
       "blob": "3172a74e82b2d0e345082ca45a0a2e0a4d7ab762",
-      "reason": "chain-rotation divider label",
+      "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"b87d7b05e88320ea\": \"新会话 · 来自摘要\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"自动 · {level}\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/orchestration-v2/modelSwitch.ts",
+      "blob": "9b904500fc661128d404c4242bc25031a4af9572",
+      "reason": "Auto thinking level: effort changes Auto made itself show no divider; the user message records the Auto level",
+      "edits": [
+        {
+          "before": "import { runRanAfter } from \"@t3tools/shared/orchestrationV2ThreadError\";",
+          "after": "import { runRanAfter } from \"@t3tools/shared/orchestrationV2ThreadError\";\nimport { autoEffortSwitch } from \"../../../slub/thinkingEffort.ts\";"
+        },
+        {
+          "before": "): Pick<Extract<OrchestrationV2TurnItem, { type: \"user_message\" }>, \"modelSwitch\"> {",
+          "after": "): Pick<\n  Extract<OrchestrationV2TurnItem, { type: \"user_message\" }>,\n  \"modelSwitch\" | \"autoEffort\"\n> {"
+        },
+        {
+          "before": "  return from === undefined || modelSelectionsEqual(from, to) ? {} : { modelSwitch: { from, to } };",
+          "after": "  return autoEffortSwitch(from, to, modelSelectionsEqual);"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/claudeModelOptions.ts",
+      "blob": "c3376ef7ed8dc898a88156f8a43f38fffb7fca4c",
+      "reason": "Auto thinking level: a stray Auto reaching Claude means no effort",
+      "edits": [
+        {
+          "before": "import type { ModelSelection } from \"@t3tools/contracts\";\n",
+          "after": "import type { ModelSelection } from \"@t3tools/contracts\";\nimport { unlessAuto } from \"../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "const rawEffort = getModelSelectionStringOptionValue(selection, \"effort\");",
+          "after": "const rawEffort = unlessAuto(getModelSelectionStringOptionValue(selection, \"effort\"));"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts",
+      "blob": "deda00171a80699df48ba8709676f290c40b2090",
+      "reason": "Auto thinking level: a stray Auto reaching a Codex turn means the default effort",
+      "edits": [
+        {
+          "before": "import { pipe } from \"effect/Function\";\n",
+          "after": "import { pipe } from \"effect/Function\";\nimport { unlessAuto } from \"../../../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "      getModelSelectionStringOptionValue(input.modelSelection, \"reasoningEffort\") ??\n      codexDefaultReasoningEffortOverride",
+          "after": "      unlessAuto(getModelSelectionStringOptionValue(input.modelSelection, \"reasoningEffort\")) ??\n      codexDefaultReasoningEffortOverride"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/textGeneration/ClaudeTextGeneration.ts",
+      "blob": "0d1c5eb54f38e0a33995e957e118cd9b7d84f2c2",
+      "reason": "Auto thinking level: a text-generation pick of Auto means no effort",
+      "edits": [
+        {
+          "before": "import * as Effect from \"effect/Effect\";\n",
+          "after": "import * as Effect from \"effect/Effect\";\nimport { unlessAuto } from \"../../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "const rawEffortSelection = getModelSelectionStringOptionValue(resolvedModelSelection, \"effort\");",
+          "after": "const rawEffortSelection = unlessAuto(\n      getModelSelectionStringOptionValue(resolvedModelSelection, \"effort\"),\n    );"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/textGeneration/CodexTextGeneration.ts",
+      "blob": "d1db00f7690f865b97f6d19343c3c8eacd3f594e",
+      "reason": "Auto thinking level: a text-generation pick of Auto means the default effort",
+      "edits": [
+        {
+          "before": "import * as Effect from \"effect/Effect\";\n",
+          "after": "import * as Effect from \"effect/Effect\";\nimport { unlessAuto } from \"../../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "          : getModelSelectionStringOptionValue(modelSelection, \"reasoningEffort\")) ??",
+          "after": "          : unlessAuto(getModelSelectionStringOptionValue(modelSelection, \"reasoningEffort\"))) ??"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/provider/ClaudeModelCatalog.ts",
+      "blob": "0eef865fa56c5e58ecb8148a69592302ecba65a8",
+      "reason": "Auto thinking level: every Claude model with an effort choice also offers Auto, as the default",
+      "edits": [
+        {
+          "before": "import type { ModelInfo as ClaudeModelInfo } from \"@anthropic-ai/claude-agent-sdk\";\n",
+          "after": "import type { ModelInfo as ClaudeModelInfo } from \"@anthropic-ai/claude-agent-sdk\";\nimport { withAutoEffort } from \"../../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "export function withUltracodeToggle(\n  capabilities: ModelCapabilities | null,\n): ModelCapabilities | null {\n  const descriptors = capabilities?.optionDescriptors ?? [];",
+          "after": "export function withUltracodeToggle(\n  capabilities: ModelCapabilities | null,\n): ModelCapabilities | null {\n  return withAutoEffort(withUltracodeToggleOnly(capabilities), \"claudeAgent\");\n}\n\nfunction withUltracodeToggleOnly(\n  capabilities: ModelCapabilities | null,\n): ModelCapabilities | null {\n  const descriptors = capabilities?.optionDescriptors ?? [];"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/provider/CodexProvider.ts",
+      "blob": "63154f4e99499219bed1cf277ef499f06f463f31",
+      "reason": "Auto thinking level: every Codex model with reasoning efforts also offers Auto, as the default",
+      "edits": [
+        {
+          "before": "import { pipe } from \"effect/Function\";\n",
+          "after": "import { pipe } from \"effect/Function\";\nimport { withAutoEffort } from \"../../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "export function mapCodexModelCapabilities(\n  model: CodexSchema.V2ModelListResponse__Model,\n): ModelCapabilities {\n",
+          "after": "export function mapCodexModelCapabilities(\n  model: CodexSchema.V2ModelListResponse__Model,\n): ModelCapabilities {\n  return withAutoEffort(mapCodexModelCapabilitiesOnly(model), \"codex\") ?? { optionDescriptors: [] };\n}\n\nfunction mapCodexModelCapabilitiesOnly(\n  model: CodexSchema.V2ModelListResponse__Model,\n): ModelCapabilities {\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/mcp/toolkits/orchestrator/tools.ts",
+      "blob": "f617b61fabaa3467b1f36de1e163dca52f3234fd",
+      "reason": "Auto thinking level: the send description says `effort` takes `auto`",
+      "edits": [
+        {
+          "before": "`restart`: interrupt and restart. A send to a finished child thread starts a fresh task and returns its `taskId`.",
+          "after": "`restart`: interrupt and restart. `effort`: `auto` or a level for this message only; omit it to follow the thread's mode. A send to a finished child thread starts a fresh task and returns its `taskId`."
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/mcp/toolkits/project/tools.ts",
+      "blob": "4aff1e4385c8d45fee62745dae8e660bd97c40e8",
+      "reason": "Auto thinking level: t3_thread_launch takes an effort for the first message, `auto` included",
+      "edits": [
+        {
+          "before": "Omit `projectId`, model and modes to inherit yours (outside a thread, pass `projectId` or `scratch`); modes cannot exceed yours.",
+          "after": "Omit `projectId`, model and modes to inherit yours (outside a thread, pass `projectId` or `scratch`); modes cannot exceed yours. `effort`: `auto` (a level picked from the prompt) or a level such as `high` for Claude and Codex; omit it to inherit the thread's mode."
+        },
+        {
+          "before": "    modelSelection: Schema.optional(ModelSelection),\n    runtimeMode: Schema.optional(RuntimeMode),\n    interactionMode: Schema.optional(ProviderInteractionMode),\n    workspaceStrategy:",
+          "after": "    modelSelection: Schema.optional(ModelSelection),\n    effort: Schema.optional(\n      Schema.String.annotate({\n        description:\n          \"`auto` (a level picked from the prompt) or a level such as `high`. Claude and Codex only. Omit to inherit the thread's mode (Auto unless locked).\",\n      }),\n    ),\n    runtimeMode: Schema.optional(RuntimeMode),\n    interactionMode: Schema.optional(ProviderInteractionMode),\n    workspaceStrategy:"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/mcp/toolkits/project/handlers.ts",
+      "blob": "75d11f46d066bfc07134ad60a7229cccc0dfaf0c",
+      "reason": "Auto thinking level: a launch with an effort starts at it (`auto` lets Auto pick)",
+      "edits": [
+        {
+          "before": "import * as ProviderRegistry from \"../../../provider/ProviderRegistry.ts\";",
+          "after": "import * as ProviderRegistry from \"../../../provider/ProviderRegistry.ts\";\nimport { withEffortMode } from \"../../../../../slub/thinkingEffort.ts\";"
+        },
+        {
+          "before": "        const modelSelection =\n          validatedModelSelection ??\n          launchedModel ??",
+          "after": "        const launchModelSelection =\n          validatedModelSelection ??\n          launchedModel ??"
+        },
+        {
+          "before": "        if (modelSelection === undefined)\n          return yield* new OrchestratorMcpFailure({\n            code: \"invalid_request\",\n            message:\n              \"Pass modelSelection: the project has no default model.",
+          "after": "        const effortDriver =\n          launchModelSelection === undefined || input.effort === undefined\n            ? undefined\n            : (yield* (yield* ProviderRegistry.ProviderRegistry).getProviders).find(\n                (provider) => provider.instanceId === launchModelSelection.instanceId,\n              )?.driver;\n        const modelSelection =\n          launchModelSelection !== undefined &&\n          effortDriver !== undefined &&\n          input.effort !== undefined\n            ? withEffortMode(launchModelSelection, effortDriver, input.effort)\n            : launchModelSelection;\n        if (modelSelection === undefined)\n          return yield* new OrchestratorMcpFailure({\n            code: \"invalid_request\",\n            message:\n              \"Pass modelSelection: the project has no default model."
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/useComposerSend.ts",
+      "blob": "9efeeec86853ffacfd7bfed29b61c08cf4ba2921",
+      "reason": "thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released",
+      "edits": [
+        {
+          "before": "import * as Equal from \"effect/Equal\";\n",
+          "after": "import * as Equal from \"effect/Equal\";\nimport { releaseOneShotEffort } from \"../../../../slub/thinkingEffortDraft.ts\";\n"
+        },
+        {
+          "before": "    if (sentDraftThreadRef) markPromotedDraftThreadByRef(sentDraftThreadRef);\n    clearComposerDraftContent(composerDraftTarget);\n",
+          "after": "    if (sentDraftThreadRef) markPromotedDraftThreadByRef(sentDraftThreadRef);\n    clearComposerDraftContent(composerDraftTarget);\n    releaseOneShotEffort(composerDraftTarget, ctxSelectedProvider);\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ComposerControlsBar.tsx",
+      "blob": "0688cdfe2b2ad029fdd2c7e94a7c12f9536ef561",
+      "reason": "thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread",
+      "edits": [
+        {
+          "before": "import { useApplyThreadModelPick } from \"./useApplyThreadModelPick\";\n",
+          "after": "import { useApplyThreadModelPick } from \"./useApplyThreadModelPick\";\nimport { ThinkingLock } from \"../../../../slub/ThinkingLock.tsx\";\nimport { supportsAutoEffort } from \"../../../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "    ...(routeKind === \"server\"\n      ? { threadRef: routeThreadRef, onDraftModelOptionsChange: applyRouteThreadModelPick }\n      : {}),",
+          "after": "    ...(routeKind === \"server\"\n      ? {\n          threadRef: routeThreadRef,\n          ...(supportsAutoEffort(selectedProvider)\n            ? {}\n            : { onDraftModelOptionsChange: applyRouteThreadModelPick }),\n        }\n      : {}),"
+        },
+        {
+          "before": "      {composerModelPicker}\n\n      <>",
+          "after": "      {composerModelPicker}\n      {supportsAutoEffort(selectedProvider) ? (\n        <ThinkingLock\n          environmentId={environmentId}\n          routeKind={routeKind}\n          routeThreadRef={routeThreadRef}\n          draftId={draftId}\n          driver={selectedProvider}\n          model={selectedModel}\n          models={selectedProviderModels}\n          selection={selectedModelSelection}\n          threadSelection={activeThreadModelSelection}\n          size={controlSize}\n        />\n      ) : null}\n\n      <>"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts",
+      "blob": "dd0e8f8cb48e27c5ca2f2574ff1217b2ff893f48",
+      "reason": "thinking-effort: the send path reads a model's effort choices from the provider's snapshot (Auto's normal tier is the model's own default)",
+      "edits": [
+        {
+          "before": "  readonly list: () => Effect.Effect<ReadonlyArray<ProviderInstanceId>>;\n",
+          "after": "  readonly list: () => Effect.Effect<ReadonlyArray<ProviderInstanceId>>;\n  readonly getSnapshot?: (\n    instanceId: ProviderInstanceId,\n  ) => Effect.Effect<ServerProvider | undefined>;\n"
+        },
+        {
+          "before": "      getMetadata: Effect.fn(\"ProviderAdapterRegistry.getMetadata\")(function* (instanceId) {\n",
+          "after": "      getSnapshot: (instanceId) =>\n        instances.getInstance(instanceId).pipe(\n          Effect.flatMap((instance) =>\n            instance === undefined ? Effect.undefined : instance.snapshot.getSnapshot,\n          ),\n        ),\n      getMetadata: Effect.fn(\"ProviderAdapterRegistry.getMetadata\")(function* (instanceId) {\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/composerDraftStore.ts",
+      "blob": "50c116b2f8056d750b1c35c49c36efe4ee7809e6",
+      "reason": "thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads",
+      "edits": [
+        {
+          "before": "import { elementContextToPreviewAnnotation } from \"./lib/elementContext\";\n",
+          "after": "import { elementContextToPreviewAnnotation } from \"./lib/elementContext\";\nimport { withoutOneShotEffort } from \"../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "          const providerOpts =\n            nextProviderOptions && nextProviderOptions.length > 0 ? nextProviderOptions : undefined;\n",
+          "after": "          const providerOpts =\n            nextProviderOptions && nextProviderOptions.length > 0 ? nextProviderOptions : undefined;\n          // A manual effort pick is for one prompt; sticky state is what new threads start from.\n          const stickyOpts = withoutOneShotEffort(providerOpts, normalizedProvider);\n"
+        },
+        {
+          "before": "              if (providerOpts) {\n                if (appliesToSticky) {\n                  nextStickyMap[instanceKey] = createModelSelection(\n                    instanceKey,\n                    stickyBase.model,\n                    providerOpts,\n                  );\n                }\n                nextOptionsByModel = {\n                  ...state.stickyOptionsByModelByProvider,\n                  [instanceKey]: {\n                    ...state.stickyOptionsByModelByProvider[instanceKey],\n                    [rememberedModel]: providerOpts,\n                  },\n                };",
+          "after": "              if (stickyOpts) {\n                if (appliesToSticky) {\n                  nextStickyMap[instanceKey] = createModelSelection(\n                    instanceKey,\n                    stickyBase.model,\n                    stickyOpts,\n                  );\n                }\n                nextOptionsByModel = {\n                  ...state.stickyOptionsByModelByProvider,\n                  [instanceKey]: {\n                    ...state.stickyOptionsByModelByProvider[instanceKey],\n                    [rememberedModel]: stickyOpts,\n                  },\n                };"
         }
       ]
     }

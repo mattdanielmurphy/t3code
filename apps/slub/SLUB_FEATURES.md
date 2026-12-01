@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 27 features covering 115 upstream overrides.
+Pinned to T3 v0.1.13: 28 features covering 129 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -49,16 +49,16 @@ Recordings of any length are transcribed in ordered background chunks of at most
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/pcmWorklet.ts`: replaced by `overrides/pcmWorklet.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/voiceInputSession.ts`: replaced by `overrides/voiceInputSession.ts`. Bounded background transcription without a five-minute capture stop.
-  - `apps/web/src/i18n/translations/de.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/en.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/es.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/fr.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/ja.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/ko.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/pt-BR.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/ru.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/sv.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/zh.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/de.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/en.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/es.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/fr.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ja.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ko.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/pt-BR.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ru.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/sv.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/zh.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
 - **Upstream code it imports:**
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
   - `apps/web/src/i18n/messages.ts`: `m`
@@ -401,8 +401,9 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
 - **Overlaps upstream:** Thread lifecycle on web, desktop and MCP
 - **Slub files:** `settlement.ts`, `SettlementLines.tsx`, `SettleWithNoteButton.tsx`, `SettleNoteField.tsx`, `useSaveSettlement.ts`
 - **Upstream overrides:**
-  - `packages/contracts/src/orchestrationV2.ts`: 6 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 12 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `packages/contracts/src/orchestrationV2.ts`: 8 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 17 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn; the thread keeps its Auto/lock mode.
+  - `apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts`: 2 exact edits. thinking-effort: the send path reads a model's effort choices from the provider's snapshot (Auto's normal tier is the model's own default).
   - `apps/server/src/orchestration-v2/ProjectionStore.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadMessageIntake.ts`: 1 exact edit. Settlements: images and files kept with a settle note are claimed by the thread.
@@ -463,11 +464,11 @@ Each thread keeps a rolling summary, updated with the text-generation model when
   - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
   - `packages/contracts/src/clientRpcPermissions.ts`: 2 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
-  - `packages/contracts/src/orchestratorMcp.ts`: 1 exact edit. Agents read a thread's rolling summary with t3_thread_read.
+  - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 2 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 7 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/server.ts`: 6 exact edits. Keeps each thread's rolling summary up to date when a turn settles.
-  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 4 exact edits. t3_thread_read returns the thread's rolling summary.
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 6 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick).
   - `packages/client-runtime/src/state/server.ts`: 2 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/threadActionMenu.logic.ts`: 3 exact edits. A Summary item in the thread menu.
   - `apps/web/src/hooks/useThreadActionMenu.ts`: 2 exact edits. The Summary menu item opens the summary dialog.
@@ -501,41 +502,41 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
 - **Overlaps upstream:** Server send path, context boundary, websocket methods, timeline divider, Settings
 - **Slub files:** `chainRotationContract.ts`, `chainRotationServer.ts`, `chainRotationStore.ts`, `ChainRotation.tsx`
 - **Upstream overrides:**
-  - `packages/contracts/src/orchestrationV2.ts`: 6 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread.
+  - `packages/contracts/src/orchestrationV2.ts`: 8 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
   - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
   - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
   - `packages/contracts/src/clientRpcPermissions.ts`: 2 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 12 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 17 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn; the thread keeps its Auto/lock mode.
   - `apps/server/src/orchestration-v2/contextBoundary.ts`: 1 exact edit. Chain rotation: an undone summary rotation is not a context boundary.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
-  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 4 exact edits. t3_thread_read returns the thread's rolling summary.
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 6 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick).
   - `apps/server/src/observability/RpcInstrumentation.ts`: 2 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 7 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/server.ts`: 6 exact edits. Keeps each thread's rolling summary up to date when a turn settles.
   - `packages/client-runtime/src/state/server.ts`: 2 exact edits. Slub's settings-defaults commands on the environment server atoms.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 2 exact edits. A session started from a thread summary says so, and opens the summary with Undo.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 3 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 4 exact edits. Thread summaries switch in Settings.
-  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 1 exact edit. The mobile divider names a session started from a thread summary.
-  - `apps/web/src/i18n/translations/de.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/en.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/es.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/fr.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/ja.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/ko.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/pt-BR.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/ru.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/sv.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/web/src/i18n/translations/zh.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
-  - `apps/mobile/src/i18n/translations/de.json`: 1 exact edit. chain-rotation divider label.
-  - `apps/mobile/src/i18n/translations/en.json`: 1 exact edit. chain-rotation divider label.
-  - `apps/mobile/src/i18n/translations/es.json`: 1 exact edit. chain-rotation divider label.
-  - `apps/mobile/src/i18n/translations/fr.json`: 1 exact edit. chain-rotation divider label.
-  - `apps/mobile/src/i18n/translations/ja.json`: 1 exact edit. chain-rotation divider label.
-  - `apps/mobile/src/i18n/translations/ko.json`: 1 exact edit. chain-rotation divider label.
-  - `apps/mobile/src/i18n/translations/pt-BR.json`: 1 exact edit. chain-rotation divider label.
-  - `apps/mobile/src/i18n/translations/ru.json`: 1 exact edit. chain-rotation divider label.
-  - `apps/mobile/src/i18n/translations/sv.json`: 1 exact edit. chain-rotation divider label.
-  - `apps/mobile/src/i18n/translations/zh.json`: 1 exact edit. chain-rotation divider label.
+  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 2 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for.
+  - `apps/web/src/i18n/translations/de.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/en.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/es.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/fr.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ja.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ko.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/pt-BR.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ru.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/sv.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/zh.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/de.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/en.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/es.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/fr.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/ja.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/ko.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/pt-BR.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/ru.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/sv.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/zh.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/contextBoundary.ts`: `contextBoundaryOrdinal`
   - `apps/server/src/orchestration-v2/EventSink.ts`
@@ -570,6 +571,71 @@ Append changed quota readings to userdata/quota-log.jsonl, preserving fractional
 - **Upstream code it imports:**
   - `packages/contracts/src/index.ts`: `ServerProviderUsageWindow`
 - **Keywords the audit matches:** quota, usage limits, JSONL
+
+## Auto thinking level per prompt, with a lock
+
+Claude and Codex effort gains Auto: a small local scorer picks a level for each prompt at send time (short follow-up low, ordinary the model's own default level, long or code or words like plan/debug/refactor high, 'think hard' the top), the composer previews it as 'Auto · high' and the sent message is labelled 'auto · high'. A manual pick applies to the next prompt only; a lock button beside the picker locks a level for this thread, this project or all projects (project and global use the existing default model selection). MCP t3_thread_send and t3_thread_launch accept effort/auto. Auto never changes the model and never adds a model-switch divider.
+
+- **ID:** `thinking-effort`
+- **Overlaps upstream:** Server send path (Orchestrator), provider option descriptors, composer, Settings default pickers, message rows (web, mobile), MCP send and launch
+- **Slub files:** `thinkingEffort.ts`, `thinkingEffortDraft.ts`, `ThinkingLock.tsx`, `AutoEffortLabel.tsx`
+- **Upstream overrides:**
+  - `apps/web/src/i18n/translations/de.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/en.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/es.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/fr.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ja.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ko.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/pt-BR.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ru.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/sv.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/zh.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `packages/contracts/src/orchestrationV2.ts`: 8 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 17 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn; the thread keeps its Auto/lock mode.
+  - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included.
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 6 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick).
+  - `apps/server/src/orchestration-v2/modelSwitch.ts`: 3 exact edits. Auto thinking level: effort changes Auto made itself show no divider; the user message records the Auto level.
+  - `apps/server/src/claudeModelOptions.ts`: 2 exact edits. Auto thinking level: a stray Auto reaching Claude means no effort.
+  - `apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts`: 2 exact edits. Auto thinking level: a stray Auto reaching a Codex turn means the default effort.
+  - `apps/server/src/textGeneration/ClaudeTextGeneration.ts`: 2 exact edits. Auto thinking level: a text-generation pick of Auto means no effort.
+  - `apps/server/src/textGeneration/CodexTextGeneration.ts`: 2 exact edits. Auto thinking level: a text-generation pick of Auto means the default effort.
+  - `apps/server/src/provider/ClaudeModelCatalog.ts`: 2 exact edits. Auto thinking level: every Claude model with an effort choice also offers Auto, as the default.
+  - `apps/server/src/provider/CodexProvider.ts`: 2 exact edits. Auto thinking level: every Codex model with reasoning efforts also offers Auto, as the default.
+  - `apps/server/src/mcp/toolkits/orchestrator/tools.ts`: 1 exact edit. Auto thinking level: the send description says `effort` takes `auto`.
+  - `apps/server/src/mcp/toolkits/project/tools.ts`: 2 exact edits. Auto thinking level: t3_thread_launch takes an effort for the first message, `auto` included.
+  - `apps/server/src/mcp/toolkits/project/handlers.ts`: 3 exact edits. Auto thinking level: a launch with an effort starts at it (`auto` lets Auto pick).
+  - `apps/web/src/components/chat/useComposerSend.ts`: 2 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
+  - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 3 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread.
+  - `apps/web/src/composerDraftStore.ts`: 3 exact edits. thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 3 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for.
+  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 2 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for.
+  - `apps/mobile/src/i18n/translations/de.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/es.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/fr.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/ja.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/ko.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/pt-BR.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/ru.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/sv.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/zh.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+  - `apps/mobile/src/i18n/translations/en.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
+- **Upstream code it imports:**
+  - `apps/web/src/components/chat/ComposerControl.tsx`: `ComposerControl`, `ComposerControlIcon`
+  - `apps/web/src/components/chat/composerEventScope.ts`: `useComposerMenuProps`
+  - `apps/web/src/components/settings/SettingsScopeContext.tsx`: `SettingsScopeProvider`
+  - `apps/web/src/components/settings/useScopedSettings.ts`: `useUpdateScopedSettings`
+  - `apps/web/src/components/settings/useSettingsProjectGroups.ts`: `useSettingsProjectGroups`
+  - `apps/web/src/components/ui/menu.tsx`: `Menu`, `MenuItem`, `MenuPopup`, `MenuSeparator`, `MenuTrigger`
+  - `apps/web/src/components/ui/tooltip.tsx`: `Tooltip`, `TooltipPopup`, `TooltipTrigger`
+  - `apps/web/src/composerDraftStore.ts`: `useComposerDraftStore`, `DraftId`, `useComposerThreadDraft`
+  - `apps/web/src/hooks/useSettings.ts`: `useEnvironmentSettings`
+  - `apps/web/src/state/entities.ts`: `useProject`, `useThreadShell`
+  - `apps/web/src/state/threads.ts`: `threadEnvironment`
+  - `apps/web/src/state/use-orchestration-command.ts`: `useOrchestrationCommand`
+  - `packages/client-runtime/src/environment/index.ts`: `scopedThreadKey`
+  - `packages/contracts/src/index.ts`: `ModelCapabilities`, `ProviderOptionDescriptor`, `ProviderInstanceId`, `ScopedThreadRef`, `EnvironmentId`, `ModelSelection`, `ProjectId`
+  - `packages/shared/src/projectSettings.ts`: `resolveProjectSettings`
+- **Keywords the audit matches:** effort, thinking level, reasoning effort, auto effort, lock, ultrathink, per prompt
 
 ## Tooling (not features)
 
