@@ -488,6 +488,15 @@
         "apps/web/src/components/settings/SettingsPanels.tsx"
       ],
       "keywords": ["summary", "thread summary", "chains", "cold thread", "rolling summary"]
+    },
+    {
+      "id": "quota-log",
+      "name": "Local quota reading history",
+      "summary": "Append changed quota readings to userdata/quota-log.jsonl, preserving fractional percentages and excluding account labels and credentials.",
+      "area": "Server provider quota updates and probes",
+      "files": ["quotaLog.ts"],
+      "upstream": ["packages/provider-core/src/server/managedProvider.ts"],
+      "keywords": ["quota", "usage limits", "JSONL"]
     }
   ]
 }

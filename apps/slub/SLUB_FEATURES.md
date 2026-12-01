@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 25 features covering 99 upstream overrides.
+Pinned to T3 v0.1.13: 26 features covering 100 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -486,6 +486,19 @@ Each thread keeps a rolling summary, updated with the text-generation model when
   - `packages/contracts/src/index.ts`: `ThreadId`, `EnvironmentId`, `ServerSettings`
   - `packages/shared/src/projectSettings.ts`: `resolveProjectSettings`
 - **Keywords the audit matches:** summary, thread summary, chains, cold thread, rolling summary
+
+## Local quota reading history
+
+Append changed quota readings to userdata/quota-log.jsonl, preserving fractional percentages and excluding account labels and credentials.
+
+- **ID:** `quota-log`
+- **Overlaps upstream:** Server provider quota updates and probes
+- **Slub files:** `quotaLog.ts`
+- **Upstream overrides:**
+  - `packages/provider-core/src/server/managedProvider.ts`: 5 exact edits. Record provider quota readings, including full probes and streamed updates.
+- **Upstream code it imports:**
+  - `packages/contracts/src/index.ts`: `ServerProviderUsageWindow`
+- **Keywords the audit matches:** quota, usage limits, JSONL
 
 ## Tooling (not features)
 

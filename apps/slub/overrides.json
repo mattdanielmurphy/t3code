@@ -1639,6 +1639,33 @@
           "after": "        disabled && !showUpdateIconState && \"opacity-60\",\n        selfUpdate.failed && \"text-destructive\","
         }
       ]
+    },
+    {
+      "upstream": "packages/provider-core/src/server/managedProvider.ts",
+      "blob": "2762930b5e1e9f8ae6311bd3c7ef61173b39dba8",
+      "reason": "Record provider quota readings, including full probes and streamed updates",
+      "edits": [
+        {
+          "before": "import * as ProviderHost from \"./ProviderHost.ts\";",
+          "after": "import * as ProviderHost from \"./ProviderHost.ts\";\nimport { recordQuotaReading } from \"../../../../apps/slub/quotaLog.ts\";"
+        },
+        {
+          "before": "  const initialSnapshot = yield* input.initialSnapshot(initialSettings);",
+          "after": "  const initialSnapshot = yield* input.initialSnapshot(initialSettings);\n  const logQuota = (update: Parameters<typeof recordQuotaReading>[1]) =>\n    recordQuotaReading(initialSnapshot.instanceId, update, host.paths.stateDir, () => {\n      Effect.runFork(Effect.logDebug(\"Quota log write failed\"));\n    });\n  if (initialSnapshot.usageLimits) logQuota({ ...initialSnapshot.usageLimits, complete: true });"
+        },
+        {
+          "before": "    // One failed periodic check over a ready provider",
+          "after": "    if (probedSnapshot.usageLimits) logQuota({ ...probedSnapshot.usageLimits, complete: true });\n    // One failed periodic check over a ready provider"
+        },
+        {
+          "before": "    function* (update) {\n      const snapshotToPublish",
+          "after": "    function* (update) {\n      logQuota(update);\n      const snapshotToPublish"
+        },
+        {
+          "before": "    const probed = yield* input.checkUsageLimits;",
+          "after": "    const probed = yield* input.checkUsageLimits;\n    if (probed) logQuota({ ...probed, complete: true });"
+        }
+      ]
     }
   ]
 }
