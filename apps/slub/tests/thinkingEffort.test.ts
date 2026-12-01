@@ -1,0 +1,220 @@
+import { expect, it } from "vite-plus/test";
+import {
+  AUTO_EFFORT,
+  AUTO_EFFORT_MARKER,
+  effortLockLayer,
+  effortOptionValue,
+  isAutoRun,
+  resolveAutoEffort,
+  resolveSendSelection,
+  scoreAutoEffort,
+  threadSelectionAfterSend,
+  withEffortMode,
+} from "../thinkingEffort.ts";
+
+const claude = (effort?: string, extra: Array<{ id: string; value: string | boolean }> = []) => ({
+  instanceId: "claudeAgent",
+  model: "claude-opus-5-5",
+  options: [...(effort ? [{ id: "effort", value: effort }] : []), ...extra],
+});
+const codex = (effort?: string) => ({
+  instanceId: "codex",
+  model: "gpt-5.5",
+  options: effort ? [{ id: "reasoningEffort", value: effort }] : [],
+});
+
+const tier = (text: string, priorTurns = 3) => scoreAutoEffort({ text, priorTurns }).tier;
+
+it("scores short follow-ups low, but never a first prompt", () => {
+  expect(tier("ok do it")).toBe("low");
+  expect(tier("ok do it", 0)).toBe("normal");
+});
+
+it("keeps ordinary prompts at the normal tier", () => {
+  expect(tier("Rename the Save button to Apply and update the test that mentions it.")).toBe(
+    "normal",
+  );
+});
+
+it("scores code, stack traces, long prompts and heavy words high", () => {
+  expect(tier("fix this\n```ts\nconst a = 1;\n```")).toBe("high");
+  expect(tier("it crashed\n  at render (app.js:10:5)\n  at main (app.js:2:1)")).toBe("high");
+  expect(tier("x ".repeat(700))).toBe("high");
+  expect(tier("Please debug and investigate why the sync fails")).toBe("high");
+  expect(tier("Why is this slow?")).toBe("normal");
+});
+
+it("sends explicit think-hard requests to the top tier", () => {
+  expect(tier("ultrathink about the cache")).toBe("top");
+  expect(tier("please think harder here", 0)).toBe("top");
+});
+
+it("maps tiers to each driver's levels and clamps to the levels a model offers", () => {
+  const input = { text: "ultrathink", priorTurns: 2 };
+  expect(resolveAutoEffort({ driver: "claudeAgent", ...input })?.level).toBe("xhigh");
+  expect(resolveAutoEffort({ driver: "codex", ...input })?.level).toBe("xhigh");
+  expect(
+    resolveAutoEffort({ driver: "codex", ...input, available: ["low", "medium", "high"] })?.level,
+  ).toBe("high");
+  expect(resolveAutoEffort({ driver: "cursor", ...input })).toBeNull();
+});
+
+it("resolves an Auto send to a level and marks the run, leaving the thread on Auto", () => {
+  const sent = claude(AUTO_EFFORT);
+  const result = resolveSendSelection({
+    driver: "claudeAgent",
+    sent,
+    thread: claude(AUTO_EFFORT),
+    text: "Why does this fail? Please debug it",
+    priorTurns: 2,
+  });
+  expect(effortOptionValue(result.selection, "claudeAgent")).toBe("high");
+  expect(isAutoRun(result.selection)).toBe(true);
+  expect(effortOptionValue(result.threadSelection, "claudeAgent")).toBe(AUTO_EFFORT);
+  expect(result.selection.options?.some((o) => o.id === AUTO_EFFORT_MARKER)).toBe(true);
+});
+
+it("leaves a manual pick unchanged on the run and on the thread's mode", () => {
+  const result = resolveSendSelection({
+    driver: "claudeAgent",
+    sent: claude("low"),
+    thread: claude(AUTO_EFFORT),
+    text: "anything at all",
+    priorTurns: 2,
+  });
+  expect(effortOptionValue(result.selection, "claudeAgent")).toBe("low");
+  expect(isAutoRun(result.selection)).toBe(false);
+  // One-shot: the thread keeps Auto, so the next prompt returns to it.
+  expect(effortOptionValue(result.threadSelection, "claudeAgent")).toBe(AUTO_EFFORT);
+});
+
+it("keeps a locked thread's level after a one-shot pick", () => {
+  const result = resolveSendSelection({
+    driver: "codex",
+    sent: codex("low"),
+    thread: codex("high"),
+    text: "x",
+    priorTurns: 1,
+  });
+  expect(effortOptionValue(result.selection, "codex")).toBe("low");
+  expect(effortOptionValue(result.threadSelection, "codex")).toBe("high");
+});
+
+it("lets a model change carry the thread's effort mode and an instance change replace it", () => {
+  const sameInstance = { ...claude("high"), model: "claude-sonnet-5-5" };
+  expect(
+    effortOptionValue(
+      threadSelectionAfterSend(sameInstance, claude(AUTO_EFFORT), "claudeAgent"),
+      "claudeAgent",
+    ),
+  ).toBe(AUTO_EFFORT);
+  const other = {
+    instanceId: "claudeAgent-2",
+    model: "m",
+    options: [{ id: "effort", value: "low" }],
+  };
+  expect(threadSelectionAfterSend(other, claude(AUTO_EFFORT), "claudeAgent")).toBe(other);
+});
+
+it("leaves other providers untouched", () => {
+  const sent = { instanceId: "cursor", model: "m", options: [{ id: "effort", value: "high" }] };
+  const result = resolveSendSelection({
+    driver: "cursor",
+    sent,
+    thread: { instanceId: "cursor", model: "m", options: [{ id: "effort", value: "low" }] },
+    text: "x",
+    priorTurns: 3,
+  });
+  expect(result.selection).toBe(sent);
+  expect(result.threadSelection).toBe(sent);
+});
+
+it("names the layer that holds a lock and treats Auto as unlocked", () => {
+  const args = { driver: "claudeAgent" };
+  expect(
+    effortLockLayer({ ...args, thread: claude("high"), project: claude("high"), global: null }),
+  ).toEqual({ layer: "project", level: "high" });
+  expect(
+    effortLockLayer({ ...args, thread: claude("high"), project: null, global: claude("high") }),
+  ).toEqual({ layer: "global", level: "high" });
+  expect(
+    effortLockLayer({ ...args, thread: claude("low"), project: claude("high"), global: null }),
+  ).toEqual({ layer: "thread", level: "low" });
+  expect(
+    effortLockLayer({
+      ...args,
+      thread: claude(AUTO_EFFORT),
+      project: claude("high"),
+      global: null,
+    }),
+  ).toBeNull();
+});
+
+it("locks and unlocks by rewriting the effort option", () => {
+  const locked = withEffortMode(claude(AUTO_EFFORT), "claudeAgent", "medium");
+  expect(effortOptionValue(locked, "claudeAgent")).toBe("medium");
+  expect(effortOptionValue(withEffortMode(locked, "claudeAgent", AUTO_EFFORT), "claudeAgent")).toBe(
+    AUTO_EFFORT,
+  );
+});
+
+import { autoEffortSwitch, withAutoEffort, withAutoLevel } from "../thinkingEffort.ts";
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+
+it("treats a thread with no effort as Auto", () => {
+  const result = resolveSendSelection({
+    driver: "codex",
+    sent: codex(),
+    thread: codex(),
+    text: "ultrathink",
+    priorTurns: 1,
+  });
+  expect(effortOptionValue(result.selection, "codex")).toBe("xhigh");
+  expect(isAutoRun(result.selection)).toBe(true);
+});
+
+it("hides effort changes Auto made but keeps model changes and manual changes", () => {
+  const autoHigh = withAutoLevel(claude(AUTO_EFFORT), "claudeAgent", "high");
+  const autoLow = withAutoLevel(claude(AUTO_EFFORT), "claudeAgent", "low");
+  expect(autoEffortSwitch(autoHigh, autoLow, same)).toEqual({ autoEffort: "low" });
+  const otherModel = { ...autoLow, model: "claude-sonnet-5-5" };
+  expect(autoEffortSwitch(autoHigh, otherModel, same).modelSwitch?.to.model).toBe(
+    "claude-sonnet-5-5",
+  );
+  expect(autoEffortSwitch(claude("high"), claude("low"), same).modelSwitch).toBeDefined();
+  expect(autoEffortSwitch(claude("high"), claude("high"), same)).toEqual({});
+  const shown = autoEffortSwitch(autoHigh, { ...claude("low") }, same).modelSwitch;
+  expect(shown?.from.options?.some((o) => o.id === AUTO_EFFORT_MARKER)).toBe(false);
+});
+
+it("offers Auto as the first and default effort choice without touching other models", () => {
+  const caps = {
+    optionDescriptors: [
+      {
+        id: "effort",
+        label: "Effort",
+        type: "select" as const,
+        options: [
+          { id: "low", label: "Low" },
+          { id: "high", label: "High", isDefault: true },
+        ],
+        currentValue: "high",
+      },
+    ],
+  };
+  const withAuto = withAutoEffort(caps, "claudeAgent");
+  const descriptor = withAuto?.optionDescriptors?.[0];
+  expect(descriptor?.type === "select" && descriptor.options.map((o) => o.id)).toEqual([
+    "auto",
+    "low",
+    "high",
+  ]);
+  expect(descriptor?.type === "select" && descriptor.options.filter((o) => o.isDefault)).toEqual([
+    { id: "auto", label: "Auto", isDefault: true },
+  ]);
+  expect(descriptor?.type === "select" && descriptor.currentValue).toBe("auto");
+  expect(withAutoEffort(caps, "cursor")).toBe(caps);
+  expect(withAutoEffort(withAuto, "claudeAgent")).toBe(withAuto);
+  expect(withAutoEffort({ optionDescriptors: [] }, "claudeAgent")?.optionDescriptors).toEqual([]);
+});

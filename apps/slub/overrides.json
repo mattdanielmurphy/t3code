@@ -1244,7 +1244,7 @@
     {
       "upstream": "packages/contracts/src/orchestrationV2.ts",
       "blob": "8255a1383f89e7339fc042177e62a79359b52814",
-      "reason": "Settlements: an optional note and outcome carried by the settle command and kept on the thread",
+      "reason": "Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too",
       "edits": [
         {
           "before": "import { ThreadQuestion } from \"./formReplies.ts\";",
@@ -1261,13 +1261,21 @@
         {
           "before": "    type: Schema.Literal(\"thread.settle\"),\n    commandId: CommandId,\n    threadId: ThreadId,\n    expectedLatestRunId: Schema.optional(RunId),\n    settledAt: Schema.optional(Schema.DateTimeUtc),\n",
           "after": "    type: Schema.Literal(\"thread.settle\"),\n    commandId: CommandId,\n    threadId: ThreadId,\n    expectedLatestRunId: Schema.optional(RunId),\n    settledAt: Schema.optional(Schema.DateTimeUtc),\n    settlement: Schema.optional(ThreadSettlementInput),\n"
+        },
+        {
+          "before": "    attachments: Schema.Array(ChatAttachment),\n    modelSwitch: Schema.optional(OrchestrationV2ModelSwitch),\n  }),\n  Schema.Struct({\n    ...OrchestrationV2TurnItemBaseFields,\n    type: Schema.Literal(\"assistant_message\"),",
+          "after": "    attachments: Schema.Array(ChatAttachment),\n    modelSwitch: Schema.optional(OrchestrationV2ModelSwitch),\n    /** The effort level Auto picked for this prompt, when it did. */\n    autoEffort: Schema.optional(Schema.String),\n  }),\n  Schema.Struct({\n    ...OrchestrationV2TurnItemBaseFields,\n    type: Schema.Literal(\"assistant_message\"),"
+        },
+        {
+          "before": "    attachments: Schema.Array(ChatAttachment),\n    modelSwitch: Schema.optional(OrchestrationV2ModelSwitch),\n  }),\n  Schema.Struct({\n    ...OrchestrationV2TurnItemJsonBaseFields,\n    type: Schema.Literal(\"assistant_message\"),",
+          "after": "    attachments: Schema.Array(ChatAttachment),\n    modelSwitch: Schema.optional(OrchestrationV2ModelSwitch),\n    autoEffort: Schema.optional(Schema.String),\n  }),\n  Schema.Struct({\n    ...OrchestrationV2TurnItemJsonBaseFields,\n    type: Schema.Literal(\"assistant_message\"),"
         }
       ]
     },
     {
       "upstream": "apps/server/src/orchestration-v2/Orchestrator.ts",
       "blob": "cb0981623d47c74defc6810f7908fba662e6d7ba",
-      "reason": "Settlements: carry the settle note and outcome through the server",
+      "reason": "Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn; the thread keeps its Auto/lock mode",
       "edits": [
         {
           "before": "import { addThreadQuestions, resolveThreadQuestions } from \"./formReplies.ts\";",
@@ -1276,6 +1284,26 @@
         {
           "before": "            settledAt: alreadySettled ? thread.settledAt : (command.settledAt ?? now),\n",
           "after": "            settledAt: alreadySettled ? thread.settledAt : (command.settledAt ?? now),\n            ...settlementsPatch(\n              thread.settlements,\n              command.settlement,\n              DateTime.formatIso(now),\n              alreadySettled && thread.settledAt !== null ? DateTime.formatIso(thread.settledAt) : null,\n            ),\n"
+        },
+        {
+          "before": "import { modelSwitchSince } from \"./modelSwitch.ts\";",
+          "after": "import { modelSwitchSince } from \"./modelSwitch.ts\";\nimport {\n  resolveSendSelection,\n  threadSelectionAfterSend,\n  withoutAutoMarker,\n} from \"../../../slub/thinkingEffort.ts\";"
+        },
+        {
+          "before": "    let modelSelection = command.modelSelection ?? projection.thread.modelSelection;\n",
+          "after": "    let modelSelection = command.modelSelection ?? projection.thread.modelSelection;\n    // Auto thinking level: the run gets a resolved level; the thread keeps Auto or its lock.\n    const sendDriver = yield* providerAdapters.get(modelSelection.instanceId).pipe(\n      Effect.map((adapter) => adapter.driver as string | undefined),\n      Effect.orElseSucceed(() => undefined),\n    );\n    const autoSelection =\n      sendDriver === undefined\n        ? { selection: modelSelection, threadSelection: modelSelection }\n        : resolveSendSelection({\n            driver: sendDriver,\n            sent: modelSelection,\n            thread: projection.thread.modelSelection,\n            text: command.text,\n            priorTurns: projection.runs.filter((run) => run.status !== \"rolled_back\").length,\n          });\n    modelSelection = autoSelection.selection;\n    let threadModelSelection = autoSelection.threadSelection;\n"
+        },
+        {
+          "before": "      modelSelection = queueTailModelSelection(projection);\n",
+          "after": "      modelSelection = queueTailModelSelection(projection);\n      // The tail's resolved level is not the thread's Auto or lock mode.\n      threadModelSelection =\n        sendDriver === undefined\n          ? modelSelection\n          : threadSelectionAfterSend(\n              withoutAutoMarker(modelSelection),\n              projection.thread.modelSelection,\n              sendDriver,\n            );\n"
+        },
+        {
+          "before": "    if (\n      !modelSelectionsEqual(projection.thread.modelSelection, modelSelection) ||\n      projection.thread.providerInstanceId !== modelSelection.instanceId\n    ) {\n      yield* emit(",
+          "after": "    if (\n      !modelSelectionsEqual(projection.thread.modelSelection, threadModelSelection) ||\n      projection.thread.providerInstanceId !== modelSelection.instanceId\n    ) {\n      yield* emit("
+        },
+        {
+          "before": "          ...projection.thread,\n          providerInstanceId: modelSelection.instanceId,\n          modelSelection,\n          updatedAt: now,",
+          "after": "          ...projection.thread,\n          providerInstanceId: modelSelection.instanceId,\n          modelSelection: threadModelSelection,\n          updatedAt: now,"
         }
       ]
     },
@@ -1467,18 +1495,22 @@
     {
       "upstream": "packages/contracts/src/orchestratorMcp.ts",
       "blob": "49595364ad78677fe9d15f26e2314c692ec4a2cd",
-      "reason": "Agents read a thread's rolling summary with t3_thread_read",
+      "reason": "Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included",
       "edits": [
         {
           "before": "  earlierPosition: Schema.optional(Schema.NullOr(NonNegativeInt)),\n});\nexport type OrchestratorMcpThreadReadResult",
           "after": "  earlierPosition: Schema.optional(Schema.NullOr(NonNegativeInt)),\n  /** The thread's rolling summary, when it has one. */\n  summary: Schema.optional(Schema.String),\n});\nexport type OrchestratorMcpThreadReadResult"
+        },
+        {
+          "before": "  mode: Schema.optional(Schema.Literals([\"auto\", \"queue\", \"steer\", \"restart\"])),\n  freshContext: Schema.optional(\n    Schema.Boolean.annotate({\n      description:\n        \"Start a new provider session without the thread's earlier context, like /clear. Never steers.\",\n    }),\n  ),\n  outputSchema: Schema.optional(\n    Schema.Record(Schema.String, Schema.Json).annotate({\n      description:\n        \"JSON Schema for a result the turn must return as data, read back as `output` from `t3_thread_wait`. Never steers.\",\n    }),\n  ),\n  clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),\n});\nexport type OrchestratorMcpThreadSendInput",
+          "after": "  mode: Schema.optional(Schema.Literals([\"auto\", \"queue\", \"steer\", \"restart\"])),\n  effort: Schema.optional(\n    Schema.String.annotate({\n      description:\n        \"Thinking level for this message only: `auto` (a level picked from the prompt) or a provider level such as `low`, `medium`, `high`. Claude and Codex only. Omit to follow the thread's own mode (Auto unless locked).\",\n    }),\n  ),\n  freshContext: Schema.optional(\n    Schema.Boolean.annotate({\n      description:\n        \"Start a new provider session without the thread's earlier context, like /clear. Never steers.\",\n    }),\n  ),\n  outputSchema: Schema.optional(\n    Schema.Record(Schema.String, Schema.Json).annotate({\n      description:\n        \"JSON Schema for a result the turn must return as data, read back as `output` from `t3_thread_wait`. Never steers.\",\n    }),\n  ),\n  clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),\n});\nexport type OrchestratorMcpThreadSendInput"
         }
       ]
     },
     {
       "upstream": "apps/server/src/mcp/OrchestratorMcpService.ts",
       "blob": "5c80c95805dea2ca0b72d942a7daf8e45cfd3a9b",
-      "reason": "t3_thread_read returns the thread's rolling summary",
+      "reason": "t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick)",
       "edits": [
         {
           "before": "import { formatThreadLink } from \"@t3tools/shared/threadLinks\";",
@@ -1491,6 +1523,18 @@
         {
           "before": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n      } satisfies OrchestratorMcpThreadReadResult;",
           "after": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n        ...(threadSummary.enabled && threadSummary.summary !== null\n          ? { summary: formatSummaryForAgent(threadSummary.summary) }\n          : {}),\n      } satisfies OrchestratorMcpThreadReadResult;"
+        },
+        {
+          "before": "import * as ProviderRegistry from \"../provider/ProviderRegistry.ts\";",
+          "after": "import * as ProviderRegistry from \"../provider/ProviderRegistry.ts\";\nimport { withEffortMode } from \"../../../slub/thinkingEffort.ts\";"
+        },
+        {
+          "before": "      const mode = input.mode ?? \"auto\";\n      const key = yield* requestKey(input.clientRequestId);\n      const messageId = stableOperationMessageId({\n        scope,\n        requestKey: key,\n        operation: \"thread-send\",\n      });",
+          "after": "      const mode = input.mode ?? \"auto\";\n      const key = yield* requestKey(input.clientRequestId);\n      const messageId = stableOperationMessageId({\n        scope,\n        requestKey: key,\n        operation: \"thread-send\",\n      });\n      const effortDriver =\n        input.effort === undefined\n          ? undefined\n          : (yield* loadProviders).find(\n              (provider) => provider.instanceId === target.thread.modelSelection.instanceId,\n            )?.driver;"
+        },
+        {
+          "before": "          text: input.message,\n          attachments: [],\n          mode,\n          ...(input.freshContext ? { freshContext: true } : {}),",
+          "after": "          text: input.message,\n          attachments: [],\n          mode,\n          ...(input.effort !== undefined && effortDriver !== undefined\n            ? {\n                modelSelection: withEffortMode(\n                  target.thread.modelSelection,\n                  effortDriver,\n                  input.effort,\n                ),\n              }\n            : {}),\n          ...(input.freshContext ? { freshContext: true } : {}),"
         }
       ]
     },
@@ -1706,6 +1750,160 @@
         {
           "before": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    const projects = readProjects();",
           "after": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    announceNewThread();\n    const projects = readProjects();"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/orchestration-v2/modelSwitch.ts",
+      "blob": "9b904500fc661128d404c4242bc25031a4af9572",
+      "reason": "Auto thinking level: effort changes Auto made itself show no divider; the user message records the Auto level",
+      "edits": [
+        {
+          "before": "import { runRanAfter } from \"@t3tools/shared/orchestrationV2ThreadError\";",
+          "after": "import { runRanAfter } from \"@t3tools/shared/orchestrationV2ThreadError\";\nimport { autoEffortSwitch } from \"../../../slub/thinkingEffort.ts\";"
+        },
+        {
+          "before": "): Pick<Extract<OrchestrationV2TurnItem, { type: \"user_message\" }>, \"modelSwitch\"> {",
+          "after": "): Pick<\n  Extract<OrchestrationV2TurnItem, { type: \"user_message\" }>,\n  \"modelSwitch\" | \"autoEffort\"\n> {"
+        },
+        {
+          "before": "  return from === undefined || modelSelectionsEqual(from, to) ? {} : { modelSwitch: { from, to } };",
+          "after": "  return autoEffortSwitch(from, to, modelSelectionsEqual);"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/claudeModelOptions.ts",
+      "blob": "c3376ef7ed8dc898a88156f8a43f38fffb7fca4c",
+      "reason": "Auto thinking level: a stray Auto reaching Claude means no effort",
+      "edits": [
+        {
+          "before": "import type { ModelSelection } from \"@t3tools/contracts\";\n",
+          "after": "import type { ModelSelection } from \"@t3tools/contracts\";\nimport { unlessAuto } from \"../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "const rawEffort = getModelSelectionStringOptionValue(selection, \"effort\");",
+          "after": "const rawEffort = unlessAuto(getModelSelectionStringOptionValue(selection, \"effort\"));"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts",
+      "blob": "deda00171a80699df48ba8709676f290c40b2090",
+      "reason": "Auto thinking level: a stray Auto reaching a Codex turn means the default effort",
+      "edits": [
+        {
+          "before": "import { pipe } from \"effect/Function\";\n",
+          "after": "import { pipe } from \"effect/Function\";\nimport { unlessAuto } from \"../../../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "      getModelSelectionStringOptionValue(input.modelSelection, \"reasoningEffort\") ??\n      codexDefaultReasoningEffortOverride",
+          "after": "      unlessAuto(getModelSelectionStringOptionValue(input.modelSelection, \"reasoningEffort\")) ??\n      codexDefaultReasoningEffortOverride"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/textGeneration/ClaudeTextGeneration.ts",
+      "blob": "0d1c5eb54f38e0a33995e957e118cd9b7d84f2c2",
+      "reason": "Auto thinking level: a text-generation pick of Auto means no effort",
+      "edits": [
+        {
+          "before": "import * as Effect from \"effect/Effect\";\n",
+          "after": "import * as Effect from \"effect/Effect\";\nimport { unlessAuto } from \"../../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "const rawEffortSelection = getModelSelectionStringOptionValue(resolvedModelSelection, \"effort\");",
+          "after": "const rawEffortSelection = unlessAuto(\n      getModelSelectionStringOptionValue(resolvedModelSelection, \"effort\"),\n    );"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/textGeneration/CodexTextGeneration.ts",
+      "blob": "d1db00f7690f865b97f6d19343c3c8eacd3f594e",
+      "reason": "Auto thinking level: a text-generation pick of Auto means the default effort",
+      "edits": [
+        {
+          "before": "import * as Effect from \"effect/Effect\";\n",
+          "after": "import * as Effect from \"effect/Effect\";\nimport { unlessAuto } from \"../../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "          : getModelSelectionStringOptionValue(modelSelection, \"reasoningEffort\")) ??",
+          "after": "          : unlessAuto(getModelSelectionStringOptionValue(modelSelection, \"reasoningEffort\"))) ??"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/provider/ClaudeModelCatalog.ts",
+      "blob": "0eef865fa56c5e58ecb8148a69592302ecba65a8",
+      "reason": "Auto thinking level: every Claude model with an effort choice also offers Auto, as the default",
+      "edits": [
+        {
+          "before": "import type { ModelInfo as ClaudeModelInfo } from \"@anthropic-ai/claude-agent-sdk\";\n",
+          "after": "import type { ModelInfo as ClaudeModelInfo } from \"@anthropic-ai/claude-agent-sdk\";\nimport { withAutoEffort } from \"../../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "export function withUltracodeToggle(\n  capabilities: ModelCapabilities | null,\n): ModelCapabilities | null {\n  const descriptors = capabilities?.optionDescriptors ?? [];",
+          "after": "export function withUltracodeToggle(\n  capabilities: ModelCapabilities | null,\n): ModelCapabilities | null {\n  return withAutoEffort(withUltracodeToggleOnly(capabilities), \"claudeAgent\");\n}\n\nfunction withUltracodeToggleOnly(\n  capabilities: ModelCapabilities | null,\n): ModelCapabilities | null {\n  const descriptors = capabilities?.optionDescriptors ?? [];"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/provider/CodexProvider.ts",
+      "blob": "63154f4e99499219bed1cf277ef499f06f463f31",
+      "reason": "Auto thinking level: every Codex model with reasoning efforts also offers Auto, as the default",
+      "edits": [
+        {
+          "before": "import { pipe } from \"effect/Function\";\n",
+          "after": "import { pipe } from \"effect/Function\";\nimport { withAutoEffort } from \"../../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "export function mapCodexModelCapabilities(\n  model: CodexSchema.V2ModelListResponse__Model,\n): ModelCapabilities {\n",
+          "after": "export function mapCodexModelCapabilities(\n  model: CodexSchema.V2ModelListResponse__Model,\n): ModelCapabilities {\n  return withAutoEffort(mapCodexModelCapabilitiesOnly(model), \"codex\") ?? { optionDescriptors: [] };\n}\n\nfunction mapCodexModelCapabilitiesOnly(\n  model: CodexSchema.V2ModelListResponse__Model,\n): ModelCapabilities {\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/mcp/toolkits/orchestrator/tools.ts",
+      "blob": "f617b61fabaa3467b1f36de1e163dca52f3234fd",
+      "reason": "Auto thinking level: the send description says `effort` takes `auto`",
+      "edits": [
+        {
+          "before": "`restart`: interrupt and restart. A send to a finished child thread starts a fresh task and returns its `taskId`.",
+          "after": "`restart`: interrupt and restart. `effort`: `auto` or a level for this message only; omit it to follow the thread's mode. A send to a finished child thread starts a fresh task and returns its `taskId`."
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/mcp/toolkits/project/tools.ts",
+      "blob": "4aff1e4385c8d45fee62745dae8e660bd97c40e8",
+      "reason": "Auto thinking level: t3_thread_launch takes an effort for the first message, `auto` included",
+      "edits": [
+        {
+          "before": "Omit `projectId`, model and modes to inherit yours (outside a thread, pass `projectId` or `scratch`); modes cannot exceed yours.",
+          "after": "Omit `projectId`, model and modes to inherit yours (outside a thread, pass `projectId` or `scratch`); modes cannot exceed yours. `effort`: `auto` (a level picked from the prompt) or a level such as `high` for Claude and Codex; omit it to inherit the thread's mode."
+        },
+        {
+          "before": "    modelSelection: Schema.optional(ModelSelection),\n    runtimeMode: Schema.optional(RuntimeMode),\n    interactionMode: Schema.optional(ProviderInteractionMode),\n    workspaceStrategy:",
+          "after": "    modelSelection: Schema.optional(ModelSelection),\n    effort: Schema.optional(\n      Schema.String.annotate({\n        description:\n          \"`auto` (a level picked from the prompt) or a level such as `high`. Claude and Codex only. Omit to inherit the thread's mode (Auto unless locked).\",\n      }),\n    ),\n    runtimeMode: Schema.optional(RuntimeMode),\n    interactionMode: Schema.optional(ProviderInteractionMode),\n    workspaceStrategy:"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/mcp/toolkits/project/handlers.ts",
+      "blob": "75d11f46d066bfc07134ad60a7229cccc0dfaf0c",
+      "reason": "Auto thinking level: a launch with an effort starts at it (`auto` lets Auto pick)",
+      "edits": [
+        {
+          "before": "import * as ProviderRegistry from \"../../../provider/ProviderRegistry.ts\";",
+          "after": "import * as ProviderRegistry from \"../../../provider/ProviderRegistry.ts\";\nimport { withEffortMode } from \"../../../../../slub/thinkingEffort.ts\";"
+        },
+        {
+          "before": "        const modelSelection =\n          validatedModelSelection ??\n          launchedModel ??",
+          "after": "        const launchModelSelection =\n          validatedModelSelection ??\n          launchedModel ??"
+        },
+        {
+          "before": "        if (modelSelection === undefined)\n          return yield* new OrchestratorMcpFailure({\n            code: \"invalid_request\",\n            message:\n              \"Pass modelSelection: the project has no default model.",
+          "after": "        const effortDriver =\n          launchModelSelection === undefined || input.effort === undefined\n            ? undefined\n            : (yield* (yield* ProviderRegistry.ProviderRegistry).getProviders).find(\n                (provider) => provider.instanceId === launchModelSelection.instanceId,\n              )?.driver;\n        const modelSelection =\n          launchModelSelection !== undefined &&\n          effortDriver !== undefined &&\n          input.effort !== undefined\n            ? withEffortMode(launchModelSelection, effortDriver, input.effort)\n            : launchModelSelection;\n        if (modelSelection === undefined)\n          return yield* new OrchestratorMcpFailure({\n            code: \"invalid_request\",\n            message:\n              \"Pass modelSelection: the project has no default model."
         }
       ]
     }
