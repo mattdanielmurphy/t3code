@@ -1,3 +1,4 @@
+import { SteerMessageControls, SteerNotice } from "./SteerMessageControls";
 import { CollapsibleUserMessageBody } from "./CollapsibleUserMessageBody";
 import { msg, T, useGT, useLocale, useMessages } from "gt-react-native";
 import { m } from "../../i18n/messages";
@@ -2348,6 +2349,10 @@ function renderFeedEntry(
           : null);
       const foldExpanded = foldRowId !== null && (props.expandedWorkRows[foldRowId] ?? false);
       const bubbleBodyVisible = foldRowId === null || foldExpanded;
+      const isSteer =
+        message.inputIntent === "steer" || message.inputIntent === "promoted_queued_to_steer";
+      const steerUnread = isSteer && message.projectedItem?.item.status === "pending";
+      const steerRead = isSteer && message.projectedItem?.item.status === "completed";
       const intentBadge = props.userMessageGrouping.continuesSteer
         ? null
         : resolveUserMessageIntentBadge(
@@ -2451,9 +2456,18 @@ function renderFeedEntry(
               })}
             </View>
           ) : null}
+          {steerUnread ? (
+            <SteerMessageControls
+              threadRef={scopeThreadRef(props.environmentId, props.threadId)}
+              message={message}
+            />
+          ) : null}
           {hasBubble ? (
             <View
-              className="min-w-0 rounded-[20px]"
+              className={cn(
+                "relative min-w-0 rounded-[20px]",
+                steerUnread && "border-2 border-dashed border-primary",
+              )}
               style={{
                 backgroundColor: userBubbleColor,
                 maxWidth: props.duoColumns ? "85%" : props.userBubbleMaxWidth,
@@ -2466,6 +2480,15 @@ function renderFeedEntry(
                       : null),
               }}
             >
+              {steerRead ? (
+                <View
+                  accessible
+                  accessibilityLabel={props.m(msg("The agent read this"))}
+                  className="absolute -bottom-2 -left-2 z-10 rounded-full border border-border bg-background px-1.5 py-0.5"
+                >
+                  <Text>👍</Text>
+                </View>
+              ) : null}
               {presentation.attribution === "guest" ? <GuestBubbleTint /> : null}
               {foldRowId !== null ? (
                 <AgentMessageFoldHeader
@@ -4308,6 +4331,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
   return (
     <PresentationSource identifier={fileShareSourceIdentifier} style={{ flex: 1 }}>
       <View className="flex-1" onLayout={handleViewportLayout}>
+        <SteerNotice threadRef={scopeThreadRef(props.environmentId, props.threadId)} />
         {/* In a split, rows only re-wrap in the render that hands the list its new width. A native
             column resize would re-wrap them first, and the list would place the taller or shorter
             rows at their old offsets until their measurements came back. */}

@@ -42,6 +42,7 @@ const COMMAND_FEATURES: {
   "thread.interaction-mode.set": (command) =>
     use("thread.interaction_mode.set", command.interactionMode),
   "run.interrupt": () => ({ feature: "run.interrupt" }),
+  "message.steer.cancel": () => ({ feature: "message.steer.cancel" }),
   "queued-message.promote-to-steer": () => ({ feature: "queue.steer" }),
   "queued-run.edit": () => ({ feature: "queue.edit" }),
   "thread.guest-share.close": () => ({ feature: "guest_share.close" }),

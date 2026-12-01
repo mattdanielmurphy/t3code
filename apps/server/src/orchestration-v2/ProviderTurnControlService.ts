@@ -51,6 +51,44 @@ export class ProviderTurnControlError extends Schema.TaggedError<ProviderTurnCon
 
 const isProviderTurnControlError = Schema.is(ProviderTurnControlError);
 
+export const cancelSteer = Effect.fn("ProviderTurnControlService.cancelSteer")(function* (input: {
+  readonly threadId: ThreadId;
+  readonly messageId: MessageId;
+}) {
+  const projections = yield* ProjectionStore.ProjectionStoreV2;
+  const sessions = yield* ProviderSessionManager.ProviderSessionManagerV2;
+  const { turnItems, providerThreads } = yield* projections.getThreadRecords(
+    input.threadId,
+    ["turnItems", "providerThreads"],
+    { turnItemTypes: ["user_message"] },
+  );
+  const item = turnItems.find(
+    (candidate) =>
+      candidate.type === "user_message" &&
+      candidate.messageId === input.messageId &&
+      (candidate.inputIntent === "steer" || candidate.inputIntent === "promoted_queued_to_steer"),
+  );
+  if (item === undefined || item.status !== "pending" || item.providerTurnId === null) {
+    return { cancelled: false };
+  }
+  const providerThread = providerThreads.find((thread) => thread.id === item.providerThreadId);
+  if (providerThread === undefined || providerThread.providerSessionId === null)
+    return { cancelled: false };
+  const session = yield* sessions.get(providerThread.providerSessionId);
+  if (Option.isNone(session)) return { cancelled: false };
+  if (session.value.cancelSteer === undefined) {
+    return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+      driver: session.value.driver,
+      detail: "This provider does not support cancelling unread steers.",
+    });
+  }
+  return yield* session.value.cancelSteer({
+    providerThread,
+    providerTurnId: item.providerTurnId,
+    messageId: input.messageId,
+  });
+});
+
 export interface ProviderTurnControlServiceV2Shape {
   readonly interrupt: (input: {
     readonly subagent?: {
@@ -65,6 +103,13 @@ export interface ProviderTurnControlServiceV2Shape {
   }) => Effect.Effect<
     void | ProviderAdapter.ProviderAdapterV2SubagentOutcome,
     ProviderTurnControlError
+  >;
+  readonly cancelSteer: (input: {
+    readonly threadId: ThreadId;
+    readonly messageId: MessageId;
+  }) => Effect.Effect<
+    { readonly cancelled: boolean },
+    Effect.Error<ReturnType<typeof cancelSteer>>
   >;
   readonly steer: (input: {
     readonly threadId: ThreadId;
@@ -243,6 +288,12 @@ export const layer: Layer.Layer<
     });
 
     return ProviderTurnControlServiceV2.of({
+      cancelSteer: Effect.fn("ProviderTurnControlService.cancelSteer")((input) =>
+        cancelSteer(input).pipe(
+          Effect.provideService(ProjectionStore.ProjectionStoreV2, projections),
+          Effect.provideService(ProviderSessionManager.ProviderSessionManagerV2, sessions),
+        ),
+      ),
       applyModelSelection: Effect.fn("ProviderTurnControlService.applyModelSelection")(
         function* (input) {
           const { providerThread, providerTurn } = yield* projections.getRunningTurnContext(

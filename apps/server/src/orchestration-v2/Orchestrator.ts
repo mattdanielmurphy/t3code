@@ -1,3 +1,4 @@
+import * as ProviderTurnControlService from "./ProviderTurnControlService.ts";
 import { addThreadQuestions, resolveThreadQuestions } from "./formReplies.ts";
 import type {
   OrchestrationV2ThreadLinkMetadata,
@@ -693,6 +694,7 @@ function commandThreadId(command: OrchestrationV2ServerCommand): ThreadId {
     case "subagent.stop":
     case "run.interrupt":
     case "run.output.submit":
+    case "message.steer.cancel":
     case "queued-message.promote-to-steer":
     case "queued-run.start":
     case "queue.resume":
@@ -16400,6 +16402,32 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       case "thread.stop":
         cancelUnsettledEffects = yield* dispatchThreadStop(command, events, effects);
         break;
+      case "message.steer.cancel": {
+        const emitEvent = emit(events, command);
+        const projection = yield* loadProjectionForCommand(command, ["turnItems"], {
+          turnItemTypes: ["user_message"],
+        });
+        const item = projection.turnItems.find(
+          (candidate) =>
+            candidate.type === "user_message" && candidate.messageId === command.messageId,
+        );
+        if (item === undefined)
+          return yield* new OrchestratorDispatchError({
+            commandId: command.commandId,
+            commandType: command.type,
+            cause: "Steering message not found.",
+          });
+        const now = yield* DateTime.now;
+        yield* emitEvent({
+          type: "turn-item.updated",
+          threadId: command.threadId,
+          ...(item.runId === null ? {} : { runId: item.runId }),
+          ...(item.nodeId === null ? {} : { nodeId: item.nodeId }),
+          occurredAt: now,
+          payload: { ...item, status: "cancelled" as const, completedAt: now, updatedAt: now },
+        });
+        break;
+      }
       case "queued-message.promote-to-steer":
         cancelUnsettledEffects = yield* dispatchQueuedMessagePromoteToSteer(
           command,
@@ -16678,6 +16706,20 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           Effect.andThen(startNextQueuedRun(command.threadId, { latestRunEnded: true })),
         ),
       );
+    }
+
+    if (command.type === "message.steer.cancel") {
+      const result = yield* ProviderTurnControlService.cancelSteer(command).pipe(
+        Effect.provideService(ProjectionStoreV2, projectionStore),
+        Effect.provideService(ProviderSessionManagerV2, providerSessions),
+        mapDispatchError(command),
+      );
+      if (!result.cancelled)
+        return yield* new OrchestratorDispatchError({
+          commandId: command.commandId,
+          commandType: command.type,
+          cause: "Already read, so it can no longer be cancelled.",
+        });
     }
 
     const plan = yield* dispatchOnce(command, sideChatIds).pipe(

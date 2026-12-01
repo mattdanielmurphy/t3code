@@ -1539,7 +1539,16 @@ function timelineRowEntries(
   >,
 ) {
   const visibility = input.toolCallVisibility ?? "showAll";
-  const entries = input.timelineEntries;
+  const entries = input.timelineEntries.filter(
+    (entry) =>
+      !(
+        entry.kind === "message" &&
+        entry.message.role === "user" &&
+        entry.projectedItem?.item.status === "cancelled" &&
+        (entry.message.inputIntent === "steer" ||
+          entry.message.inputIntent === "promoted_queued_to_steer")
+      ),
+  );
   let shown = entries;
   if (visibility === "zen") {
     const answering = input.isWorking && input.latestRun?.turnEnded !== true;

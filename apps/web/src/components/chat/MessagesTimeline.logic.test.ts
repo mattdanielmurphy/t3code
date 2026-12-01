@@ -212,6 +212,26 @@ describe("deriveMessagesTimelineRows", () => {
     },
   );
 
+  it.each(["pending", "completed", "cancelled"] as const)(
+    "only hides cancelled steers (%s)",
+    (status) => {
+      const fixture = makeStreamingTimelineFixture();
+      const user = fixture.visibleTurnItems.find((entry) => entry.item.type === "user_message");
+      if (user?.item.type !== "user_message") throw new Error("Expected a user message");
+      const entries = deriveTimelineEntriesFromVisibleTurnItems({
+        visibleTurnItems: [{ ...user, item: { ...user.item, status, inputIntent: "steer" } }],
+        optimisticMessages: [],
+      });
+      const rows = deriveMessagesTimelineRows({
+        timelineEntries: entries,
+        isWorking: false,
+        turnDiffSummaries: [],
+        supportsConversationRollback: false,
+      });
+      expect(rows.some((row) => row.kind === "message")).toBe(status !== "cancelled");
+    },
+  );
+
   it("stops stranded thinking after a steer and follows the next thought or tool", () => {
     const runId = RunId.make("steered-run");
     const at = "2026-10-01T06:19:10Z";

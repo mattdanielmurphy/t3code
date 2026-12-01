@@ -1770,6 +1770,14 @@ export function deriveThreadFeedPresentation(
   for (let index = start; index < feed.length; index += 1) {
     let entry = feed[index]!;
     if (
+      entry.type === "message" &&
+      entry.message.role === "user" &&
+      entry.message.projectedItem?.item.status === "cancelled" &&
+      (entry.message.inputIntent === "steer" ||
+        entry.message.inputIntent === "promoted_queued_to_steer")
+    )
+      continue;
+    if (
       entry.type === "run-fold" ||
       entry.type === "work-toggle" ||
       entry.type === "thinking" ||

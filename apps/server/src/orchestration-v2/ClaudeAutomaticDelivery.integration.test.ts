@@ -1051,6 +1051,7 @@ it.effect("offers a continuation for a later wake after a queued continuation is
 // it, even when they share a millisecond and the later one picks another model.
 it.effect.each([
   "Claude cancels it twice",
+  "the user cancels it",
   "the Claude process exits",
   "the server restarts",
   "Claude cancels it and the user stops",
@@ -1079,6 +1080,7 @@ it.effect.each([
             setPermissionMode: () => Effect.void,
             renameSession: () => Effect.void,
             backgroundTasks: () => Effect.succeed(false),
+            cancelAsyncMessage: () => Effect.succeed(true),
             mcpServerStatus: Effect.succeed([]),
             readMcpResource: () => Effect.die("unexpected MCP resource read"),
             callMcpTool: () => Effect.die("unexpected MCP tool call"),
@@ -1205,6 +1207,39 @@ it.effect.each([
         offers.map((offer) => offer.priority),
         [undefined, "next"],
       );
+
+      if (outcome === "the user cancels it") {
+        yield* orchestrator.dispatch({
+          type: "message.steer.cancel",
+          commandId: CommandId.make("cancel-unread-steer"),
+          threadId,
+          messageId: steerId,
+        });
+        const cancelled = yield* orchestrator.getThreadProjection(threadId);
+        assert.equal(
+          cancelled.turnItems.find(
+            (item) => item.type === "user_message" && item.messageId === steerId,
+          )?.status,
+          "cancelled",
+        );
+        const ended = yield* settled(parent.id, "completed");
+        const nextStarting = yield* watch(
+          (event) =>
+            event.type === "run.updated" &&
+            event.payload.userMessageId === MessageId.make("before") &&
+            event.payload.status === "starting",
+        );
+        yield* answer(offers[0]!);
+        yield* Fiber.join(ended);
+        yield* worker.drain();
+        yield* Fiber.join(nextStarting);
+        const projection = yield* orchestrator.getThreadProjection(threadId);
+        assert.isFalse(projection.runs.some((run) => run.userMessageId === steerId));
+        assert.isFalse(
+          offers.slice(2).some((offer) => offeredText(offer).includes("Message steer")),
+        );
+        return;
+      }
 
       if (outcome === "Claude cancels it twice") {
         const ended = yield* settled(parent.id, "completed");

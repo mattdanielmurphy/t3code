@@ -3868,6 +3868,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
     readonly stopTask?: (
       taskId: string,
     ) => Effect.Effect<void, ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError>;
+    readonly cancelAsyncMessage?: ClaudeAdapterV2.ClaudeAgentSdkQuerySession["cancelAsyncMessage"];
     readonly backgroundTasks?: (
       toolUseId: string,
     ) => Effect.Effect<boolean, ClaudeAdapterV2.ClaudeAgentSdkQueryRunnerError>;
@@ -4011,6 +4012,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
                     Effect.sync(() => {
                       renameCalls.push(title);
                     }).pipe(Effect.andThen(() => options?.renameSession?.(title) ?? Effect.void)),
+                  cancelAsyncMessage: options?.cancelAsyncMessage ?? (() => Effect.succeed(false)),
                   backgroundTasks: options?.backgroundTasks ?? (() => Effect.succeed(false)),
                   mcpServerStatus: options?.mcp?.mcpServerStatus ?? Effect.succeed([]),
                   readMcpResource: () => Effect.die("unexpected MCP resource read"),
@@ -4054,6 +4056,7 @@ describe("ClaudeAdapterV2 background wake turns", () => {
                   Effect.sync(() => {
                     renameCalls.push(title);
                   }).pipe(Effect.andThen(() => options?.renameSession?.(title) ?? Effect.void)),
+                cancelAsyncMessage: options?.cancelAsyncMessage ?? (() => Effect.succeed(false)),
                 backgroundTasks: options?.backgroundTasks ?? (() => Effect.succeed(false)),
                 mcpServerStatus: options?.mcp?.mcpServerStatus ?? Effect.succeed([]),
                 readMcpResource:
@@ -6589,6 +6592,96 @@ describe("ClaudeAdapterV2 background wake turns", () => {
         ),
       ),
     ),
+  );
+
+  it.effect.each(["cancelled", "already read", "lifecycle before response"] as const)(
+    "cancels an unread steer: %s",
+    (outcome) =>
+      Effect.gen(function* () {
+        const called = yield* Deferred.make<string>();
+        const response = yield* Deferred.make<boolean>();
+        const harness = yield* makeWakeHarnessWithOptions({
+          cancelAsyncMessage: (uuid) =>
+            Deferred.succeed(called, uuid).pipe(Effect.andThen(Deferred.await(response))),
+        });
+        const idAllocator = yield* IdAllocator.IdAllocatorV2;
+        const input = makeClaudeTestTurnInput({
+          threadId: harness.threadId,
+          providerThread: harness.providerThread,
+          now: yield* DateTime.now,
+          attemptId: RunAttemptId.make("attempt-cancel-steer"),
+          text: "Build.",
+          attachments: [],
+        });
+        yield* harness.runtime.startTurn(input);
+        const providerTurnId = idAllocator.derive.providerTurn({
+          driver: ClaudeAdapterV2.CLAUDE_PROVIDER,
+          nativeTurnId: "turn:attempt-cancel-steer",
+        });
+        const messageId = MessageId.make("message-cancel-steer");
+        yield* harness.runtime.steerTurn({
+          threadId: harness.threadId,
+          runId: input.runId,
+          providerThread: harness.providerThread,
+          providerTurnId,
+          message: {
+            messageId,
+            text: "Change this.",
+            attachments: [],
+            createdBy: "user",
+            creationSource: "web",
+          },
+        });
+        const cancel = harness.runtime.cancelSteer;
+        assert.isDefined(cancel);
+        const cancelling = yield* cancel!({
+          providerThread: harness.providerThread,
+          providerTurnId,
+          messageId,
+        }).pipe(Effect.forkScoped);
+        const uuid = yield* Deferred.await(called);
+        assert.equal(uuid, harness.promptUuid(1));
+        const lifecycle = (state: string) =>
+          harness.offerAndWait(
+            claudeSdkFrame({
+              type: "command_lifecycle",
+              command_uuid: uuid,
+              state,
+              uuid: "00000000-0000-4000-8000-000000002395",
+              session_id: WAKE_NATIVE_SESSION,
+            }),
+          );
+        if (outcome === "lifecycle before response") yield* lifecycle("cancelled");
+        yield* Deferred.succeed(response, outcome !== "already read");
+        assert.deepEqual(yield* Fiber.join(cancelling), { cancelled: outcome !== "already read" });
+        if (outcome === "already read") yield* lifecycle("started");
+        const expected = outcome === "already read" ? "completed" : "cancelled";
+        yield* harness.until(() =>
+          harness.events.some(
+            (event) =>
+              event.type === "steer.updated" &&
+              event.messageId === messageId &&
+              event.status === expected,
+          ),
+        );
+        assert.deepEqual(
+          harness.events.flatMap((event) =>
+            event.type === "steer.updated" && event.messageId === messageId ? [event.status] : [],
+          ),
+          ["pending", expected],
+        );
+        yield* Queue.shutdown(harness.sdkMessages);
+      }).pipe(
+        Effect.scoped,
+        Effect.provide(
+          Layer.mergeAll(
+            IdAllocator.layer,
+            McpProviderSessions.layer,
+            NodeServices.layer,
+            NodeCrypto.layer,
+          ),
+        ),
+      ),
   );
 
   // regression: #23948 Claude holds a steer behind a running foreground tool

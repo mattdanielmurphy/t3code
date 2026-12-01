@@ -822,6 +822,9 @@ export interface ClaudeAgentSdkQuerySession {
   ) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
   readonly renameSession: (title: string) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
   readonly stopTask: (taskId: string) => Effect.Effect<void, ClaudeAgentSdkQueryRunnerError>;
+  readonly cancelAsyncMessage?: (
+    uuid: string,
+  ) => Effect.Effect<boolean, ClaudeAgentSdkQueryRunnerError>;
   readonly backgroundTasks: (
     toolUseId: string,
   ) => Effect.Effect<boolean, ClaudeAgentSdkQueryRunnerError>;
@@ -2155,6 +2158,16 @@ export const layerQueryRunner: Layer.Layer<
               }),
             ),
           ),
+        cancelAsyncMessage: (uuid) =>
+          Effect.tryPromise({
+            try: () =>
+              (
+                queryRuntime as ClaudeQuery & {
+                  cancelAsyncMessage(uuid: string): Promise<boolean>;
+                }
+              ).cancelAsyncMessage(uuid),
+            catch: (cause) => queryRunnerError(cause, "cancelAsyncMessage"),
+          }),
         backgroundTasks: (toolUseId) =>
           Effect.tryPromise({
             try: () => queryRuntime.backgroundTasks(toolUseId),
@@ -5706,6 +5719,7 @@ interface ActiveClaudeTurnContext {
     }
   >;
   // Claude may settle a turn with a result that echoes only a steer's uuid.
+  readonly userCancellingSteers: Set<string>;
   readonly steerUuids: Set<string>;
   // A completed result whose turn stays open while Claude still holds a steer; it settles the
   // turn if Claude drops that steer instead of starting it.
@@ -10150,6 +10164,35 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           context.heldResult = undefined;
         };
 
+        const settleDroppedSteer = Effect.fnUntraced(function* (
+          context: ActiveClaudeTurnContext,
+          uuid: string,
+          dropped: NonNullable<ReturnType<ActiveClaudeTurnContext["pendingSteers"]["get"]>>,
+        ) {
+          if (context.userCancellingSteers.delete(uuid)) {
+            yield* emitSteerStatus(context, dropped.messageId, "cancelled");
+          }
+          // The follow-up turn sends the same files and notes again.
+          if (
+            dropped.appContextOffered !== undefined &&
+            context.appContextOffered === dropped.appContextOffered
+          ) {
+            context.appContextOffered = dropped.appContextBefore;
+          }
+          if (dropped.pdfReservation.delivered && !dropped.pdfReservation.refunded) {
+            dropped.pdfReservation.refund();
+            yield* persistAttachmentBudget(context.nativeThreadId);
+          }
+          if (context.pendingSteers.size === 0 && context.heldResult !== undefined) {
+            yield* finalizeActiveTurn({
+              context,
+              status: "completed",
+              completedAt: yield* DateTime.now,
+              result: context.heldResult,
+            });
+          }
+        });
+
         const markSteersAccepted = Effect.fnUntraced(function* (
           context: ActiveClaudeTurnContext,
           message: SDKMessage,
@@ -10182,25 +10225,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               : undefined;
           if (dropped === undefined || lifecycle === null) return;
           context.pendingSteers.delete(lifecycle.uuid);
-          // The follow-up turn sends the same files and notes again.
-          if (
-            dropped.appContextOffered !== undefined &&
-            context.appContextOffered === dropped.appContextOffered
-          ) {
-            context.appContextOffered = dropped.appContextBefore;
-          }
-          if (dropped.pdfReservation.delivered && !dropped.pdfReservation.refunded) {
-            dropped.pdfReservation.refund();
-            yield* persistAttachmentBudget(context.nativeThreadId);
-          }
-          if (context.pendingSteers.size === 0 && context.heldResult !== undefined) {
-            yield* finalizeActiveTurn({
-              context,
-              status: "completed",
-              completedAt: yield* DateTime.now,
-              result: context.heldResult,
-            });
-          }
+          yield* settleDroppedSteer(context, lifecycle.uuid, dropped);
         });
 
         const finalizeActiveTurn = Effect.fnUntraced(function* (requested: {
@@ -14647,6 +14672,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               gatedFramesBeforeEcho: 0,
               heldRootFrames: [],
               pendingSteers: new Map(),
+              userCancellingSteers: new Set(),
               steerUuids: new Set(),
               heldResult: undefined,
               executedModel: undefined,
@@ -15217,6 +15243,56 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             ),
         );
 
+        const cancelSteer = Effect.fn("ClaudeAdapterV2.cancelSteer")(function* (
+          input: Parameters<
+            NonNullable<ProviderAdapter.ProviderAdapterV2SessionRuntime["cancelSteer"]>
+          >[0],
+        ) {
+          const context = yield* Ref.get(activeTurn);
+          const entry =
+            context?.providerTurnId === input.providerTurnId
+              ? [...context.pendingSteers].find(([, steer]) => steer.messageId === input.messageId)
+              : undefined;
+          if (context === null || entry === undefined) return { cancelled: false };
+          const [uuid, steer] = entry;
+          const cancel = steer.liveQuery.query.cancelAsyncMessage;
+          if (cancel === undefined) {
+            return yield* new ProviderAdapter.ProviderAdapterProtocolError({
+              driver: CLAUDE_PROVIDER,
+              detail: "This Claude runtime does not support cancelling unread steers.",
+            });
+          }
+          // The lifecycle frame can beat the control response; mark intent before sending it.
+          context.userCancellingSteers.add(uuid);
+          return yield* cancel(uuid).pipe(
+            Effect.flatMap((cancelled) =>
+              Effect.gen(function* () {
+                if (!cancelled) {
+                  context.userCancellingSteers.delete(uuid);
+                  return { cancelled: false };
+                }
+                if (context.pendingSteers.delete(uuid)) {
+                  yield* settleDroppedSteer(context, uuid, steer);
+                }
+                return { cancelled: true };
+              }),
+            ),
+            Effect.onError(() =>
+              Effect.sync(() => {
+                context.userCancellingSteers.delete(uuid);
+              }),
+            ),
+            Effect.mapError(
+              (cause) =>
+                new ProviderAdapter.ProviderAdapterProtocolError({
+                  driver: CLAUDE_PROVIDER,
+                  detail: "Failed to cancel the unread steer.",
+                  payload: cause,
+                }),
+            ),
+          );
+        });
+
         const closeSession = Effect.fnUntraced(function* () {
           const existing = yield* Ref.get(queryContext);
           if (existing !== null) {
@@ -15491,6 +15567,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               message: { ...turnInput.message, text: "/compact" },
             }),
           steerTurn,
+          cancelSteer,
           mcpApps: {
             listTools: Effect.fn("ClaudeAdapterV2.listMcpTools")(function* ({
               providerThread,

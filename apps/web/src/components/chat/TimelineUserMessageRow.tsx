@@ -1,3 +1,4 @@
+import { SteerMessageControls, SteerReadBadge } from "./SteerMessageControls";
 import { copySnapshot as copySnapshotToClipboard } from "./copySnapshot";
 import { InlineAudioPreview } from "../files/InlineAudioPreview";
 import { filePreviewKind } from "@t3tools/shared/filePreview";
@@ -326,10 +327,16 @@ function AutomationMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mess
         className={cn(
           "min-w-0 max-w-[80%] rounded-2xl bg-message text-message-foreground",
           BUBBLE_CHIP_CLASS_NAME,
+          isSteerMessage(row.message) &&
+            row.projectedItem?.item.status === "pending" &&
+            "border border-dashed border-primary ring-2 ring-primary/40",
           expanded && "w-full",
         )}
         data-user-message-bubble=""
       >
+        {isSteerMessage(row.message) && row.projectedItem?.item.status === "completed" ? (
+          <SteerReadBadge />
+        ) : null}
         <MessageAuthorHeading>{gt("Automation")}</MessageAuthorHeading>
         <FoldedMessageHeader
           icon={CalendarClockIcon}
@@ -462,6 +469,8 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
   const gt = useGT();
   const m = useMessages();
   const { onImageExpand, onFileOpen } = ctx;
+  const steerUnread = isSteerMessage(row.message) && row.projectedItem?.item.status === "pending";
+  const steerRead = isSteerMessage(row.message) && row.projectedItem?.item.status === "completed";
   const coarsePointer = useMediaQuery({ pointer: "coarse" });
   // A linked environment's agent sent it from a thread there.
   const senderRef =
@@ -945,9 +954,11 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
             : !mediaOnly && !fileCardsOnly && !audioOnly && "bg-message",
           !folded && !mediaOnly && !fileCardsOnly && !audioOnly && "p-3",
           folded && expanded && "w-full",
+          steerUnread && "border border-dashed border-primary ring-2 ring-primary/40",
         )}
         data-user-message-bubble=""
       >
+        {steerRead ? <SteerReadBadge /> : null}
         {/* Outside the fold so a collapsed message still has a heading to navigate to. */}
         {mediaAboveText ? null : (
           <MessageAuthorHeading>
@@ -1117,6 +1128,9 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
           </div>
         ) : null}
       </div>
+      {steerUnread && ctx.threadRef ? (
+        <SteerMessageControls threadRef={ctx.threadRef} message={row.message} />
+      ) : null}
       <UserMessageProjectedStatus row={row} />
       {!folded || expanded ? (
         <div
@@ -1131,6 +1145,10 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
       ) : null}
     </div>
   );
+}
+
+function isSteerMessage(message: Extract<TimelineRow, { kind: "message" }>["message"]): boolean {
+  return message.inputIntent === "steer" || message.inputIntent === "promoted_queued_to_steer";
 }
 
 const ACTIONS_REVEAL_CLASS_NAME =
@@ -1164,7 +1182,7 @@ function UserMessageIntentMarker({
     >
       <Redo2Icon aria-hidden="true" className="size-3" />
       {unread
-        ? gt("Steer · waiting to be read")
+        ? gt("Steer · Not read yet")
         : gt("Steer", { $context: "noun, a message that steers the running turn" })}
     </SharedTooltipTrigger>
   );
