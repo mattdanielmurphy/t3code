@@ -56,7 +56,8 @@
       // mobileOverlay.ts copies these into the staged iPhone app, which imports them there.
       // Settlement*.tsx, SettleNoteField.tsx, useSaveSettlement.ts, AsanaBoard.tsx and asanaStore.ts are imported only by override edits to upstream files.
       // So are ChainRotation.tsx, chainRotationStore.ts, chainRotationServer.ts, ThinkingLock.tsx,
-      // AutoEffortLabel.tsx, thinkingEffortDraft.ts and autoEffortClassifierServer.ts.
+      // AutoEffortLabel.tsx, thinkingEffortDraft.ts and autoEffortClassifierServer.ts,
+      // and MoveThreadDialog.tsx and threadMoveStore.ts (Sidebar's "Move to project…").
       "ignore": [
         "mobile/*.tsx",
         "SettlementLines.tsx",
@@ -72,6 +73,8 @@
         "autoEffortClassifierServer.ts",
         "AsanaBoard.tsx",
         "asanaStore.ts",
+        "MoveThreadDialog.tsx",
+        "threadMoveStore.ts",
       ],
     },
     "apps/server": {

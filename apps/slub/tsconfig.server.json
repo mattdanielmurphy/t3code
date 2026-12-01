@@ -11,7 +11,10 @@
     "asanaCore.ts",
     "asanaContract.ts",
     "asanaLinks.ts",
-    "tests/asana.test.ts"
+    "tests/asana.test.ts",
+    "threadMoveServer.ts",
+    "threadMoveContract.ts",
+    "tests/threadMove.slub.ts"
   ],
   "exclude": ["tmp", "node_modules"]
 }

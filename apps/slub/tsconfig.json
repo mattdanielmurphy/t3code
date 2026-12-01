@@ -30,6 +30,8 @@
     "threadSummaryServer.ts",
     "autoEffortClassifierServer.ts",
     "chainRotationServer.ts",
+    "threadMoveServer.ts",
+    "tests/threadMove.slub.ts",
     "tests/threadSummary.test.ts",
     "asanaServer.ts",
     "tests/asana.test.ts"

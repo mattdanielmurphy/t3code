@@ -639,6 +639,22 @@
         {
           "before": "import { SidebarContent, SidebarGroup, useSidebar } from \"./ui/sidebar\";\n",
           "after": "import { SidebarContent, SidebarGroup, useSidebar } from \"./ui/sidebar\";\nimport { openSettleNote, SettleNoteField } from \"../../../slub/SettleNoteField\";\n"
+        },
+        {
+          "before": "import { openSettleNote, SettleNoteField } from \"../../../slub/SettleNoteField\";\n",
+          "after": "import { openSettleNote, SettleNoteField } from \"../../../slub/SettleNoteField\";\nimport { MoveThreadDialog } from \"../../../slub/MoveThreadDialog\";\nimport { openMoveThreadDialog } from \"../../../slub/threadMoveStore\";\n"
+        },
+        {
+          "before": "              canTurnIntoProject: canTurnThreadIntoProject(threadRef),\n",
+          "after": "              canTurnIntoProject: canTurnThreadIntoProject(threadRef),\n              canMoveToProject: configLoaded,\n"
+        },
+        {
+          "before": "          case \"summary\":\n            void openThreadSummary(threadRef, thread.title);\n            return;\n",
+          "after": "          case \"summary\":\n            void openThreadSummary(threadRef, thread.title);\n            return;\n          case \"move-to-project\":\n            openMoveThreadDialog({\n              threadRef,\n              threadTitle: thread.title,\n              projectId: thread.projectId,\n            });\n            return;\n"
+        },
+        {
+          "before": "      <SettleNoteField />\n      <SidebarChromeFooter />",
+          "after": "      <SettleNoteField />\n      <MoveThreadDialog />\n      <SidebarChromeFooter />"
         }
       ]
     },
@@ -835,6 +851,22 @@
         {
           "before": "  WsServerSlubThreadSummaryRpc,\n",
           "after": "  WsServerSlubThreadSummaryRpc,\n  WsServerSlubChainSeedRpc,\n  WsServerSlubChainUndoRpc,\n"
+        },
+        {
+          "before": "} from \"../../../apps/slub/chainRotationContract.ts\";\n",
+          "after": "} from \"../../../apps/slub/chainRotationContract.ts\";\nimport {\n  SlubThreadMoveError,\n  SlubThreadMoveInput,\n  SlubThreadMoveResult,\n} from \"../../../apps/slub/threadMoveContract.ts\";\n"
+        },
+        {
+          "before": "  serverSlubChainUndo: \"server.slubChainUndo\",\n",
+          "after": "  serverSlubChainUndo: \"server.slubChainUndo\",\n  serverSlubThreadMove: \"server.slubThreadMove\",\n"
+        },
+        {
+          "before": "const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {",
+          "after": "const WsServerSlubThreadMoveRpc = Rpc.make(WS_METHODS.serverSlubThreadMove, {\n  payload: SlubThreadMoveInput,\n  success: SlubThreadMoveResult,\n  error: Schema.Union([SlubThreadMoveError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
+        },
+        {
+          "before": "  WsServerSlubChainUndoRpc,\n",
+          "after": "  WsServerSlubChainUndoRpc,\n  WsServerSlubThreadMoveRpc,\n"
         }
       ]
     },
@@ -850,6 +882,10 @@
         {
           "before": "  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n",
           "after": "  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubChainSeed]: AuthOrchestrationReadScope,\n  // Undo sends the prompt again, so it needs the same scope as sending a message.\n  [WS_METHODS.serverSlubChainUndo]: AuthOrchestrationOperateScope,\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubChainUndo]: AuthOrchestrationOperateScope,\n",
+          "after": "  [WS_METHODS.serverSlubChainUndo]: AuthOrchestrationOperateScope,\n  // Moving a thread changes where its next turn runs, like other thread operations.\n  [WS_METHODS.serverSlubThreadMove]: AuthOrchestrationOperateScope,\n"
         }
       ]
     },
@@ -865,6 +901,10 @@
         {
           "before": "  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n",
           "after": "  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n  [WS_METHODS.serverSlubChainSeed]: \"server\",\n  [WS_METHODS.serverSlubChainUndo]: \"server\",\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubChainUndo]: \"server\",\n",
+          "after": "  [WS_METHODS.serverSlubChainUndo]: \"server\",\n  [WS_METHODS.serverSlubThreadMove]: \"server\",\n"
         }
       ]
     },
@@ -900,6 +940,14 @@
         {
           "before": "              Layer.provide(Layer.succeed(SqlClient.SqlClient, sql)),\n",
           "after": "              Layer.provide(Layer.succeed(SqlClient.SqlClient, sql)),\n              Layer.provide(Layer.succeedContext(slubChain)),\n"
+        },
+        {
+          "before": "} from \"../../slub/chainRotationServer.ts\";\n",
+          "after": "} from \"../../slub/chainRotationServer.ts\";\nimport { slubThreadMoveEffect } from \"../../slub/threadMoveServer.ts\";\n"
+        },
+        {
+          "before": "        [WS_METHODS.serverSlubChainUndo]: (input) => slubChainUndoEffect(input),\n",
+          "after": "        [WS_METHODS.serverSlubChainUndo]: (input) => slubChainUndoEffect(input),\n        [WS_METHODS.serverSlubThreadMove]: (input) => slubThreadMoveEffect(input),\n"
         }
       ]
     },
@@ -915,6 +963,10 @@
         {
           "before": "    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n",
           "after": "    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n    slubChainSeed: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-chain-seed\",\n      tag: WS_METHODS.serverSlubChainSeed,\n    }),\n    slubChainUndo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-chain-undo\",\n      tag: WS_METHODS.serverSlubChainUndo,\n    }),\n"
+        },
+        {
+          "before": "    slubChainUndo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-chain-undo\",\n      tag: WS_METHODS.serverSlubChainUndo,\n    }),\n",
+          "after": "    slubChainUndo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-chain-undo\",\n      tag: WS_METHODS.serverSlubChainUndo,\n    }),\n    slubThreadMove: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-move\",\n      tag: WS_METHODS.serverSlubThreadMove,\n    }),\n"
         }
       ]
     },
@@ -1433,6 +1485,10 @@
         {
           "before": "    attachments: Schema.Array(ChatAttachment),\n    modelSwitch: Schema.optional(OrchestrationV2ModelSwitch),\n  }),\n  Schema.Struct({\n    ...OrchestrationV2TurnItemJsonBaseFields,\n    type: Schema.Literal(\"assistant_message\"),",
           "after": "    attachments: Schema.Array(ChatAttachment),\n    modelSwitch: Schema.optional(OrchestrationV2ModelSwitch),\n    autoEffort: Schema.optional(Schema.String),\n    autoEffortReason: Schema.optional(Schema.String),\n  }),\n  Schema.Struct({\n    ...OrchestrationV2TurnItemJsonBaseFields,\n    type: Schema.Literal(\"assistant_message\"),"
+        },
+        {
+          "before": "  Schema.Struct({\n    type: Schema.Literal(\"thread.project.adopt-folder\"),\n    commandId: CommandId,\n    threadId: ThreadId,\n    projectId: ProjectId,\n  }),",
+          "after": "  Schema.Struct({\n    type: Schema.Literal(\"thread.project.adopt-folder\"),\n    commandId: CommandId,\n    threadId: ThreadId,\n    projectId: ProjectId,\n    /**\n     * Slub: a move to any project. The thread's folder becomes `worktreePath` (null: the project\n     * root) and its branch `branch`; work in progress may continue, it keeps its own session.\n     */\n    slubMove: Schema.optional(\n      Schema.Struct({\n        worktreePath: Schema.NullOr(TrimmedNonEmptyString),\n        branch: Schema.NullOr(GitRefName),\n      }),\n    ),\n  }),"
         }
       ]
     },
@@ -1512,6 +1568,18 @@
         {
           "before": "  const serverSettings = yield* ServerSettings.ServerSettingsService;\n",
           "after": "  const serverSettings = yield* ServerSettings.ServerSettingsService;\n  // Slub: Auto thinking level asks a small fast model for each send's tier.\n  const slubAutoEffort = yield* makeSlubAutoEffortClassifier(serverSettings);\n"
+        },
+        {
+          "before": "    if (threadHasUnfinishedWork(projection)) {\n      return yield* reject(\"still has work in progress. Finish or stop it first.\");\n    }\n    const current = yield* projects.get(thread.projectId).pipe(mapDispatchError(command));",
+          "after": "    // A Slub move may happen mid-turn: the running session keeps its folder until it ends.\n    if (command.slubMove === undefined && threadHasUnfinishedWork(projection)) {\n      return yield* reject(\"still has work in progress. Finish or stop it first.\");\n    }\n    const current = yield* projects.get(thread.projectId).pipe(mapDispatchError(command));"
+        },
+        {
+          "before": "    if (cwd !== target.value.workspaceRoot) {",
+          "after": "    if (command.slubMove === undefined && cwd !== target.value.workspaceRoot) {"
+        },
+        {
+          "before": "      payload: { ...thread, projectId: command.projectId, worktreePath: null, updatedAt: now },",
+          "after": "      payload: {\n        ...thread,\n        projectId: command.projectId,\n        worktreePath: command.slubMove?.worktreePath ?? null,\n        ...(command.slubMove === undefined ? {} : { branch: command.slubMove.branch }),\n        updatedAt: now,\n      },"
         }
       ]
     },
@@ -1825,6 +1893,18 @@
         {
           "before": "  readonly canTurnIntoProject?: boolean;\n}",
           "after": "  readonly canTurnIntoProject?: boolean;\n  /** Asana is connected and the thread's project has a board. */\n  readonly canOpenAsanaBoard?: boolean;\n}"
+        },
+        {
+          "before": "  | \"turn-into-project\"\n  | \"project-settings\"",
+          "after": "  | \"turn-into-project\"\n  | \"move-to-project\"\n  | \"project-settings\""
+        },
+        {
+          "before": "  /** A No project thread with its own folder, on a server that can promote it. */\n  readonly canTurnIntoProject?: boolean;\n",
+          "after": "  /** A No project thread with its own folder, on a server that can promote it. */\n  readonly canTurnIntoProject?: boolean;\n  /** Slub: the thread can move to another project (\"Move to project…\"). */\n  readonly canMoveToProject?: boolean;\n"
+        },
+        {
+          "before": "            id: \"turn-into-project\" as const,\n            label: resolve(msg(\"Turn into project\")),\n            icon: \"folder-plus\",\n            disabled: state.isRunning,\n          },\n        ]\n      : []),\n",
+          "after": "            id: \"turn-into-project\" as const,\n            label: resolve(msg(\"Turn into project\")),\n            icon: \"folder-plus\",\n            disabled: state.isRunning,\n          },\n        ]\n      : []),\n    ...(state.canMoveToProject\n      ? [{ id: \"move-to-project\" as const, label: resolve(msg(\"Move to project…\")), icon: \"folder\" }]\n      : []),\n"
         }
       ]
     },
@@ -2329,6 +2409,18 @@
         {
           "before": "`restart`: interrupt and restart. A send to a finished child thread starts a fresh task and returns its `taskId`.",
           "after": "`restart`: interrupt and restart. `effort`: `auto` or a level for this message only; omit it to follow the thread's mode. A send to a finished child thread starts a fresh task and returns its `taskId`."
+        },
+        {
+          "before": "import * as ThreadMetadataMcpService from \"../../ThreadMetadataMcpService.ts\";\n",
+          "after": "import * as ThreadMetadataMcpService from \"../../ThreadMetadataMcpService.ts\";\nimport { SlubThreadMoveResult } from \"../../../../../slub/threadMoveContract.ts\";\n"
+        },
+        {
+          "before": "export const OrchestratorToolkit = Toolkit.make(",
+          "after": "const SlubThreadMoveTool = Tool.make(\"t3_thread_move\", {\n  description:\n    \"Move a thread to another project, keeping its history. Omit `threadId` for this thread; `projectId` from `t3_project_list`. `undo:true` takes the thread's latest move back. The next turn starts in the new project's folder; a turn in progress finishes in the old one. A git-worktree thread moves only to a project of the same repository. Move this thread on your own only when it is clearly in the wrong project, and tell the user in one line.\",\n  parameters: Schema.Struct({\n    threadId: Schema.optional(Schema.String).annotate({ description: \"Omit for this thread.\" }),\n    projectId: Schema.optional(Schema.String).annotate({\n      description: \"The project to move to. Required unless `undo`.\",\n    }),\n    undo: Schema.optional(Schema.Boolean).annotate({\n      description: \"Move the thread back to where it was before its latest move.\",\n    }),\n  }),\n  success: SlubThreadMoveResult,\n  failure: OrchestratorMcpFailure,\n  failureMode: \"return\",\n  dependencies: [McpInvocationContext.McpInvocationContext],\n})\n  .annotate(Tool.Title, \"Move a T3 thread to another project\")\n  .annotate(Tool.Destructive, false)\n  .annotate(Tool.Idempotent, false);\n\nexport const OrchestratorToolkit = Toolkit.make("
+        },
+        {
+          "before": "  ThreadUpdateTool,\n  ThreadSendTool,",
+          "after": "  ThreadUpdateTool,\n  SlubThreadMoveTool,\n  ThreadSendTool,"
         }
       ]
     },
@@ -2442,6 +2534,10 @@
         {
           "before": "  t3_thread_update: tool([\"Update\", \"Updating\", \"Updated\", \"T3 thread metadata\"], \"thread-update\"),",
           "after": "  t3_thread_update: tool([\"Update\", \"Updating\", \"Updated\", \"T3 thread metadata\"], \"thread-update\"),\n  t3_thread_card: tool([\"Use\", \"Using\", \"Used\", \"a thread's Asana card\"], \"thread-update\"),"
+        },
+        {
+          "before": "  t3_thread_update: tool([\"Update\", \"Updating\", \"Updated\", \"T3 thread metadata\"], \"thread-update\"),\n",
+          "after": "  t3_thread_update: tool([\"Update\", \"Updating\", \"Updated\", \"T3 thread metadata\"], \"thread-update\"),\n  t3_thread_move: tool(\n    [\"Move\", \"Moving\", \"Moved\", \"a thread to another project\"],\n    \"thread-update\",\n  ),\n"
         }
       ]
     },
@@ -2797,6 +2893,86 @@
         {
           "before": "    return this.controller.start();",
           "after": "    return this.controller.start(options);"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/orchestration-v2/runtimeLayer.ts",
+      "blob": "cbf1bba1ca802773932f2052e6cd6cef1e07b57c",
+      "reason": "Move a thread to another project (Slub thread move)",
+      "edits": [
+        {
+          "before": "import * as TaskFolderStore from \"../workspace/TaskFolderStore.ts\";\n",
+          "after": "import * as TaskFolderStore from \"../workspace/TaskFolderStore.ts\";\nimport * as SlubThreadMove from \"../../../slub/threadMoveServer.ts\";\n"
+        },
+        {
+          "before": "const layerProviderContinuationWorkerProvided = ProviderContinuationService.layer.pipe(",
+          "after": "const layerSlubThreadMoveProvided = SlubThreadMove.layer.pipe(\n  Layer.provide(\n    Layer.mergeAll(\n      layerManagedProjectFoldersProvided,\n      layerThreadManagementProvided,\n      layerScheduledTaskProvided,\n    ).pipe(Layer.provideMerge(layerProjectService)),\n  ),\n);\nconst layerProviderContinuationWorkerProvided = ProviderContinuationService.layer.pipe("
+        },
+        {
+          "before": "  layerScratchThreadPromotionProvided,\n  layerSecretRequestsProvided,\n",
+          "after": "  layerScratchThreadPromotionProvided,\n  layerSlubThreadMoveProvided,\n  layerSecretRequestsProvided,\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/mcp/toolkits/orchestrator/handlers.ts",
+      "blob": "57932ac21a619b5338c8c1526e91bc384d461b5f",
+      "reason": "Move a thread to another project (Slub thread move)",
+      "edits": [
+        {
+          "before": "import { OrchestratorMcpFailure } from \"@t3tools/contracts\";\n",
+          "after": "import { OrchestratorMcpFailure, ThreadId } from \"@t3tools/contracts\";\nimport { slubThreadMoveEffect } from \"../../../../../slub/threadMoveServer.ts\";\n"
+        },
+        {
+          "before": "  t3_thread_send: McpToolAccess.afterForwarding(",
+          "after": "  t3_thread_move: McpToolAccess.writesThreads(\n    (input) => [input.threadId === undefined ? undefined : ThreadId.make(input.threadId)],\n    (input) =>\n      Effect.gen(function* () {\n        const scope = yield* McpInvocationContext.McpInvocationContext;\n        const threadId = input.threadId ?? scope.thread?.threadId;\n        if (threadId === undefined) {\n          return yield* new OrchestratorMcpFailure({\n            code: \"target_required\",\n            message: \"Name the thread to move with `threadId`.\",\n          });\n        }\n        return yield* slubThreadMoveEffect({\n          threadId,\n          ...(input.projectId === undefined ? {} : { projectId: input.projectId }),\n          ...(input.undo === undefined ? {} : { undo: input.undo }),\n        }).pipe(\n          Effect.mapError(\n            (error) => new OrchestratorMcpFailure({ code: \"invalid_request\", message: error.message }),\n          ),\n        );\n      }),\n  ),\n  t3_thread_send: McpToolAccess.afterForwarding("
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/hooks/showThreadUndoNotice.ts",
+      "blob": "34f04c8b3080418c2fffb54e0eb881edc751c069",
+      "reason": "Move a thread to another project (Slub thread move)",
+      "edits": [
+        {
+          "before": "  action: \"Settled\" | \"Snoozed\" | \"Unpinned\" | \"Archived\" | \"Discarded\";\n  undo: () => Promise<AtomCommandResult<unknown, unknown>>;",
+          "after": "  action: \"Settled\" | \"Snoozed\" | \"Unpinned\" | \"Archived\" | \"Discarded\" | \"Moved\";\n  /** Slub: the project a moved thread went to, named in the notice. */\n  detail?: string;\n  undo: () => Promise<AtomCommandResult<unknown, unknown>>;"
+        },
+        {
+          "before": "  action: UndoOptions[\"action\"];\n  count: number;\n  undo: () => Promise<void>;",
+          "after": "  action: UndoOptions[\"action\"];\n  count: number;\n  detail?: string | undefined;\n  undo: () => Promise<void>;"
+        },
+        {
+          "before": "  Discarded: msg(\"Discarded {count, plural, one {{count} draft} other {{count} drafts}}\"),\n} satisfies Record<UndoOptions[\"action\"], string>;\n\nconst UNDONE = {",
+          "after": "  Discarded: msg(\"Discarded {count, plural, one {{count} draft} other {{count} drafts}}\"),\n  Moved: msg(\"{count, plural, one {Moved to {project}} other {Moved {count} threads}}\"),\n} satisfies Record<UndoOptions[\"action\"], string>;\n\nconst UNDONE = {"
+        },
+        {
+          "before": "  Discarded: msg(\"Undid discard of {count, plural, one {{count} draft} other {{count} drafts}}\"),\n} satisfies Record<UndoOptions[\"action\"], string>;",
+          "after": "  Discarded: msg(\"Undid discard of {count, plural, one {{count} draft} other {{count} drafts}}\"),\n  Moved: msg(\"Moved {count, plural, one {{count} thread} other {{count} threads}} back\"),\n} satisfies Record<UndoOptions[\"action\"], string>;"
+        },
+        {
+          "before": "function threadUndoNoticeSummary(notice: Pick<UndoNotice, \"action\" | \"count\">): string {\n  return m(SUMMARY[notice.action], { count: notice.count });",
+          "after": "function threadUndoNoticeSummary(notice: Pick<UndoNotice, \"action\" | \"count\" | \"detail\">): string {\n  return m(SUMMARY[notice.action], { count: notice.count, project: notice.detail ?? \"\" });"
+        },
+        {
+          "before": "  setNotice({\n    action: latest.action,\n    count: group.length,\n    undo: async () => {",
+          "after": "  setNotice({\n    action: latest.action,\n    count: group.length,\n    detail: latest.detail,\n    undo: async () => {"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/sidebar/SidebarThreadUndoNotice.tsx",
+      "blob": "0629825bd809439967367eae2d74918eb37697e5",
+      "reason": "Move a thread to another project (Slub thread move)",
+      "edits": [
+        {
+          "before": "  Discarded: msg(\"{count, plural, =1 {Discarded,} other {Discarded {count},}}\"),\n};",
+          "after": "  Discarded: msg(\"{count, plural, =1 {Discarded,} other {Discarded {count},}}\"),\n  Moved: msg(\"{count, plural, =1 {Moved to {project},} other {Moved {count},}}\"),\n};"
+        },
+        {
+          "before": "  const summary = notice ? m(SHORT_SUMMARY[notice.action], { count: notice.count }) : null;",
+          "after": "  const summary = notice\n    ? m(SHORT_SUMMARY[notice.action], { count: notice.count, project: notice.detail ?? \"\" })\n    : null;"
         }
       ]
     }
