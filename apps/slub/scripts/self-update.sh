@@ -50,11 +50,15 @@ with open(f,"wb") as out: plistlib.dump(dict(Label="cc.slub.self-update",Program
 fi
 
 zmodload zsh/system
+# A scheduled tick skips if another holds the lock; a clicked "Restart now" waits briefly
+# for a tick in progress so the click isn't silently dropped.
+LOCK_WAIT=0
+[[ "$ACTION" != install-now ]] || LOCK_WAIT=120
 : >> "$SLUB_HOME/self-update.lock"
-zsystem flock -t 0 -f update_fd "$SLUB_HOME/self-update.lock" || exit 0
+zsystem flock -t $LOCK_WAIT -f update_fd "$SLUB_HOME/self-update.lock" || exit 0
 : >> "$SLUB_HOME/rebuild.lock"
 # Hold both locks for the entire tick: a manual rebuild must not race the swap.
-zsystem flock -t 0 -f rebuild_fd "$SLUB_HOME/rebuild.lock" || exit 0
+zsystem flock -t $LOCK_WAIT -f rebuild_fd "$SLUB_HOME/rebuild.lock" || exit 0
 exec >> "$SLUB_HOME/self-update.log" 2>&1
 COMMIT=""
 TRAPEXIT() {
