@@ -1287,11 +1287,11 @@
         },
         {
           "before": "import { modelSwitchSince } from \"./modelSwitch.ts\";",
-          "after": "import { modelSwitchSince } from \"./modelSwitch.ts\";\nimport {\n  resolveSendSelection,\n  threadSelectionAfterSend,\n  withoutAutoMarker,\n} from \"../../../slub/thinkingEffort.ts\";"
+          "after": "import { modelSwitchSince } from \"./modelSwitch.ts\";\nimport {\n  modelEffortChoicesFor,\n  resolveSendSelection,\n  threadSelectionAfterSend,\n  withoutAutoMarker,\n} from \"../../../slub/thinkingEffort.ts\";"
         },
         {
           "before": "    let modelSelection = command.modelSelection ?? projection.thread.modelSelection;\n",
-          "after": "    let modelSelection = command.modelSelection ?? projection.thread.modelSelection;\n    // Auto thinking level: the run gets a resolved level; the thread keeps Auto or its lock.\n    const sendDriver = yield* providerAdapters.get(modelSelection.instanceId).pipe(\n      Effect.map((adapter) => adapter.driver as string | undefined),\n      Effect.orElseSucceed(() => undefined),\n    );\n    const autoSelection =\n      sendDriver === undefined\n        ? { selection: modelSelection, threadSelection: modelSelection }\n        : resolveSendSelection({\n            driver: sendDriver,\n            sent: modelSelection,\n            thread: projection.thread.modelSelection,\n            text: command.text,\n            priorTurns: projection.runs.filter((run) => run.status !== \"rolled_back\").length,\n          });\n    modelSelection = autoSelection.selection;\n    let threadModelSelection = autoSelection.threadSelection;\n"
+          "after": "    let modelSelection = command.modelSelection ?? projection.thread.modelSelection;\n    // Auto thinking level: the run gets a resolved level; the thread keeps Auto or its lock.\n    const sendDriver = yield* providerAdapters.get(modelSelection.instanceId).pipe(\n      Effect.map((adapter) => adapter.driver as string | undefined),\n      Effect.orElseSucceed(() => undefined),\n    );\n    const effortChoices = modelEffortChoicesFor(\n      sendDriver === undefined || providerAdapters.getSnapshot === undefined\n        ? undefined\n        : (yield* providerAdapters\n            .getSnapshot(modelSelection.instanceId)\n            .pipe(Effect.orElseSucceed(() => undefined)))?.models,\n      modelSelection.model,\n      sendDriver ?? \"\",\n    );\n    const autoSelection =\n      sendDriver === undefined\n        ? { selection: modelSelection, threadSelection: modelSelection }\n        : resolveSendSelection({\n            driver: sendDriver,\n            sent: modelSelection,\n            thread: projection.thread.modelSelection,\n            text: command.text,\n            choices: effortChoices,\n            priorTurns: projection.runs.filter((run) => run.status !== \"rolled_back\").length,\n          });\n    modelSelection = autoSelection.selection;\n    let threadModelSelection = autoSelection.threadSelection;\n"
         },
         {
           "before": "      modelSelection = queueTailModelSelection(projection);\n",
@@ -1937,7 +1937,7 @@
         },
         {
           "before": "      {composerModelPicker}\n\n      <>",
-          "after": "      {composerModelPicker}\n      {supportsAutoEffort(selectedProvider) ? (\n        <ThinkingLock\n          environmentId={environmentId}\n          routeKind={routeKind}\n          routeThreadRef={routeThreadRef}\n          draftId={draftId}\n          driver={selectedProvider}\n          selection={selectedModelSelection}\n          threadSelection={activeThreadModelSelection}\n          size={controlSize}\n        />\n      ) : null}\n\n      <>"
+          "after": "      {composerModelPicker}\n      {supportsAutoEffort(selectedProvider) ? (\n        <ThinkingLock\n          environmentId={environmentId}\n          routeKind={routeKind}\n          routeThreadRef={routeThreadRef}\n          draftId={draftId}\n          driver={selectedProvider}\n          model={selectedModel}\n          models={selectedProviderModels}\n          selection={selectedModelSelection}\n          threadSelection={activeThreadModelSelection}\n          size={controlSize}\n        />\n      ) : null}\n\n      <>"
         }
       ]
     },
@@ -2074,6 +2074,40 @@
         {
           "before": "\n}",
           "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts",
+      "blob": "dd0e8f8cb48e27c5ca2f2574ff1217b2ff893f48",
+      "reason": "thinking-effort: the send path reads a model's effort choices from the provider's snapshot (Auto's normal tier is the model's own default)",
+      "edits": [
+        {
+          "before": "  readonly list: () => Effect.Effect<ReadonlyArray<ProviderInstanceId>>;\n",
+          "after": "  readonly list: () => Effect.Effect<ReadonlyArray<ProviderInstanceId>>;\n  readonly getSnapshot?: (\n    instanceId: ProviderInstanceId,\n  ) => Effect.Effect<ServerProvider | undefined>;\n"
+        },
+        {
+          "before": "      getMetadata: Effect.fn(\"ProviderAdapterRegistry.getMetadata\")(function* (instanceId) {\n",
+          "after": "      getSnapshot: (instanceId) =>\n        instances.getInstance(instanceId).pipe(\n          Effect.flatMap((instance) =>\n            instance === undefined ? Effect.undefined : instance.snapshot.getSnapshot,\n          ),\n        ),\n      getMetadata: Effect.fn(\"ProviderAdapterRegistry.getMetadata\")(function* (instanceId) {\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/composerDraftStore.ts",
+      "blob": "50c116b2f8056d750b1c35c49c36efe4ee7809e6",
+      "reason": "thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads",
+      "edits": [
+        {
+          "before": "import { elementContextToPreviewAnnotation } from \"./lib/elementContext\";\n",
+          "after": "import { elementContextToPreviewAnnotation } from \"./lib/elementContext\";\nimport { withoutOneShotEffort } from \"../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "          const providerOpts =\n            nextProviderOptions && nextProviderOptions.length > 0 ? nextProviderOptions : undefined;\n",
+          "after": "          const providerOpts =\n            nextProviderOptions && nextProviderOptions.length > 0 ? nextProviderOptions : undefined;\n          // A manual effort pick is for one prompt; sticky state is what new threads start from.\n          const stickyOpts = withoutOneShotEffort(providerOpts, normalizedProvider);\n"
+        },
+        {
+          "before": "              if (providerOpts) {\n                if (appliesToSticky) {\n                  nextStickyMap[instanceKey] = createModelSelection(\n                    instanceKey,\n                    stickyBase.model,\n                    providerOpts,\n                  );\n                }\n                nextOptionsByModel = {\n                  ...state.stickyOptionsByModelByProvider,\n                  [instanceKey]: {\n                    ...state.stickyOptionsByModelByProvider[instanceKey],\n                    [rememberedModel]: providerOpts,\n                  },\n                };",
+          "after": "              if (stickyOpts) {\n                if (appliesToSticky) {\n                  nextStickyMap[instanceKey] = createModelSelection(\n                    instanceKey,\n                    stickyBase.model,\n                    stickyOpts,\n                  );\n                }\n                nextOptionsByModel = {\n                  ...state.stickyOptionsByModelByProvider,\n                  [instanceKey]: {\n                    ...state.stickyOptionsByModelByProvider[instanceKey],\n                    [rememberedModel]: stickyOpts,\n                  },\n                };"
         }
       ]
     }

@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 27 features covering 126 upstream overrides.
+Pinned to T3 v0.1.13: 27 features covering 128 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -403,6 +403,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
 - **Upstream overrides:**
   - `packages/contracts/src/orchestrationV2.ts`: 6 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: 7 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn; the thread keeps its Auto/lock mode.
+  - `apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts`: 2 exact edits. thinking-effort: the send path reads a model's effort choices from the provider's snapshot (Auto's normal tier is the model's own default).
   - `apps/server/src/orchestration-v2/ProjectionStore.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 5 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadMessageIntake.ts`: 1 exact edit. Settlements: images and files kept with a settle note are claimed by the thread.
@@ -508,7 +509,7 @@ Append changed quota readings to userdata/quota-log.jsonl, preserving fractional
 
 ## Auto thinking level per prompt, with a lock
 
-Claude and Codex effort gains Auto: a small local scorer picks a level for each prompt at send time (short follow-up low, ordinary normal, long or code or words like plan/debug/refactor high, 'think hard' the top), the composer previews it as 'Auto · high' and the sent message is labelled 'auto · high'. A manual pick applies to the next prompt only; a lock button beside the picker locks a level for this thread, this project or all projects (project and global use the existing default model selection). MCP t3_thread_send and t3_thread_launch accept effort/auto. Auto never changes the model and never adds a model-switch divider.
+Claude and Codex effort gains Auto: a small local scorer picks a level for each prompt at send time (short follow-up low, ordinary the model's own default level, long or code or words like plan/debug/refactor high, 'think hard' the top), the composer previews it as 'Auto · high' and the sent message is labelled 'auto · high'. A manual pick applies to the next prompt only; a lock button beside the picker locks a level for this thread, this project or all projects (project and global use the existing default model selection). MCP t3_thread_send and t3_thread_launch accept effort/auto. Auto never changes the model and never adds a model-switch divider.
 
 - **ID:** `thinking-effort`
 - **Overlaps upstream:** Server send path (Orchestrator), provider option descriptors, composer, Settings default pickers, message rows (web, mobile), MCP send and launch
@@ -540,6 +541,7 @@ Claude and Codex effort gains Auto: a small local scorer picks a level for each 
   - `apps/server/src/mcp/toolkits/project/handlers.ts`: 3 exact edits. Auto thinking level: a launch with an effort starts at it (`auto` lets Auto pick).
   - `apps/web/src/components/chat/useComposerSend.ts`: 2 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
   - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 3 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread.
+  - `apps/web/src/composerDraftStore.ts`: 3 exact edits. thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 2 exact edits. thinking-effort: small "auto · level" label under a message Auto picked the level for.
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 1 exact edit. thinking-effort: "auto · level" divider for a message Auto picked the level for.
   - `apps/mobile/src/i18n/translations/de.json`: 1 exact edit. thinking-effort strings.
@@ -566,7 +568,7 @@ Claude and Codex effort gains Auto: a small local scorer picks a level for each 
   - `apps/web/src/state/threads.ts`: `threadEnvironment`
   - `apps/web/src/state/use-orchestration-command.ts`: `useOrchestrationCommand`
   - `packages/client-runtime/src/environment/index.ts`: `scopedThreadKey`
-  - `packages/contracts/src/index.ts`: `ModelCapabilities`, `ProviderOptionDescriptor`, `ScopedThreadRef`, `EnvironmentId`, `ModelSelection`, `ProjectId`
+  - `packages/contracts/src/index.ts`: `ModelCapabilities`, `ProviderOptionDescriptor`, `ProviderInstanceId`, `ScopedThreadRef`, `EnvironmentId`, `ModelSelection`, `ProjectId`
   - `packages/shared/src/projectSettings.ts`: `resolveProjectSettings`
 - **Keywords the audit matches:** effort, thinking level, reasoning effort, auto effort, lock, ultrathink, per prompt
 

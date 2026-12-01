@@ -31,6 +31,7 @@ import {
   type EffortLockLayer,
   effortLockLayer,
   effortOptionValue,
+  modelEffortChoicesFor,
   resolveAutoEffort,
   supportsAutoEffort,
   withEffortMode,
@@ -73,6 +74,8 @@ export function ThinkingLock(props: {
   routeThreadRef: ScopedThreadRef;
   draftId: DraftId | null | undefined;
   driver: string;
+  model: string;
+  models: Parameters<typeof modelEffortChoicesFor>[0];
   selection: ModelSelection;
   threadSelection: ModelSelection | null | undefined;
   size: "sm" | "xs";
@@ -122,10 +125,13 @@ export function ThinkingLock(props: {
     typeof picked === "string" &&
     picked !== effortOptionValue(modeSelection, driver) &&
     picked !== AUTO_EFFORT;
+  const choices = modelEffortChoicesFor(props.models, props.model, driver);
   const autoLevel = resolveAutoEffort({
     driver,
     text: draft.prompt,
     priorTurns: isServer && shell ? 1 : 0,
+    available: choices.available,
+    defaultLevel: choices.defaultLevel,
   });
   const showAuto = lock === null && !manual;
   const levelToLock = lock?.level ?? (manual ? picked : autoLevel?.level) ?? null;

@@ -23,12 +23,28 @@ export const AUTO_EFFORT_OPTION_ID: Readonly<Record<string, string>> = {
 
 export type AutoEffortTier = "low" | "normal" | "high" | "top";
 
-/** The one table to tweak: which level each tier maps to, per driver. */
+/**
+ * The one table to tweak: which level the low, high and top tiers map to, per driver. The
+ * normal tier is not here: it is the model's own default level (see `modelEffortChoices`).
+ */
 export const AUTO_EFFORT_LEVELS: Readonly<
-  Record<string, Readonly<Record<AutoEffortTier, string>>>
+  Record<string, Readonly<Record<Exclude<AutoEffortTier, "normal">, string>>>
 > = {
-  claudeAgent: { low: "low", normal: "medium", high: "high", top: "xhigh" },
-  codex: { low: "low", normal: "medium", high: "high", top: "xhigh" },
+  claudeAgent: { low: "low", high: "high", top: "xhigh" },
+  codex: { low: "low", high: "high", top: "xhigh" },
+};
+
+/** Normal when a model's catalog names no concrete default (Claude's "default" sends none). */
+export const AUTO_EFFORT_NORMAL_FALLBACK: Readonly<Record<string, string>> = {
+  claudeAgent: "high",
+  codex: "medium",
+};
+
+/** Effort levels, lowest first; clamping and the tier floor use this order. */
+const EFFORT_RANK = ["minimal", "low", "medium", "high", "xhigh", "max"] as const;
+const rankOf = (id: string) => {
+  const index = (EFFORT_RANK as ReadonlyArray<string>).indexOf(id);
+  return index === -1 ? null : index;
 };
 
 /** Scoring knobs; each rule adds to the score, thresholds pick the tier. */
@@ -98,30 +114,103 @@ export function scoreAutoEffort(input: {
 
 export const supportsAutoEffort = (driver: string) => driver in AUTO_EFFORT_OPTION_ID;
 
+/** What a model's catalog says about effort: the levels it offers and its own default level. */
+export interface ModelEffortChoices {
+  readonly available: ReadonlyArray<string>;
+  readonly defaultLevel?: string | undefined;
+}
+
 /**
- * The level Auto picks for this prompt, or null for a driver without Auto. `available` (the
- * model's effort option ids) clamps the pick to the nearest level the model offers; the server
- * has no model catalog at send time, so it resolves without it.
+ * Reads a model's effort descriptor. Auto is not a level, and neither is Claude's "default"
+ * (it sends no effort), so a model whose default is "default" has no concrete default level.
+ */
+export function modelEffortChoices(
+  capabilities: ModelCapabilities | null | undefined,
+  driver: string,
+): ModelEffortChoices {
+  const optionId = AUTO_EFFORT_OPTION_ID[driver];
+  const descriptor = capabilities?.optionDescriptors?.find(
+    (candidate) => candidate.id === optionId && candidate.type === "select",
+  );
+  if (descriptor?.type !== "select") return { available: [] };
+  const levels = descriptor.options.filter((option) => rankOf(option.id) !== null);
+  const defaultLevel = levels.find((option) => option.isDefault)?.id;
+  return {
+    available: levels.map((option) => option.id),
+    ...(defaultLevel === undefined ? {} : { defaultLevel }),
+  };
+}
+
+/** The effort choices of the catalog model a selection names (its slug or an alias). */
+export function modelEffortChoicesFor(
+  models:
+    | ReadonlyArray<{
+        readonly slug: string;
+        readonly aliases?: ReadonlyArray<string> | undefined;
+        readonly capabilities?: ModelCapabilities | null | undefined;
+      }>
+    | undefined,
+  slug: string,
+  driver: string,
+): ModelEffortChoices {
+  const wanted = slug.trim().toLowerCase();
+  const model =
+    models?.find((candidate) => candidate.slug.toLowerCase() === wanted) ??
+    models?.find((candidate) => candidate.aliases?.some((alias) => alias.toLowerCase() === wanted));
+  return modelEffortChoices(model?.capabilities, driver);
+}
+
+/**
+ * The level Auto picks for this prompt, or null for a driver without Auto. Normal is the
+ * model's own default level, and no tier lands below it unless it is the low tier. `available`
+ * (the model's effort option ids) clamps the pick to the nearest level the model offers.
  */
 export function resolveAutoEffort(input: {
   readonly driver: string;
   readonly text: string;
   readonly priorTurns: number;
   readonly available?: ReadonlyArray<string> | undefined;
+  readonly defaultLevel?: string | undefined;
 }): { readonly level: string; readonly tier: AutoEffortTier } | null {
   const ladder = AUTO_EFFORT_LEVELS[input.driver];
-  if (!ladder) return null;
+  const fallback = AUTO_EFFORT_NORMAL_FALLBACK[input.driver];
+  if (!ladder || fallback === undefined) return null;
   const { tier } = scoreAutoEffort(input);
-  const level = ladder[tier];
-  const available = input.available?.filter((id) => id !== AUTO_EFFORT);
+  const normal =
+    input.defaultLevel !== undefined && rankOf(input.defaultLevel) !== null
+      ? input.defaultLevel
+      : fallback;
+  const higher = (level: string) =>
+    (rankOf(level) ?? 0) >= (rankOf(normal) ?? 0) ? level : normal;
+  const level =
+    tier === "normal"
+      ? normal
+      : tier === "low"
+        ? ladder.low
+        : higher(tier === "high" ? ladder.high : ladder.top);
+  const available = input.available?.filter((id) => rankOf(id) !== null);
   if (!available || available.length === 0 || available.includes(level)) return { level, tier };
-  const order = Object.values(ladder).filter((id, index, all) => all.indexOf(id) === index);
-  const rank = (id: string) => order.indexOf(id);
-  const wanted = rank(level);
+  const wanted = rankOf(level) ?? 0;
   const nearest = [...available].toSorted(
-    (left, right) => Math.abs(rank(left) - wanted) - Math.abs(rank(right) - wanted),
+    (left, right) =>
+      Math.abs((rankOf(left) ?? 0) - wanted) - Math.abs((rankOf(right) ?? 0) - wanted),
   )[0];
   return { level: nearest ?? level, tier };
+}
+
+/**
+ * A manual effort pick is for one prompt, so it must not be remembered as the sticky default a
+ * new thread starts from. Returns the options without the effort pick, or undefined when none
+ * are left.
+ */
+export function withoutOneShotEffort<O extends { readonly id: string }>(
+  options: ReadonlyArray<O> | undefined,
+  driver: string,
+): ReadonlyArray<O> | undefined {
+  const id = AUTO_EFFORT_OPTION_ID[driver];
+  if (options === undefined || id === undefined) return options;
+  const rest = options.filter((option) => option.id !== id);
+  return rest.length === 0 ? undefined : rest;
 }
 
 export function effortOptionValue(
@@ -188,6 +277,7 @@ export function resolveSendSelection<S extends SelectionLike>(input: {
   readonly thread: SelectionLike;
   readonly text: string;
   readonly priorTurns: number;
+  readonly choices?: ModelEffortChoices | undefined;
 }): { readonly selection: S; readonly threadSelection: S } {
   const { driver, sent } = input;
   const threadSelection = threadSelectionAfterSend(sent, input.thread, driver);
@@ -198,7 +288,13 @@ export function resolveSendSelection<S extends SelectionLike>(input: {
   if (asked !== undefined && asked !== AUTO_EFFORT) {
     return { selection: sent, threadSelection };
   }
-  const picked = resolveAutoEffort({ driver, text: input.text, priorTurns: input.priorTurns });
+  const picked = resolveAutoEffort({
+    driver,
+    text: input.text,
+    priorTurns: input.priorTurns,
+    available: input.choices?.available,
+    defaultLevel: input.choices?.defaultLevel,
+  });
   return {
     selection: picked === null ? sent : withAutoLevel(sent, driver, picked.level),
     threadSelection,
@@ -271,8 +367,9 @@ export function autoEffortSwitch<S extends SelectionLike>(
 }
 
 /**
- * Adds Auto as the first, default effort choice of a Claude or Codex model so every client's
- * picker offers it. A model without an effort choice is left alone.
+ * Adds Auto as the first, selected effort choice of a Claude or Codex model so every client's
+ * picker offers it. The model's own default keeps its `isDefault` flag: that is the level Auto's
+ * normal tier resolves to. A model without an effort choice is left alone.
  */
 export function withAutoEffort(
   capabilities: ModelCapabilities | null,
@@ -293,10 +390,7 @@ export function withAutoEffort(
   const previousDefault = effort.options.find((option) => option.isDefault)?.id;
   const next: ProviderOptionDescriptor = {
     ...effort,
-    options: [
-      { id: AUTO_EFFORT, label: "Auto", isDefault: true },
-      ...effort.options.map(({ isDefault: _isDefault, ...option }) => option),
-    ],
+    options: [{ id: AUTO_EFFORT, label: "Auto" }, ...effort.options],
     ...(effort.currentValue === undefined || effort.currentValue === previousDefault
       ? { currentValue: AUTO_EFFORT }
       : {}),

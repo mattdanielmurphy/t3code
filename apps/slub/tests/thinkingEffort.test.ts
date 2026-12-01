@@ -5,6 +5,7 @@ import {
   effortLockLayer,
   effortOptionValue,
   isAutoRun,
+  modelEffortChoicesFor,
   resolveAutoEffort,
   resolveSendSelection,
   scoreAutoEffort,
@@ -188,7 +189,7 @@ it("hides effort changes Auto made but keeps model changes and manual changes", 
   expect(shown?.from.options?.some((o) => o.id === AUTO_EFFORT_MARKER)).toBe(false);
 });
 
-it("offers Auto as the first and default effort choice without touching other models", () => {
+it("offers Auto as the first, selected effort choice without touching other models", () => {
   const caps = {
     optionDescriptors: [
       {
@@ -210,11 +211,102 @@ it("offers Auto as the first and default effort choice without touching other mo
     "low",
     "high",
   ]);
+  // Auto is selected, but the model's own default keeps its flag: it is Auto's normal level.
   expect(descriptor?.type === "select" && descriptor.options.filter((o) => o.isDefault)).toEqual([
-    { id: "auto", label: "Auto", isDefault: true },
+    { id: "high", label: "High", isDefault: true },
   ]);
   expect(descriptor?.type === "select" && descriptor.currentValue).toBe("auto");
   expect(withAutoEffort(caps, "cursor")).toBe(caps);
   expect(withAutoEffort(withAuto, "claudeAgent")).toBe(withAuto);
   expect(withAutoEffort({ optionDescriptors: [] }, "claudeAgent")?.optionDescriptors).toEqual([]);
+});
+
+const catalogModel = (slug: string, defaultLevel: string, levels: ReadonlyArray<string>) => ({
+  slug,
+  capabilities: {
+    optionDescriptors: [
+      {
+        id: "effort",
+        label: "Reasoning",
+        type: "select" as const,
+        options: [
+          { id: "auto", label: "Auto" },
+          ...levels.map((id) => ({
+            id,
+            label: id,
+            ...(id === defaultLevel ? { isDefault: true } : {}),
+          })),
+        ],
+        currentValue: "auto",
+      },
+    ],
+  },
+});
+
+const ordinary = "Please add a small helper that formats the date in the header of this page.";
+
+it("resolves an ordinary prompt to the model's own default level, not a fixed medium", () => {
+  const models = [
+    catalogModel("sonnet-high", "high", ["low", "medium", "high", "xhigh"]),
+    catalogModel("opus-medium", "medium", ["low", "medium", "high", "xhigh"]),
+  ];
+  const send = (model: string) =>
+    resolveSendSelection({
+      driver: "claudeAgent",
+      sent: { instanceId: "claudeAgent", model, options: [{ id: "effort", value: AUTO_EFFORT }] },
+      thread: claude(AUTO_EFFORT),
+      text: ordinary,
+      priorTurns: 2,
+      choices: modelEffortChoicesFor(models, model, "claudeAgent"),
+    });
+  expect(effortOptionValue(send("sonnet-high").selection, "claudeAgent")).toBe("high");
+  expect(effortOptionValue(send("opus-medium").selection, "claudeAgent")).toBe("medium");
+});
+
+it("falls back to high for Claude and medium for Codex when the catalog names no level", () => {
+  const none = modelEffortChoicesFor(undefined, "unknown", "claudeAgent");
+  expect(
+    resolveAutoEffort({ driver: "claudeAgent", text: ordinary, priorTurns: 2, ...none })?.level,
+  ).toBe("high");
+  expect(
+    resolveAutoEffort({ driver: "codex", text: ordinary, priorTurns: 2, ...none })?.level,
+  ).toBe("medium");
+  // Claude's "default" choice sends no effort, so it is not a concrete level.
+  const reported = {
+    slug: "m",
+    capabilities: {
+      optionDescriptors: [
+        {
+          id: "effort",
+          label: "Reasoning",
+          type: "select" as const,
+          options: [
+            { id: "default", label: "Default", isDefault: true },
+            { id: "low", label: "Low" },
+            { id: "high", label: "High" },
+          ],
+        },
+      ],
+    },
+  };
+  const choices = modelEffortChoicesFor([reported], "m", "claudeAgent");
+  expect(choices).toEqual({ available: ["low", "high"] });
+  expect(
+    resolveAutoEffort({ driver: "claudeAgent", text: ordinary, priorTurns: 2, ...choices })?.level,
+  ).toBe("high");
+});
+
+it("clamps to the levels a model offers and never lands a heavy tier below the default", () => {
+  const heavy = "Why does this fail? Please debug it";
+  const lowOnly = { available: ["low", "medium"], defaultLevel: "medium" };
+  expect(
+    resolveAutoEffort({ driver: "codex", text: heavy, priorTurns: 2, ...lowOnly })?.level,
+  ).toBe("medium");
+  const xhighDefault = { available: ["low", "high", "xhigh"], defaultLevel: "xhigh" };
+  expect(
+    resolveAutoEffort({ driver: "codex", text: heavy, priorTurns: 2, ...xhighDefault })?.level,
+  ).toBe("xhigh");
+  expect(
+    resolveAutoEffort({ driver: "codex", text: "ok do it", priorTurns: 2, ...xhighDefault })?.level,
+  ).toBe("low");
 });

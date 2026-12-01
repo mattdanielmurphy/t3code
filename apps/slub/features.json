@@ -440,6 +440,7 @@
       "upstream": [
         "packages/contracts/src/orchestrationV2.ts",
         "apps/server/src/orchestration-v2/Orchestrator.ts",
+        "apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts",
         "apps/server/src/orchestration-v2/ProjectionStore.ts",
         "apps/server/src/orchestration-v2/ThreadManagementService.ts",
         "apps/server/src/orchestration-v2/ThreadMessageIntake.ts",
@@ -505,7 +506,7 @@
     {
       "id": "thinking-effort",
       "name": "Auto thinking level per prompt, with a lock",
-      "summary": "Claude and Codex effort gains Auto: a small local scorer picks a level for each prompt at send time (short follow-up low, ordinary normal, long or code or words like plan/debug/refactor high, 'think hard' the top), the composer previews it as 'Auto · high' and the sent message is labelled 'auto · high'. A manual pick applies to the next prompt only; a lock button beside the picker locks a level for this thread, this project or all projects (project and global use the existing default model selection). MCP t3_thread_send and t3_thread_launch accept effort/auto. Auto never changes the model and never adds a model-switch divider.",
+      "summary": "Claude and Codex effort gains Auto: a small local scorer picks a level for each prompt at send time (short follow-up low, ordinary the model's own default level, long or code or words like plan/debug/refactor high, 'think hard' the top), the composer previews it as 'Auto · high' and the sent message is labelled 'auto · high'. A manual pick applies to the next prompt only; a lock button beside the picker locks a level for this thread, this project or all projects (project and global use the existing default model selection). MCP t3_thread_send and t3_thread_launch accept effort/auto. Auto never changes the model and never adds a model-switch divider.",
       "area": "Server send path (Orchestrator), provider option descriptors, composer, Settings default pickers, message rows (web, mobile), MCP send and launch",
       "files": [
         "thinkingEffort.ts",
@@ -540,6 +541,7 @@
         "apps/server/src/mcp/toolkits/project/handlers.ts",
         "apps/web/src/components/chat/useComposerSend.ts",
         "apps/web/src/components/chat/ComposerControlsBar.tsx",
+        "apps/web/src/composerDraftStore.ts",
         "apps/web/src/components/chat/TimelineUserMessageRow.tsx",
         "apps/mobile/src/features/threads/ThreadFeed.tsx",
         "apps/mobile/src/i18n/translations/de.json",
