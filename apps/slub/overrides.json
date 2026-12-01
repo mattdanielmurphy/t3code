@@ -1372,7 +1372,7 @@
       "edits": [
         {
           "before": "} from \"@t3tools/contracts\";\nimport * as SecureRandom",
-          "after": "} from \"@t3tools/contracts\";\nimport { SETTLEMENT_NOTE_MAX_LENGTH, SettlementOutcome } from \"../../../../../slub/settlement.ts\";\nimport * as SecureRandom"
+          "after": "} from \"@t3tools/contracts\";\nimport { SettlementOutcome } from \"../../../../../slub/settlement.ts\";\nimport * as SecureRandom"
         },
         {
           "before": "Settling this thread applies at turn end. A failed turn or queued message leaves it active.\",",
@@ -1380,7 +1380,7 @@
         },
         {
           "before": "    snoozedUntil: Schema.optional(IsoDateTime),\n  }),\n  success: Schema.Union([\n    OrchestrationV2DispatchCommandResult,\n    Schema.Struct({ settlesWhenTurnEnds",
-          "after": "    snoozedUntil: Schema.optional(IsoDateTime),\n    note: Schema.optional(Schema.String.check(Schema.isMaxLength(SETTLEMENT_NOTE_MAX_LENGTH))),\n    outcome: Schema.optional(SettlementOutcome),\n  }),\n  success: Schema.Union([\n    OrchestrationV2DispatchCommandResult,\n    Schema.Struct({ settlesWhenTurnEnds"
+          "after": "    snoozedUntil: Schema.optional(IsoDateTime),\n    note: Schema.optional(Schema.String),\n    outcome: Schema.optional(SettlementOutcome),\n  }),\n  success: Schema.Union([\n    OrchestrationV2DispatchCommandResult,\n    Schema.Struct({ settlesWhenTurnEnds"
         }
       ]
     },

@@ -5,13 +5,12 @@ export const SETTLEMENT_OUTCOMES = ["worked", "didnt_work", "on_hold"] as const;
 export const SettlementOutcome = Schema.Literals(SETTLEMENT_OUTCOMES);
 export type SettlementOutcome = typeof SettlementOutcome.Type;
 
-export const SETTLEMENT_NOTE_MAX_LENGTH = 1000;
 /** Older settlements fall off, so a thread that is settled and reopened often stays small. */
 export const SETTLEMENTS_KEPT = 10;
 
 /** What a settle command may carry. Both parts are optional: a plain settle sends neither. */
 export const ThreadSettlementInput = Schema.Struct({
-  note: Schema.optional(Schema.String.check(Schema.isMaxLength(SETTLEMENT_NOTE_MAX_LENGTH))),
+  note: Schema.optional(Schema.String),
   outcome: Schema.optional(SettlementOutcome),
 });
 export type ThreadSettlementInput = typeof ThreadSettlementInput.Type;
@@ -33,7 +32,7 @@ export function cleanSettlementInput(
     | undefined,
 ): { note?: string; outcome?: SettlementOutcome } | undefined {
   if (input === undefined) return undefined;
-  const note = input.note?.trim().slice(0, SETTLEMENT_NOTE_MAX_LENGTH) ?? "";
+  const note = input.note?.trim() ?? "";
   if (note === "" && input.outcome === undefined) return undefined;
   return {
     ...(note === "" ? {} : { note }),

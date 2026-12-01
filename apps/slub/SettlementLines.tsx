@@ -8,7 +8,6 @@ import { Textarea } from "../web/src/components/ui/textarea";
 import { Toggle, ToggleGroup } from "../web/src/components/ui/toggle-group";
 import { formatRelativeTimeLabel } from "../web/src/timestampFormat";
 import {
-  SETTLEMENT_NOTE_MAX_LENGTH,
   SETTLEMENT_OUTCOMES,
   splitSettlements,
   type SettlementOutcome,
@@ -112,7 +111,6 @@ function SettlementEditor(props: {
         autoFocus
         aria-label={gt("Note")}
         placeholder={gt("Add a short note (optional)")}
-        maxLength={SETTLEMENT_NOTE_MAX_LENGTH}
         rows={3}
         value={note}
         onChange={(event) => setNote(event.target.value)}

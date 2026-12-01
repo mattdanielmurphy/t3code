@@ -8,7 +8,6 @@ import { Kbd } from "../web/src/components/ui/kbd";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../web/src/components/ui/tooltip";
 import { useStableCallback } from "../web/src/hooks/useStableCallback";
 import { isMacPlatform } from "../web/src/lib/utils";
-import { SETTLEMENT_NOTE_MAX_LENGTH } from "./settlement";
 import { useSaveSettlement } from "./useSaveSettlement";
 
 /** Mod+Alt+S, matched on the physical key because Alt changes the character on a Mac. */
@@ -40,8 +39,7 @@ export function SettleWithNoteButton(props: {
   const [saving, setSaving] = useState(false);
   const mac = isMacPlatform(navigator.platform);
   const note = props.text.trim();
-  const tooLong = note.length > SETTLEMENT_NOTE_MAX_LENGTH;
-  const unavailable = props.disabled || note === "" || tooLong || saving;
+  const unavailable = props.disabled || note === "" || saving;
   const submit = useStableCallback(async () => {
     if (unavailable) return;
     setSaving(true);
@@ -63,9 +61,7 @@ export function SettleWithNoteButton(props: {
   }, [mac, submit]);
   const shortcut = mac ? "⌘⌥S" : "Ctrl+Alt+S";
   if (note === "") return null;
-  const label = tooLong
-    ? gt("A note can be up to {max} characters", { max: SETTLEMENT_NOTE_MAX_LENGTH })
-    : gt("Settle and save this as a note");
+  const label = gt("Settle and save this as a note");
   return (
     <Tooltip>
       <TooltipTrigger render={<span className="inline-flex" />}>

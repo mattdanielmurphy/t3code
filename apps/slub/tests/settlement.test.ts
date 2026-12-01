@@ -2,7 +2,6 @@ import { expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
 import {
   SETTLEMENTS_KEPT,
-  SETTLEMENT_NOTE_MAX_LENGTH,
   ThreadSettlementInput,
   ThreadSettlements,
   cleanSettlementInput,
@@ -97,11 +96,11 @@ it("shows the settlement saved with this settle as current and the rest as histo
   });
 });
 
-it("decodes command input and stored settlements, rejects an oversized note or unknown outcome", () => {
+it("decodes command input and stored settlements, accepts a long note, rejects an unknown outcome", () => {
   const decode = Schema.decodeUnknownSync(ThreadSettlementInput);
   expect(decode({ note: "ok", outcome: "worked" })).toEqual({ note: "ok", outcome: "worked" });
   expect(decode({})).toEqual({});
-  expect(() => decode({ note: "x".repeat(SETTLEMENT_NOTE_MAX_LENGTH + 1) })).toThrow();
+  expect(decode({ note: "x".repeat(5000) }).note).toHaveLength(5000);
   expect(() => decode({ outcome: "great" })).toThrow();
   expect(decodeSettlements([{ settledAt: "2026-11-30T10:00:00.000Z" }])).toEqual([
     { settledAt: "2026-11-30T10:00:00.000Z" },

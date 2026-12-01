@@ -4,7 +4,6 @@ import { CheckIcon, XIcon } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Input } from "../web/src/components/ui/input";
 import { Spinner } from "../web/src/components/ui/spinner";
-import { SETTLEMENT_NOTE_MAX_LENGTH } from "./settlement";
 import { useSaveSettlement } from "./useSaveSettlement";
 
 type SettleNoteTarget = {
@@ -119,7 +118,6 @@ function SettleNoteFieldBody(props: { readonly target: SettleNoteTarget }) {
           size="compact"
           ref={inputRef}
           value={text}
-          maxLength={SETTLEMENT_NOTE_MAX_LENGTH}
           disabled={saving}
           placeholder={gt("Add a note (optional)")}
           aria-label={gt("Settlement note")}
