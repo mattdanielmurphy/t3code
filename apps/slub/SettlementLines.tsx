@@ -1,7 +1,8 @@
 import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import { useGT, useMessages } from "gt-react";
-import { NotebookPenIcon } from "lucide-react";
+import { FileIcon, NotebookPenIcon } from "lucide-react";
 import { type ReactNode, useState } from "react";
+import { useAssetUrls } from "../web/src/assets/assetUrls";
 import { Button, InlineButton } from "../web/src/components/ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../web/src/components/ui/popover";
 import { Textarea } from "../web/src/components/ui/textarea";
@@ -34,8 +35,58 @@ function useOutcomeLabel() {
 const ROW_CLASS_NAME =
   "mx-auto flex w-full min-w-0 max-w-(--chat-content-max-width) items-start gap-1.5 px-1 pb-2 text-muted-foreground text-xs [&_svg]:mt-0.5 [&_svg]:size-3.5 [&_svg]:shrink-0";
 
+/** The images and files kept with a note: images as small previews, files as named links. */
+function SettlementAttachments(props: {
+  readonly environmentId: EnvironmentId;
+  readonly attachments: NonNullable<ThreadSettlement["attachments"]>;
+}) {
+  const urls = useAssetUrls(
+    props.environmentId,
+    props.attachments.map((attachment) => ({
+      _tag: "attachment" as const,
+      attachmentId: attachment.id,
+    })),
+  );
+  return (
+    <div className="mt-1.5 flex flex-wrap gap-2">
+      {props.attachments.map((attachment, index) => {
+        const url = urls[index];
+        if (attachment.type === "image") {
+          return (
+            <a
+              key={attachment.id}
+              href={url ?? undefined}
+              target="_blank"
+              rel="noreferrer"
+              aria-label={attachment.name}
+              className="block size-24 overflow-hidden rounded-md border bg-muted/40"
+            >
+              {url === null || url === undefined ? null : (
+                <img src={url} alt={attachment.name} className="size-full object-cover" />
+              )}
+            </a>
+          );
+        }
+        return (
+          <a
+            key={attachment.id}
+            href={url ?? undefined}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex max-w-48 items-center gap-1 rounded-md border px-2 py-1 hover:text-foreground"
+          >
+            <FileIcon aria-hidden="true" />
+            <span className="truncate">{attachment.name}</span>
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
 /** A saved Settlement as a small row at the end of the thread, never sent to the agent. */
 function SettlementRow(props: {
+  readonly environmentId: EnvironmentId;
   readonly settlement: ThreadSettlement;
   /** Earlier settlements say when they happened; the current one sits under the Settled line. */
   readonly showTime: boolean;
@@ -44,25 +95,30 @@ function SettlementRow(props: {
   const gt = useGT();
   const messages = useMessages();
   const outcomeLabel = useOutcomeLabel();
-  const { note, outcome } = props.settlement;
+  const { note, outcome, attachments } = props.settlement;
   return (
     <div data-chat-settlement-row="true" className={ROW_CLASS_NAME}>
       <NotebookPenIcon aria-hidden="true" />
-      <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">
-        {props.showTime ? (
-          <span>
-            {gt("Settled {time}", {
-              time: formatRelativeTimeLabel(props.settlement.settledAt, undefined, messages),
-            })}
-            {outcome !== undefined || note !== undefined ? " · " : ""}
-          </span>
-        ) : null}
-        {outcome === undefined ? null : (
-          <span className={`font-medium ${OUTCOME_TONE[outcome]}`}>{outcomeLabel(outcome)}</span>
+      <div className="min-w-0 flex-1">
+        <span className="whitespace-pre-wrap break-words">
+          {props.showTime ? (
+            <span>
+              {gt("Settled {time}", {
+                time: formatRelativeTimeLabel(props.settlement.settledAt, undefined, messages),
+              })}
+              {outcome !== undefined || note !== undefined ? " · " : ""}
+            </span>
+          ) : null}
+          {outcome === undefined ? null : (
+            <span className={`font-medium ${OUTCOME_TONE[outcome]}`}>{outcomeLabel(outcome)}</span>
+          )}
+          {outcome !== undefined && note !== undefined ? " · " : ""}
+          {note}
+        </span>
+        {attachments === undefined || attachments.length === 0 ? null : (
+          <SettlementAttachments environmentId={props.environmentId} attachments={attachments} />
         )}
-        {outcome !== undefined && note !== undefined ? " · " : ""}
-        {note}
-      </span>
+      </div>
       {props.action}
     </div>
   );
@@ -72,6 +128,7 @@ function SettlementEditor(props: {
   readonly initial: ThreadSettlement | undefined;
   readonly onSave: (input: {
     readonly note: string;
+    readonly attachments: ThreadSettlement["attachments"];
     readonly outcome: SettlementOutcome | undefined;
   }) => Promise<void>;
   readonly onCancel: () => void;
@@ -81,7 +138,8 @@ function SettlementEditor(props: {
   const [outcome, setOutcome] = useState<SettlementOutcome | undefined>(props.initial?.outcome);
   const [note, setNote] = useState(props.initial?.note ?? "");
   const [saving, setSaving] = useState(false);
-  const empty = note.trim() === "" && outcome === undefined;
+  const attachments = props.initial?.attachments;
+  const empty = note.trim() === "" && outcome === undefined && (attachments?.length ?? 0) === 0;
   return (
     <form
       className="flex w-full flex-col gap-3"
@@ -89,7 +147,7 @@ function SettlementEditor(props: {
         event.preventDefault();
         if (empty || saving) return;
         setSaving(true);
-        void props.onSave({ note, outcome }).finally(() => setSaving(false));
+        void props.onSave({ note, attachments, outcome }).finally(() => setSaving(false));
       }}
     >
       <ToggleGroup
@@ -198,11 +256,17 @@ export function ThreadSettlementLines(props: {
   return (
     <>
       {history.map((settlement) => (
-        <SettlementRow key={settlement.settledAt} settlement={settlement} showTime />
+        <SettlementRow
+          key={settlement.settledAt}
+          environmentId={props.environmentId}
+          settlement={settlement}
+          showTime
+        />
       ))}
       {props.statusLine}
       {current === undefined ? null : (
         <SettlementRow
+          environmentId={props.environmentId}
           settlement={current}
           showTime={false}
           action={

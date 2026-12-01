@@ -411,7 +411,7 @@
     {
       "id": "settlements",
       "name": "Settle with a note and outcome",
-      "summary": "A settled thread can carry a Settlement: a short note and an outcome (Worked, Didn't work, On hold), both optional. It shows as a small row at the end of the thread, never reaches the agent, and earlier Settlements stay visible as history after un-settling. The composer shows a Settle button (Cmd+Alt+S) while something is typed, which settles with that text as the note. Settling from a sidebar row shows a small note field above the sidebar footer right after (Enter saves, Escape or leaving it empty closes it). The MCP thread tool's settle action accepts a note and outcome. Mobile does not show Settlements yet.",
+      "summary": "A settled thread can carry a Settlement: a short note and an outcome (Worked, Didn't work, On hold), both optional. It shows as a small row at the end of the thread, never reaches the agent, and earlier Settlements stay visible as history after un-settling. The composer shows a Settle button (Cmd+Alt+S) while something is typed or attached, which settles with that text and any images or files as the note. Settling from a sidebar row shows a small note field above the sidebar footer right after (Enter saves, Escape or leaving it empty closes it). The MCP thread tool's settle action accepts a note and outcome. Mobile does not show Settlements yet.",
       "area": "Thread lifecycle on web, desktop and MCP",
       "files": [
         "settlement.ts",
@@ -425,6 +425,7 @@
         "apps/server/src/orchestration-v2/Orchestrator.ts",
         "apps/server/src/orchestration-v2/ProjectionStore.ts",
         "apps/server/src/orchestration-v2/ThreadManagementService.ts",
+        "apps/server/src/orchestration-v2/ThreadMessageIntake.ts",
         "apps/server/src/mcp/toolkits/thread/tools.ts",
         "apps/server/src/mcp/toolkits/thread/handlers.ts",
         "packages/client-runtime/src/operations/commands.ts",

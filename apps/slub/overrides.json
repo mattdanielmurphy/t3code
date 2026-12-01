@@ -1385,6 +1385,17 @@
       ]
     },
     {
+      "upstream": "apps/server/src/orchestration-v2/ThreadMessageIntake.ts",
+      "blob": "165a92ab4e3b498f3cbe833ca2880296e6058bde",
+      "reason": "Settlements: images and files kept with a settle note are claimed by the thread",
+      "edits": [
+        {
+          "before": "  const threads = yield* ThreadManagement.ThreadManagementService;\n  if (command.type === \"runtime-request.respond\" && command.attachmentsByQuestionId) {\n",
+          "after": "  const threads = yield* ThreadManagement.ThreadManagementService;\n  if (command.type === \"thread.settle\" && (command.settlement?.attachments?.length ?? 0) > 0) {\n    // Files attached to a settle note become the thread's own, like a message's.\n    const claimed = yield* AttachmentClaims.claimPendingAttachments({\n      threadId: command.threadId,\n      attachments: command.settlement?.attachments ?? [],\n    });\n    return yield* threads\n      .dispatch({\n        ...command,\n        settlement: { ...command.settlement, attachments: claimed.attachments },\n      })\n      .pipe(\n        Effect.tapError((error) =>\n          dispatchWasNotAccepted(error)\n            ? AttachmentClaims.releaseClaimedAttachments(claimed.claimedPaths)\n            : Effect.void,\n        ),\n      );\n  }\n  if (command.type === \"runtime-request.respond\" && command.attachmentsByQuestionId) {\n"
+        }
+      ]
+    },
+    {
       "upstream": "apps/web/src/components/chat/ThreadStatusLine.tsx",
       "blob": "51ff851eb6971e708c936419b3b193725d1c6dda",
       "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread",
@@ -1433,7 +1444,7 @@
         },
         {
           "before": "                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n",
-          "after": "                  {routeKind === \"server\" &&\n                  activeThreadId !== null &&\n                  canOperateThread &&\n                  !dictationTakesFooter ? (\n                    <SettleWithNoteButton\n                      environmentId={environmentId}\n                      threadId={activeThreadId}\n                      text={prompt}\n                      disabled={isSendBusy || openQuestions.length > 0}\n                      onSettled={() => setPrompt(\"\")}\n                    />\n                  ) : null}\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n"
+          "after": "                  {routeKind === \"server\" &&\n                  activeThreadId !== null &&\n                  canOperateThread &&\n                  !dictationTakesFooter ? (\n                    <SettleWithNoteButton\n                      environmentId={environmentId}\n                      threadId={activeThreadId}\n                      text={prompt}\n                      attachments={[...composerImages, ...composerFiles]}\n                      usesAttachmentUploads={supportsAttachmentUploads}\n                      draftTarget={composerDraftTarget}\n                      disabled={isSendBusy || openQuestions.length > 0}\n                      onSettled={() => setPrompt(\"\")}\n                    />\n                  ) : null}\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n"
         }
       ]
     },

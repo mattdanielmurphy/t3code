@@ -106,3 +106,30 @@ it("decodes command input and stored settlements, accepts a long note, rejects a
     { settledAt: "2026-11-30T10:00:00.000Z" },
   ]);
 });
+
+it("keeps images and files with a note, and an attachment alone is enough to save", () => {
+  const image = {
+    type: "image" as const,
+    id: "pending-0b8f1c2e-1111-4222-8333-444455556666",
+    name: "screenshot.png",
+    mimeType: "image/png",
+    sizeBytes: 1234,
+  };
+  const decode = Schema.decodeUnknownSync(ThreadSettlementInput);
+  expect(decode({ attachments: [image] })).toEqual({ attachments: [image] });
+  expect(cleanSettlementInput({ note: " see this ", attachments: [image] })).toEqual({
+    note: "see this",
+    attachments: [image],
+  });
+  expect(cleanSettlementInput({ attachments: [image] })).toEqual({ attachments: [image] });
+  expect(cleanSettlementInput({ attachments: [] })).toBeUndefined();
+  const patch = settlementsPatch(
+    undefined,
+    { attachments: [image] },
+    "2026-11-30T10:00:00.000Z",
+    null,
+  );
+  expect(patch.settlements).toEqual([
+    { settledAt: "2026-11-30T10:00:00.000Z", attachments: [image] },
+  ]);
+});

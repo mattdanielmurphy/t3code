@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 25 features covering 97 upstream overrides.
+Pinned to T3 v0.1.13: 25 features covering 98 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -373,7 +373,7 @@ Restore the last route, timeline anchor and disclosures, and sidebar scroll from
 
 ## Settle with a note and outcome
 
-A settled thread can carry a Settlement: a short note and an outcome (Worked, Didn't work, On hold), both optional. It shows as a small row at the end of the thread, never reaches the agent, and earlier Settlements stay visible as history after un-settling. The composer shows a Settle button (Cmd+Alt+S) while something is typed, which settles with that text as the note. Settling from a sidebar row shows a small note field above the sidebar footer right after (Enter saves, Escape or leaving it empty closes it). The MCP thread tool's settle action accepts a note and outcome. Mobile does not show Settlements yet.
+A settled thread can carry a Settlement: a short note and an outcome (Worked, Didn't work, On hold), both optional. It shows as a small row at the end of the thread, never reaches the agent, and earlier Settlements stay visible as history after un-settling. The composer shows a Settle button (Cmd+Alt+S) while something is typed or attached, which settles with that text and any images or files as the note. Settling from a sidebar row shows a small note field above the sidebar footer right after (Enter saves, Escape or leaving it empty closes it). The MCP thread tool's settle action accepts a note and outcome. Mobile does not show Settlements yet.
 
 - **ID:** `settlements`
 - **Overlaps upstream:** Thread lifecycle on web, desktop and MCP
@@ -383,6 +383,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ProjectionStore.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 5 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/orchestration-v2/ThreadMessageIntake.ts`: 1 exact edit. Settlements: images and files kept with a settle note are claimed by the thread.
   - `apps/server/src/mcp/toolkits/thread/tools.ts`: 3 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
   - `packages/client-runtime/src/operations/commands.ts`: 3 exact edits. Settlements: settle a thread with a note and outcome.
@@ -394,24 +395,29 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `apps/web/src/components/Sidebar.tsx`: 10 exact edits. Sidebar rows leave out a machine or provider that every row shares.
 - **Also touches:** `apps/web/src/i18n/translations` (outside overrides.json)
 - **Upstream code it imports:**
+  - `apps/web/src/assets/assetUrls.ts`: `useAssetUrls`
+  - `apps/web/src/components/chat/chatViewSend.ts`: `prepareTurnAttachments`
   - `apps/web/src/components/ui/button.tsx`: `Button`, `InlineButton`
   - `apps/web/src/components/ui/input.tsx`: `Input`
   - `apps/web/src/components/ui/kbd.tsx`: `Kbd`
   - `apps/web/src/components/ui/popover.tsx`: `Popover`, `PopoverPopup`, `PopoverTrigger`
   - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
   - `apps/web/src/components/ui/textarea.tsx`: `Textarea`
-  - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
+  - `apps/web/src/components/ui/toast.tsx`: `toastManager`, `stackedThreadToast`
   - `apps/web/src/components/ui/toggle-group.tsx`: `Toggle`, `ToggleGroup`
   - `apps/web/src/components/ui/tooltip.tsx`: `Tooltip`, `TooltipPopup`, `TooltipTrigger`
+  - `apps/web/src/composerDraftStore.ts`: `useComposerDraftStore`, `ComposerFileAttachment`, `ComposerImageAttachment`, `ComposerThreadTarget`
   - `apps/web/src/hooks/useStableCallback.ts`: `useStableCallback`
   - `apps/web/src/i18n/messages.ts`: `m`
+  - `apps/web/src/lib/attachmentUploadQueue.ts`: `releaseDraftAttachments`
   - `apps/web/src/lib/utils.ts`: `isMacPlatform`
   - `apps/web/src/state/threads.ts`: `threadEnvironment`
   - `apps/web/src/state/use-orchestration-command.ts`: `threadTriagePermitted`, `useOrchestrationCommand`
   - `apps/web/src/timestampFormat.ts`: `formatRelativeTimeLabel`
   - `packages/client-runtime/src/errors/index.ts`: `thrownErrorMessage`
   - `packages/client-runtime/src/state/runtime.ts`: `isAtomCommandInterrupted`, `squashAtomCommandFailure`
-  - `packages/contracts/src/index.ts`: `EnvironmentId`, `ThreadId`
+  - `packages/contracts/src/chatAttachment.ts`: `ChatAttachment`, `PROVIDER_SEND_TURN_MAX_ATTACHMENTS`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`, `ThreadId`, `ChatAttachment`
 - **Keywords the audit matches:** settle, note, outcome, settlement, history, worked
 
 ## Stop button matches Send
