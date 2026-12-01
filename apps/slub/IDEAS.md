@@ -364,3 +364,23 @@ Pair it with making Tyler's daily check install in the background when he's idle
 - 2026-11-30 · Matt · **Clear version and "what's new" after Rebuild and Update**: show which version is running and what changed since the last one. Take: worth doing, after the menu update is reliable (fixed 2026-11-30). Cheapest version: stamp the git commit into the build and show the commit titles since the previous install in a toast or the About panel. Pairs with the sidebar update status idea above.
 
 - 2026-11-30 · Matt · **Run Slub Code in Chrome when the user has it**: install checks for Chrome; if present, the server runs as a background service and Slub opens as an installed Chrome app (own Dock icon and window), else the current Electron app. Take: good, mostly cheap. The server can already run as a launch agent and the web app has a manifest. Limits: Chrome won't install the app silently (one click in its dialog), Chrome keeps Cmd+T/W/N/Q (remap those in Chrome mode), the preview pane needs a small companion extension to embed sites. Offer it as a first-run choice with a way back in Settings, not a silent switch. Download stays ~650 MB unless Electron becomes an optional download. Correction: installed Chrome app windows do get Cmd+T/W/N (only tabs reserve them); untested here. Priority (Matt, 2026-11-30): do eventually, super low priority now.
+
+## 2026-12-01 · Updates that never break agent work
+
+**Matt's words (verbatim):**
+
+> Oh, here's another thing: updating in Slub Code currently sucks. you'll see one of the threads is about how we should be able to update constantly without needing all the threads to be stopped etc, because this is just a wrapper for claude code etc anyway (right?).
+> I mean, I guess I could see how things are a little more complicated than that, and we're increasingly getting more complicated with our UI doing more and more stuff that the agents will depend on in a way...
+> But I think now is a good time to establish a system in which agents etc operate where, if something happens to be restarting or whatever, it doesn't break anything; things just wait until the restart is done, and resumes gracefully. And maybe we can architect things in a way where a restart is less likely to affect anything at all.
+> Another thing is this: often all the threads are stopped, and I'll just start a new thread because I forget there's a bunch of updates to be installed.
+> Also, when I trigger an update, it has to build the whole thing? Why don't we build as we go and if things really need to shut down or whatever, it just restarts and switches to the new build instead of building it WHEN I press it? Like, Mattinee's updating is great for that. Although it probably just builds way faster too.
+
+**Take:** Strong, and half of it already exists. Agents are child processes of Slub's server, which lives inside the app, so a restart does cut their turns; but upstream T3 Code already records running turns at shutdown and sends them "continue where you left off" after the restart (setting "Continue threads after server update", on by default; it fired 10 times on 2026-11-29, 8 of those runs then finished). So the plan is policy and plumbing, not new machinery:
+
+- Build every `slub` commit right after it lands; a newer commit replaces an older ready build (it didn't: a stale build blocked all newer ones for a day and would have downgraded the app).
+- Every Update/Restart button installs the ready build, never builds on press; if none is ready, it installs the moment one is.
+- When an update is ready and nothing is running, offer "Restart now" in one tap when you come back to the app or start a thread.
+- Then (needs Matt's OK): install while threads run, when Matt is away or Slub is in the background, after waiting up to ~10 minutes for a quiet moment; harden what must survive (steers, queued messages, delegated tasks, the 5-second shutdown window).
+- Later: run the server apart from the app window (upstream supports a background server), so window-only changes never touch agents. A few sessions.
+
+Mattinee feels instant because it's a small Swift app; Slub's full build is several minutes, so building in the background is what hides that.
