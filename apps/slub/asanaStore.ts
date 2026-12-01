@@ -139,3 +139,65 @@ export function useThreadAsana(
     () => UNAVAILABLE,
   );
 }
+
+/** What the thread menu and command palette offer for Asana, from the thread's last read. */
+export type AsanaMenuState = {
+  /** Asana is not connected, or no board is set and the thread has no card. */
+  readonly needsSetup: boolean;
+  readonly hasBoard: boolean;
+  readonly hasCard: boolean;
+};
+
+const NO_ASANA_MENU: AsanaMenuState = { needsSetup: false, hasBoard: false, hasCard: false };
+
+export function asanaMenuState(ref: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: string;
+}): AsanaMenuState {
+  const state = entries.get(keyOf(ref.environmentId, ref.threadId))?.state;
+  if (state?.status !== "ready") return NO_ASANA_MENU;
+  const { connected, boardUrl, link } = state.result;
+  return {
+    needsSetup: !connected || (boardUrl === null && link === null),
+    hasBoard: connected && boardUrl !== null,
+    hasCard: connected && link !== null,
+  };
+}
+
+/** A request to show an Asana dialog, made from anywhere and shown by one host at the app root. */
+export type AsanaDialogRequest =
+  | {
+      readonly kind: "setup";
+      /** The thread whose project's board the dialog can also set. */
+      readonly project: {
+        readonly environmentId: EnvironmentId;
+        readonly id: string;
+        readonly threadId: string;
+      } | null;
+    }
+  | {
+      readonly kind: "link";
+      readonly threadRef: { readonly environmentId: EnvironmentId; readonly threadId: string };
+      readonly projectId: string;
+    };
+
+let dialogRequest: AsanaDialogRequest | null = null;
+const dialogListeners = new Set<() => void>();
+
+export function requestAsanaDialog(request: AsanaDialogRequest | null): void {
+  dialogRequest = request;
+  for (const listener of dialogListeners) listener();
+}
+
+export function useAsanaDialogRequest(): AsanaDialogRequest | null {
+  return useSyncExternalStore(
+    (listener) => {
+      dialogListeners.add(listener);
+      return () => {
+        dialogListeners.delete(listener);
+      };
+    },
+    () => dialogRequest,
+    () => null,
+  );
+}
