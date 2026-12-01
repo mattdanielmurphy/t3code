@@ -1,6 +1,11 @@
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
-import { type EnvironmentId, ProjectId, type ScopedThreadRef } from "@t3tools/contracts";
+import {
+  type EnvironmentId,
+  ProjectId,
+  type ScopedThreadRef,
+  type ThreadId,
+} from "@t3tools/contracts";
 import { ChevronDownIcon, KanbanSquareIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { canOpenLinksInApp } from "../web/src/browser/browserLinkTarget";
@@ -27,11 +32,13 @@ import {
 } from "../web/src/components/ui/menu";
 import { Switch } from "../web/src/components/ui/switch";
 import { stackedThreadToast, toastManager } from "../web/src/components/ui/toast";
+import { useComposerDraftStore } from "../web/src/composerDraftStore";
 import { createNewThreadHandler } from "../web/src/hooks/useHandleNewThread";
 import { readLocalApi } from "../web/src/localApi";
 import { appAtomRegistry } from "../web/src/rpc/atomRegistry";
 import { readPrimaryEnvironmentId, usePrimaryEnvironmentId } from "../web/src/state/environments";
 import { previewEnvironment } from "../web/src/state/preview";
+import { environmentThreadShells } from "../web/src/state/threads";
 import {
   asanaCall,
   knownLinkBases,
@@ -41,6 +48,7 @@ import {
 } from "./asanaStore.ts";
 import { parseSlubLink, type SlubLink } from "./asanaLinks.ts";
 import { promptFromCard } from "./asanaCore.ts";
+import { createFirstSendLinks, mergeCardPrompt } from "./asanaPending.ts";
 import type { SlubAsanaResult } from "./asanaContract.ts";
 
 const notify = (type: "error" | "success", title: string, description?: string): void => {
@@ -102,6 +110,32 @@ export async function routeSlubLink(url: string): Promise<boolean> {
 
 type AppRouter = Parameters<typeof createNewThreadHandler>[0];
 
+const firstSendLinks = createFirstSendLinks({
+  watchThread: ({ environmentId, threadId }, onExists) =>
+    appAtomRegistry.subscribe(
+      environmentThreadShells.threadShellAtom({
+        environmentId: environmentId as EnvironmentId,
+        threadId: threadId as ThreadId,
+      }),
+      (shell) => {
+        if (shell !== null) onExists();
+      },
+      { immediate: true },
+    ),
+  link: ({ environmentId, threadId }, card) => {
+    void asanaCall(environmentId as EnvironmentId, {
+      action: "link",
+      threadId,
+      projectId: card.projectId,
+      card: card.taskGid,
+    }).then((linked) => {
+      if (linked.ok)
+        setThreadAsana({ environmentId: environmentId as EnvironmentId, threadId }, linked.result);
+      else notify("error", "The thread started, but it is not linked to the card", linked.message);
+    });
+  },
+});
+
 async function handleSlubLink(router: AppRouter, link: SlubLink): Promise<void> {
   if (link.kind === "thread") {
     await router.navigate({
@@ -125,20 +159,22 @@ async function handleSlubLink(router: AppRouter, link: SlubLink): Promise<void> 
       "Add the board's address to a project in its settings, then open the card again.",
     );
   }
+  const prompt = promptFromCard(card);
   const opened = await createNewThreadHandler(router)(
     scopeProjectRef(environmentId, ProjectId.make(card.projectId)),
-    { prompt: promptFromCard(card) },
+    { prompt },
   );
   if (opened === null) return notify("error", "Could not start a thread from the card");
-  // The draft's thread id exists already, so the card is linked now rather than on first send.
-  const linked = await asanaCall(environmentId, {
-    action: "link",
-    threadId: opened.threadId,
-    projectId: card.projectId,
-    card: card.gid,
-  });
-  if (linked.ok) setThreadAsana({ environmentId, threadId: opened.threadId }, linked.result);
-  else notify("error", "The thread started, but it is not linked to the card", linked.message);
+  // The handler leaves text the user already typed alone; the card's text goes above it.
+  const { getComposerDraft, setPrompt } = useComposerDraftStore.getState();
+  const typed = getComposerDraft(opened.draftId)?.prompt ?? "";
+  const merged = mergeCardPrompt(typed, prompt);
+  if (merged !== typed) setPrompt(opened.draftId, merged);
+  // The thread does not exist until the first send, so the link waits for it.
+  firstSendLinks.register(
+    { environmentId, threadId: opened.threadId },
+    { projectId: card.projectId, taskGid: card.gid },
+  );
 }
 
 /** Mounted with the desktop link coordinator. Opens threads and starts drafts from card links. */

@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 27 features covering 108 upstream overrides.
+Pinned to T3 v0.1.13: 27 features covering 110 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -511,8 +511,8 @@ Append changed quota readings to userdata/quota-log.jsonl, preserving fractional
 Connect Asana with a personal access token (kept as a server secret) and give a project its Asana board address. Threads get a Board button that opens the board in the side browser pane (a new tab on the web) and a chip for the linked card (open, change, unlink). After three turns a top-level thread links to a card with a matching name or gets a new card in the In progress section; unlinking stops that for the thread. Cards carry an https link that opens the thread, and a new-from-card link that starts a thread in the project whose board holds the card; the desktop app handles both in the side pane and from slubcode:// links, and the static bounce page in open-slub/ turns the https links into slubcode:// links elsewhere. Agents link, unlink and read a thread's card with MCP tools, and t3_thread_read includes it.
 
 - **ID:** `asana-link`
-- **Overlaps upstream:** Server service and worker, websocket method, MCP thread tools, thread header, thread menu, Settings, desktop link handling
-- **Slub files:** `asanaLinks.ts`, `asanaCore.ts`, `asanaContract.ts`, `asanaApi.ts`, `asanaServer.ts`, `asanaStore.ts`, `AsanaBoard.tsx`
+- **Overlaps upstream:** Server service and worker, websocket method, MCP thread tools, thread header, thread menu, Settings, desktop link handling, iPhone thread header
+- **Slub files:** `asanaLinks.ts`, `asanaCore.ts`, `asanaContract.ts`, `asanaApi.ts`, `asanaServer.ts`, `asanaStore.ts`, `asanaPending.ts`, `AsanaBoard.tsx`, `mobile/AsanaHeader.tsx`
 - **Upstream overrides:**
   - `apps/desktop/src/app/DesktopClerk.ts`: 3 exact edits. slubcode:// links behave like t3code:// links.
   - `apps/desktop/src/preview/Manager.ts`: 4 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page.
@@ -534,6 +534,8 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
   - `apps/web/src/components/settings/ProjectSettingsPanel.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
   - `apps/web/src/components/desktop/DesktopWebLinkCoordinator.tsx`: 3 exact edits. Asana: board button and card chip, Settings rows, link routing.
   - `apps/web/src/browser/ElectronBrowserHost.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
+  - `apps/mobile/src/features/threads/ThreadHeader.tsx`: 4 exact edits. The thread header shows the project's Asana board and the thread's card as buttons that open them.
+  - `apps/mobile/src/features/threads/ThreadRouteScreen.tsx`: 1 exact edit. The thread header needs the thread's project to find its Asana board.
 - **Upstream code it imports:**
   - `apps/server/src/auth/ServerSecretStore.ts`
   - `apps/server/src/environment/ServerEnvironment.ts`
@@ -549,6 +551,7 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
   - `apps/web/src/components/ui/menu.tsx`: `Menu`, `MenuItem`, `MenuPopup`, `MenuSeparator`, `MenuTrigger`
   - `apps/web/src/components/ui/switch.tsx`: `Switch`
   - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
+  - `apps/web/src/composerDraftStore.ts`: `useComposerDraftStore`
   - `apps/web/src/hooks/useHandleNewThread.ts`: `createNewThreadHandler`
   - `apps/web/src/localApi.ts`: `readLocalApi`
   - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
@@ -556,6 +559,7 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
   - `apps/web/src/state/preview.ts`: `previewEnvironment`
   - `apps/web/src/state/query.ts`: `formatEnvironmentQueryError`
   - `apps/web/src/state/server.ts`: `serverEnvironment`
+  - `apps/web/src/state/threads.ts`: `environmentThreadShells`
   - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`
   - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `AtomCommand`
   - `packages/contracts/src/index.ts`: `isDelegatedAppThread`, `ThreadId`, `EnvironmentId`, `ProjectId`, `ScopedThreadRef`

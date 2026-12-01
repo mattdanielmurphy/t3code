@@ -706,19 +706,19 @@
       "edits": [
         {
           "before": "import { SecretReference } from \"./secretReference.ts\";",
-          "after": "import { SecretReference } from \"./secretReference.ts\";\nimport {\n  SlubDefaultsError,\n  SlubDefaultsInfo,\n  SlubPromoteDefaultInput,\n  SlubPromoteDefaultResult,\n} from \"../../../apps/slub/defaultsContract.ts\";\nimport { SelfUpdateStatusResult, SelfUpdateError } from \"../../../apps/slub/selfUpdateContract.ts\";\nimport {\n  SlubThreadSummaryError,\n  SlubThreadSummaryInput,\n  SlubThreadSummaryResult,\n} from \"../../../apps/slub/threadSummaryContract.ts\";\nimport {\n  SlubAsanaError,\n  SlubAsanaInput,\n  SlubAsanaResult,\n} from \"../../../apps/slub/asanaContract.ts\";"
+          "after": "import { SecretReference } from \"./secretReference.ts\";\nimport {\n  SlubDefaultsError,\n  SlubDefaultsInfo,\n  SlubPromoteDefaultInput,\n  SlubPromoteDefaultResult,\n} from \"../../../apps/slub/defaultsContract.ts\";\nimport { SelfUpdateStatusResult, SelfUpdateError } from \"../../../apps/slub/selfUpdateContract.ts\";\nimport {\n  SlubThreadSummaryError,\n  SlubThreadSummaryInput,\n  SlubThreadSummaryResult,\n} from \"../../../apps/slub/threadSummaryContract.ts\";\nimport {\n  SlubAsanaChangeInput,\n  SlubAsanaError,\n  SlubAsanaResult,\n  SlubAsanaStateInput,\n} from \"../../../apps/slub/asanaContract.ts\";"
         },
         {
           "before": "  serverCheckSecretSource: \"server.checkSecretSource\",",
-          "after": "  serverCheckSecretSource: \"server.checkSecretSource\",\n  serverSlubDefaultsInfo: \"server.slubDefaultsInfo\",\n  serverSlubSelfUpdateStatus: \"server.slubSelfUpdateStatus\",\n  serverSlubSelfUpdateInstall: \"server.slubSelfUpdateInstall\",\n  serverSlubPromoteDefault: \"server.slubPromoteDefault\",\n  serverSlubThreadSummary: \"server.slubThreadSummary\",\n  serverSlubAsana: \"server.slubAsana\","
+          "after": "  serverCheckSecretSource: \"server.checkSecretSource\",\n  serverSlubDefaultsInfo: \"server.slubDefaultsInfo\",\n  serverSlubSelfUpdateStatus: \"server.slubSelfUpdateStatus\",\n  serverSlubSelfUpdateInstall: \"server.slubSelfUpdateInstall\",\n  serverSlubPromoteDefault: \"server.slubPromoteDefault\",\n  serverSlubThreadSummary: \"server.slubThreadSummary\",\n  serverSlubAsana: \"server.slubAsana\",\n  serverSlubAsanaState: \"server.slubAsanaState\","
         },
         {
           "before": "const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {",
-          "after": "const WsServerSlubSelfUpdateStatusRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateStatus, {\n  payload: Schema.Struct({}), success: SelfUpdateStatusResult, error: EnvironmentAuthorizationError,\n});\nconst WsServerSlubSelfUpdateInstallRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateInstall, {\n  payload: Schema.Struct({}), success: Schema.Boolean, error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubDefaultsInfoRpc = Rpc.make(WS_METHODS.serverSlubDefaultsInfo, {\n  payload: Schema.Struct({}),\n  success: SlubDefaultsInfo,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubPromoteDefaultRpc = Rpc.make(WS_METHODS.serverSlubPromoteDefault, {\n  payload: SlubPromoteDefaultInput,\n  success: SlubPromoteDefaultResult,\n  error: Schema.Union([SlubDefaultsError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubThreadSummaryRpc = Rpc.make(WS_METHODS.serverSlubThreadSummary, {\n  payload: SlubThreadSummaryInput,\n  success: SlubThreadSummaryResult,\n  error: Schema.Union([SlubThreadSummaryError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubAsanaRpc = Rpc.make(WS_METHODS.serverSlubAsana, {\n  payload: SlubAsanaInput,\n  success: SlubAsanaResult,\n  error: Schema.Union([SlubAsanaError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
+          "after": "const WsServerSlubSelfUpdateStatusRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateStatus, {\n  payload: Schema.Struct({}), success: SelfUpdateStatusResult, error: EnvironmentAuthorizationError,\n});\nconst WsServerSlubSelfUpdateInstallRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateInstall, {\n  payload: Schema.Struct({}), success: Schema.Boolean, error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubDefaultsInfoRpc = Rpc.make(WS_METHODS.serverSlubDefaultsInfo, {\n  payload: Schema.Struct({}),\n  success: SlubDefaultsInfo,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubPromoteDefaultRpc = Rpc.make(WS_METHODS.serverSlubPromoteDefault, {\n  payload: SlubPromoteDefaultInput,\n  success: SlubPromoteDefaultResult,\n  error: Schema.Union([SlubDefaultsError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubThreadSummaryRpc = Rpc.make(WS_METHODS.serverSlubThreadSummary, {\n  payload: SlubThreadSummaryInput,\n  success: SlubThreadSummaryResult,\n  error: Schema.Union([SlubThreadSummaryError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubAsanaRpc = Rpc.make(WS_METHODS.serverSlubAsana, {\n  payload: SlubAsanaChangeInput,\n  success: SlubAsanaResult,\n  error: Schema.Union([SlubAsanaError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubAsanaStateRpc = Rpc.make(WS_METHODS.serverSlubAsanaState, {\n  payload: SlubAsanaStateInput,\n  success: SlubAsanaResult,\n  error: Schema.Union([SlubAsanaError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
         },
         {
           "before": "  WsServerCheckSecretSourceRpc,\n",
-          "after": "  WsServerCheckSecretSourceRpc,\n  WsServerSlubDefaultsInfoRpc,\n  WsServerSlubSelfUpdateStatusRpc,\n  WsServerSlubSelfUpdateInstallRpc,\n  WsServerSlubPromoteDefaultRpc,\n  WsServerSlubThreadSummaryRpc,\n  WsServerSlubAsanaRpc,\n"
+          "after": "  WsServerCheckSecretSourceRpc,\n  WsServerSlubDefaultsInfoRpc,\n  WsServerSlubSelfUpdateStatusRpc,\n  WsServerSlubSelfUpdateInstallRpc,\n  WsServerSlubPromoteDefaultRpc,\n  WsServerSlubThreadSummaryRpc,\n  WsServerSlubAsanaRpc,\n  WsServerSlubAsanaStateRpc,\n"
         }
       ]
     },
@@ -729,7 +729,7 @@
       "edits": [
         {
           "before": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n",
-          "after": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubDefaultsInfo]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateStatus]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateInstall]: AuthEnvironmentMaintainScope,\n  // Promoting a default edits the Slub checkout, so it needs the same scope as changing settings.\n  [WS_METHODS.serverSlubPromoteDefault]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n  // The Asana token is a secret, so every Asana action needs the same scope as changing settings.\n  [WS_METHODS.serverSlubAsana]: AuthSettingsWriteScope,\n"
+          "after": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubDefaultsInfo]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateStatus]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateInstall]: AuthEnvironmentMaintainScope,\n  // Promoting a default edits the Slub checkout, so it needs the same scope as changing settings.\n  [WS_METHODS.serverSlubPromoteDefault]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n  // Connecting, linking and reading a card save or spend the Asana token, so they need the same\n  // scope as changing settings. Reading a thread's card and board touches only Slub's store.\n  [WS_METHODS.serverSlubAsana]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubAsanaState]: AuthOrchestrationReadScope,\n"
         }
       ]
     },
@@ -740,7 +740,7 @@
       "edits": [
         {
           "before": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n",
-          "after": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n  [WS_METHODS.serverSlubDefaultsInfo]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateStatus]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateInstall]: \"server\",\n  [WS_METHODS.serverSlubPromoteDefault]: \"server\",\n  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n  [WS_METHODS.serverSlubAsana]: \"server\",\n"
+          "after": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n  [WS_METHODS.serverSlubDefaultsInfo]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateStatus]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateInstall]: \"server\",\n  [WS_METHODS.serverSlubPromoteDefault]: \"server\",\n  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n  [WS_METHODS.serverSlubAsana]: \"server\",\n  [WS_METHODS.serverSlubAsanaState]: \"server\",\n"
         }
       ]
     },
@@ -755,7 +755,7 @@
         },
         {
           "before": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n",
-          "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubSelfUpdateStatus]: (_input) => selfUpdateStatusEffect(config.baseDir),\n        [WS_METHODS.serverSlubSelfUpdateInstall]: (_input) => installSelfUpdateEffect(config.baseDir),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n        [WS_METHODS.serverSlubAsana]: (input) => slubAsanaEffect(input),\n"
+          "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubSelfUpdateStatus]: (_input) => selfUpdateStatusEffect(config.baseDir),\n        [WS_METHODS.serverSlubSelfUpdateInstall]: (_input) => installSelfUpdateEffect(config.baseDir),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n        [WS_METHODS.serverSlubAsana]: (input) => slubAsanaEffect(input),\n        [WS_METHODS.serverSlubAsanaState]: (input) => slubAsanaEffect(input),\n"
         }
       ]
     },
@@ -766,7 +766,7 @@
       "edits": [
         {
           "before": "    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {",
-          "after": "    slubSelfUpdateStatus: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-status\", tag: WS_METHODS.serverSlubSelfUpdateStatus,\n    }),\n    slubSelfUpdateInstall: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-install\", tag: WS_METHODS.serverSlubSelfUpdateInstall,\n    }),\n    slubDefaultsInfo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-defaults-info\",\n      tag: WS_METHODS.serverSlubDefaultsInfo,\n    }),\n    slubPromoteDefault: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-promote-default\",\n      tag: WS_METHODS.serverSlubPromoteDefault,\n    }),\n    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n    slubAsana: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-asana\",\n      tag: WS_METHODS.serverSlubAsana,\n    }),\n    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {"
+          "after": "    slubSelfUpdateStatus: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-status\", tag: WS_METHODS.serverSlubSelfUpdateStatus,\n    }),\n    slubSelfUpdateInstall: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-install\", tag: WS_METHODS.serverSlubSelfUpdateInstall,\n    }),\n    slubDefaultsInfo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-defaults-info\",\n      tag: WS_METHODS.serverSlubDefaultsInfo,\n    }),\n    slubPromoteDefault: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-promote-default\",\n      tag: WS_METHODS.serverSlubPromoteDefault,\n    }),\n    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n    slubAsana: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-asana\",\n      tag: WS_METHODS.serverSlubAsana,\n    }),\n    slubAsanaState: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-asana-state\",\n      tag: WS_METHODS.serverSlubAsanaState,\n    }),\n    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {"
         }
       ]
     },
@@ -1840,6 +1840,40 @@
         {
           "before": "        wc.on(\"before-mouse-event\", beforeMouse);",
           "after": "        wc.on(\"before-mouse-event\", beforeMouse);\n        wc.on(\"will-navigate\", slubNavigation as never);"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ThreadHeader.tsx",
+      "blob": "d85956dabbc1832fbc50ac7e5bb4f40e0d96a7ba",
+      "reason": "The thread header shows the project's Asana board and the thread's card as buttons that open them",
+      "edits": [
+        {
+          "before": "import { useGT, useMessages } from \"gt-react-native\";",
+          "after": "import { useGT, useMessages } from \"gt-react-native\";\nimport { useAsanaHeaderActions } from \"../../slub/AsanaHeader\";"
+        },
+        {
+          "before": "  readonly onOpenFilesInspector: () => void;\n}) {",
+          "after": "  readonly onOpenFilesInspector: () => void;\n  readonly asanaProjectId?: string;\n}) {"
+        },
+        {
+          "before": "  const menus = [gitMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu !== null);",
+          "after": "  const menus = [gitMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu !== null);\n  const asanaActions = useAsanaHeaderActions(\n    props.draft || props.asanaProjectId === undefined\n      ? null\n      : {\n          environmentId: String(props.gitControls.environmentId),\n          threadId: String(props.gitControls.threadId),\n          projectId: props.asanaProjectId,\n        },\n  );"
+        },
+        {
+          "before": "      actions={actions}",
+          "after": "      actions={[...actions, ...asanaActions]}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ThreadRouteScreen.tsx",
+      "blob": "8f111fc2c69c8287644d24365c2cebabac27f015",
+      "reason": "The thread header needs the thread's project to find its Asana board",
+      "edits": [
+        {
+          "before": "            <ThreadHeader\n              title={selectedThread.title}",
+          "after": "            <ThreadHeader\n              asanaProjectId={String(selectedThread.projectId)}\n              title={selectedThread.title}"
         }
       ]
     }

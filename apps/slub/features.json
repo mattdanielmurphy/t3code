@@ -506,7 +506,7 @@
       "id": "asana-link",
       "name": "Asana board and thread-to-card links",
       "summary": "Connect Asana with a personal access token (kept as a server secret) and give a project its Asana board address. Threads get a Board button that opens the board in the side browser pane (a new tab on the web) and a chip for the linked card (open, change, unlink). After three turns a top-level thread links to a card with a matching name or gets a new card in the In progress section; unlinking stops that for the thread. Cards carry an https link that opens the thread, and a new-from-card link that starts a thread in the project whose board holds the card; the desktop app handles both in the side pane and from slubcode:// links, and the static bounce page in open-slub/ turns the https links into slubcode:// links elsewhere. Agents link, unlink and read a thread's card with MCP tools, and t3_thread_read includes it.",
-      "area": "Server service and worker, websocket method, MCP thread tools, thread header, thread menu, Settings, desktop link handling",
+      "area": "Server service and worker, websocket method, MCP thread tools, thread header, thread menu, Settings, desktop link handling, iPhone thread header",
       "files": [
         "asanaLinks.ts",
         "asanaCore.ts",
@@ -514,7 +514,9 @@
         "asanaApi.ts",
         "asanaServer.ts",
         "asanaStore.ts",
-        "AsanaBoard.tsx"
+        "asanaPending.ts",
+        "AsanaBoard.tsx",
+        "mobile/AsanaHeader.tsx"
       ],
       "upstream": [
         "apps/desktop/src/app/DesktopClerk.ts",
@@ -536,7 +538,9 @@
         "apps/web/src/components/chat/ChatHeader.tsx",
         "apps/web/src/components/settings/ProjectSettingsPanel.tsx",
         "apps/web/src/components/desktop/DesktopWebLinkCoordinator.tsx",
-        "apps/web/src/browser/ElectronBrowserHost.tsx"
+        "apps/web/src/browser/ElectronBrowserHost.tsx",
+        "apps/mobile/src/features/threads/ThreadHeader.tsx",
+        "apps/mobile/src/features/threads/ThreadRouteScreen.tsx"
       ],
       "keywords": ["asana", "kanban", "board", "card", "task link", "open.slub.cc", "slubcode"]
     }

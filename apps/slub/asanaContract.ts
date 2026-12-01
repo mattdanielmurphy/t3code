@@ -29,16 +29,19 @@ export const SlubAsanaCard = Schema.Struct({
 export type SlubAsanaCard = typeof SlubAsanaCard.Type;
 
 /**
- * One websocket method serves every Asana action so the overlay adds a single RPC. Every action
- * answers with the same picture of the connection, plus the project's board and the thread's
- * link when the input named them.
+ * Reading what Asana looks like for a project or thread touches only Slub's own store, so it has
+ * its own websocket method under read scope. Everything else changes settings or spends the saved
+ * token, and shares a second method under settings-write scope. Each answers with the same picture
+ * of the connection, plus the project's board and the thread's link when the input named them.
  */
-export const SlubAsanaInput = Schema.Union([
-  Schema.Struct({
-    action: Schema.Literal("state"),
-    projectId: Schema.optional(Schema.String),
-    threadId: Schema.optional(Schema.String),
-  }),
+export const SlubAsanaStateInput = Schema.Struct({
+  action: Schema.Literal("state"),
+  projectId: Schema.optional(Schema.String),
+  threadId: Schema.optional(Schema.String),
+});
+export type SlubAsanaStateInput = typeof SlubAsanaStateInput.Type;
+
+export const SlubAsanaChangeInput = Schema.Union([
   Schema.Struct({ action: Schema.Literal("connect"), token: Schema.String }),
   Schema.Struct({ action: Schema.Literal("disconnect") }),
   Schema.Struct({
@@ -58,8 +61,12 @@ export const SlubAsanaInput = Schema.Union([
     card: Schema.String,
   }),
   Schema.Struct({ action: Schema.Literal("unlink"), threadId: Schema.String }),
+  // Reading a card spends the saved token.
   Schema.Struct({ action: Schema.Literal("card"), taskGid: Schema.String }),
 ]);
+export type SlubAsanaChangeInput = typeof SlubAsanaChangeInput.Type;
+
+export const SlubAsanaInput = Schema.Union([SlubAsanaStateInput, SlubAsanaChangeInput]);
 export type SlubAsanaInput = typeof SlubAsanaInput.Type;
 
 export const SlubAsanaResult = Schema.Struct({

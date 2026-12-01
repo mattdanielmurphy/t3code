@@ -5,14 +5,24 @@ import { appAtomRegistry } from "../web/src/rpc/atomRegistry";
 import { formatEnvironmentQueryError } from "../web/src/state/query";
 import { serverEnvironment } from "../web/src/state/server";
 import { DEFAULT_LINK_BASE } from "./asanaLinks.ts";
-import type { SlubAsanaInput, SlubAsanaResult } from "./asanaContract.ts";
+import type {
+  SlubAsanaChangeInput,
+  SlubAsanaInput,
+  SlubAsanaResult,
+  SlubAsanaStateInput,
+} from "./asanaContract.ts";
 
 type EnvironmentInput<T> = { readonly environmentId: EnvironmentId; readonly input: T };
 
 // The command is added to `serverEnvironment` by the overlay when the web app is built, so the
 // unmodified source this file typechecks against does not know it yet.
 const slubCommands = serverEnvironment as unknown as {
-  readonly slubAsana: AtomCommand<EnvironmentInput<SlubAsanaInput>, SlubAsanaResult, unknown>;
+  readonly slubAsana: AtomCommand<EnvironmentInput<SlubAsanaChangeInput>, SlubAsanaResult, unknown>;
+  readonly slubAsanaState: AtomCommand<
+    EnvironmentInput<SlubAsanaStateInput>,
+    SlubAsanaResult,
+    unknown
+  >;
 };
 
 /** Link addresses the server has reported, so the app recognises its own cards' links. */
@@ -27,12 +37,22 @@ export async function asanaCall(
   environmentId: EnvironmentId,
   input: SlubAsanaInput,
 ): Promise<AsanaOutcome> {
-  const result = await runAtomCommand(
-    appAtomRegistry,
-    slubCommands.slubAsana,
-    { environmentId, input },
-    { reportFailure: false, reportDefect: false },
-  );
+  const options = { reportFailure: false, reportDefect: false };
+  // Reading what Asana looks like needs only read scope; every other action needs settings-write.
+  const result =
+    input.action === "state"
+      ? await runAtomCommand(
+          appAtomRegistry,
+          slubCommands.slubAsanaState,
+          { environmentId, input },
+          options,
+        )
+      : await runAtomCommand(
+          appAtomRegistry,
+          slubCommands.slubAsana,
+          { environmentId, input },
+          options,
+        );
   if (result._tag !== "Success") {
     return { ok: false, message: formatEnvironmentQueryError(result.cause) };
   }
