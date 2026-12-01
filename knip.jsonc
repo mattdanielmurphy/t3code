@@ -55,12 +55,16 @@
     "apps/slub": {
       // mobileOverlay.ts copies these into the staged iPhone app, which imports them there.
       // Settlement*.tsx, SettleNoteField.tsx and useSaveSettlement.ts are imported only by override edits to upstream files.
+      // So are ThinkingLock.tsx, AutoEffortLabel.tsx and thinkingEffortDraft.ts.
       "ignore": [
         "mobile/*.tsx",
         "SettlementLines.tsx",
         "SettleWithNoteButton.tsx",
         "SettleNoteField.tsx",
         "useSaveSettlement.ts",
+        "ThinkingLock.tsx",
+        "AutoEffortLabel.tsx",
+        "thinkingEffortDraft.ts",
       ],
     },
     "apps/server": {

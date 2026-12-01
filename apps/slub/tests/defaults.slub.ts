@@ -150,9 +150,23 @@ it("adds the dictation warnings and Settlements copy to every locale without cha
     "83be7b76863cadb1",
     "0c0761b14de67cd1",
     "8f9c27e04115b56c",
+    // Thinking level: Auto preview, message label and lock menu.
+    "6f868c6291fb429f",
+    "4b31ba2c57b7f5ee",
+    "febf74bded3beeac",
+    "4e3fef93cd28dacd",
+    "f97b9f0eeb36f891",
+    "85e4d6d263d6e132",
+    "d41912827141ce0e",
+    "ae38e2d388f9b634",
+    "be59499d5beca27a",
+    "e58d9cbecfb7dfb6",
+    "549b015217a2090a",
+    "f5c6e34bfdc1ead6",
+    "604263177f28c892",
   ];
   const locales = manifest.overrides.filter((entry) =>
-    entry.upstream.includes("/i18n/translations/"),
+    entry.upstream.startsWith("apps/web/src/i18n/translations/"),
   );
   const upstreamLocales = NodeFS.readdirSync(
     NodePath.resolve(repo, "apps/web/src/i18n/translations"),

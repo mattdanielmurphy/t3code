@@ -323,110 +323,110 @@
     {
       "upstream": "apps/web/src/i18n/translations/de.json",
       "blob": "ebebb8d288b1f801ca9db4addc7720f739052541",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"Die Transkription kommt nicht hinterher\",\n  \"afaa52a782a04417\": \"Die Aufnahme wird gestoppt, wenn die Transkription nicht aufholen kann. Ihre aufgenommenen Worte werden weiterhin transkribiert.\",\n  \"92176771de05a353\": \"Aufnahme gestoppt, während die Transkription aufholt\",\n  \"498edf5047c025d2\": \"Ihre aufgenommenen Worte werden noch transkribiert.\",\n  \"333ca2faa4e935a3\": \"Hat nicht funktioniert\",\n  \"de570747e1e7cdfa\": \"Zurückgestellt\",\n  \"d3d206fd083f7aa4\": \"Ergebnis\",\n  \"15b6a43a4e22cae9\": \"Kurze Notiz hinzufügen (optional)\",\n  \"f3439d1621a2cd1a\": \"Notiz hinzufügen\",\n  \"22d86168569bb964\": \"Notiz bearbeiten\",\n  \"83be7b76863cadb1\": \"Abschluss konnte nicht gespeichert werden\",\n  \"0c0761b14de67cd1\": \"Abschließen und als Notiz speichern\",\n  \"8f9c27e04115b56c\": \"Eine Notiz darf bis zu {max} Zeichen lang sein\"\n}"
+          "after": ",\n  \"966de4ab5b265f73\": \"Die Transkription kommt nicht hinterher\",\n  \"afaa52a782a04417\": \"Die Aufnahme wird gestoppt, wenn die Transkription nicht aufholen kann. Ihre aufgenommenen Worte werden weiterhin transkribiert.\",\n  \"92176771de05a353\": \"Aufnahme gestoppt, während die Transkription aufholt\",\n  \"498edf5047c025d2\": \"Ihre aufgenommenen Worte werden noch transkribiert.\",\n  \"333ca2faa4e935a3\": \"Hat nicht funktioniert\",\n  \"de570747e1e7cdfa\": \"Zurückgestellt\",\n  \"d3d206fd083f7aa4\": \"Ergebnis\",\n  \"15b6a43a4e22cae9\": \"Kurze Notiz hinzufügen (optional)\",\n  \"f3439d1621a2cd1a\": \"Notiz hinzufügen\",\n  \"22d86168569bb964\": \"Notiz bearbeiten\",\n  \"83be7b76863cadb1\": \"Abschluss konnte nicht gespeichert werden\",\n  \"0c0761b14de67cd1\": \"Abschließen und als Notiz speichern\",\n  \"8f9c27e04115b56c\": \"Eine Notiz darf bis zu {max} Zeichen lang sein\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Denkstufe für diesen Thread auf {level} festgelegt.\",\n  \"4e3fef93cd28dacd\": \"Denkstufe für dieses Projekt auf {level} festgelegt.\",\n  \"f97b9f0eeb36f891\": \"Denkstufe für alle Projekte auf {level} festgelegt.\",\n  \"85e4d6d263d6e132\": \"Die Denkstufe folgt Auto. Lege eine Stufe für einen Thread, ein Projekt oder alle Projekte fest.\",\n  \"d41912827141ce0e\": \"Denkstufe festlegen\",\n  \"ae38e2d388f9b634\": \"{level} für diesen Thread festlegen\",\n  \"be59499d5beca27a\": \"{level} für dieses Projekt festlegen\",\n  \"e58d9cbecfb7dfb6\": \"{level} für alle Projekte festlegen\",\n  \"549b015217a2090a\": \"Diesen Thread freigeben\",\n  \"f5c6e34bfdc1ead6\": \"Dieses Projekt freigeben\",\n  \"604263177f28c892\": \"Alle Projekte freigeben\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/en.json",
       "blob": "f07c9c1f0d6da89c18783f24078c82d9251f67a2",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"Transcription is falling behind\",\n  \"afaa52a782a04417\": \"Recording will stop if transcription cannot catch up. Your recorded words will still be transcribed.\",\n  \"92176771de05a353\": \"Recording stopped while transcription catches up\",\n  \"498edf5047c025d2\": \"Your recorded words are still being transcribed.\",\n  \"333ca2faa4e935a3\": \"Didn't work\",\n  \"de570747e1e7cdfa\": \"On hold\",\n  \"d3d206fd083f7aa4\": \"Outcome\",\n  \"15b6a43a4e22cae9\": \"Add a short note (optional)\",\n  \"f3439d1621a2cd1a\": \"Add note\",\n  \"22d86168569bb964\": \"Edit note\",\n  \"83be7b76863cadb1\": \"Failed to save settlement\",\n  \"0c0761b14de67cd1\": \"Settle and save this as a note\",\n  \"8f9c27e04115b56c\": \"A note can be up to {max} characters\"\n}"
+          "after": ",\n  \"966de4ab5b265f73\": \"Transcription is falling behind\",\n  \"afaa52a782a04417\": \"Recording will stop if transcription cannot catch up. Your recorded words will still be transcribed.\",\n  \"92176771de05a353\": \"Recording stopped while transcription catches up\",\n  \"498edf5047c025d2\": \"Your recorded words are still being transcribed.\",\n  \"333ca2faa4e935a3\": \"Didn't work\",\n  \"de570747e1e7cdfa\": \"On hold\",\n  \"d3d206fd083f7aa4\": \"Outcome\",\n  \"15b6a43a4e22cae9\": \"Add a short note (optional)\",\n  \"f3439d1621a2cd1a\": \"Add note\",\n  \"22d86168569bb964\": \"Edit note\",\n  \"83be7b76863cadb1\": \"Failed to save settlement\",\n  \"0c0761b14de67cd1\": \"Settle and save this as a note\",\n  \"8f9c27e04115b56c\": \"A note can be up to {max} characters\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Thinking level locked to {level} for this thread.\",\n  \"4e3fef93cd28dacd\": \"Thinking level locked to {level} for this project.\",\n  \"f97b9f0eeb36f891\": \"Thinking level locked to {level} for all projects.\",\n  \"85e4d6d263d6e132\": \"Thinking level follows Auto. Lock a level for a thread, project or all projects.\",\n  \"d41912827141ce0e\": \"Thinking level lock\",\n  \"ae38e2d388f9b634\": \"Lock {level} for this thread\",\n  \"be59499d5beca27a\": \"Lock {level} for this project\",\n  \"e58d9cbecfb7dfb6\": \"Lock {level} for all projects\",\n  \"549b015217a2090a\": \"Unlock this thread\",\n  \"f5c6e34bfdc1ead6\": \"Unlock this project\",\n  \"604263177f28c892\": \"Unlock all projects\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/es.json",
       "blob": "51ad556830c87183b8295e6b880869ba6069912f",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"La transcripción se está retrasando\",\n  \"afaa52a782a04417\": \"La grabación se detendrá si la transcripción no puede ponerse al día. Tus palabras grabadas se seguirán transcribiendo.\",\n  \"92176771de05a353\": \"Grabación detenida mientras la transcripción se pone al día\",\n  \"498edf5047c025d2\": \"Tus palabras grabadas se siguen transcribiendo.\",\n  \"333ca2faa4e935a3\": \"No funcionó\",\n  \"de570747e1e7cdfa\": \"En espera\",\n  \"d3d206fd083f7aa4\": \"Resultado\",\n  \"15b6a43a4e22cae9\": \"Añade una nota breve (opcional)\",\n  \"f3439d1621a2cd1a\": \"Añadir nota\",\n  \"22d86168569bb964\": \"Editar nota\",\n  \"83be7b76863cadb1\": \"No se pudo guardar el cierre\",\n  \"0c0761b14de67cd1\": \"Resolver y guardar esto como nota\",\n  \"8f9c27e04115b56c\": \"Una nota puede tener hasta {max} caracteres\"\n}"
+          "after": ",\n  \"966de4ab5b265f73\": \"La transcripción se está retrasando\",\n  \"afaa52a782a04417\": \"La grabación se detendrá si la transcripción no puede ponerse al día. Tus palabras grabadas se seguirán transcribiendo.\",\n  \"92176771de05a353\": \"Grabación detenida mientras la transcripción se pone al día\",\n  \"498edf5047c025d2\": \"Tus palabras grabadas se siguen transcribiendo.\",\n  \"333ca2faa4e935a3\": \"No funcionó\",\n  \"de570747e1e7cdfa\": \"En espera\",\n  \"d3d206fd083f7aa4\": \"Resultado\",\n  \"15b6a43a4e22cae9\": \"Añade una nota breve (opcional)\",\n  \"f3439d1621a2cd1a\": \"Añadir nota\",\n  \"22d86168569bb964\": \"Editar nota\",\n  \"83be7b76863cadb1\": \"No se pudo guardar el cierre\",\n  \"0c0761b14de67cd1\": \"Resolver y guardar esto como nota\",\n  \"8f9c27e04115b56c\": \"Una nota puede tener hasta {max} caracteres\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Nivel de razonamiento fijado en {level} para este hilo.\",\n  \"4e3fef93cd28dacd\": \"Nivel de razonamiento fijado en {level} para este proyecto.\",\n  \"f97b9f0eeb36f891\": \"Nivel de razonamiento fijado en {level} para todos los proyectos.\",\n  \"85e4d6d263d6e132\": \"El nivel de razonamiento sigue en Auto. Fija un nivel para un hilo, un proyecto o todos los proyectos.\",\n  \"d41912827141ce0e\": \"Bloqueo del nivel de razonamiento\",\n  \"ae38e2d388f9b634\": \"Fijar {level} para este hilo\",\n  \"be59499d5beca27a\": \"Fijar {level} para este proyecto\",\n  \"e58d9cbecfb7dfb6\": \"Fijar {level} para todos los proyectos\",\n  \"549b015217a2090a\": \"Desbloquear este hilo\",\n  \"f5c6e34bfdc1ead6\": \"Desbloquear este proyecto\",\n  \"604263177f28c892\": \"Desbloquear todos los proyectos\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/fr.json",
       "blob": "7cb78bf164b121d4df7193840a118430fb73bddd",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"La transcription prend du retard\",\n  \"afaa52a782a04417\": \"L’enregistrement s’arrêtera si la transcription ne peut pas rattraper son retard. Vos paroles enregistrées seront toujours transcrites.\",\n  \"92176771de05a353\": \"Enregistrement arrêté pendant que la transcription rattrape son retard\",\n  \"498edf5047c025d2\": \"Vos paroles enregistrées sont toujours en cours de transcription.\",\n  \"333ca2faa4e935a3\": \"N'a pas fonctionné\",\n  \"de570747e1e7cdfa\": \"En attente\",\n  \"d3d206fd083f7aa4\": \"Résultat\",\n  \"15b6a43a4e22cae9\": \"Ajouter une courte note (facultatif)\",\n  \"f3439d1621a2cd1a\": \"Ajouter une note\",\n  \"22d86168569bb964\": \"Modifier la note\",\n  \"83be7b76863cadb1\": \"Impossible d'enregistrer le règlement\",\n  \"0c0761b14de67cd1\": \"Régler et enregistrer ceci comme note\",\n  \"8f9c27e04115b56c\": \"Une note peut contenir jusqu'à {max} caractères\"\n}"
+          "after": ",\n  \"966de4ab5b265f73\": \"La transcription prend du retard\",\n  \"afaa52a782a04417\": \"L’enregistrement s’arrêtera si la transcription ne peut pas rattraper son retard. Vos paroles enregistrées seront toujours transcrites.\",\n  \"92176771de05a353\": \"Enregistrement arrêté pendant que la transcription rattrape son retard\",\n  \"498edf5047c025d2\": \"Vos paroles enregistrées sont toujours en cours de transcription.\",\n  \"333ca2faa4e935a3\": \"N'a pas fonctionné\",\n  \"de570747e1e7cdfa\": \"En attente\",\n  \"d3d206fd083f7aa4\": \"Résultat\",\n  \"15b6a43a4e22cae9\": \"Ajouter une courte note (facultatif)\",\n  \"f3439d1621a2cd1a\": \"Ajouter une note\",\n  \"22d86168569bb964\": \"Modifier la note\",\n  \"83be7b76863cadb1\": \"Impossible d'enregistrer le règlement\",\n  \"0c0761b14de67cd1\": \"Régler et enregistrer ceci comme note\",\n  \"8f9c27e04115b56c\": \"Une note peut contenir jusqu'à {max} caractères\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Niveau de réflexion verrouillé sur {level} pour ce fil.\",\n  \"4e3fef93cd28dacd\": \"Niveau de réflexion verrouillé sur {level} pour ce projet.\",\n  \"f97b9f0eeb36f891\": \"Niveau de réflexion verrouillé sur {level} pour tous les projets.\",\n  \"85e4d6d263d6e132\": \"Le niveau de réflexion suit Auto. Verrouillez un niveau pour un fil, un projet ou tous les projets.\",\n  \"d41912827141ce0e\": \"Verrouillage du niveau de réflexion\",\n  \"ae38e2d388f9b634\": \"Verrouiller {level} pour ce fil\",\n  \"be59499d5beca27a\": \"Verrouiller {level} pour ce projet\",\n  \"e58d9cbecfb7dfb6\": \"Verrouiller {level} pour tous les projets\",\n  \"549b015217a2090a\": \"Déverrouiller ce fil\",\n  \"f5c6e34bfdc1ead6\": \"Déverrouiller ce projet\",\n  \"604263177f28c892\": \"Déverrouiller tous les projets\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/ja.json",
       "blob": "ba87bfdead1ad49bdd110f97af7cdd4fc039c4e4",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"文字起こしが遅れています\",\n  \"afaa52a782a04417\": \"文字起こしが追いつかない場合、録音は停止します。録音済みの音声の文字起こしは続行されます。\",\n  \"92176771de05a353\": \"文字起こしが追いつくまで録音を停止しました\",\n  \"498edf5047c025d2\": \"録音済みの音声の文字起こしを続行しています。\",\n  \"333ca2faa4e935a3\": \"うまくいかなかった\",\n  \"de570747e1e7cdfa\": \"保留中\",\n  \"d3d206fd083f7aa4\": \"結果\",\n  \"15b6a43a4e22cae9\": \"短いメモを追加(任意)\",\n  \"f3439d1621a2cd1a\": \"メモを追加\",\n  \"22d86168569bb964\": \"メモを編集\",\n  \"83be7b76863cadb1\": \"決着の保存に失敗しました\",\n  \"0c0761b14de67cd1\": \"決着にしてこれをメモとして保存\",\n  \"8f9c27e04115b56c\": \"メモは最大{max}文字までです\"\n}"
+          "after": ",\n  \"966de4ab5b265f73\": \"文字起こしが遅れています\",\n  \"afaa52a782a04417\": \"文字起こしが追いつかない場合、録音は停止します。録音済みの音声の文字起こしは続行されます。\",\n  \"92176771de05a353\": \"文字起こしが追いつくまで録音を停止しました\",\n  \"498edf5047c025d2\": \"録音済みの音声の文字起こしを続行しています。\",\n  \"333ca2faa4e935a3\": \"うまくいかなかった\",\n  \"de570747e1e7cdfa\": \"保留中\",\n  \"d3d206fd083f7aa4\": \"結果\",\n  \"15b6a43a4e22cae9\": \"短いメモを追加(任意)\",\n  \"f3439d1621a2cd1a\": \"メモを追加\",\n  \"22d86168569bb964\": \"メモを編集\",\n  \"83be7b76863cadb1\": \"決着の保存に失敗しました\",\n  \"0c0761b14de67cd1\": \"決着にしてこれをメモとして保存\",\n  \"8f9c27e04115b56c\": \"メモは最大{max}文字までです\",\n  \"6f868c6291fb429f\": \"自動 · {level}\",\n  \"4b31ba2c57b7f5ee\": \"自動 · {level}\",\n  \"febf74bded3beeac\": \"このスレッドの思考レベルを {level} に固定しました。\",\n  \"4e3fef93cd28dacd\": \"このプロジェクトの思考レベルを {level} に固定しました。\",\n  \"f97b9f0eeb36f891\": \"すべてのプロジェクトの思考レベルを {level} に固定しました。\",\n  \"85e4d6d263d6e132\": \"思考レベルは自動に従います。スレッド、プロジェクト、またはすべてのプロジェクトに固定できます。\",\n  \"d41912827141ce0e\": \"思考レベルの固定\",\n  \"ae38e2d388f9b634\": \"このスレッドを {level} に固定\",\n  \"be59499d5beca27a\": \"このプロジェクトを {level} に固定\",\n  \"e58d9cbecfb7dfb6\": \"すべてのプロジェクトを {level} に固定\",\n  \"549b015217a2090a\": \"このスレッドの固定を解除\",\n  \"f5c6e34bfdc1ead6\": \"このプロジェクトの固定を解除\",\n  \"604263177f28c892\": \"すべてのプロジェクトの固定を解除\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/ko.json",
       "blob": "99a605a50ae9239d8fec8435d6154b0521a681cb",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"받아쓰기가 지연되고 있습니다\",\n  \"afaa52a782a04417\": \"받아쓰기가 따라잡지 못하면 녹음이 중지됩니다. 녹음된 내용은 계속 받아쓰기됩니다.\",\n  \"92176771de05a353\": \"받아쓰기가 따라잡을 때까지 녹음이 중지되었습니다\",\n  \"498edf5047c025d2\": \"녹음된 내용을 계속 받아쓰고 있습니다.\",\n  \"333ca2faa4e935a3\": \"작동하지 않음\",\n  \"de570747e1e7cdfa\": \"보류 중\",\n  \"d3d206fd083f7aa4\": \"결과\",\n  \"15b6a43a4e22cae9\": \"짧은 메모 추가(선택 사항)\",\n  \"f3439d1621a2cd1a\": \"메모 추가\",\n  \"22d86168569bb964\": \"메모 편집\",\n  \"83be7b76863cadb1\": \"정산을 저장하지 못했습니다\",\n  \"0c0761b14de67cd1\": \"정산하고 메모로 저장\",\n  \"8f9c27e04115b56c\": \"메모는 최대 {max}자까지 입력할 수 있습니다\"\n}"
+          "after": ",\n  \"966de4ab5b265f73\": \"받아쓰기가 지연되고 있습니다\",\n  \"afaa52a782a04417\": \"받아쓰기가 따라잡지 못하면 녹음이 중지됩니다. 녹음된 내용은 계속 받아쓰기됩니다.\",\n  \"92176771de05a353\": \"받아쓰기가 따라잡을 때까지 녹음이 중지되었습니다\",\n  \"498edf5047c025d2\": \"녹음된 내용을 계속 받아쓰고 있습니다.\",\n  \"333ca2faa4e935a3\": \"작동하지 않음\",\n  \"de570747e1e7cdfa\": \"보류 중\",\n  \"d3d206fd083f7aa4\": \"결과\",\n  \"15b6a43a4e22cae9\": \"짧은 메모 추가(선택 사항)\",\n  \"f3439d1621a2cd1a\": \"메모 추가\",\n  \"22d86168569bb964\": \"메모 편집\",\n  \"83be7b76863cadb1\": \"정산을 저장하지 못했습니다\",\n  \"0c0761b14de67cd1\": \"정산하고 메모로 저장\",\n  \"8f9c27e04115b56c\": \"메모는 최대 {max}자까지 입력할 수 있습니다\",\n  \"6f868c6291fb429f\": \"자동 · {level}\",\n  \"4b31ba2c57b7f5ee\": \"자동 · {level}\",\n  \"febf74bded3beeac\": \"이 스레드의 사고 수준을 {level}(으)로 고정했습니다.\",\n  \"4e3fef93cd28dacd\": \"이 프로젝트의 사고 수준을 {level}(으)로 고정했습니다.\",\n  \"f97b9f0eeb36f891\": \"모든 프로젝트의 사고 수준을 {level}(으)로 고정했습니다.\",\n  \"85e4d6d263d6e132\": \"사고 수준이 자동을 따릅니다. 스레드, 프로젝트 또는 모든 프로젝트에 수준을 고정할 수 있습니다.\",\n  \"d41912827141ce0e\": \"사고 수준 고정\",\n  \"ae38e2d388f9b634\": \"이 스레드를 {level}(으)로 고정\",\n  \"be59499d5beca27a\": \"이 프로젝트를 {level}(으)로 고정\",\n  \"e58d9cbecfb7dfb6\": \"모든 프로젝트를 {level}(으)로 고정\",\n  \"549b015217a2090a\": \"이 스레드 고정 해제\",\n  \"f5c6e34bfdc1ead6\": \"이 프로젝트 고정 해제\",\n  \"604263177f28c892\": \"모든 프로젝트 고정 해제\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/pt-BR.json",
       "blob": "4b25fae6328b0e0caf88ebd89f877df58eab288b",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"A transcrição está ficando para trás\",\n  \"afaa52a782a04417\": \"A gravação será interrompida se a transcrição não conseguir acompanhar. Suas palavras gravadas continuarão sendo transcritas.\",\n  \"92176771de05a353\": \"Gravação interrompida enquanto a transcrição alcança o áudio\",\n  \"498edf5047c025d2\": \"Suas palavras gravadas ainda estão sendo transcritas.\",\n  \"333ca2faa4e935a3\": \"Não funcionou\",\n  \"de570747e1e7cdfa\": \"Em espera\",\n  \"d3d206fd083f7aa4\": \"Resultado\",\n  \"15b6a43a4e22cae9\": \"Adicione uma nota curta (opcional)\",\n  \"f3439d1621a2cd1a\": \"Adicionar nota\",\n  \"22d86168569bb964\": \"Editar nota\",\n  \"83be7b76863cadb1\": \"Falha ao salvar o fechamento\",\n  \"0c0761b14de67cd1\": \"Concluir e salvar isto como nota\",\n  \"8f9c27e04115b56c\": \"Uma nota pode ter até {max} caracteres\"\n}"
+          "after": ",\n  \"966de4ab5b265f73\": \"A transcrição está ficando para trás\",\n  \"afaa52a782a04417\": \"A gravação será interrompida se a transcrição não conseguir acompanhar. Suas palavras gravadas continuarão sendo transcritas.\",\n  \"92176771de05a353\": \"Gravação interrompida enquanto a transcrição alcança o áudio\",\n  \"498edf5047c025d2\": \"Suas palavras gravadas ainda estão sendo transcritas.\",\n  \"333ca2faa4e935a3\": \"Não funcionou\",\n  \"de570747e1e7cdfa\": \"Em espera\",\n  \"d3d206fd083f7aa4\": \"Resultado\",\n  \"15b6a43a4e22cae9\": \"Adicione uma nota curta (opcional)\",\n  \"f3439d1621a2cd1a\": \"Adicionar nota\",\n  \"22d86168569bb964\": \"Editar nota\",\n  \"83be7b76863cadb1\": \"Falha ao salvar o fechamento\",\n  \"0c0761b14de67cd1\": \"Concluir e salvar isto como nota\",\n  \"8f9c27e04115b56c\": \"Uma nota pode ter até {max} caracteres\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Nível de raciocínio fixado em {level} para este thread.\",\n  \"4e3fef93cd28dacd\": \"Nível de raciocínio fixado em {level} para este projeto.\",\n  \"f97b9f0eeb36f891\": \"Nível de raciocínio fixado em {level} para todos os projetos.\",\n  \"85e4d6d263d6e132\": \"O nível de raciocínio segue o Auto. Fixe um nível para um thread, um projeto ou todos os projetos.\",\n  \"d41912827141ce0e\": \"Bloqueio do nível de raciocínio\",\n  \"ae38e2d388f9b634\": \"Fixar {level} para este thread\",\n  \"be59499d5beca27a\": \"Fixar {level} para este projeto\",\n  \"e58d9cbecfb7dfb6\": \"Fixar {level} para todos os projetos\",\n  \"549b015217a2090a\": \"Desbloquear este thread\",\n  \"f5c6e34bfdc1ead6\": \"Desbloquear este projeto\",\n  \"604263177f28c892\": \"Desbloquear todos os projetos\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/ru.json",
       "blob": "20cdd8617f61ba05b169155ca204d84fce36b5c6",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"Транскрипция отстает\",\n  \"afaa52a782a04417\": \"Запись остановится, если транскрипция не успеет обработать аудио. Записанные слова будут расшифрованы.\",\n  \"92176771de05a353\": \"Запись остановлена, пока транскрипция обрабатывает аудио\",\n  \"498edf5047c025d2\": \"Записанные слова все еще расшифровываются.\",\n  \"333ca2faa4e935a3\": \"Не сработало\",\n  \"de570747e1e7cdfa\": \"Отложено\",\n  \"d3d206fd083f7aa4\": \"Результат\",\n  \"15b6a43a4e22cae9\": \"Добавьте короткую заметку (необязательно)\",\n  \"f3439d1621a2cd1a\": \"Добавить заметку\",\n  \"22d86168569bb964\": \"Изменить заметку\",\n  \"83be7b76863cadb1\": \"Не удалось сохранить итог\",\n  \"0c0761b14de67cd1\": \"Завершить и сохранить это как заметку\",\n  \"8f9c27e04115b56c\": \"Заметка может содержать до {max} символов\"\n}"
+          "after": ",\n  \"966de4ab5b265f73\": \"Транскрипция отстает\",\n  \"afaa52a782a04417\": \"Запись остановится, если транскрипция не успеет обработать аудио. Записанные слова будут расшифрованы.\",\n  \"92176771de05a353\": \"Запись остановлена, пока транскрипция обрабатывает аудио\",\n  \"498edf5047c025d2\": \"Записанные слова все еще расшифровываются.\",\n  \"333ca2faa4e935a3\": \"Не сработало\",\n  \"de570747e1e7cdfa\": \"Отложено\",\n  \"d3d206fd083f7aa4\": \"Результат\",\n  \"15b6a43a4e22cae9\": \"Добавьте короткую заметку (необязательно)\",\n  \"f3439d1621a2cd1a\": \"Добавить заметку\",\n  \"22d86168569bb964\": \"Изменить заметку\",\n  \"83be7b76863cadb1\": \"Не удалось сохранить итог\",\n  \"0c0761b14de67cd1\": \"Завершить и сохранить это как заметку\",\n  \"8f9c27e04115b56c\": \"Заметка может содержать до {max} символов\",\n  \"6f868c6291fb429f\": \"Авто · {level}\",\n  \"4b31ba2c57b7f5ee\": \"авто · {level}\",\n  \"febf74bded3beeac\": \"Уровень рассуждения для этого треда закреплён на {level}.\",\n  \"4e3fef93cd28dacd\": \"Уровень рассуждения для этого проекта закреплён на {level}.\",\n  \"f97b9f0eeb36f891\": \"Уровень рассуждения для всех проектов закреплён на {level}.\",\n  \"85e4d6d263d6e132\": \"Уровень рассуждения определяется автоматически. Закрепите уровень для треда, проекта или всех проектов.\",\n  \"d41912827141ce0e\": \"Закрепление уровня рассуждения\",\n  \"ae38e2d388f9b634\": \"Закрепить {level} для этого треда\",\n  \"be59499d5beca27a\": \"Закрепить {level} для этого проекта\",\n  \"e58d9cbecfb7dfb6\": \"Закрепить {level} для всех проектов\",\n  \"549b015217a2090a\": \"Открепить этот тред\",\n  \"f5c6e34bfdc1ead6\": \"Открепить этот проект\",\n  \"604263177f28c892\": \"Открепить все проекты\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/sv.json",
       "blob": "dec8130de522acd420e5084593075c519002eec3",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"Transkriberingen halkar efter\",\n  \"afaa52a782a04417\": \"Inspelningen stoppas om transkriberingen inte hinner ikapp. Dina inspelade ord kommer fortfarande att transkriberas.\",\n  \"92176771de05a353\": \"Inspelningen stoppades medan transkriberingen hinner ikapp\",\n  \"498edf5047c025d2\": \"Dina inspelade ord transkriberas fortfarande.\",\n  \"333ca2faa4e935a3\": \"Fungerade inte\",\n  \"de570747e1e7cdfa\": \"Pausad\",\n  \"d3d206fd083f7aa4\": \"Resultat\",\n  \"15b6a43a4e22cae9\": \"Lägg till en kort anteckning (valfritt)\",\n  \"f3439d1621a2cd1a\": \"Lägg till anteckning\",\n  \"22d86168569bb964\": \"Redigera anteckning\",\n  \"83be7b76863cadb1\": \"Det gick inte att spara avslutet\",\n  \"0c0761b14de67cd1\": \"Avsluta och spara detta som anteckning\",\n  \"8f9c27e04115b56c\": \"En anteckning kan vara högst {max} tecken\"\n}"
+          "after": ",\n  \"966de4ab5b265f73\": \"Transkriberingen halkar efter\",\n  \"afaa52a782a04417\": \"Inspelningen stoppas om transkriberingen inte hinner ikapp. Dina inspelade ord kommer fortfarande att transkriberas.\",\n  \"92176771de05a353\": \"Inspelningen stoppades medan transkriberingen hinner ikapp\",\n  \"498edf5047c025d2\": \"Dina inspelade ord transkriberas fortfarande.\",\n  \"333ca2faa4e935a3\": \"Fungerade inte\",\n  \"de570747e1e7cdfa\": \"Pausad\",\n  \"d3d206fd083f7aa4\": \"Resultat\",\n  \"15b6a43a4e22cae9\": \"Lägg till en kort anteckning (valfritt)\",\n  \"f3439d1621a2cd1a\": \"Lägg till anteckning\",\n  \"22d86168569bb964\": \"Redigera anteckning\",\n  \"83be7b76863cadb1\": \"Det gick inte att spara avslutet\",\n  \"0c0761b14de67cd1\": \"Avsluta och spara detta som anteckning\",\n  \"8f9c27e04115b56c\": \"En anteckning kan vara högst {max} tecken\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Tänkenivån är låst till {level} för den här tråden.\",\n  \"4e3fef93cd28dacd\": \"Tänkenivån är låst till {level} för det här projektet.\",\n  \"f97b9f0eeb36f891\": \"Tänkenivån är låst till {level} för alla projekt.\",\n  \"85e4d6d263d6e132\": \"Tänkenivån följer Auto. Lås en nivå för en tråd, ett projekt eller alla projekt.\",\n  \"d41912827141ce0e\": \"Lås tänkenivå\",\n  \"ae38e2d388f9b634\": \"Lås {level} för den här tråden\",\n  \"be59499d5beca27a\": \"Lås {level} för det här projektet\",\n  \"e58d9cbecfb7dfb6\": \"Lås {level} för alla projekt\",\n  \"549b015217a2090a\": \"Lås upp den här tråden\",\n  \"f5c6e34bfdc1ead6\": \"Lås upp det här projektet\",\n  \"604263177f28c892\": \"Lås upp alla projekt\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/zh.json",
       "blob": "bb54babd6289397d32f2f9ded9805013049a8423",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; thinking-effort strings",
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"转录进度落后\",\n  \"afaa52a782a04417\": \"如果转录无法赶上进度，录音将停止。已录制的内容仍会继续转录。\",\n  \"92176771de05a353\": \"录音已停止，正在等待转录赶上进度\",\n  \"498edf5047c025d2\": \"已录制的内容仍在转录中。\",\n  \"333ca2faa4e935a3\": \"没有成功\",\n  \"de570747e1e7cdfa\": \"已搁置\",\n  \"d3d206fd083f7aa4\": \"结果\",\n  \"15b6a43a4e22cae9\": \"添加简短备注(可选)\",\n  \"f3439d1621a2cd1a\": \"添加备注\",\n  \"22d86168569bb964\": \"编辑备注\",\n  \"83be7b76863cadb1\": \"保存结算失败\",\n  \"0c0761b14de67cd1\": \"结算并将此保存为备注\",\n  \"8f9c27e04115b56c\": \"备注最多可包含 {max} 个字符\"\n}"
+          "after": ",\n  \"966de4ab5b265f73\": \"转录进度落后\",\n  \"afaa52a782a04417\": \"如果转录无法赶上进度，录音将停止。已录制的内容仍会继续转录。\",\n  \"92176771de05a353\": \"录音已停止，正在等待转录赶上进度\",\n  \"498edf5047c025d2\": \"已录制的内容仍在转录中。\",\n  \"333ca2faa4e935a3\": \"没有成功\",\n  \"de570747e1e7cdfa\": \"已搁置\",\n  \"d3d206fd083f7aa4\": \"结果\",\n  \"15b6a43a4e22cae9\": \"添加简短备注(可选)\",\n  \"f3439d1621a2cd1a\": \"添加备注\",\n  \"22d86168569bb964\": \"编辑备注\",\n  \"83be7b76863cadb1\": \"保存结算失败\",\n  \"0c0761b14de67cd1\": \"结算并将此保存为备注\",\n  \"8f9c27e04115b56c\": \"备注最多可包含 {max} 个字符\",\n  \"6f868c6291fb429f\": \"自动 · {level}\",\n  \"4b31ba2c57b7f5ee\": \"自动 · {level}\",\n  \"febf74bded3beeac\": \"此对话的思考级别已锁定为 {level}。\",\n  \"4e3fef93cd28dacd\": \"此项目的思考级别已锁定为 {level}。\",\n  \"f97b9f0eeb36f891\": \"所有项目的思考级别已锁定为 {level}。\",\n  \"85e4d6d263d6e132\": \"思考级别跟随自动。可为单个对话、项目或所有项目锁定级别。\",\n  \"d41912827141ce0e\": \"思考级别锁定\",\n  \"ae38e2d388f9b634\": \"为此对话锁定 {level}\",\n  \"be59499d5beca27a\": \"为此项目锁定 {level}\",\n  \"e58d9cbecfb7dfb6\": \"为所有项目锁定 {level}\",\n  \"549b015217a2090a\": \"解锁此对话\",\n  \"f5c6e34bfdc1ead6\": \"解锁此项目\",\n  \"604263177f28c892\": \"解锁所有项目\"\n}"
         }
       ]
     },
@@ -1904,6 +1904,176 @@
         {
           "before": "        if (modelSelection === undefined)\n          return yield* new OrchestratorMcpFailure({\n            code: \"invalid_request\",\n            message:\n              \"Pass modelSelection: the project has no default model.",
           "after": "        const effortDriver =\n          launchModelSelection === undefined || input.effort === undefined\n            ? undefined\n            : (yield* (yield* ProviderRegistry.ProviderRegistry).getProviders).find(\n                (provider) => provider.instanceId === launchModelSelection.instanceId,\n              )?.driver;\n        const modelSelection =\n          launchModelSelection !== undefined &&\n          effortDriver !== undefined &&\n          input.effort !== undefined\n            ? withEffortMode(launchModelSelection, effortDriver, input.effort)\n            : launchModelSelection;\n        if (modelSelection === undefined)\n          return yield* new OrchestratorMcpFailure({\n            code: \"invalid_request\",\n            message:\n              \"Pass modelSelection: the project has no default model."
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/useComposerSend.ts",
+      "blob": "9efeeec86853ffacfd7bfed29b61c08cf4ba2921",
+      "reason": "thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released",
+      "edits": [
+        {
+          "before": "import * as Equal from \"effect/Equal\";\n",
+          "after": "import * as Equal from \"effect/Equal\";\nimport { releaseOneShotEffort } from \"../../../../slub/thinkingEffortDraft.ts\";\n"
+        },
+        {
+          "before": "    if (sentDraftThreadRef) markPromotedDraftThreadByRef(sentDraftThreadRef);\n    clearComposerDraftContent(composerDraftTarget);\n",
+          "after": "    if (sentDraftThreadRef) markPromotedDraftThreadByRef(sentDraftThreadRef);\n    clearComposerDraftContent(composerDraftTarget);\n    releaseOneShotEffort(composerDraftTarget, ctxSelectedProvider);\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ComposerControlsBar.tsx",
+      "blob": "0688cdfe2b2ad029fdd2c7e94a7c12f9536ef561",
+      "reason": "thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread",
+      "edits": [
+        {
+          "before": "import { useApplyThreadModelPick } from \"./useApplyThreadModelPick\";\n",
+          "after": "import { useApplyThreadModelPick } from \"./useApplyThreadModelPick\";\nimport { ThinkingLock } from \"../../../../slub/ThinkingLock.tsx\";\nimport { supportsAutoEffort } from \"../../../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "    ...(routeKind === \"server\"\n      ? { threadRef: routeThreadRef, onDraftModelOptionsChange: applyRouteThreadModelPick }\n      : {}),",
+          "after": "    ...(routeKind === \"server\"\n      ? {\n          threadRef: routeThreadRef,\n          ...(supportsAutoEffort(selectedProvider)\n            ? {}\n            : { onDraftModelOptionsChange: applyRouteThreadModelPick }),\n        }\n      : {}),"
+        },
+        {
+          "before": "      {composerModelPicker}\n\n      <>",
+          "after": "      {composerModelPicker}\n      {supportsAutoEffort(selectedProvider) ? (\n        <ThinkingLock\n          environmentId={environmentId}\n          routeKind={routeKind}\n          routeThreadRef={routeThreadRef}\n          draftId={draftId}\n          driver={selectedProvider}\n          selection={selectedModelSelection}\n          threadSelection={activeThreadModelSelection}\n          size={controlSize}\n        />\n      ) : null}\n\n      <>"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/TimelineUserMessageRow.tsx",
+      "blob": "92876af4f901540e8bf9d8b4a62f366f8b6e6c53",
+      "reason": "thinking-effort: small \"auto · level\" label under a message Auto picked the level for",
+      "edits": [
+        {
+          "before": "import { FreshSessionRow, ModelSwitchRow } from \"./V2LifecycleRow\";\n",
+          "after": "import { FreshSessionRow, ModelSwitchRow } from \"./V2LifecycleRow\";\nimport { AutoEffortLabel } from \"../../../../slub/AutoEffortLabel.tsx\";\n"
+        },
+        {
+          "before": "      <UserMessageContent row={row} />\n    </>",
+          "after": "      <UserMessageContent row={row} />\n      {item?.type === \"user_message\" && item.autoEffort ? (\n        <AutoEffortLabel level={item.autoEffort} />\n      ) : null}\n    </>"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ThreadFeed.tsx",
+      "blob": "9deddb7e9fb7ffc6147e4e16f2f10bce1de19d9f",
+      "reason": "thinking-effort: \"auto · level\" divider for a message Auto picked the level for",
+      "edits": [
+        {
+          "before": "          {renderFeedEntry(info, {\n            m,\n            userMessageGrouping: info.item.userMessageGrouping,",
+          "after": "          {info.item.type === \"message\" &&\n          info.item.message.projectedItem?.item.type === \"user_message\" &&\n          info.item.message.projectedItem.item.autoEffort ? (\n            <ThreadContextDivider\n              label={gt(\"auto · {level}\", {\n                level: info.item.message.projectedItem.item.autoEffort,\n              })}\n              iconColor={iconSubtleColor}\n            />\n          ) : null}\n          {renderFeedEntry(info, {\n            m,\n            userMessageGrouping: info.item.userMessageGrouping,"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/de.json",
+      "blob": "73295d3123759ecb6ad0cfa3636783da15655380",
+      "reason": "thinking-effort strings",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/es.json",
+      "blob": "9e70765b24a6a2b949479722b9d3e574f2063a3f",
+      "reason": "thinking-effort strings",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/fr.json",
+      "blob": "e4c47a25ddbb02c35fb79ac2897b04a58473ff9e",
+      "reason": "thinking-effort strings",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/ja.json",
+      "blob": "c132090be453878ef8610e290fd6a5123c21f4ad",
+      "reason": "thinking-effort strings",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"自動 · {level}\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/ko.json",
+      "blob": "7f12443c1771ddaaaf0deec267e837d7c1bbed7c",
+      "reason": "thinking-effort strings",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"자동 · {level}\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/pt-BR.json",
+      "blob": "cd67e05b60f838c5a49f3fe9d769c9ef82749d68",
+      "reason": "thinking-effort strings",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/ru.json",
+      "blob": "9aedde6ded33629193400b3d55db5c9a694b3eb0",
+      "reason": "thinking-effort strings",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"авто · {level}\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/sv.json",
+      "blob": "3e24cd8ffb01b0eca9a837d9104b19442829ee31",
+      "reason": "thinking-effort strings",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/zh.json",
+      "blob": "3172a74e82b2d0e345082ca45a0a2e0a4d7ab762",
+      "reason": "thinking-effort strings",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"自动 · {level}\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/en.json",
+      "blob": "9600ff5f6b5ede6e9a6c473d5a381d26777052d1",
+      "reason": "thinking-effort strings",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
         }
       ]
     }
