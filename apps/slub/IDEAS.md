@@ -1,5 +1,25 @@
 # Slub Code ideas
 
+## 2026-12-01 · Issues panel: only your own repos by default
+
+**Idea (Matt, "Slub Code: to do" note):** The Issues panel lists every GitHub issue across all 48 projects.
+
+**Take:** Fair and small. Upstream already has a Projects filter that can hide projects, but nothing scopes it by default. Default to repos you own or were assigned in, with "All projects" one click away. No thread had picked this up before the 2026-12-01 audit.
+
+**Matt's words (verbatim):**
+
+> why would I want to see all these issues?
+
+## 2026-12-01 · Share an image into Slub Code from the iPhone
+
+**Idea (Matt, "Slub Code: to do" note):** Sharing an image from the iPhone into a Slub Code thread should be easy, and the iOS companion should come right away.
+
+**Take:** Probably mostly there. Upstream's mobile app already ships a share extension that takes any file type, and the Slub iPhone app is built from it, so first check it on your phone once TestFlight shows the app. The iOS app is open source (it lives in this repo's `apps/mobile`). No thread had picked this up before the 2026-12-01 audit.
+
+**Matt's words (verbatim):**
+
+> can't share an image easily to T3 code from iphone (and need a Slub Code ios companion right away—I really hope the ios app is open source too!)
+
 ## 2026-12-01 · Start several drafts at once; drafts collapse per project
 
 **Idea (Matt):** Unsent drafts take up a lot of sidebar space. Drafts with no thread yet, in the same project, should collapse into one row. ⌘-click to select several and act on them at once: start them together, with the app picking how many threads, splitting the work and choosing models, and quickly asking whether you agree (or "nah, one thread for all"). Some people (Matt) will want to never be asked, but that has to be built and tested first.
