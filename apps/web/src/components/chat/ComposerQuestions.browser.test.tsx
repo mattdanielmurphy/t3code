@@ -2,6 +2,7 @@ import { EnvironmentId } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
+import { registerCommands } from "~/shortcuts/dispatcher";
 import { ComposerQuestions } from "./ComposerQuestions";
 
 it("keeps the user's draft and focus when questions arrive and options are picked", async () => {
@@ -77,4 +78,56 @@ it("keeps the user's draft and focus when questions arrive and options are picke
   await expect
     .element(screen.getByRole("textbox", { name: "Other answer for: Which style?" }))
     .toHaveFocus();
+});
+
+it("lets bound app shortcuts out of the Other answer field and keeps plain typing in", async () => {
+  const shortcut = vi.fn();
+  const windowKeys = vi.fn();
+  using stack = new DisposableStack();
+  stack.defer(
+    registerCommands(
+      { "chat.newWithoutProject": shortcut },
+      {
+        keybindings: () => [
+          {
+            command: "chat.newWithoutProject",
+            shortcut: {
+              key: "n",
+              metaKey: false,
+              ctrlKey: true,
+              shiftKey: false,
+              altKey: true,
+              modKey: false,
+            },
+          },
+        ],
+      },
+    ),
+  );
+  window.addEventListener("keydown", windowKeys);
+  stack.defer(() => window.removeEventListener("keydown", windowKeys));
+  await using screen = await render(
+    <ComposerQuestions
+      questions={[
+        {
+          id: "style",
+          text: "Which style?",
+          options: [{ label: "Bold", description: "Heavier type for headings." }],
+        },
+      ]}
+      answers={{}}
+      disabled={false}
+      held={false}
+      environmentId={EnvironmentId.make("environment")}
+      onChange={vi.fn()}
+      onSendAnyway={vi.fn()}
+    />,
+  );
+  await userEvent.click(screen.getByRole("textbox", { name: "Other answer for: Which style?" }));
+  await userEvent.keyboard("x");
+  expect(windowKeys).not.toHaveBeenCalled();
+  await userEvent.keyboard("{Control>}{Alt>}n{/Alt}{/Control}");
+  expect(shortcut).toHaveBeenCalledOnce();
+  await userEvent.hover(screen.getByRole("button", { name: "Bold", exact: true }));
+  await expect.element(screen.getByText("Heavier type for headings.")).toBeVisible();
 });

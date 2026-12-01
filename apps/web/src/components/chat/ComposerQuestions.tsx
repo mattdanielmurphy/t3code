@@ -7,11 +7,16 @@ import {
 } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { useRef } from "react";
+import { hasCommandForKeyDown } from "~/shortcuts/dispatcher";
 import { TextFieldSpeechControls, useTextFieldSpeech } from "~/speech/useTextFieldSpeech";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { CheckboxMark } from "../ui/checkbox";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { ComposerBanner } from "./ComposerBanner";
+
+// Option descriptions carry the context a choice needs, so they open faster than the app default.
+const OPTION_DESCRIPTION_DELAY_MS = 150;
 
 export function ComposerQuestions({
   questions,
@@ -148,39 +153,47 @@ function QuestionFieldset({
         )}
       </legend>
       <div className="flex flex-wrap items-center gap-1.5">
-        {question.options?.map((option) => (
-          <Button
-            key={option.label}
-            size="xs"
-            variant={
-              !question.multiSelect && answer.selections.includes(option.label)
-                ? "default"
-                : "outline"
-            }
-            aria-pressed={answer.selections.includes(option.label)}
-            data-question-option
-            title={option.description}
-            onPointerDown={(event) => event.preventDefault()}
-            onClick={() =>
-              onChange({
-                ...answer,
-                skipped: false,
-                selections: question.multiSelect
-                  ? answer.selections.includes(option.label)
-                    ? answer.selections.filter((value) => value !== option.label)
-                    : [...answer.selections, option.label]
-                  : answer.selections.includes(option.label)
-                    ? []
-                    : [option.label],
-              })
-            }
-          >
-            {question.multiSelect && (
-              <CheckboxMark checked={answer.selections.includes(option.label)} />
-            )}
-            {option.label}
-          </Button>
-        ))}
+        {question.options?.map((option) => {
+          const chip = (
+            <Button
+              key={option.label}
+              size="xs"
+              variant={
+                !question.multiSelect && answer.selections.includes(option.label)
+                  ? "default"
+                  : "outline"
+              }
+              aria-pressed={answer.selections.includes(option.label)}
+              data-question-option
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() =>
+                onChange({
+                  ...answer,
+                  skipped: false,
+                  selections: question.multiSelect
+                    ? answer.selections.includes(option.label)
+                      ? answer.selections.filter((value) => value !== option.label)
+                      : [...answer.selections, option.label]
+                    : answer.selections.includes(option.label)
+                      ? []
+                      : [option.label],
+                })
+              }
+            >
+              {question.multiSelect && (
+                <CheckboxMark checked={answer.selections.includes(option.label)} />
+              )}
+              {option.label}
+            </Button>
+          );
+          if (!option.description) return chip;
+          return (
+            <Tooltip key={option.label}>
+              <TooltipTrigger delay={OPTION_DESCRIPTION_DELAY_MS} render={chip} />
+              <TooltipPopup side="bottom">{option.description}</TooltipPopup>
+            </Tooltip>
+          );
+        })}
         {!question.required && (
           <Button
             size="xs"
@@ -212,7 +225,10 @@ function QuestionFieldset({
           placeholder={gt("Other answer")}
           aria-label={gt("Other answer for: {question}", { question: question.text })}
           onChange={(event) => onChange({ ...answer, text: event.target.value, skipped: false })}
-          onKeyDown={(event) => event.stopPropagation()}
+          // Keep typing out of the composer's key handling, but let bound app shortcuts through.
+          onKeyDown={(event) => {
+            if (!hasCommandForKeyDown(event.nativeEvent)) event.stopPropagation();
+          }}
         />
         <TextFieldSpeechControls speech={speech} disabled={disabled} />
       </div>
