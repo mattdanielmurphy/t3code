@@ -486,11 +486,11 @@ it.effect("a file request moves its value to an owner-only file, once", () =>
           yield* service.answer({
             threadId,
             turnItemId,
-            answer: { type: "save", secret: "cf_token'$(id)" },
+            answer: { type: "save", secret: " cf_token'$(id) " },
           });
           assert.include(dispatched[0] as object, { secretStatus: "saved", delivery: "file" });
           const file = singleFile(yield* service.saveToFile({ threadId, turnItemId }));
-          assert.equal(yield* fs.readFileString(file), "cf_token'$(id)");
+          assert.equal(yield* fs.readFileString(file), " cf_token'$(id) ");
           assert.deepEqual(valuesOf(stored), []);
           if ((yield* HostProcess.Platform) !== "win32") {
             assert.equal((yield* fs.stat(file)).mode & 0o777, 0o600);
@@ -539,7 +539,7 @@ it.effect("a fields request keeps each value apart and delivers one file per fie
           assert.equal(failed.reason, "record_failed");
           assert.deepEqual(valuesOf(stored), []);
 
-          yield* answer({ email: "qa@acme.dev", password: "hunter2" });
+          yield* answer({ email: "qa@acme.dev", password: "hunter2 " });
           assert.include(dispatched[0] as object, { secretStatus: "saved", delivery: "file" });
           assert.deepEqual((dispatched[0] as { fields?: unknown }).fields, [
             { name: "email", label: "Email" },
@@ -551,7 +551,7 @@ it.effect("a fields request keeps each value apart and delivers one file per fie
           const files = "files" in saved ? saved.files : {};
           assert.deepEqual(Object.keys(files), ["email", "password"]);
           assert.equal(yield* fs.readFileString(files.email ?? ""), "qa@acme.dev");
-          assert.equal(yield* fs.readFileString(files.password ?? ""), "hunter2");
+          assert.equal(yield* fs.readFileString(files.password ?? ""), "hunter2 ");
           assert.deepEqual(valuesOf(stored), []);
         }),
       {
