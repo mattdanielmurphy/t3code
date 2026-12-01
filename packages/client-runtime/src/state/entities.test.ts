@@ -72,6 +72,41 @@ describe("V2 client presentation", () => {
     }
   });
 
+  it("moves a running thread with an open reply-form question out of Working", () => {
+    const running = {
+      ...v2ThreadShell,
+      latestRunId: RunId.make("run-reply-form"),
+      activeRunId: RunId.make("run-reply-form"),
+      status: "running" as const,
+    };
+    const question = { id: "q1", text: "Which database?" };
+
+    const asking = presentThreadShell(environmentId, { ...running, openQuestions: [question] });
+    expect(asking.hasPendingUserInput).toBe(true);
+    expect(asking.pendingUserInputAt).toBeNull();
+    expect(isThreadWorking(asking)).toBe(false);
+
+    for (const openQuestions of [undefined, []]) {
+      const quiet = presentThreadShell(environmentId, {
+        ...running,
+        ...(openQuestions === undefined ? {} : { openQuestions }),
+      });
+      expect(quiet.hasPendingUserInput).toBe(false);
+      expect(isThreadWorking(quiet)).toBe(true);
+    }
+  });
+
+  it("keeps a snoozed thread asleep while it holds open reply-form questions", () => {
+    const shell = presentThreadShell(environmentId, {
+      ...v2ThreadShell,
+      snoozedAt: DateTime.makeUnsafe("2026-06-19T23:59:00.000Z"),
+      snoozedUntil: DateTime.makeUnsafe("2026-06-20T01:00:00.000Z"),
+      openQuestions: [{ id: "q1", text: "Which database?" }],
+    });
+    expect(shell.hasPendingUserInput).toBe(true);
+    expect(effectiveSnoozed(shell, { now: "2026-06-20T00:05:00.000Z" })).toBe(true);
+  });
+
   it("parks a thread that never ran at idle while a pull request watch holds it", () => {
     const watch = {
       taskId: "pull-request-watch:github.com/acme/app#1",

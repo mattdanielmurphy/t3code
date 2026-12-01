@@ -192,6 +192,23 @@ describe("resolveThreadListV2Status", () => {
     expect(resolveThreadListV2RowStatus({ ...failed, lastVisitedAt: null })).toBe("failed");
   });
 
+  it("shows a running thread with an open reply-form question as Input", () => {
+    const raw = makeRawThreadShell({
+      status: "running",
+      activeRunId: RunId.make("run-reply-form"),
+      latestRunId: RunId.make("run-reply-form"),
+    });
+    const present = (shell: OrchestrationV2ThreadShell) => presentThreadShell(environmentId, shell);
+
+    expect(resolveThreadListV2Status(present(raw))).toBe("working");
+    expect(
+      resolveThreadListV2Status(
+        present({ ...raw, openQuestions: [{ id: "q1", text: "Which database?" }] }),
+      ),
+    ).toBe("input");
+    expect(resolveThreadListV2Status(present({ ...raw, openQuestions: [] }))).toBe("working");
+  });
+
   it("shows a waiting guest message as Request, after the agent's own requests", () => {
     const thread = presentThreadShell(
       environmentId,

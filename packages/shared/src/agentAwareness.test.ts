@@ -27,6 +27,7 @@ describe("projectThreadAwarenessV2", () => {
         | "latestRunBackgroundWake"
         | "latestRunStopRequested"
         | "status"
+        | "openQuestions"
         | "pendingBackgroundTasks"
         | "pendingRuntimeRequest"
         | "lineage"
@@ -247,6 +248,24 @@ describe("projectThreadAwarenessV2", () => {
     expect(projectThreadAwarenessV2(input)).toMatchObject({
       phase: "waiting_for_input",
       headline: "Waiting for input",
+    });
+  });
+
+  it("waits for input while a running thread has an open reply-form question", () => {
+    const input = {
+      environmentId: "env-1" as EnvironmentId,
+      project,
+    };
+    expect(
+      projectThreadAwarenessV2({
+        ...input,
+        thread: v2Thread({ openQuestions: [{ id: "q1", text: "Which database?" }] }),
+      }),
+    ).toMatchObject({ phase: "waiting_for_input" });
+    expect(
+      projectThreadAwarenessV2({ ...input, thread: v2Thread({ openQuestions: [] }) }),
+    ).toMatchObject({
+      phase: "running",
     });
   });
 

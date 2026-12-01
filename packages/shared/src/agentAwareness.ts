@@ -92,6 +92,7 @@ export interface ProjectThreadAwarenessV2Input {
     | "latestRunBackgroundWake"
     | "latestRunStopRequested"
     | "modelSelection"
+    | "openQuestions"
     | "pendingBackgroundTasks"
     | "pendingRuntimeRequest"
     | "settledOverride"
@@ -155,7 +156,12 @@ function resolveThreadAwarenessPhaseV2(
   thread: ProjectThreadAwarenessV2Input["thread"],
   subagentRequest: SubagentRequestAwareness | null,
 ): AgentAwarenessPhase | null {
-  if (thread.pendingRuntimeRequest?.kind === "user_input") return "waiting_for_input";
+  if (
+    thread.pendingRuntimeRequest?.kind === "user_input" ||
+    (thread.openQuestions?.length ?? 0) > 0
+  ) {
+    return "waiting_for_input";
+  }
   if (
     thread.pendingRuntimeRequest !== null &&
     thread.pendingRuntimeRequest.kind !== "auth_refresh"

@@ -679,6 +679,45 @@ describe("v2 thread shell lists", () => {
     }
   });
 
+  it("follows a reply-form question opening and closing while the run streams", () => {
+    const harness = makeHarness();
+    const runId = RunId.make("question-run");
+    const running: OrchestrationV2ThreadShell = {
+      ...v2ThreadShell,
+      latestRunId: runId,
+      activeRunId: runId,
+      status: "running",
+      itemCount: 1,
+      visibleItemCount: 1,
+    };
+    const setThread = (thread: OrchestrationV2ThreadShell, sequence: number) =>
+      harness.registry.set(harness.snapshotAtom(environmentId), {
+        ...v2ShellSnapshot,
+        snapshotSequence: sequence,
+        threads: [thread],
+      });
+    setThread(running, 1);
+    const quietAtom = harness.threads.quietThreadShellAtom({
+      environmentId,
+      threadId: v2ThreadShell.id,
+    });
+    const dispose = harness.registry.mount(quietAtom);
+    try {
+      expect(harness.registry.get(quietAtom)?.hasPendingUserInput).toBe(false);
+      const asking = { ...running, openQuestions: [{ id: "q1", text: "Which database?" }] };
+      setThread({ ...asking, updatedAt: DateTime.add(v2Now, { seconds: 1 }) }, 2);
+      expect(harness.registry.get(quietAtom)?.hasPendingUserInput).toBe(true);
+      setThread(
+        { ...running, openQuestions: [], updatedAt: DateTime.add(v2Now, { seconds: 2 }) },
+        3,
+      );
+      expect(harness.registry.get(quietAtom)?.hasPendingUserInput).toBe(false);
+    } finally {
+      dispose();
+      harness.registry.dispose();
+    }
+  });
+
   it("keeps the quiet shell list through streaming ticks", () => {
     const harness = makeHarness();
     const runId = RunId.make("streaming-list-run");

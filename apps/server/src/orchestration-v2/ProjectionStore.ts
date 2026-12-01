@@ -9603,6 +9603,9 @@ export const layer: Layer.Layer<ProjectionStoreV2, never, SqlClient.SqlClient> =
               latestRunStopRequested: state.latestRunStopRequested,
               latestRunBackgroundWake: state.latestRunBackgroundWake,
               pendingRuntimeRequest: state.pendingRuntimeRequest,
+              ...(state.thread.openQuestions === undefined
+                ? {}
+                : { openQuestions: state.thread.openQuestions }),
               pendingBackgroundTasks: state.pendingBackgroundTasks,
             })),
           ),
