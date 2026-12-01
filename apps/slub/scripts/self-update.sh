@@ -29,6 +29,18 @@ with open(p,"w") as out: json.dump(dict(name="Slub Code",id="ca.mattmurphy.slub"
 os.replace(p,f)' "$STATUS" "$1" "$2"
 }
 put() { print -r -- "$2" > "$WORK/$1.next"; mv "$WORK/$1.next" "$WORK/$1"; }
+discard() {
+  local file
+  for file in "$@"; do
+    [[ ! -e "$WORK/$file" ]] || mv "$WORK/$file" "$WORK/discarded-$file"
+  done
+}
+notify() { osascript -e "display notification \"$1\" with title \"Slub Code\"" || true; }
+repo_path() {
+  REPO="$HOME/projects/slub-code"
+  if [[ -f "$SLUB_HOME/owner.json" ]]; then REPO=$(read_field "$SLUB_HOME/owner.json" repo); fi
+  [[ "$REPO" == /* ]] || { echo "Owner repo must be absolute"; return 1; }
+}
 read_field() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$1" "$2"; }
 if [[ "$ACTION" == status ]]; then
   [[ ! -f "$STATUS" ]] || cat "$STATUS"
@@ -40,30 +52,36 @@ if [[ "$ACTION" == uninstall ]]; then
   exit 0
 fi
 if [[ "$ACTION" == install ]]; then
+  repo_path
+  WATCH="$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)/logs/refs/heads/slub"
   mkdir -p "${PLIST:h}"
   python3 -c 'import plistlib,sys
-f,script,home,app,path,log=sys.argv[1:]
-with open(f,"wb") as out: plistlib.dump(dict(Label="cc.slub.self-update",ProgramArguments=["/bin/zsh",script,"--home",home,"--app",app],StartInterval=300,RunAtLoad=False,EnvironmentVariables=dict(PATH=path),StandardOutPath=log,StandardErrorPath=log),out)' "$PLIST" "$SCRIPT" "$SLUB_HOME" "$APP" "$PATH" "$SLUB_HOME/self-update.log"
+f,script,home,app,path,log,watch=sys.argv[1:]
+with open(f,"wb") as out: plistlib.dump(dict(Label="cc.slub.self-update",ProgramArguments=["/bin/zsh",script,"--home",home,"--app",app],StartInterval=300,WatchPaths=[watch],RunAtLoad=False,EnvironmentVariables=dict(PATH=path),StandardOutPath=log,StandardErrorPath=log),out)' "$PLIST" "$SCRIPT" "$SLUB_HOME" "$APP" "$PATH" "$SLUB_HOME/self-update.log" "$WATCH"
   launchctl bootout "$LABEL" 2>/dev/null || true
   launchctl bootstrap "gui/$(id -u)" "$PLIST"
   exit 0
 fi
 
 zmodload zsh/system
-# A scheduled tick skips if another holds the lock; a clicked "Restart now" waits briefly
-# for a tick in progress so the click isn't silently dropped.
-LOCK_WAIT=0
-[[ "$ACTION" != install-now ]] || LOCK_WAIT=120
+if [[ "$ACTION" == install-now ]]; then
+  put install-when-ready yes
+  if [[ -f "$WORK/pending-commit" ]]; then
+    notify "Installing the ready Slub Code update"
+  else
+    notify "Building the newest Slub Code update; it restarts when ready"
+  fi
+fi
 : >> "$SLUB_HOME/self-update.lock"
-zsystem flock -t $LOCK_WAIT -f update_fd "$SLUB_HOME/self-update.lock" || exit 0
+zsystem flock -t 0 -f update_fd "$SLUB_HOME/self-update.lock" || exit 0
 : >> "$SLUB_HOME/rebuild.lock"
-# Hold both locks for the entire tick: a manual rebuild must not race the swap.
-zsystem flock -t $LOCK_WAIT -f rebuild_fd "$SLUB_HOME/rebuild.lock" || exit 0
+zsystem flock -t 0 -f rebuild_fd "$SLUB_HOME/rebuild.lock" || exit 0
 exec >> "$SLUB_HOME/self-update.log" 2>&1
 COMMIT=""
 TRAPEXIT() {
   local result=$?
   if (( result != 0 )); then
+    discard install-when-ready
     write_status failed "Slub Code update failed; see $SLUB_HOME/self-update.log"
     [[ -z "$COMMIT" ]] || put last-commit "$COMMIT"
   fi
@@ -95,11 +113,11 @@ finish_pending() {
   [[ -d "$package" ]] || { echo "Pending package is missing: $package"; return 1; }
   # A receipt means a previous tick stopped during a swap. Recover before doing anything else.
   if [[ ! -s "$WORK/previous-app" ]]; then
-    if [[ "$ACTION" != install-now ]] && ! safe_to_swap; then write_status waiting "Slub Code update ready; installs once no threads are running and Slub Code is in the background"; return 0; fi
+    if [[ ! -f "$WORK/install-when-ready" ]] && ! safe_to_swap; then write_status waiting "Slub Code update ready; installs once no threads are running and Slub Code is in the background"; return 0; fi
     OLD_START=$(read_field "$SLUB_HOME/userdata/server-runtime.json" startedAt 2>/dev/null || true)
     put old-start "$OLD_START"
     write_status updating "Installing Slub Code in the background"
-    if ! "$TREE/apps/slub/scripts/switch-over.sh" --detached --background --home "$SLUB_HOME" --app "$APP" --package "$package" --previous-file "$WORK/previous-app"; then
+    if ! "$REPO/apps/slub/scripts/switch-over.sh" --detached --background --home "$SLUB_HOME" --app "$APP" --package "$package" --previous-file "$WORK/previous-app"; then
       [[ -s "$WORK/previous-app" ]] || return 1
     fi
   fi
@@ -110,6 +128,7 @@ finish_pending() {
       put last-commit "$COMMIT"
       mv "$WORK/pending-commit" "$WORK/handled-commit"
       mv "$WORK/previous-app" "$WORK/last-previous-app"
+      discard pending-package install-when-ready
       write_status updated "Slub Code updated"
       return 0
     fi
@@ -118,25 +137,67 @@ finish_pending() {
   backup=$(<"$WORK/previous-app")
   [[ -d "$backup" ]] || { echo "Rollback app is missing: $backup"; return 1; }
   echo "New server did not answer in 90 seconds; restoring $backup"
-  "$TREE/apps/slub/scripts/switch-over.sh" --detached --background --home "$SLUB_HOME" --app "$APP" --package "$backup"
+  "$REPO/apps/slub/scripts/switch-over.sh" --detached --background --home "$SLUB_HOME" --app "$APP" --package "$backup"
   put last-commit "$COMMIT"
   mv "$WORK/pending-commit" "$WORK/failed-commit"
   mv "$WORK/previous-app" "$WORK/last-previous-app"
+  discard pending-package install-when-ready
   write_status failed "Slub Code update did not start; went back to the previous version"
 }
 
-REPO="$HOME/projects/slub-code"
-if [[ -f "$SLUB_HOME/owner.json" ]]; then REPO=$(read_field "$SLUB_HOME/owner.json" repo); fi
-[[ "$REPO" == /* ]] || { echo "Owner repo must be absolute"; exit 1; }
+repo_path
 TREE="${REPO:h}/slub-code-update"
-if [[ -f "$WORK/pending-commit" ]]; then
+head_commit() { git -C "$REPO" rev-parse --verify 'refs/heads/slub^{commit}'; }
+stamp_commit() {
+  python3 -c 'import json,re,sys
+try:
+ s=json.load(open(sys.argv[1])); c=s.get("commit")
+ if not isinstance(c,str) or not re.fullmatch("[0-9a-f]{40}",c):
+  m=re.search(r" · ([0-9a-f]{7,40})\+?$",s.get("stamp","")); c=m[1] if m else ""
+ print(c)
+except (OSError,ValueError): pass' "$1"
+}
+contains() { [[ -n "$2" ]] && git -C "$REPO" merge-base --is-ancestor "$1" "$2" 2>/dev/null; }
+up_to_date() {
+  write_status updated "Slub Code is up to date"
+  if [[ -f "$WORK/install-when-ready" ]]; then notify "Slub Code is up to date"; fi
+  discard install-when-ready
+}
+# Finish interrupted swaps before considering a different package or branch tip.
+if [[ -s "$WORK/previous-app" ]]; then
   COMMIT=$(<"$WORK/pending-commit")
   finish_pending
   exit 0
 fi
-[[ "$ACTION" != install-now ]] || exit 0
-COMMIT=$(git -C "$REPO" rev-parse --verify 'refs/heads/slub^{commit}')
-[[ ! -f "$WORK/last-commit" || "$(<"$WORK/last-commit")" != "$COMMIT" ]] || exit 0
+for round in {1..3}; do
+  COMMIT=$(head_commit)
+  INSTALLED_COMMIT=$(stamp_commit "$APP/Contents/Resources/app/apps/server/dist/client/slub-web.json")
+  if [[ -f "$WORK/pending-commit" ]]; then
+    PENDING=$(<"$WORK/pending-commit")
+    if contains "$PENDING" "$INSTALLED_COMMIT" || [[ "$PENDING" != "$COMMIT" ]]; then
+      discard pending-commit pending-package
+    else
+      finish_pending
+      exit 0
+    fi
+  fi
+  SHIPPED_COMMIT=$(stamp_commit "$SLUB_HOME/web/current/slub-web.json")
+  if contains "$COMMIT" "$INSTALLED_COMMIT" || contains "$COMMIT" "$SHIPPED_COMMIT"; then
+    put last-commit "$COMMIT"
+    up_to_date
+    exit 0
+  fi
+  if [[ -f "$WORK/last-commit" && "$(<"$WORK/last-commit")" == "$COMMIT" ]]; then
+    if [[ -f "$WORK/install-when-ready" ]]; then up_to_date; fi
+    exit 0
+  fi
+  if [[ ! -f "$WORK/install-when-ready" && "$ACTION" != now ]]; then
+    REF_LOG="$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)/logs/refs/heads/slub"
+    REF_TIME=$(python3 -c 'import os,sys; print(int(os.stat(sys.argv[1]).st_mtime))' "$REF_LOG" 2>/dev/null || git -C "$REPO" show -s --format=%ct "$COMMIT")
+    REMAIN=$(( 60 - $(date +%s) + REF_TIME ))
+    if (( REMAIN > 0 )); then sleep "$REMAIN"; fi
+    [[ "$(head_commit)" == "$COMMIT" ]] || continue
+  fi
 echo "$(date): updating $COMMIT"
 write_status building "Building a Slub Code update"
 if [[ ! -e "$TREE" ]]; then git -C "$REPO" worktree add --detach "$TREE" "$COMMIT"; fi
@@ -165,5 +226,9 @@ else
   bun run package
   put pending-package "$(<dist/package-path.txt)"
   put pending-commit "$COMMIT"
-  finish_pending
 fi
+
+  if [[ "$(head_commit)" != "$COMMIT" ]]; then continue; fi
+  if [[ -f "$WORK/pending-commit" ]]; then finish_pending; else discard install-when-ready; fi
+  exit 0
+done

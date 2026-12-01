@@ -129,6 +129,42 @@ if [[ -f "$FIXTURE/runtime-next" ]]; then cp "$FIXTURE/runtime-next" "$HOME/.slu
 }
 
 describe("local self updater", () => {
+  it("supersedes a pending package when slub advances", () => {
+    const f = fixture("different");
+    f.tick();
+    write(NodePath.join(f.repo, "next"), "next");
+    f.command("git", ["add", "next"]);
+    f.command("git", ["commit", "-qm", "next"]);
+    f.tick();
+    expect(NodeFS.readFileSync(NodePath.join(f.data, "self-update/pending-commit"), "utf8").trim())
+      .toBe(f.command("git", ["rev-parse", "HEAD"]));
+    expect(f.log().match(/bun run build/g)).toHaveLength(2);
+  });
+
+  it.each([false, true])("drops pending packages already contained in the installed app (legacy: %s)", (legacy) => {
+    const f = fixture("different");
+    f.tick();
+    write(NodePath.join(f.repo, "next"), "next");
+    f.command("git", ["add", "next"]);
+    f.command("git", ["commit", "-qm", "next"]);
+    const commit = f.command("git", ["rev-parse", "HEAD"]);
+    write(NodePath.join(f.app, "Contents/Resources/app/apps/server/dist/client/slub-web.json"),
+      JSON.stringify(legacy ? {key: "different", stamp: `Nov 30 15:17 · ${commit.slice(0, 10)}+`} : {key: "different", commit}));
+    f.tick();
+    expect(NodeFS.existsSync(NodePath.join(f.data, "self-update/pending-commit"))).toBe(false);
+    expect(f.status().state).toBe("updated");
+    expect(f.log().match(/bun run build/g)).toHaveLength(1);
+  });
+
+  it("uses the owner's current switch-over script for a pending package", () => {
+    const f = fixture("different");
+    f.tick();
+    executable(NodePath.join(f.repo, "apps/slub/scripts/switch-over.sh"),
+      'print -r -- "current switch" >> "$FIXTURE/calls"; exit 1');
+    expect(() => f.tick("--install-now")).toThrow();
+    expect(f.log()).toContain("current switch");
+  });
+
   it("ships the local branch from a detached worktree once, ignoring owner edits", () => {
     const f = fixture();
     write(NodePath.join(f.repo, "pnpm-lock.yaml"), "uncommitted owner changes");
