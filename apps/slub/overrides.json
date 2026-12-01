@@ -1666,6 +1666,32 @@
           "after": "    const probed = yield* input.checkUsageLimits;\n    if (probed) logQuota({ ...probed, complete: true });"
         }
       ]
+    },
+    {
+      "upstream": "apps/web/src/components/sidebar/UpdateEverythingDialog.tsx",
+      "blob": "048aa54ae620aa3028e501b4d2b5c015a3dfa4fd",
+      "reason": "Share the running-thread count with the Slub restart offer and update pill.",
+      "edits": [
+        {
+          "before": "const runningThreadCountAtom = Atom.family(",
+          "after": "export const runningThreadCountAtom = Atom.family("
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/hooks/useHandleNewThread.ts",
+      "blob": "c48bbe331ba6f3c73ada802dd683c4a5c785433c",
+      "reason": "Every way to start a thread passes through this handler; Slub offers a ready update from it.",
+      "edits": [
+        {
+          "before": "import { resolveNewThreadModelSelection } from \"@t3tools/shared/usageLimits\";",
+          "after": "import { resolveNewThreadModelSelection } from \"@t3tools/shared/usageLimits\";\nimport { announceNewThread } from \"../../../slub/newThreadSignal\";"
+        },
+        {
+          "before": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    const projects = readProjects();",
+          "after": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    announceNewThread();\n    const projects = readProjects();"
+        }
+      ]
     }
   ]
 }

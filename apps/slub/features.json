@@ -4,17 +4,20 @@
     {
       "id": "local-self-update",
       "name": "Automatic local branch updates",
-      "summary": "An opt-in five-minute launch agent builds the local slub branch in a dedicated detached worktree. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer. The existing sidebar update pill shows its progress and errors, with a confirmed restart for a ready package.",
+      "summary": "An opt-in launch agent (a branch change or every five minutes) builds each new commit on the local slub branch in a dedicated detached worktree once the branch has been still for a minute, replacing a stale or older package. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer. The existing sidebar update pill shows progress and errors and installs the prebuilt package (or queues the install while building), confirming only when threads are running. When nothing is running, a one-tap Restart now offer appears on returning to the window or starting a thread.",
       "area": "Local macOS build and install workflow",
       "files": [
         "scripts/self-update.sh",
         "scripts/switch-over.sh",
         "selfUpdateContract.ts",
         "selfUpdateServer.ts",
+        "newThreadSignal.ts",
         "useSelfUpdate.ts"
       ],
       "upstream": [
         "apps/web/src/components/sidebar/SidebarUpdatePill.tsx",
+        "apps/web/src/components/sidebar/UpdateEverythingDialog.tsx",
+        "apps/web/src/hooks/useHandleNewThread.ts",
         "packages/contracts/src/rpc.ts",
         "packages/contracts/src/clientRpcPermissions.ts",
         "apps/server/src/observability/RpcInstrumentation.ts",
@@ -401,8 +404,8 @@
     },
     {
       "id": "rebuild-and-restart",
-      "name": "Rebuild and Restart",
-      "summary": "The macOS app menu rebuilds the owner checkout in the background, packages it, then installs and reopens Slub Code after confirmation. A lock prevents overlapping rebuilds; failures leave the installed app running.",
+      "name": "Update Slub Code Now",
+      "summary": "The macOS app menu item installs the newest prebuilt local update, building it first if it is not ready yet, then reopens Slub Code. A lock prevents overlapping updates; failures leave the installed app running. scripts/rebuild.sh remains for foreground development use.",
       "area": "Desktop macOS app menu and local build/install workflow",
       "files": ["rebuildMenu.ts", "scripts/rebuild.sh"],
       "upstream": ["apps/desktop/src/window/DesktopApplicationMenu.ts"],

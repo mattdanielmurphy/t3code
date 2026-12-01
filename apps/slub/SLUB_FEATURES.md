@@ -6,24 +6,28 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 26 features covering 100 upstream overrides.
+Pinned to T3 v0.1.13: 26 features covering 102 upstream overrides.
 
 ## Automatic local branch updates
 
-An opt-in five-minute launch agent builds the local slub branch in a dedicated detached worktree. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer. The existing sidebar update pill shows its progress and errors, with a confirmed restart for a ready package.
+An opt-in launch agent (a branch change or every five minutes) builds each new commit on the local slub branch in a dedicated detached worktree once the branch has been still for a minute, replacing a stale or older package. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer. The existing sidebar update pill shows progress and errors and installs the prebuilt package (or queues the install while building), confirming only when threads are running. When nothing is running, a one-tap Restart now offer appears on returning to the window or starting a thread.
 
 - **ID:** `local-self-update`
 - **Overlaps upstream:** Local macOS build and install workflow
-- **Slub files:** `scripts/self-update.sh`, `scripts/switch-over.sh`, `selfUpdateContract.ts`, `selfUpdateServer.ts`, `useSelfUpdate.ts`
+- **Slub files:** `scripts/self-update.sh`, `scripts/switch-over.sh`, `selfUpdateContract.ts`, `selfUpdateServer.ts`, `newThreadSignal.ts`, `useSelfUpdate.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/sidebar/SidebarUpdatePill.tsx`: 16 exact edits. Slub source updater status takes priority in the existing sidebar update control.
+  - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`: 1 exact edit. Share the running-thread count with the Slub restart offer and update pill..
+  - `apps/web/src/hooks/useHandleNewThread.ts`: 2 exact edits. Every way to start a thread passes through this handler; Slub offers a ready update from it..
   - `packages/contracts/src/rpc.ts`: 4 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
   - `packages/contracts/src/clientRpcPermissions.ts`: 1 exact edit. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 1 exact edit. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 2 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `packages/client-runtime/src/state/server.ts`: 1 exact edit. Slub's settings-defaults commands on the environment server atoms.
 - **Upstream code it imports:**
+  - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`
   - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
+  - `apps/web/src/env.ts`: `isElectron`
   - `apps/web/src/i18n/messages.ts`: `m`
   - `apps/web/src/localApi.ts`: `ensureLocalApi`
   - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
@@ -359,15 +363,15 @@ A full-screen Slub account gate with Mac QR ticket or native email sign-in, rela
   - `apps/web/src/state/environments.ts`: `usePrimaryEnvironmentId`
 - **Keywords the audit matches:** iPhone, ticket, sign-in, Slub account, QR, relay
 
-## Rebuild and Restart
+## Update Slub Code Now
 
-The macOS app menu rebuilds the owner checkout in the background, packages it, then installs and reopens Slub Code after confirmation. A lock prevents overlapping rebuilds; failures leave the installed app running.
+The macOS app menu item installs the newest prebuilt local update, building it first if it is not ready yet, then reopens Slub Code. A lock prevents overlapping updates; failures leave the installed app running. scripts/rebuild.sh remains for foreground development use.
 
 - **ID:** `rebuild-and-restart`
 - **Overlaps upstream:** Desktop macOS app menu and local build/install workflow
 - **Slub files:** `rebuildMenu.ts`, `scripts/rebuild.sh`
 - **Upstream overrides:**
-  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 2 exact edits. Launch the local Slub rebuild, package and restart workflow from the macOS app menu..
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 2 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu..
 - **Upstream code it imports:**
   - `apps/desktop/src/electron/ElectronDialog.ts`: `ElectronDialog`
 - **Keywords the audit matches:** rebuild, restart, macOS menu, local update

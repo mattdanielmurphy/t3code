@@ -15,12 +15,12 @@ it("applies the audited menu edits exactly once beside the macOS update item", (
     entry.upstream.endsWith("/DesktopApplicationMenu.ts"),
   );
   expect(entry).toBeDefined();
-  if (!entry) throw new Error("Missing rebuild menu override");
+  if (!entry) throw new Error("Missing update menu override");
   const source = NodeFS.readFileSync(NodePath.resolve(slub, "../..", entry.upstream), "utf8");
   const edited = applyEdits(source, entry);
-  expect(edited.match(/label: "Rebuild and Update"/g)).toHaveLength(1);
-  expect(edited).toContain('runMenuEffect("rebuild-and-restart", Effect.gen');
-  expect(edited.indexOf('label: "Rebuild and Update"')).toBeGreaterThan(
+  expect(edited.match(/label: "Update Slub Code Now"/g)).toHaveLength(1);
+  expect(edited).toContain('runMenuEffect("update-slub-now", Effect.gen');
+  expect(edited.indexOf('label: "Update Slub Code Now"')).toBeGreaterThan(
     edited.indexOf('if (environment.platform === "darwin") {\n      template.push'),
   );
 });

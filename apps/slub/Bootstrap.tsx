@@ -4,6 +4,7 @@ import { useFirstRunDictation } from "./useFirstRunDictation";
 import { useSessionRestore } from "./useSessionRestore";
 import { ThreadSummaryHost } from "./ThreadSummary";
 import { SlubAutoLink } from "./SlubAutoLink";
+import { useSelfUpdatePoll } from "./useSelfUpdate";
 import { useWebUpdate } from "./useWebUpdate";
 
 try {
@@ -17,6 +18,7 @@ export function SlubBootstrap() {
   useSessionRestore();
   useFirstRunDictation();
   useWebUpdate();
+  useSelfUpdatePoll();
   return (
     <>
       <ThreadSummaryHost />
