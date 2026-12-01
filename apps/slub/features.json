@@ -714,6 +714,43 @@
         "apps/web/src/components/Sidebar.tsx"
       ],
       "keywords": ["move thread", "move to project", "change project", "thread project", "reassign"]
+    },
+    {
+      "id": "project-guess",
+      "name": "Cmd+N starts without a project and guesses the project as you type",
+      "summary": "Cmd+N now opens a No project draft (what Cmd+Option+N did; Cmd+Shift+O still opens a normal new thread). While you type or paste in it, after 700 ms of quiet (or at once on a paste or attachment) a small fast model (Groq gpt-oss-20b with the dictation Groq key, else OpenRouter gemini-2.5-flash-lite; screenshots go to OpenRouter) guesses which project it belongs to, leaning toward the project Cmd+N was pressed in when it could go either way. The Send button reads Send to <Project> (a small dot shows while a guess is running; Send is never blocked), and its menu overrides the guess: any project with fuzzy search, New project…, or No project. A manual pick always wins for that draft. On Send the draft moves into the chosen project so the first turn runs in its folder. Low confidence or no fit means plain Send. The guess is a server method (server.slubProjectGuess) so agents can call it later; mobile has no guess yet.",
+      "area": "New thread shortcut, projectless draft, composer Send button, websocket method, auto-effort classifier helpers",
+      "files": [
+        "classifierModels.ts",
+        "classifierKeysServer.ts",
+        "projectGuess.ts",
+        "projectGuessContract.ts",
+        "projectGuessController.ts",
+        "projectGuessImages.ts",
+        "projectGuessServer.ts",
+        "projectGuessStore.ts",
+        "SlubSendTarget.tsx"
+      ],
+      "upstream": [
+        "packages/shared/src/keybindings.ts",
+        "apps/web/src/hooks/useScratchProject.ts",
+        "apps/web/src/shortcuts/chatRouteCommands.ts",
+        "apps/web/src/components/chat/useComposerSend.ts",
+        "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
+        "packages/contracts/src/rpc.ts",
+        "packages/contracts/src/clientRpcPermissions.ts",
+        "apps/server/src/observability/RpcInstrumentation.ts",
+        "apps/server/src/ws.ts",
+        "packages/client-runtime/src/state/server.ts",
+        "apps/server/src/orchestration-v2/runtimeLayer.ts"
+      ],
+      "keywords": [
+        "new thread shortcut",
+        "project guess",
+        "guess project",
+        "send to project",
+        "projectless draft"
+      ]
     }
   ]
 }

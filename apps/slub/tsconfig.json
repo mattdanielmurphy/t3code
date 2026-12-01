@@ -29,6 +29,8 @@
     "scripts/seed-groq-key-impl.ts",
     "threadSummaryServer.ts",
     "autoEffortClassifierServer.ts",
+    "classifierKeysServer.ts",
+    "projectGuessServer.ts",
     "chainRotationServer.ts",
     "threadMoveServer.ts",
     "tests/threadMove.slub.ts",

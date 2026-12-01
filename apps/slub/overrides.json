@@ -28,7 +28,7 @@
     {
       "upstream": "packages/shared/src/keybindings.ts",
       "blob": "acca591ec68acf2ed28697a6fdfc7df58cf2a0e0",
-      "reason": "Dictation on mod+d, diff on mod+shift+d; terminal shortcuts preserved",
+      "reason": "Dictation on mod+d, diff on mod+shift+d; terminal shortcuts preserved; mod+n starts a projectless draft that guesses its project",
       "edits": [
         {
           "before": "{ key: \"mod+shift+d\", command: \"composer.dictation\", when: \"!terminalFocus\" }",
@@ -37,6 +37,10 @@
         {
           "before": "{ key: \"mod+d\", command: \"diff.toggle\", when: \"!terminalFocus\" }",
           "after": "{ key: \"mod+shift+d\", command: \"diff.toggle\", when: \"!terminalFocus\" }"
+        },
+        {
+          "before": "{ key: \"mod+n\", command: \"chat.new\", when: \"!terminalFocus\" }",
+          "after": "{ key: \"mod+n\", command: \"chat.newWithoutProject\", when: \"!terminalFocus\" }"
         }
       ]
     },
@@ -867,6 +871,22 @@
         {
           "before": "  WsServerSlubChainUndoRpc,\n",
           "after": "  WsServerSlubChainUndoRpc,\n  WsServerSlubThreadMoveRpc,\n"
+        },
+        {
+          "before": "} from \"../../../apps/slub/threadMoveContract.ts\";\n",
+          "after": "} from \"../../../apps/slub/threadMoveContract.ts\";\nimport {\n  SlubProjectGuessError,\n  SlubProjectGuessInput,\n  SlubProjectGuessResult,\n} from \"../../../apps/slub/projectGuessContract.ts\";\n"
+        },
+        {
+          "before": "  serverSlubThreadMove: \"server.slubThreadMove\",\n",
+          "after": "  serverSlubThreadMove: \"server.slubThreadMove\",\n  serverSlubProjectGuess: \"server.slubProjectGuess\",\n"
+        },
+        {
+          "before": "const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {",
+          "after": "const WsServerSlubProjectGuessRpc = Rpc.make(WS_METHODS.serverSlubProjectGuess, {\n  payload: SlubProjectGuessInput,\n  success: SlubProjectGuessResult,\n  error: Schema.Union([SlubProjectGuessError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
+        },
+        {
+          "before": "  WsServerSlubThreadMoveRpc,\n",
+          "after": "  WsServerSlubThreadMoveRpc,\n  WsServerSlubProjectGuessRpc,\n"
         }
       ]
     },
@@ -886,6 +906,10 @@
         {
           "before": "  [WS_METHODS.serverSlubChainUndo]: AuthOrchestrationOperateScope,\n",
           "after": "  [WS_METHODS.serverSlubChainUndo]: AuthOrchestrationOperateScope,\n  // Moving a thread changes where its next turn runs, like other thread operations.\n  [WS_METHODS.serverSlubThreadMove]: AuthOrchestrationOperateScope,\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubThreadMove]: AuthOrchestrationOperateScope,\n",
+          "after": "  [WS_METHODS.serverSlubThreadMove]: AuthOrchestrationOperateScope,\n  // A guess sends the draft to a model service, so it needs the same scope as writing a message.\n  [WS_METHODS.serverSlubProjectGuess]: AuthOrchestrationOperateScope,\n"
         }
       ]
     },
@@ -905,6 +929,10 @@
         {
           "before": "  [WS_METHODS.serverSlubChainUndo]: \"server\",\n",
           "after": "  [WS_METHODS.serverSlubChainUndo]: \"server\",\n  [WS_METHODS.serverSlubThreadMove]: \"server\",\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubThreadMove]: \"server\",\n",
+          "after": "  [WS_METHODS.serverSlubThreadMove]: \"server\",\n  [WS_METHODS.serverSlubProjectGuess]: \"server\",\n"
         }
       ]
     },
@@ -948,6 +976,14 @@
         {
           "before": "        [WS_METHODS.serverSlubChainUndo]: (input) => slubChainUndoEffect(input),\n",
           "after": "        [WS_METHODS.serverSlubChainUndo]: (input) => slubChainUndoEffect(input),\n        [WS_METHODS.serverSlubThreadMove]: (input) => slubThreadMoveEffect(input),\n"
+        },
+        {
+          "before": "import { slubThreadMoveEffect } from \"../../slub/threadMoveServer.ts\";\n",
+          "after": "import { slubThreadMoveEffect } from \"../../slub/threadMoveServer.ts\";\nimport { slubProjectGuessEffect } from \"../../slub/projectGuessServer.ts\";\n"
+        },
+        {
+          "before": "        [WS_METHODS.serverSlubThreadMove]: (input) => slubThreadMoveEffect(input),\n",
+          "after": "        [WS_METHODS.serverSlubThreadMove]: (input) => slubThreadMoveEffect(input),\n        [WS_METHODS.serverSlubProjectGuess]: (input) => slubProjectGuessEffect(input),\n"
         }
       ]
     },
@@ -967,6 +1003,10 @@
         {
           "before": "    slubChainUndo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-chain-undo\",\n      tag: WS_METHODS.serverSlubChainUndo,\n    }),\n",
           "after": "    slubChainUndo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-chain-undo\",\n      tag: WS_METHODS.serverSlubChainUndo,\n    }),\n    slubThreadMove: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-move\",\n      tag: WS_METHODS.serverSlubThreadMove,\n    }),\n"
+        },
+        {
+          "before": "    slubThreadMove: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-move\",\n      tag: WS_METHODS.serverSlubThreadMove,\n    }),\n",
+          "after": "    slubThreadMove: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-move\",\n      tag: WS_METHODS.serverSlubThreadMove,\n    }),\n    slubProjectGuess: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-project-guess\",\n      tag: WS_METHODS.serverSlubProjectGuess,\n    }),\n"
         }
       ]
     },
@@ -1970,6 +2010,14 @@
         {
           "before": "bg-destructive/90 text-white shadow-xs shadow-destructive/24 inset-shadow-control-highlight transition-colors duration-150 hover:bg-destructive active:inset-shadow-control-pressed active:shadow-none disabled:cursor-default disabled:opacity-64 disabled:hover:bg-destructive/90 [&_svg]:pointer-events-none",
           "after": "bg-message-action text-message-action-foreground shadow-xs shadow-message-action/24 inset-shadow-control-highlight transition-colors duration-150 hover:bg-message-action-hover active:inset-shadow-control-pressed active:shadow-none disabled:cursor-default disabled:opacity-64 disabled:hover:bg-message-action [&_svg]:pointer-events-none"
+        },
+        {
+          "before": "import { Spinner } from \"../ui/spinner\";\n",
+          "after": "import { Spinner } from \"../ui/spinner\";\nimport { SlubSendTarget } from \"../../../../slub/SlubSendTarget\";\n"
+        },
+        {
+          "before": "  const submit = (\n    <Tooltip key=\"submit\">\n      <TooltipTrigger render={<span className=\"inline-flex\" />}>{sendButton}</TooltipTrigger>\n      <TooltipPopup>{submitTooltip}</TooltipPopup>\n    </Tooltip>\n  );\n",
+          "after": "  const plainSubmit = (\n    <Tooltip key=\"submit\">\n      <TooltipTrigger render={<span className=\"inline-flex\" />}>{sendButton}</TooltipTrigger>\n      <TooltipPopup>{submitTooltip}</TooltipPopup>\n    </Tooltip>\n  );\n  const submit =\n    showResume || isRunning || isEditingQueuedMessage ? (\n      plainSubmit\n    ) : (\n      <SlubSendTarget\n        key=\"submit\"\n        fallback={plainSubmit}\n        disabled={\n          isBusyOrHeld ||\n          isSendDisabled ||\n          isEnvironmentUnavailable ||\n          (!hasSendableContent && !showResume)\n        }\n        busy={isBusyOrHeld}\n        onSend={(event) => {\n          if (stopPhase === \"landed\") {\n            event.preventDefault();\n            return;\n          }\n          onSubmitMessage?.(event);\n        }}\n        pointerFocusProps={pointerFocusProps}\n        sendTooltip={submitStatus ?? submitTooltip}\n      />\n    );\n"
         }
       ]
     },
@@ -2470,6 +2518,14 @@
         {
           "before": "    if (sentDraftThreadRef) markPromotedDraftThreadByRef(sentDraftThreadRef);\n    clearComposerDraftContent(composerDraftTarget);\n",
           "after": "    if (sentDraftThreadRef) markPromotedDraftThreadByRef(sentDraftThreadRef);\n    clearComposerDraftContent(composerDraftTarget);\n    releaseOneShotEffort(composerDraftTarget, ctxSelectedProvider);\n"
+        },
+        {
+          "before": "import * as Equal from \"effect/Equal\";\nimport { releaseOneShotEffort } from \"../../../../slub/thinkingEffortDraft.ts\";\n",
+          "after": "import * as Equal from \"effect/Equal\";\nimport { releaseOneShotEffort } from \"../../../../slub/thinkingEffortDraft.ts\";\nimport { retargetDraftToChoice } from \"../../../../slub/projectGuessStore.ts\";\n"
+        },
+        {
+          "before": "    const workspaceDefault =\n      draftId && !sendInFlightRef.current ? readPendingWorkspaceDefault(draftId) : null;\n    if (workspaceDefault === null) return sendWithEnvironmentRefresh(...args);\n",
+          "after": "    // Slub: a projectless draft goes to the project its guess (or the user's menu pick) chose.\n    const retargeted =\n      draftId && !sendInFlightRef.current ? retargetDraftToChoice(draftId) : false;\n    const pendingDefault =\n      draftId && !sendInFlightRef.current ? readPendingWorkspaceDefault(draftId) : null;\n    // One tick lets the moved draft render, so the send reads the new project, not the old one.\n    const workspaceDefault =\n      retargeted && pendingDefault !== null\n        ? pendingDefault.then(async (value) => {\n            await new Promise((resolve) => setTimeout(resolve, 0));\n            return value;\n          })\n        : pendingDefault;\n    if (workspaceDefault === null) {\n      return retargeted\n        ? sendWithEnvironmentRefreshLatest(...args)\n        : sendWithEnvironmentRefresh(...args);\n    }\n"
         }
       ]
     },
@@ -2899,7 +2955,7 @@
     {
       "upstream": "apps/server/src/orchestration-v2/runtimeLayer.ts",
       "blob": "cbf1bba1ca802773932f2052e6cd6cef1e07b57c",
-      "reason": "Move a thread to another project (Slub thread move)",
+      "reason": "Move a thread to another project (Slub thread move) and guess a draft's project",
       "edits": [
         {
           "before": "import * as TaskFolderStore from \"../workspace/TaskFolderStore.ts\";\n",
@@ -2912,6 +2968,18 @@
         {
           "before": "  layerScratchThreadPromotionProvided,\n  layerSecretRequestsProvided,\n",
           "after": "  layerScratchThreadPromotionProvided,\n  layerSlubThreadMoveProvided,\n  layerSecretRequestsProvided,\n"
+        },
+        {
+          "before": "import * as SlubThreadMove from \"../../../slub/threadMoveServer.ts\";\n",
+          "after": "import * as SlubThreadMove from \"../../../slub/threadMoveServer.ts\";\nimport * as SlubProjectGuess from \"../../../slub/projectGuessServer.ts\";\n"
+        },
+        {
+          "before": "const layerProviderContinuationWorkerProvided = ProviderContinuationService.layer.pipe(",
+          "after": "const layerSlubProjectGuessProvided = SlubProjectGuess.layer.pipe(\n  Layer.provide(\n    Layer.mergeAll(layerManagedProjectFoldersProvided, layerThreadManagementProvided).pipe(\n      Layer.provideMerge(layerProjectService),\n    ),\n  ),\n);\nconst layerProviderContinuationWorkerProvided = ProviderContinuationService.layer.pipe("
+        },
+        {
+          "before": "  layerSlubThreadMoveProvided,\n",
+          "after": "  layerSlubThreadMoveProvided,\n  layerSlubProjectGuessProvided,\n"
         }
       ]
     },
@@ -2973,6 +3041,36 @@
         {
           "before": "  const summary = notice ? m(SHORT_SUMMARY[notice.action], { count: notice.count }) : null;",
           "after": "  const summary = notice\n    ? m(SHORT_SUMMARY[notice.action], { count: notice.count, project: notice.detail ?? \"\" })\n    : null;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/hooks/useScratchProject.ts",
+      "blob": "8cf6db23c7ffe9c6fb45b45c47453317df232e8b",
+      "reason": "Slub: the new projectless draft's id is available, so the project guess can note where it started",
+      "edits": [
+        {
+          "before": "  const startScratchThread = async (environmentId: EnvironmentId) => {\n    const project = await openScratchProject(environmentId);\n    if (project) {\n      await input\n        .handleNewThread(scopeProjectRef(project.environmentId, project.id))\n        .catch((error: unknown) =>\n          reportScratchFailure(m(msg(\"Could not start without a project\")), error),\n        );\n    }\n  };\n",
+          "after": "  const startScratchDraft = async (environmentId: EnvironmentId) => {\n    const project = await openScratchProject(environmentId);\n    if (!project) return null;\n    return input\n      .handleNewThread(scopeProjectRef(project.environmentId, project.id))\n      .catch((error: unknown) => {\n        reportScratchFailure(m(msg(\"Could not start without a project\")), error);\n        return null;\n      });\n  };\n  const startScratchThread = async (environmentId: EnvironmentId) => {\n    await startScratchDraft(environmentId);\n  };\n"
+        },
+        {
+          "before": "  return { scratchWorkspaceRootFor, scratchEnvironmentId, openScratchProject, startScratchThread };",
+          "after": "  return {\n    scratchWorkspaceRootFor,\n    scratchEnvironmentId,\n    openScratchProject,\n    startScratchThread,\n    startScratchDraft,\n  };"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/shortcuts/chatRouteCommands.ts",
+      "blob": "90ccf9fc2023f7746f76e707d49689e80c3548fa",
+      "reason": "Slub: a new projectless draft (cmd+N) remembers the project it was started from, so its project guess leans toward it",
+      "edits": [
+        {
+          "before": "import { createScratchProjectActions } from \"../hooks/useScratchProject\";\n",
+          "after": "import { createScratchProjectActions } from \"../hooks/useScratchProject\";\nimport { originForNewDraft, recordDraftOrigin } from \"../../../slub/projectGuessStore\";\n"
+        },
+        {
+          "before": "        claim(event);\n        void scratch.startScratchThread(environmentId);\n",
+          "after": "        claim(event);\n        const origin = originForNewDraft(\n          activeThread ?? activeDraftThread,\n          scratch.scratchWorkspaceRootFor,\n        );\n        void scratch.startScratchDraft(environmentId).then((started) => {\n          if (started && origin !== null) recordDraftOrigin(started.draftId, origin);\n        });\n"
         }
       ]
     }

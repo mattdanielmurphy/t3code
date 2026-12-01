@@ -1,3 +1,11 @@
+import {
+  askChatModel,
+  CLASSIFIER_MODELS,
+  describeFailure,
+  keyedProviders,
+  type ClassifierFetch,
+  type ClassifierProvider,
+} from "./classifierModels.ts";
 import { scoreAutoEffort, TOP_PHRASES, type AutoEffortTier } from "./thinkingEffort.ts";
 
 // Auto thinking level: a small fast model reads the new prompt (plus a little of the thread) and
@@ -7,10 +15,7 @@ import { scoreAutoEffort, TOP_PHRASES, type AutoEffortTier } from "./thinkingEff
 
 /** The knobs to tweak: models, time budget and how much text is sent. */
 export const AUTO_EFFORT_CLASSIFIER = {
-  groqUrl: "https://api.groq.com/openai/v1/chat/completions",
-  groqModel: "openai/gpt-oss-20b",
-  openRouterUrl: "https://openrouter.ai/api/v1/chat/completions",
-  openRouterModel: "google/gemini-2.5-flash-lite",
+  ...CLASSIFIER_MODELS,
   /** The whole decision, every provider tried and key reads included, fits in this. */
   timeoutMs: 2500,
   /** gpt-oss reasons before it answers, and those tokens count here. */
@@ -41,7 +46,7 @@ Rules:
 
 Reply with JSON only: {"tier":"low"|"normal"|"high"|"top","reason":"<at most 8 words>"}`;
 
-export type AutoEffortProvider = "groq" | "openrouter";
+export type AutoEffortProvider = ClassifierProvider;
 
 export interface AutoEffortHistoryMessage {
   readonly role: string;
@@ -172,34 +177,7 @@ export function parseClassifierReply(
   };
 }
 
-function requestBody(provider: AutoEffortProvider, prompt: string) {
-  const k = AUTO_EFFORT_CLASSIFIER;
-  const messages = [
-    { role: "system", content: AUTO_EFFORT_CLASSIFIER_SYSTEM },
-    { role: "user", content: prompt },
-  ];
-  return provider === "groq"
-    ? {
-        model: k.groqModel,
-        messages,
-        temperature: 0,
-        max_completion_tokens: k.maxTokens,
-        response_format: { type: "json_object" },
-        reasoning_effort: "low",
-        include_reasoning: false,
-      }
-    : {
-        model: k.openRouterModel,
-        messages,
-        temperature: 0,
-        max_tokens: k.maxTokens,
-        response_format: { type: "json_object" },
-        // Never route prompts to a provider that keeps them.
-        provider: { data_collection: "deny" },
-      };
-}
-
-type Fetch = (input: string, init: RequestInit) => Promise<Response>;
+type Fetch = ClassifierFetch;
 
 async function askProvider(
   provider: AutoEffortProvider,
@@ -208,23 +186,17 @@ async function askProvider(
   signal: AbortSignal,
   fetcher: Fetch,
 ): Promise<{ readonly tier: AutoEffortTier; readonly reason: string } | string> {
-  const response = await fetcher(
-    provider === "groq" ? AUTO_EFFORT_CLASSIFIER.groqUrl : AUTO_EFFORT_CLASSIFIER.openRouterUrl,
-    {
-      method: "POST",
-      headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-      body: JSON.stringify(requestBody(provider, prompt)),
-      signal,
-      redirect: "error",
-    },
-  );
-  if (!response.ok) return `${provider} http ${response.status}`;
-  const body = (await response.json()) as {
-    choices?: ReadonlyArray<{ message?: { content?: unknown } }>;
-  };
-  const content = body.choices?.[0]?.message?.content;
-  const parsed = typeof content === "string" ? parseClassifierReply(content) : null;
-  return parsed ?? `${provider} bad reply`;
+  const answer = await askChatModel({
+    provider,
+    key,
+    system: AUTO_EFFORT_CLASSIFIER_SYSTEM,
+    user: prompt,
+    maxTokens: AUTO_EFFORT_CLASSIFIER.maxTokens,
+    signal,
+    fetcher,
+  });
+  if ("failure" in answer) return answer.failure;
+  return parseClassifierReply(answer.content) ?? `${provider} bad reply`;
 }
 
 /**
@@ -252,10 +224,7 @@ export async function classifyAutoEffort(
   );
   const attempt = async (): Promise<AutoEffortDecision> => {
     const keys = await input.keys();
-    const providers = (["groq", "openrouter"] as const).flatMap((provider) => {
-      const key = keys[provider]?.trim();
-      return key ? [{ provider, key }] : [];
-    });
+    const providers = keyedProviders(keys);
     if (providers.length === 0) return fallbackDecision(input.text, "no key", elapsed());
     const prompt = buildClassifierPrompt(input);
     const failures: string[] = [];
@@ -267,9 +236,7 @@ export async function classifyAutoEffort(
           return { ...answer, source: "model", provider, ms: elapsed() };
         failures.push(answer);
       } catch (error) {
-        failures.push(
-          `${provider} ${signal.aborted ? "timeout" : error instanceof Error ? error.name : "error"}`,
-        );
+        failures.push(describeFailure(provider, error, signal.aborted));
       }
     }
     return fallbackDecision(input.text, failures.join("; ") || "timeout", elapsed());

@@ -57,7 +57,8 @@
       // Settlement*.tsx, SettleNoteField.tsx, useSaveSettlement.ts, AsanaBoard.tsx and asanaStore.ts are imported only by override edits to upstream files.
       // So are ChainRotation.tsx, chainRotationStore.ts, chainRotationServer.ts, ThinkingLock.tsx,
       // AutoEffortLabel.tsx, thinkingEffortDraft.ts and autoEffortClassifierServer.ts,
-      // and MoveThreadDialog.tsx and threadMoveStore.ts (Sidebar's "Move to project…").
+      // and MoveThreadDialog.tsx and threadMoveStore.ts (Sidebar's "Move to project…"),
+      // and the project guess's SlubSendTarget.tsx, projectGuessStore.ts and server files.
       "ignore": [
         "mobile/*.tsx",
         "SettlementLines.tsx",
@@ -75,6 +76,11 @@
         "asanaStore.ts",
         "MoveThreadDialog.tsx",
         "threadMoveStore.ts",
+        "classifierKeysServer.ts",
+        "projectGuessContract.ts",
+        "projectGuessServer.ts",
+        "projectGuessStore.ts",
+        "SlubSendTarget.tsx",
       ],
     },
     "apps/server": {

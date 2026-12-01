@@ -4,6 +4,8 @@
   "include": [
     "threadSummaryServer.ts",
     "autoEffortClassifierServer.ts",
+    "classifierKeysServer.ts",
+    "projectGuessServer.ts",
     "threadSummaryContract.ts",
     "tests/threadSummary.test.ts",
     "asanaServer.ts",

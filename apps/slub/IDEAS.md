@@ -18,6 +18,8 @@
 
 **Take:** Strong, and most parts exist: ⌘⌥N's scratch thread, the Groq/OpenRouter quick classifier from Auto thinking level (2026-12-01), and the `#triage` router idea (2026-11-30) is the same guess applied to a tagged line, so build one "which project?" service both use. Watch-outs: guess on a pause (~700 ms idle) or a paste, not every keystroke; screenshots need a vision model (Groq's gpt-oss-20b is text-only, so images go to Gemini Flash-Lite via OpenRouter); once you pick a project by hand the guess never overrides it; the guess only labels the button, it never sends by itself. ⌘N today means "new thread in this project", so that needs a new home (⌘⇧O already does it). Size: medium.
 
+**Built 2026-12-01.** ⌘N now starts a No project draft (⌘⇧O is the normal new thread, ⌘⌥N still works). Guess runs after 700 ms idle or at once on a paste/attachment (`projectGuess*.ts`), Send reads "Send to X" with a menu (any project, New project…, No project), a manual pick always wins, and Send moves the draft into the chosen project first. Server method `server.slubProjectGuess` is ready for `#triage`; no MCP tool yet; mobile not supported yet. Not retargeted: the dictation send-after-leaving path.
+
 **Matt's words (verbatim):**
 
 > Also, when I hit cmd-N, I think it should take you what cmd-opt-n takes you to. defaults to no project, but AS you write (even when you merely paste a screenshot), before you even send it, a cheap model will determine the project based on the content. Then the send button should say: Send to X Project, and have an option to override that, and send it to another project or to create a new project or leave it projectless I guess.
