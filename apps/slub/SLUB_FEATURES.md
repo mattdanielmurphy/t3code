@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 26 features covering 102 upstream overrides.
+Pinned to T3 v0.1.13: 27 features covering 105 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -19,11 +19,11 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
   - `apps/web/src/components/sidebar/SidebarUpdatePill.tsx`: 16 exact edits. Slub source updater status takes priority in the existing sidebar update control.
   - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`: 1 exact edit. Share the running-thread count with the Slub restart offer and update pill..
   - `apps/web/src/hooks/useHandleNewThread.ts`: 2 exact edits. Every way to start a thread passes through this handler; Slub offers a ready update from it..
-  - `packages/contracts/src/rpc.ts`: 4 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
-  - `packages/contracts/src/clientRpcPermissions.ts`: 1 exact edit. Slub's settings-defaults methods are guarded like other settings methods.
-  - `apps/server/src/observability/RpcInstrumentation.ts`: 1 exact edit. Slub's settings-defaults methods are traced as server methods.
-  - `apps/server/src/ws.ts`: 2 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `packages/client-runtime/src/state/server.ts`: 1 exact edit. Slub's settings-defaults commands on the environment server atoms.
+  - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
+  - `packages/contracts/src/clientRpcPermissions.ts`: 2 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 2 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 7 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `packages/client-runtime/src/state/server.ts`: 2 exact edits. Slub's settings-defaults commands on the environment server atoms.
 - **Upstream code it imports:**
   - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`
   - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
@@ -92,7 +92,7 @@ Adds Groq (whisper-large-v3-turbo) as a cloud speech provider with its own saved
 - **Overlaps upstream:** Cloud speech providers (contracts, server CloudSpeech, voice settings)
 - **Upstream overrides:**
   - `packages/contracts/src/speech.ts`: 5 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
-  - `packages/contracts/src/settings.ts`: 10 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
   - `apps/server/src/speech/CloudSpeech.ts`: 8 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
   - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 1 exact edit. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
 - **Keywords the audit matches:** groq, whisper, cloud speech, speech provider
@@ -266,7 +266,7 @@ Snooze menus default to In 3 hours, This evening 6 pm, Tomorrow 9 am and In 7 da
 - **ID:** `snooze-defaults`
 - **Overlaps upstream:** Settings contract (packages/contracts/src/settings.ts)
 - **Upstream overrides:**
-  - `packages/contracts/src/settings.ts`: 10 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
 - **Keywords the audit matches:** snooze, snooze options, snooze presets, defaults
 
 ## Settings defaults and change log
@@ -277,13 +277,13 @@ Slub's own defaults.json replaces upstream defaults; the owner can promote a cha
 - **Overlaps upstream:** Settings contract, server RPC and settings service
 - **Slub files:** `defaultsContract.ts`, `defaultsServer.ts`, `settingDefaults.ts`, `settingsChangeLog.ts`, `clientSettingsChangeLog.ts`
 - **Upstream overrides:**
-  - `packages/contracts/src/rpc.ts`: 4 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
-  - `packages/contracts/src/clientRpcPermissions.ts`: 1 exact edit. Slub's settings-defaults methods are guarded like other settings methods.
-  - `apps/server/src/observability/RpcInstrumentation.ts`: 1 exact edit. Slub's settings-defaults methods are traced as server methods.
-  - `apps/server/src/ws.ts`: 2 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `packages/client-runtime/src/state/server.ts`: 1 exact edit. Slub's settings-defaults commands on the environment server atoms.
+  - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
+  - `packages/contracts/src/clientRpcPermissions.ts`: 2 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 2 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 7 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `packages/client-runtime/src/state/server.ts`: 2 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/serverSettings.ts`: 3 exact edits. Slub logs every server settings change to logs/settings-changes.jsonl, credentials redacted.
-  - `packages/contracts/src/settings.ts`: 10 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
   - `apps/web/src/hooks/useSettings.ts`: 3 exact edits. Device settings changes are appended to a capped local change list, like the server's settings log.
 - **Upstream code it imports:**
   - `packages/contracts/src/settings.ts`: `ClientSettingsSchema`, `DEFAULT_CLIENT_SETTINGS`, `DEFAULT_SERVER_SETTINGS`, `ServerSettings`
@@ -401,10 +401,10 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
 - **Overlaps upstream:** Thread lifecycle on web, desktop and MCP
 - **Slub files:** `settlement.ts`, `SettlementLines.tsx`, `SettleWithNoteButton.tsx`, `SettleNoteField.tsx`, `useSaveSettlement.ts`
 - **Upstream overrides:**
-  - `packages/contracts/src/orchestrationV2.ts`: 4 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `packages/contracts/src/orchestrationV2.ts`: 6 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 7 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ProjectionStore.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
-  - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 5 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadMessageIntake.ts`: 1 exact edit. Settlements: images and files kept with a settle note are claimed by the thread.
   - `apps/server/src/mcp/toolkits/thread/tools.ts`: 3 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
@@ -460,19 +460,19 @@ Each thread keeps a rolling summary, updated with the text-generation model when
 - **Overlaps upstream:** Server reactor and store, websocket method, MCP thread read, thread menu, Settings
 - **Slub files:** `threadSummaryContract.ts`, `threadSummaryServer.ts`, `threadSummaryStore.ts`, `ThreadSummary.tsx`
 - **Upstream overrides:**
-  - `packages/contracts/src/rpc.ts`: 4 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
-  - `packages/contracts/src/clientRpcPermissions.ts`: 1 exact edit. Slub's settings-defaults methods are guarded like other settings methods.
-  - `packages/contracts/src/settings.ts`: 10 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
+  - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
+  - `packages/contracts/src/clientRpcPermissions.ts`: 2 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
   - `packages/contracts/src/orchestratorMcp.ts`: 1 exact edit. Agents read a thread's rolling summary with t3_thread_read.
-  - `apps/server/src/observability/RpcInstrumentation.ts`: 1 exact edit. Slub's settings-defaults methods are traced as server methods.
-  - `apps/server/src/ws.ts`: 2 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `apps/server/src/server.ts`: 3 exact edits. Keeps each thread's rolling summary up to date when a turn settles.
-  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 3 exact edits. t3_thread_read returns the thread's rolling summary.
-  - `packages/client-runtime/src/state/server.ts`: 1 exact edit. Slub's settings-defaults commands on the environment server atoms.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 2 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 7 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `apps/server/src/server.ts`: 6 exact edits. Keeps each thread's rolling summary up to date when a turn settles.
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 4 exact edits. t3_thread_read returns the thread's rolling summary.
+  - `packages/client-runtime/src/state/server.ts`: 2 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/threadActionMenu.logic.ts`: 3 exact edits. A Summary item in the thread menu.
   - `apps/web/src/hooks/useThreadActionMenu.ts`: 2 exact edits. The Summary menu item opens the summary dialog.
   - `apps/web/src/components/Sidebar.tsx`: 10 exact edits. Sidebar rows leave out a machine or provider that every row shares.
-  - `apps/web/src/components/settings/SettingsPanels.tsx`: 2 exact edits. Thread summaries switch in Settings.
+  - `apps/web/src/components/settings/SettingsPanels.tsx`: 4 exact edits. Thread summaries switch in Settings.
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/Orchestrator.ts`
   - `apps/server/src/orchestration-v2/ProjectionStore.ts`
@@ -492,6 +492,51 @@ Each thread keeps a rolling summary, updated with the text-generation model when
   - `packages/contracts/src/index.ts`: `ThreadId`, `EnvironmentId`, `ServerSettings`
   - `packages/shared/src/projectSettings.ts`: `resolveProjectSettings`
 - **Keywords the audit matches:** summary, thread summary, chains, cold thread, rolling summary
+
+## Fresh session after a long idle
+
+A thread idle for over an hour whose agent session holds over 40k tokens of context starts a fresh agent session seeded with the thread summary, the last exchange and a pointer to t3_thread_read, instead of resuming the old one. The divider reads "New session · from summary" and opens the exact seed with an Undo that sends the prompt again on the earlier session. Sends that pass freshContext false keep the old session. On by default, with a switch in Settings; web and desktop open and undo, mobile shows the label.
+
+- **ID:** `chain-rotation`
+- **Overlaps upstream:** Server send path, context boundary, websocket methods, timeline divider, Settings
+- **Slub files:** `chainRotationContract.ts`, `chainRotationServer.ts`, `chainRotationStore.ts`, `ChainRotation.tsx`
+- **Upstream overrides:**
+  - `packages/contracts/src/orchestrationV2.ts`: 6 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread.
+  - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
+  - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
+  - `packages/contracts/src/clientRpcPermissions.ts`: 2 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 7 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/orchestration-v2/contextBoundary.ts`: 1 exact edit. Chain rotation: an undone summary rotation is not a context boundary.
+  - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 4 exact edits. t3_thread_read returns the thread's rolling summary.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 2 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 7 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `apps/server/src/server.ts`: 6 exact edits. Keeps each thread's rolling summary up to date when a turn settles.
+  - `packages/client-runtime/src/state/server.ts`: 2 exact edits. Slub's settings-defaults commands on the environment server atoms.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 2 exact edits. A session started from a thread summary says so, and opens the summary with Undo.
+  - `apps/web/src/components/settings/SettingsPanels.tsx`: 4 exact edits. Thread summaries switch in Settings.
+  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 1 exact edit. The mobile divider names a session started from a thread summary.
+- **Upstream code it imports:**
+  - `apps/server/src/orchestration-v2/contextBoundary.ts`: `contextBoundaryOrdinal`
+  - `apps/server/src/orchestration-v2/EventSink.ts`
+  - `apps/server/src/orchestration-v2/ProjectionStore.ts`
+  - `apps/server/src/orchestration-v2/ThreadManagementService.ts`
+  - `apps/server/src/serverSettings.ts`
+  - `apps/web/src/components/chat/TimelineSystemDivider.tsx`: `TimelineSystemDivider`
+  - `apps/web/src/components/chat/V2LifecycleRow.tsx`: `FreshSessionRow`
+  - `apps/web/src/components/settings/ScopedSwitch.tsx`: `ScopedSwitch`
+  - `apps/web/src/components/settings/settingsLayout.tsx`: `SettingsRow`
+  - `apps/web/src/components/settings/useScopedSettings.ts`: `useScopedSettings`, `useUpdateScopedSettings`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogClose`, `DialogDescription`, `DialogFooter`, `DialogHeader`, `DialogPanel`, `DialogPopup`, `DialogTitle`
+  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/state/query.ts`: `formatEnvironmentQueryError`
+  - `apps/web/src/state/server.ts`: `serverEnvironment`
+  - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `AtomCommand`
+  - `packages/contracts/src/index.ts`: `CommandId`, `MessageId`, `RunId`, `ThreadId`, `OrchestrationV2Command`, `OrchestrationV2ContextHandoff`, `OrchestrationV2Run`, `OrchestrationV2ThreadProjection`, `OrchestrationV2TurnItem`, `EnvironmentId`, `ServerSettings`
+  - `packages/provider-core/src/server/IdAllocator.ts`
+  - `packages/shared/src/composerTrigger.ts`: `isSlashCommand`
+- **Keywords the audit matches:** chain, chains, cold thread, idle, fresh session, new session, summary, rotation, undo, freshContext
 
 ## Local quota reading history
 

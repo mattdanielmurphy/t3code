@@ -243,6 +243,14 @@
         {
           "before": "  threadTitleInstructions: Schema.optionalKey(TrimmedString),\n  branchNamingMode: Schema.optionalKey(BranchNamingMode),\n",
           "after": "  threadTitleInstructions: Schema.optionalKey(TrimmedString),\n  threadSummariesEnabled: Schema.optionalKey(Schema.Boolean),\n  branchNamingMode: Schema.optionalKey(BranchNamingMode),\n"
+        },
+        {
+          "before": "  threadSummariesEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),\n",
+          "after": "  threadSummariesEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),\n  chainRotationEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),\n  chainRotationIdleMinutes: Schema.Number.pipe(Schema.withDecodingDefault(Effect.succeed(60))),\n  chainRotationMinContextTokens: Schema.Number.pipe(Schema.withDecodingDefault(Effect.succeed(40000))),\n"
+        },
+        {
+          "before": "  threadSummariesEnabled: Schema.optionalKey(Schema.Boolean),\n",
+          "after": "  threadSummariesEnabled: Schema.optionalKey(Schema.Boolean),\n  chainRotationEnabled: Schema.optionalKey(Schema.Boolean),\n  chainRotationIdleMinutes: Schema.optionalKey(Schema.Number),\n  chainRotationMinContextTokens: Schema.optionalKey(Schema.Number),\n"
         }
       ]
     },
@@ -711,6 +719,22 @@
         {
           "before": "  WsServerCheckSecretSourceRpc,\n",
           "after": "  WsServerCheckSecretSourceRpc,\n  WsServerSlubDefaultsInfoRpc,\n  WsServerSlubSelfUpdateStatusRpc,\n  WsServerSlubSelfUpdateInstallRpc,\n  WsServerSlubPromoteDefaultRpc,\n  WsServerSlubThreadSummaryRpc,\n"
+        },
+        {
+          "before": "} from \"../../../apps/slub/threadSummaryContract.ts\";",
+          "after": "} from \"../../../apps/slub/threadSummaryContract.ts\";\nimport {\n  SlubChainRotationError,\n  SlubChainSeedInput,\n  SlubChainSeedResult,\n  SlubChainUndoResult,\n} from \"../../../apps/slub/chainRotationContract.ts\";"
+        },
+        {
+          "before": "  serverSlubThreadSummary: \"server.slubThreadSummary\",",
+          "after": "  serverSlubThreadSummary: \"server.slubThreadSummary\",\n  serverSlubChainSeed: \"server.slubChainSeed\",\n  serverSlubChainUndo: \"server.slubChainUndo\","
+        },
+        {
+          "before": "const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {",
+          "after": "const WsServerSlubChainSeedRpc = Rpc.make(WS_METHODS.serverSlubChainSeed, {\n  payload: SlubChainSeedInput,\n  success: SlubChainSeedResult,\n  error: Schema.Union([SlubChainRotationError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubChainUndoRpc = Rpc.make(WS_METHODS.serverSlubChainUndo, {\n  payload: SlubChainSeedInput,\n  success: SlubChainUndoResult,\n  error: Schema.Union([SlubChainRotationError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
+        },
+        {
+          "before": "  WsServerSlubThreadSummaryRpc,\n",
+          "after": "  WsServerSlubThreadSummaryRpc,\n  WsServerSlubChainSeedRpc,\n  WsServerSlubChainUndoRpc,\n"
         }
       ]
     },
@@ -722,6 +746,10 @@
         {
           "before": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n",
           "after": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubDefaultsInfo]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateStatus]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateInstall]: AuthEnvironmentMaintainScope,\n  // Promoting a default edits the Slub checkout, so it needs the same scope as changing settings.\n  [WS_METHODS.serverSlubPromoteDefault]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n",
+          "after": "  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubChainSeed]: AuthOrchestrationReadScope,\n  // Undo sends the prompt again, so it needs the same scope as sending a message.\n  [WS_METHODS.serverSlubChainUndo]: AuthOrchestrationOperateScope,\n"
         }
       ]
     },
@@ -733,6 +761,10 @@
         {
           "before": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n",
           "after": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n  [WS_METHODS.serverSlubDefaultsInfo]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateStatus]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateInstall]: \"server\",\n  [WS_METHODS.serverSlubPromoteDefault]: \"server\",\n  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n",
+          "after": "  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n  [WS_METHODS.serverSlubChainSeed]: \"server\",\n  [WS_METHODS.serverSlubChainUndo]: \"server\",\n"
         }
       ]
     },
@@ -748,6 +780,26 @@
         {
           "before": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n",
           "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubSelfUpdateStatus]: (_input) => selfUpdateStatusEffect(config.baseDir),\n        [WS_METHODS.serverSlubSelfUpdateInstall]: (_input) => installSelfUpdateEffect(config.baseDir),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n"
+        },
+        {
+          "before": "import { slubThreadSummaryEffect } from \"../../slub/threadSummaryServer.ts\";",
+          "after": "import { slubThreadSummaryEffect } from \"../../slub/threadSummaryServer.ts\";\nimport { slubChainSeedEffect, slubChainUndoEffect } from \"../../slub/chainRotationServer.ts\";"
+        },
+        {
+          "before": "        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n",
+          "after": "        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n        [WS_METHODS.serverSlubChainSeed]: (input) => slubChainSeedEffect(input),\n        [WS_METHODS.serverSlubChainUndo]: (input) => slubChainUndoEffect(input),\n"
+        },
+        {
+          "before": "import { slubChainSeedEffect, slubChainUndoEffect } from \"../../slub/chainRotationServer.ts\";",
+          "after": "import {\n  slubChainContext,\n  slubChainSeedEffect,\n  slubChainUndoEffect,\n} from \"../../slub/chainRotationServer.ts\";"
+        },
+        {
+          "before": "    const peerClientPairing = yield* PeerClientPairing.PeerClientPairing;\n    const sql = yield* SqlClient.SqlClient;\n    return HttpRouter.add(",
+          "after": "    const peerClientPairing = yield* PeerClientPairing.PeerClientPairing;\n    const sql = yield* SqlClient.SqlClient;\n    const slubChain = yield* slubChainContext;\n    return HttpRouter.add("
+        },
+        {
+          "before": "              Layer.provide(Layer.succeed(SqlClient.SqlClient, sql)),\n",
+          "after": "              Layer.provide(Layer.succeed(SqlClient.SqlClient, sql)),\n              Layer.provide(Layer.succeedContext(slubChain)),\n"
         }
       ]
     },
@@ -759,6 +811,10 @@
         {
           "before": "    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {",
           "after": "    slubSelfUpdateStatus: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-status\", tag: WS_METHODS.serverSlubSelfUpdateStatus,\n    }),\n    slubSelfUpdateInstall: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-install\", tag: WS_METHODS.serverSlubSelfUpdateInstall,\n    }),\n    slubDefaultsInfo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-defaults-info\",\n      tag: WS_METHODS.serverSlubDefaultsInfo,\n    }),\n    slubPromoteDefault: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-promote-default\",\n      tag: WS_METHODS.serverSlubPromoteDefault,\n    }),\n    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {"
+        },
+        {
+          "before": "    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n",
+          "after": "    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n    slubChainSeed: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-chain-seed\",\n      tag: WS_METHODS.serverSlubChainSeed,\n    }),\n    slubChainUndo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-chain-undo\",\n      tag: WS_METHODS.serverSlubChainUndo,\n    }),\n"
         }
       ]
     },
@@ -1261,6 +1317,14 @@
         {
           "before": "    type: Schema.Literal(\"thread.settle\"),\n    commandId: CommandId,\n    threadId: ThreadId,\n    expectedLatestRunId: Schema.optional(RunId),\n    settledAt: Schema.optional(Schema.DateTimeUtc),\n",
           "after": "    type: Schema.Literal(\"thread.settle\"),\n    commandId: CommandId,\n    threadId: ThreadId,\n    expectedLatestRunId: Schema.optional(RunId),\n    settledAt: Schema.optional(Schema.DateTimeUtc),\n    settlement: Schema.optional(ThreadSettlementInput),\n"
+        },
+        {
+          "before": "    freshContext: OrchestrationV2Run.fields.freshContext,\n    inputIntent: OrchestrationV2UserMessageInputIntent,\n    text: Schema.String,\n    /** Same as the text of message `messageId`. */",
+          "after": "    freshContext: OrchestrationV2Run.fields.freshContext,\n    slubRotation: Schema.optional(Schema.Literals([\"summary\", \"undone\"])),\n    inputIntent: OrchestrationV2UserMessageInputIntent,\n    text: Schema.String,\n    /** Same as the text of message `messageId`. */"
+        },
+        {
+          "before": "    freshContext: OrchestrationV2Run.fields.freshContext,\n    inputIntent: OrchestrationV2UserMessageInputIntent,\n    text: Schema.String,\n    context: Schema.optional(OrchestrationMessageContext),",
+          "after": "    freshContext: OrchestrationV2Run.fields.freshContext,\n    slubRotation: Schema.optional(Schema.Literals([\"summary\", \"undone\"])),\n    inputIntent: OrchestrationV2UserMessageInputIntent,\n    text: Schema.String,\n    context: Schema.optional(OrchestrationMessageContext),"
         }
       ]
     },
@@ -1276,6 +1340,26 @@
         {
           "before": "            settledAt: alreadySettled ? thread.settledAt : (command.settledAt ?? now),\n",
           "after": "            settledAt: alreadySettled ? thread.settledAt : (command.settledAt ?? now),\n            ...settlementsPatch(\n              thread.settlements,\n              command.settlement,\n              DateTime.formatIso(now),\n              alreadySettled && thread.settledAt !== null ? DateTime.formatIso(thread.settledAt) : null,\n            ),\n"
+        },
+        {
+          "before": "import { settlementsPatch } from \"../../../slub/settlement.ts\";",
+          "after": "import { settlementsPatch } from \"../../../slub/settlement.ts\";\nimport { planSlubRotation, slubSeedHandoff } from \"../../../slub/chainRotationServer.ts\";"
+        },
+        {
+          "before": "    const freshContext = command.freshContext === true;\n    // A result is asked of one whole turn",
+          "after": "    // A long-idle thread restarts from its summary; the plan is null unless every rule holds.\n    const slubRotationPlan = yield* planSlubRotation({\n      command,\n      projection,\n      backgroundWork: Effect.gen(function* () {\n        const active = projection.providerThreads.find(\n          (candidate) => candidate.id === projection.thread.activeProviderThreadId,\n        );\n        for (const session of sessionsReleasedByFreshContext(projection, active)) {\n          if (yield* sessionHasBackgroundWork(session, projection.providerThreads)) return true;\n        }\n        return false;\n      }),\n    });\n    const freshContext = command.freshContext === true || slubRotationPlan !== null;\n    // A result is asked of one whole turn"
+        },
+        {
+          "before": "      const legacyImportHandoff = shouldPrepareLegacyImportHandoff({",
+          "after": "      const upstreamLegacyImportHandoff = shouldPrepareLegacyImportHandoff({"
+        },
+        {
+          "before": "        : null;\n      const providerThread: OrchestrationV2ProviderThread =\n        reusableProviderThread === undefined",
+          "after": "        : null;\n      // The summary seed rides the same handoff path as an imported thread's history.\n      const slubSeedHandoffId =\n        upstreamLegacyImportHandoff === null && slubRotationPlan !== null\n          ? yield* idAllocator.allocate\n              .contextHandoff({\n                threadId: command.threadId,\n                fromProviderInstanceId: modelSelection.instanceId,\n                toProviderInstanceId: modelSelection.instanceId,\n              })\n              .pipe(mapDispatchError(command))\n          : null;\n      const legacyImportHandoff =\n        upstreamLegacyImportHandoff ??\n        (slubRotationPlan !== null && slubSeedHandoffId !== null\n          ? slubSeedHandoff(slubRotationPlan, {\n              id: slubSeedHandoffId,\n              threadId: command.threadId,\n              targetRunId: runId,\n              toProviderThreadId: providerThreadId,\n              createdAt: now,\n            })\n          : null);\n      const providerThread: OrchestrationV2ProviderThread =\n        reusableProviderThread === undefined"
+        },
+        {
+          "before": "        attachments: command.attachments,\n        ...(freshContext ? { freshContext: true } : {}),\n        ...(run.contextHandoffId === null ? modelSwitchSince(projection, modelSelection) : {}),",
+          "after": "        attachments: command.attachments,\n        ...(freshContext ? { freshContext: true } : {}),\n        ...(slubSeedHandoffId === null ? {} : { slubRotation: \"summary\" as const }),\n        ...(run.contextHandoffId === null ? modelSwitchSince(projection, modelSelection) : {}),"
         }
       ]
     },
@@ -1318,6 +1402,10 @@
         {
           "before": "      type: \"thread.settle\",\n      commandId: input.commandId,\n      threadId: input.threadId,\n    });",
           "after": "      type: \"thread.settle\",\n      commandId: input.commandId,\n      threadId: input.threadId,\n      ...(input.settlement === undefined ? {} : { settlement: input.settlement }),\n    });"
+        },
+        {
+          "before": "      ...(input.freshContext ? { freshContext: true } : {}),",
+          "after": "      ...(input.freshContext === undefined ? {} : { freshContext: input.freshContext }),"
         }
       ]
     },
@@ -1491,6 +1579,10 @@
         {
           "before": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n      } satisfies OrchestratorMcpThreadReadResult;",
           "after": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n        ...(threadSummary.enabled && threadSummary.summary !== null\n          ? { summary: formatSummaryForAgent(threadSummary.summary) }\n          : {}),\n      } satisfies OrchestratorMcpThreadReadResult;"
+        },
+        {
+          "before": "          ...(input.freshContext ? { freshContext: true } : {}),",
+          "after": "          ...(input.freshContext === undefined ? {} : { freshContext: input.freshContext }),"
         }
       ]
     },
@@ -1510,6 +1602,18 @@
         {
           "before": "  layerThreadSettlementWorker,\n  layerIdleCompactionWorker,\n",
           "after": "  layerThreadSettlementWorker,\n  layerIdleCompactionWorker,\n  layerThreadSummaryWorker,\n"
+        },
+        {
+          "before": "import * as SlubThreadSummary from \"../../slub/threadSummaryServer.ts\";",
+          "after": "import * as SlubThreadSummary from \"../../slub/threadSummaryServer.ts\";\nimport * as SlubIdAllocator from \"@t3tools/provider-core/server/IdAllocator\";"
+        },
+        {
+          "before": "const layerThreadSummaryWorker = Layer.effectDiscard(",
+          "after": "// The chain-rotation websocket methods read and mark runs and write events; the event sink is the\n// runtime's own (memoized), so its subscribers see an undo.\nconst layerSlubChainRotationServices = Layer.mergeAll(\n  ProjectionStoreV2.layer,\n  RuntimeLayer.layerEventSink,\n  SlubIdAllocator.layer,\n);\n\nconst layerThreadSummaryWorker = Layer.effectDiscard("
+        },
+        {
+          "before": "    Ws.layer,\n    speechStreamRouteLayer,",
+          "after": "    Ws.layer.pipe(Layer.provide(layerSlubChainRotationServices)),\n    speechStreamRouteLayer,"
         }
       ]
     },
@@ -1559,6 +1663,14 @@
         {
           "before": "          <ThreadTitleInstructionsSettings />\n",
           "after": "          <ThreadTitleInstructionsSettings />\n          <SlubThreadSummarySetting />\n"
+        },
+        {
+          "before": "import { SlubThreadSummarySetting } from \"../../../../slub/ThreadSummary\";",
+          "after": "import { SlubThreadSummarySetting } from \"../../../../slub/ThreadSummary\";\nimport { SlubChainRotationSetting } from \"../../../../slub/ChainRotation\";"
+        },
+        {
+          "before": "          <SlubThreadSummarySetting />\n",
+          "after": "          <SlubThreadSummarySetting />\n          <SlubChainRotationSetting />\n"
         }
       ]
     },
@@ -1706,6 +1818,43 @@
         {
           "before": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    const projects = readProjects();",
           "after": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    announceNewThread();\n    const projects = readProjects();"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/orchestration-v2/contextBoundary.ts",
+      "blob": "9ae34e48195f0bf8498536bb5d5f594764785f18",
+      "reason": "Chain rotation: an undone summary rotation is not a context boundary",
+      "edits": [
+        {
+          "before": "  return prompt?.type === \"user_message\" && prompt.scheduledTaskId !== undefined;",
+          "after": "  // An undone summary rotation is a side session too: the next send resumes the earlier one.\n  return (\n    prompt?.type === \"user_message\" &&\n    (prompt.scheduledTaskId !== undefined || prompt.slubRotation === \"undone\")\n  );"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/TimelineUserMessageRow.tsx",
+      "blob": "92876af4f901540e8bf9d8b4a62f366f8b6e6c53",
+      "reason": "A session started from a thread summary says so, and opens the summary with Undo",
+      "edits": [
+        {
+          "before": "import { FreshSessionRow, ModelSwitchRow } from \"./V2LifecycleRow\";",
+          "after": "import { ModelSwitchRow } from \"./V2LifecycleRow\";\nimport { SlubFreshSessionRow } from \"../../../../slub/ChainRotation\";"
+        },
+        {
+          "before": "      {item?.type === \"user_message\" && item.freshContext ? <FreshSessionRow /> : null}",
+          "after": "      {item?.type === \"user_message\" && item.freshContext ? (\n        <SlubFreshSessionRow\n          item={item}\n          environmentId={ctx.activeThreadEnvironmentId}\n          threadId={ctx.threadRef?.threadId ?? null}\n        />\n      ) : null}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ThreadFeed.tsx",
+      "blob": "9deddb7e9fb7ffc6147e4e16f2f10bce1de19d9f",
+      "reason": "The mobile divider names a session started from a thread summary",
+      "edits": [
+        {
+          "before": "              label={gt(\"New session\")}",
+          "after": "              label={\n                info.item.message.projectedItem.item.slubRotation === undefined\n                  ? gt(\"New session\")\n                  : gt(\"New session · from summary\")\n              }"
         }
       ]
     }
