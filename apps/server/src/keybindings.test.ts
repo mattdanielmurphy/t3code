@@ -330,6 +330,36 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
     }).pipe(Effect.provide(layerKeybindings())),
   );
 
+  it.effect("switches an old mod+n new-thread default to the projectless draft once", () =>
+    Effect.gen(function* () {
+      const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
+      const keybindings = yield* Keybindings.Keybindings;
+      const when = "!terminalFocus";
+      const terminalNew = { key: "mod+n", command: "terminal.new", when: "terminalFocus" } as const;
+      yield* writeKeybindingsConfig(keybindingsConfigPath, [
+        terminalNew,
+        { key: "mod+n", command: "chat.new", when },
+      ]);
+
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+      const persisted = yield* readKeybindingsConfig(keybindingsConfigPath);
+      assert.deepStrictEqual(
+        persisted.filter((entry) => entry.key === "mod+n"),
+        [terminalNew, { key: "mod+n", command: "chat.newWithoutProject", when }],
+      );
+
+      // Choosing mod+n for chat.new again afterwards sticks.
+      const rechosen = [{ key: "mod+n", command: "chat.new", when } as const];
+      yield* writeKeybindingsConfig(keybindingsConfigPath, rechosen);
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+      const after = yield* readKeybindingsConfig(keybindingsConfigPath);
+      assert.deepStrictEqual(
+        after.filter((entry) => entry.key === "mod+n" && entry.when === when),
+        rechosen,
+      );
+    }).pipe(Effect.provide(layerKeybindings())),
+  );
+
   it.effect("leaves a customized command without the late default", () =>
     Effect.gen(function* () {
       const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
@@ -523,9 +553,13 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
       ]);
       assert.deepEqual(saved.keybindings.filter(relevant), expected);
 
+      // Slub: startup then moves the old mod+n default to the projectless draft.
       yield* keybindings.syncDefaultKeybindingsOnStartup;
       const snapshot = yield* keybindings.getSnapshot;
-      assert.deepEqual(snapshot.keybindings.filter(relevant), expected);
+      assert.deepEqual(
+        snapshot.keybindings.filter(relevant),
+        SharedKeybindings.compileResolvedKeybindingsConfig([unrelated, replacement]),
+      );
     }).pipe(Effect.provide(layerKeybindings())),
   );
 

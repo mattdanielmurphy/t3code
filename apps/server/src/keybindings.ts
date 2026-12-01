@@ -125,6 +125,11 @@ const MOVED_DEFAULT_KEYBINDINGS: ReadonlyArray<{
     from: { key: "mod+s", command: "composer.stash", when: "!terminalFocus" },
     to: { key: "mod+alt+s", command: "composer.stash", when: "!terminalFocus" },
   },
+  {
+    id: "mod+n:chat.new->chat.newWithoutProject",
+    from: { key: "mod+n", command: "chat.new", when: "!terminalFocus" },
+    to: { key: "mod+n", command: "chat.newWithoutProject", when: "!terminalFocus" },
+  },
 ];
 
 function keybindingShortcutContext(rule: KeybindingRule): string | null {
@@ -521,7 +526,10 @@ const make = Effect.gen(function* () {
       let movedAny = false;
       for (const { from, to } of pendingMovedDefaults) {
         if (!customConfig.some((entry) => isSameKeybindingRule(entry, from))) continue;
-        const targetTaken = customConfig.some((entry) => hasSameShortcutContext(entry, to));
+        // The old rule itself does not take the target when only its command changes.
+        const targetTaken = customConfig.some(
+          (entry) => !isSameKeybindingRule(entry, from) && hasSameShortcutContext(entry, to),
+        );
         customConfig = targetTaken
           ? customConfig.filter((entry) => !isSameKeybindingRule(entry, from))
           : customConfig.map((entry) => (isSameKeybindingRule(entry, from) ? to : entry));
