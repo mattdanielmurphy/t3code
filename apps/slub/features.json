@@ -118,15 +118,16 @@
     {
       "id": "profanity-verbatim",
       "name": "Dictation keeps profanity",
-      "summary": "The dictation cleanup prompts and Apple Speech keep swear words verbatim instead of censoring or softening them.",
-      "area": "Dictation cleanup prompts and the Apple Speech helper",
-      "files": [],
+      "summary": "The dictation cleanup prompts, Apple Speech and the Groq and OpenRouter Whisper requests keep swear words verbatim instead of censoring or softening them; Whisper gets a short uncensored prompt that also lists your custom words.",
+      "area": "Dictation cleanup prompts, the Apple Speech helper and Whisper cloud requests",
+      "files": ["whisperPrompt.ts"],
       "upstream": [
         "packages/contracts/src/speech.ts",
         "apps/server/src/textGeneration/TranscriptionPostProcessing.ts",
-        "native/apple-speech/AppleSpeechEngine.swift"
+        "native/apple-speech/AppleSpeechEngine.swift",
+        "apps/server/src/speech/CloudSpeech.ts"
       ],
-      "keywords": ["profanity", "censor", "transcription cleanup", "etiquette"]
+      "keywords": ["profanity", "censor", "transcription cleanup", "etiquette", "whisper prompt"]
     },
     {
       "id": "unofficial-branding",

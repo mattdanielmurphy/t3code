@@ -249,7 +249,7 @@
     {
       "upstream": "apps/server/src/speech/CloudSpeech.ts",
       "blob": "31702c80a87eef3e1e3a1d49db7539eaf1684513",
-      "reason": "Groq Whisper endpoint on the OpenAI-style multipart path",
+      "reason": "Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words",
       "loud": true,
       "edits": [
         {
@@ -267,6 +267,22 @@
         {
           "before": "      Effect.map(({ openai, xai, openrouter }) => ({\n",
           "after": "      Effect.map(({ openai, xai, openrouter, groq }) => ({\n        groq: Boolean(groq),\n"
+        },
+        {
+          "before": "import { decodeSpeechPcm, SpeechInvalidAudioError } from \"./SpeechService.ts\";",
+          "after": "import { decodeSpeechPcm, SpeechInvalidAudioError } from \"./SpeechService.ts\";\nimport { whisperVerbatimPrompt } from \"../../../slub/whisperPrompt.ts\";"
+        },
+        {
+          "before": "  if (provider === \"xai\") {\n    if (language !== \"auto\") form.set(\"format\", \"true\");",
+          "after": "  if (provider === \"groq\") {\n    // Without a prompt Whisper masks or softens swear words; see apps/slub/whisperPrompt.ts.\n    const prompt = whisperVerbatimPrompt(\n      speechRecognitionWords(\n        options.speechHints,\n        options.speechCustomWords.map(({ term }) => term),\n      ),\n      language,\n    );\n    if (prompt) form.set(\"prompt\", prompt);\n  }\n  if (provider === \"xai\") {\n    if (language !== \"auto\") form.set(\"format\", \"true\");"
+        },
+        {
+          "before": "function openRouterBody(model: string, audio: ArrayBuffer, language: string) {\n  return HttpClientRequest.bodyJsonUnsafe({\n    model,\n    input_audio: { data: Buffer.from(audio).toString(\"base64\"), format: \"wav\" },\n    ...(language !== \"auto\" ? { language } : {}),\n",
+          "after": "function openRouterBody(\n  model: string,\n  audio: ArrayBuffer,\n  language: string,\n  options: SpeechTranscriptionOptions,\n) {\n  const prompt = whisperVerbatimPrompt(\n    speechRecognitionWords(\n      options.speechHints,\n      options.speechCustomWords.map(({ term }) => term),\n    ),\n    language,\n  );\n  return HttpClientRequest.bodyJsonUnsafe({\n    model,\n    input_audio: { data: Buffer.from(audio).toString(\"base64\"), format: \"wav\" },\n    ...(language !== \"auto\" ? { language } : {}),\n    // Whisper models behind OpenRouter honor this; other providers ignore it.\n    ...(prompt ? { prompt } : {}),\n"
+        },
+        {
+          "before": "? openRouterBody(model!, audio, language)",
+          "after": "? openRouterBody(model!, audio, language, options)"
         }
       ]
     },

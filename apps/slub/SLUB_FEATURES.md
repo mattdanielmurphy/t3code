@@ -89,7 +89,7 @@ Adds Groq (whisper-large-v3-turbo) as a cloud speech provider with its own saved
 - **Upstream overrides:**
   - `packages/contracts/src/speech.ts`: 5 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
   - `packages/contracts/src/settings.ts`: 10 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
-  - `apps/server/src/speech/CloudSpeech.ts`: 4 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path. Hand review on every upgrade.
+  - `apps/server/src/speech/CloudSpeech.ts`: 8 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
   - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 1 exact edit. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
 - **Keywords the audit matches:** groq, whisper, cloud speech, speech provider
 
@@ -128,15 +128,17 @@ On first run, picks a dictation engine automatically (saved Groq key, then OpenR
 
 ## Dictation keeps profanity
 
-The dictation cleanup prompts and Apple Speech keep swear words verbatim instead of censoring or softening them.
+The dictation cleanup prompts, Apple Speech and the Groq and OpenRouter Whisper requests keep swear words verbatim instead of censoring or softening them; Whisper gets a short uncensored prompt that also lists your custom words.
 
 - **ID:** `profanity-verbatim`
-- **Overlaps upstream:** Dictation cleanup prompts and the Apple Speech helper
+- **Overlaps upstream:** Dictation cleanup prompts, the Apple Speech helper and Whisper cloud requests
+- **Slub files:** `whisperPrompt.ts`
 - **Upstream overrides:**
   - `packages/contracts/src/speech.ts`: 5 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
   - `apps/server/src/textGeneration/TranscriptionPostProcessing.ts`: 1 exact edit. Dictation cleanup keeps profanity verbatim.
   - `native/apple-speech/AppleSpeechEngine.swift`: 1 exact edit. Apple speech keeps profanity: no etiquette replacements (applied to a staged copy at build time).
-- **Keywords the audit matches:** profanity, censor, transcription cleanup, etiquette
+  - `apps/server/src/speech/CloudSpeech.ts`: 8 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
+- **Keywords the audit matches:** profanity, censor, transcription cleanup, etiquette, whisper prompt
 
 ## Unofficial Slub name and icon
 
