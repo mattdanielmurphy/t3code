@@ -1,6 +1,7 @@
 import { copySnapshot } from "./copySnapshot";
 import { questionHasAnswer, type ThreadQuestionAnswer } from "@t3tools/contracts";
 import { ComposerQuestions } from "./ComposerQuestions";
+import { resolveQuestionSend, skippedQuestionAnswer } from "./composerQuestionHold";
 import { VoiceInputSetup } from "./VoiceInputSetup";
 import { useComposerTypingGuard } from "./useComposerTypingGuard";
 import { insertAttachmentReferencesForDraft } from "./composerAttachmentReferences";
@@ -642,8 +643,11 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     Record<string, Record<string, ThreadQuestionAnswer>>
   >({});
   const formAnswersRef = useRef(formAnswers);
-  const [heldQuestions, setHeldQuestions] = useState(false);
   const openQuestions = activeThread?.openQuestions ?? [];
+  // Keyed by the open question ids so a hold never carries over to a different set of questions.
+  const openQuestionsKey = openQuestions.map((question) => question.id).join("\0");
+  const [heldQuestionsKey, setHeldQuestionsKey] = useState<string | null>(null);
+  const heldQuestions = heldQuestionsKey === openQuestionsKey;
   const questionAnswers = formAnswers[composerDraftTargetKey] ?? {};
   const changeQuestionAnswer = (answer: ThreadQuestionAnswer) => {
     const next = {
@@ -2445,15 +2449,20 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       onResume();
       return true;
     }
-    if (
-      openQuestions.some(
-        (question) =>
-          !questionHasAnswer(formAnswersRef.current[composerDraftTargetKey]?.[question.id]),
-      )
-    ) {
+    const questionSend = resolveQuestionSend({
+      questions: openQuestions,
+      answers: formAnswersRef.current[composerDraftTargetKey],
+      held: heldQuestions,
+    });
+    if (questionSend.kind === "hold") {
       event?.preventDefault();
-      setHeldQuestions(true);
+      setHeldQuestionsKey(openQuestionsKey);
       return false;
+    }
+    if (questionSend.kind === "skip-and-send") {
+      for (const question of questionSend.skip) {
+        changeQuestionAnswer(skippedQuestionAnswer(question));
+      }
     }
     const submission = submitComposerDraft({
       prompt: promptRef.current || (openQuestions.length ? "Answers" : ""),
@@ -2477,7 +2486,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     });
     setComposerSubmissionError(submission.validationMessage);
     if (!submission.didDispatch) return false;
-    setHeldQuestions(false);
+    setHeldQuestionsKey(null);
     if (formAnswersRef.current[composerDraftTargetKey]) {
       const rest = { ...formAnswersRef.current };
       delete rest[composerDraftTargetKey];
@@ -3776,17 +3785,14 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             disabled={!canOperateThread}
             held={heldQuestions}
             onChange={changeQuestionAnswer}
+            environmentId={environmentId}
+            projectId={activeProjectId}
             onSendAnyway={() => {
               for (const question of openQuestions) {
                 if (
                   !questionHasAnswer(formAnswersRef.current[composerDraftTargetKey]?.[question.id])
                 ) {
-                  changeQuestionAnswer({
-                    questionId: question.id,
-                    selections: [],
-                    text: "",
-                    skipped: true,
-                  });
+                  changeQuestionAnswer(skippedQuestionAnswer(question));
                 }
               }
               submitComposerStable();

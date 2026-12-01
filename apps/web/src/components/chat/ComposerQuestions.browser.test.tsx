@@ -1,3 +1,4 @@
+import { EnvironmentId } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
@@ -16,6 +17,7 @@ it("keeps the user's draft and focus when questions arrive and options are picke
         answers={{}}
         disabled={false}
         held={show}
+        environmentId={EnvironmentId.make("environment")}
         onChange={onChange}
         onSendAnyway={onSendAnyway}
       />
@@ -39,6 +41,7 @@ it("keeps the user's draft and focus when questions arrive and options are picke
   await expect.element(screen.getByRole("textbox", { name: "Message" })).toHaveFocus();
   await userEvent.click(screen.getByRole("button", { name: "Answer", exact: true }));
   await expect.element(screen.getByRole("button", { name: "JSON", exact: true })).toHaveFocus();
+  await expect.element(screen.getByText("Press Enter again to send anyway.")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Send anyway" }));
   expect(onSendAnyway).toHaveBeenCalledOnce();
   await screen.rerender(
@@ -47,11 +50,15 @@ it("keeps the user's draft and focus when questions arrive and options are picke
       answers={{}}
       disabled={false}
       held
+      environmentId={EnvironmentId.make("environment")}
       onChange={onChange}
       onSendAnyway={onSendAnyway}
     />,
   );
   await expect.element(screen.getByRole("button", { name: "Send anyway" })).not.toBeInTheDocument();
+  await expect
+    .element(screen.getByText("Press Enter again to send anyway."))
+    .not.toBeInTheDocument();
   await expect
     .element(screen.getByRole("button", { name: "Skip", exact: true }))
     .not.toBeInTheDocument();
@@ -61,6 +68,7 @@ it("keeps the user's draft and focus when questions arrive and options are picke
       answers={{}}
       disabled={false}
       held
+      environmentId={EnvironmentId.make("environment")}
       onChange={onChange}
       onSendAnyway={onSendAnyway}
     />,
