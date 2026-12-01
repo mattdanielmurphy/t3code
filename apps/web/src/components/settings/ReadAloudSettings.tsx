@@ -219,7 +219,7 @@ export function ReadAloudSettings({ environmentId }: { environmentId: Environmen
           </Button>
         )}
         <a
-          href="https://console.sf.speechify.com"
+          href="https://platform.speechify.ai/api-keys"
           target="_blank"
           rel="noreferrer"
           className="text-sm underline"

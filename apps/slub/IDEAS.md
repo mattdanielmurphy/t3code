@@ -1,5 +1,15 @@
 # Slub Code ideas
 
+## 2026-12-01 · Click any UI element in any app to leave feedback on it
+
+**Idea (Matt):** A special click (a long hold, or a click with a modifier) on any element, in any app, instantly opens a small text box for feedback on that exact element in that app. It saves as a draft, and the smart queue (2026-11-29 quick queue) later picks it up and groups it with similar tasks.
+
+**Take:** Strong, and it is the capture end the quick queue was missing: one gesture gives the agent the app, the element and a picture, so the note can be three words. On a Mac this is doable system-wide: Hammerspoon (or a small Swift helper) catches the click, the Accessibility API names the element under the pointer (role, label, window, app, bounds; the same thing Accessibility Inspector shows), and a cropped screenshot of the element goes with the note. Use a modifier click (e.g. ⌃⌥-click), not a long hold: long holds already mean drag, press-and-hold menus and accent pickers in many apps. Slub's own web, desktop and iPhone apps can do better than the Accessibility API (exact component and file), like the open-source [react-grab](https://github.com/aidenybai/react-grab) does for web pages. Each note carries the app's bundle ID, so the queue can route it to the right project. Overlaps slub-hq IDEAS (2026-11-05, Tyler + Matt "feedback mic inside beta apps", tagged with the front app) and the 2026-11-29 "tiny feedback everywhere" module: build one capture module that all three use. Size: medium (Mac capture + draft is small; routing into the queue depends on the queue existing).
+
+**Matt's words (verbatim):**
+
+> I want a way to click an element in a special way (super long hold or click with some modifier), and immediately have a text box open up where I can give feedback on THAT UI element in THAT app. It should get saved as a draft, which will then be taken care of eventually with our smart queueing system that groups like tasks.
+
 ## 2026-12-01 · ⌘N starts projectless and guesses the project as you type
 
 **Idea (Matt):** ⌘N should open what ⌘⌥N opens (a new thread with no project). As you write, even when you only paste a screenshot and before you send, a cheap model guesses the project from the content. The send button then says "Send to X", with a way to pick another project, create a new one, or keep it projectless.
