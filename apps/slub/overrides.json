@@ -171,6 +171,14 @@
         {
           "before": "  const appHosts = (\n    <>",
           "after": "  const appHosts = (\n    <>\n      <SlubBootstrap />"
+        },
+        {
+          "before": "      <SnapShotCoordinator />\n",
+          "after": "      <SnapShotCoordinator />\n      <AsanaDialogHost />\n"
+        },
+        {
+          "before": "import { SnapShotCoordinator } from \"../components/desktop/SnapShotCoordinator\";\n",
+          "after": "import { SnapShotCoordinator } from \"../components/desktop/SnapShotCoordinator\";\nimport { AsanaDialogHost } from \"../../../slub/AsanaBoard\";\n"
         }
       ]
     },
@@ -1139,15 +1147,15 @@
     {
       "upstream": "apps/web/src/components/settings/SettingsSidebarNav.tsx",
       "blob": "088673194ed48690a9f14eec0c69615c94eb00fc",
-      "reason": "Slub account onboarding and one-time iPhone sign-in",
+      "reason": "Slub account onboarding and one-time iPhone sign-in; an Asana entry that opens its setup",
       "edits": [
         {
           "before": "const T3ConnectSidebarSignIn = lazy(() =>",
-          "after": "const SlubAccountSettingsItem = lazy(() => import(\"../../../../slub/SlubAccount\").then((module) => ({ default: module.SlubAccountSettingsItem })));\n\nconst T3ConnectSidebarSignIn = lazy(() =>"
+          "after": "import { AsanaSettingsItem } from \"../../../../slub/AsanaBoard\";\nconst SlubAccountSettingsItem = lazy(() => import(\"../../../../slub/SlubAccount\").then((module) => ({ default: module.SlubAccountSettingsItem })));\n\nconst T3ConnectSidebarSignIn = lazy(() =>"
         },
         {
           "before": "{navGroups.map((group, index) => (",
-          "after": "<Suspense fallback={null}><SlubAccountSettingsItem /></Suspense>\n                  {navGroups.map((group, index) => ("
+          "after": "<Suspense fallback={null}><SlubAccountSettingsItem /></Suspense>\n                  <AsanaSettingsItem />\n                  {navGroups.map((group, index) => ("
         }
       ]
     },
@@ -1920,19 +1928,19 @@
       "edits": [
         {
           "before": "  | \"find\"\n  | \"new-thread-on-branch\"",
-          "after": "  | \"find\"\n  | \"summary\"\n  | \"asana-board\"\n  | \"new-thread-on-branch\""
+          "after": "  | \"find\"\n  | \"summary\"\n  | \"asana-board\"\n  | \"asana-card\"\n  | \"asana-link\"\n  | \"asana-setup\"\n  | \"new-thread-on-branch\""
         },
         {
           "before": "    \"find\",\n    \"new-thread-on-branch\",",
-          "after": "    \"find\",\n    \"summary\",\n    \"new-thread-on-branch\","
+          "after": "    \"find\",\n    \"summary\",\n    \"asana-board\",\n    \"asana-card\",\n    \"asana-setup\",\n    \"new-thread-on-branch\","
         },
         {
           "before": "      ? [{ id: \"find\" as const, label: resolve(msg(\"Find in thread\")), icon: \"text-search\" }]\n      : []),\n",
-          "after": "      ? [{ id: \"find\" as const, label: resolve(msg(\"Find in thread\")), icon: \"text-search\" }]\n      : []),\n    { id: \"summary\" as const, label: \"Summary\", icon: \"message-square\" },\n    ...(state.canOpenAsanaBoard\n      ? [{ id: \"asana-board\" as const, label: \"Open Asana board\", icon: \"folder\" }]\n      : []),\n"
+          "after": "      ? [{ id: \"find\" as const, label: resolve(msg(\"Find in thread\")), icon: \"text-search\" }]\n      : []),\n    { id: \"summary\" as const, label: \"Summary\", icon: \"message-square\" },\n    ...(state.canOpenAsanaBoard\n      ? [{ id: \"asana-board\" as const, label: \"Open Asana board\", icon: \"folder\" }]\n      : []),\n    ...(state.canOpenAsanaCard\n      ? [{ id: \"asana-card\" as const, label: \"Open this thread's Asana card\", icon: \"hash\" }]\n      : []),\n    ...(state.canOpenAsanaBoard\n      ? [{ id: \"asana-link\" as const, label: \"Link Asana card…\", icon: \"hash\" }]\n      : []),\n    ...(state.canSetUpAsana\n      ? [{ id: \"asana-setup\" as const, label: \"Set up Asana\", icon: \"folder\" }]\n      : []),\n"
         },
         {
           "before": "  readonly canTurnIntoProject?: boolean;\n}",
-          "after": "  readonly canTurnIntoProject?: boolean;\n  /** Asana is connected and the thread's project has a board. */\n  readonly canOpenAsanaBoard?: boolean;\n}"
+          "after": "  readonly canTurnIntoProject?: boolean;\n  /** Asana is connected and the thread's project has a board. */\n  readonly canOpenAsanaBoard?: boolean;\n  /** The thread has an Asana card. */\n  readonly canOpenAsanaCard?: boolean;\n  /** Asana is not set up for this thread yet. */\n  readonly canSetUpAsana?: boolean;\n}"
         },
         {
           "before": "  | \"turn-into-project\"\n  | \"project-settings\"",
@@ -1951,19 +1959,19 @@
     {
       "upstream": "apps/web/src/hooks/useThreadActionMenu.ts",
       "blob": "9c3bda0413ea2a9eafbe7d089588986989fecced",
-      "reason": "The Summary menu item opens the summary dialog",
+      "reason": "The Summary menu item opens the summary dialog; and the Asana board, card, link and setup items",
       "edits": [
         {
           "before": "import { useRouter } from \"@tanstack/react-router\";",
-          "after": "import { useRouter } from \"@tanstack/react-router\";\nimport { openThreadSummary } from \"../../../slub/threadSummaryStore\";\nimport { openAsanaBoardForThread } from \"../../../slub/AsanaBoard\";\nimport { hasAsanaBoard } from \"../../../slub/asanaStore\";"
+          "after": "import { useRouter } from \"@tanstack/react-router\";\nimport { openThreadSummary } from \"../../../slub/threadSummaryStore\";\nimport {\n  openAsanaBoardForThread,\n  openAsanaCardForThread,\n  openAsanaSetup,\n  openLinkAsanaCard,\n} from \"../../../slub/AsanaBoard\";\nimport { asanaMenuState } from \"../../../slub/asanaStore\";"
         },
         {
           "before": "        case \"find\":\n          onFind?.(threadRef);\n          return;",
-          "after": "        case \"asana-board\":\n          void openAsanaBoardForThread(threadRef, thread.projectId);\n          return;\n        case \"summary\":\n          void openThreadSummary(threadRef, thread.title);\n          return;\n        case \"find\":\n          onFind?.(threadRef);\n          return;"
+          "after": "        case \"asana-card\":\n          void openAsanaCardForThread(threadRef, thread.projectId);\n          return;\n        case \"asana-link\":\n          openLinkAsanaCard(threadRef, thread.projectId);\n          return;\n        case \"asana-setup\":\n          openAsanaSetup(threadRef, thread.projectId);\n          return;\n        case \"asana-board\":\n          void openAsanaBoardForThread(threadRef, thread.projectId);\n          return;\n        case \"summary\":\n          void openThreadSummary(threadRef, thread.title);\n          return;\n        case \"find\":\n          onFind?.(threadRef);\n          return;"
         },
         {
           "before": "      canTurnIntoProject: canTurnThreadIntoProject(threadRef),\n    });",
-          "after": "      canTurnIntoProject: canTurnThreadIntoProject(threadRef),\n      canOpenAsanaBoard: hasAsanaBoard(threadRef),\n    });"
+          "after": "      canTurnIntoProject: canTurnThreadIntoProject(threadRef),\n      canOpenAsanaBoard: asanaMenuState(threadRef).hasBoard,\n      canOpenAsanaCard: asanaMenuState(threadRef).hasCard,\n      canSetUpAsana: asanaMenuState(threadRef).needsSetup,\n    });"
         }
       ]
     },
@@ -1974,11 +1982,11 @@
       "edits": [
         {
           "before": "import { ThreadTitleInstructionsSettings } from \"./ThreadTitleInstructionsSettings\";",
-          "after": "import { ThreadTitleInstructionsSettings } from \"./ThreadTitleInstructionsSettings\";\nimport { SlubThreadSummarySetting } from \"../../../../slub/ThreadSummary\";\nimport { SlubAsanaSettings } from \"../../../../slub/AsanaBoard\";"
+          "after": "import { ThreadTitleInstructionsSettings } from \"./ThreadTitleInstructionsSettings\";\nimport { SlubThreadSummarySetting } from \"../../../../slub/ThreadSummary\";"
         },
         {
           "before": "          <ThreadTitleInstructionsSettings />\n",
-          "after": "          <ThreadTitleInstructionsSettings />\n          <SlubThreadSummarySetting />\n          <SlubAsanaSettings />\n"
+          "after": "          <ThreadTitleInstructionsSettings />\n          <SlubThreadSummarySetting />\n"
         },
         {
           "before": "import { SlubThreadSummarySetting } from \"../../../../slub/ThreadSummary\";",

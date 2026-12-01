@@ -130,7 +130,7 @@ On first run, picks a dictation engine automatically (saved Groq key, then OpenR
 - **Overlaps upstream:** Voice settings defaults and onboarding
 - **Slub files:** `Bootstrap.tsx`, `firstRun.ts`, `useFirstRunDictation.ts`
 - **Upstream overrides:**
-  - `apps/web/src/routes/__root.tsx`: 2 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
+  - `apps/web/src/routes/__root.tsx`: 4 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
 - **Upstream code it imports:**
   - `apps/web/src/hooks/useTheme.ts`: `refreshTheme`
   - `apps/web/src/speech/appleSpeech.ts`: `useAppleSpeechLocales`
@@ -332,7 +332,7 @@ A top-level account item, skippable first-run sign-in, and authenticated one-tim
 - **Overlaps upstream:** Web/desktop Clerk sign-in and relay client API
 - **Slub files:** `SlubAccount.tsx`, `phoneSignIn.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/settings/SettingsSidebarNav.tsx`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
+  - `apps/web/src/components/settings/SettingsSidebarNav.tsx`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in; an Asana entry that opens its setup.
   - `apps/web/src/components/clerk/BrowserManagedAuthShell.tsx`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
   - `apps/web/src/components/clerk/ElectronManagedAuthShell.tsx`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
   - `packages/contracts/src/relay.ts`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
@@ -483,7 +483,7 @@ Each thread keeps a rolling summary, updated with the text-generation model when
   - `apps/server/src/mcp/OrchestratorMcpService.ts`: 6 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card.
   - `packages/client-runtime/src/state/server.ts`: 4 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
-  - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog.
+  - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog; and the Asana board, card, link and setup items.
   - `apps/web/src/components/Sidebar.tsx`: 14 exact edits. Sidebar rows leave out a machine or provider that every row shares.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 4 exact edits. Thread summaries switch in Settings.
 - **Upstream code it imports:**
@@ -671,7 +671,7 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
   - `apps/server/src/mcp/OrchestratorMcpService.ts`: 6 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card.
   - `apps/server/src/server.ts`: 6 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card.
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
-  - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog.
+  - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog; and the Asana board, card, link and setup items.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 4 exact edits. Thread summaries switch in Settings.
   - `packages/shared/src/t3McpToolPresentation.ts`: 2 exact edits. The Asana card tool has a name in the activity feed.
   - `apps/web/src/components/chat/ChatHeader.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
@@ -693,6 +693,7 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
   - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogClose`, `DialogDescription`, `DialogFooter`, `DialogHeader`, `DialogPanel`, `DialogPopup`, `DialogTitle`
   - `apps/web/src/components/ui/input.tsx`: `Input`
   - `apps/web/src/components/ui/menu.tsx`: `Menu`, `MenuItem`, `MenuPopup`, `MenuSeparator`, `MenuTrigger`
+  - `apps/web/src/components/ui/sidebar.tsx`: `SidebarMenu`, `SidebarMenuButton`, `SidebarMenuItem`
   - `apps/web/src/components/ui/switch.tsx`: `Switch`
   - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
   - `apps/web/src/composerDraftStore.ts`: `useComposerDraftStore`

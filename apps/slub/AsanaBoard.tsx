@@ -30,6 +30,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from "../web/src/components/ui/menu";
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "../web/src/components/ui/sidebar";
 import { Switch } from "../web/src/components/ui/switch";
 import { stackedThreadToast, toastManager } from "../web/src/components/ui/toast";
 import { useComposerDraftStore } from "../web/src/composerDraftStore";
@@ -43,7 +44,9 @@ import {
   asanaCall,
   knownLinkBases,
   refreshThreadAsana,
+  requestAsanaDialog,
   setThreadAsana,
+  useAsanaDialogRequest,
   useThreadAsana,
 } from "./asanaStore.ts";
 import { parseSlubLink, type SlubLink } from "./asanaLinks.ts";
@@ -90,6 +93,38 @@ export async function openAsanaBoardForThread(
     return notify("error", "No Asana board for this project", "Add one in the project's settings.");
   }
   await openAsanaUrl(threadRef, boardUrl);
+}
+
+/** The thread menu's "Open this thread's Asana card" item. */
+export async function openAsanaCardForThread(
+  threadRef: ScopedThreadRef,
+  projectId: string,
+): Promise<void> {
+  const outcome = await asanaCall(threadRef.environmentId, {
+    action: "state",
+    projectId,
+    threadId: threadRef.threadId,
+  });
+  if (!outcome.ok) return notify("error", "Could not reach Asana", outcome.message);
+  const { link } = outcome.result;
+  if (link === null) return notify("error", "This thread has no Asana card", "Link one first.");
+  await openAsanaUrl(threadRef, link.url);
+}
+
+/** The thread menu's "Link Asana card…" item. */
+export function openLinkAsanaCard(threadRef: ScopedThreadRef, projectId: string): void {
+  requestAsanaDialog({ kind: "link", threadRef, projectId });
+}
+
+/** The "Set up Asana" menu item and header button; the project's board can be set there too. */
+export function openAsanaSetup(threadRef: ScopedThreadRef | null, projectId: string | null): void {
+  requestAsanaDialog({
+    kind: "setup",
+    project:
+      threadRef === null || projectId === null
+        ? null
+        : { environmentId: threadRef.environmentId, id: projectId, threadId: threadRef.threadId },
+  });
 }
 
 // ── Opening Slub links ──────────────────────────────────────────────────────────────────────
@@ -199,7 +234,6 @@ export function AsanaThreadControls({
   readonly projectId: string;
 }) {
   const state = useThreadAsana(threadRef);
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const { environmentId, threadId } = threadRef;
 
@@ -207,9 +241,24 @@ export function AsanaThreadControls({
     void refreshThreadAsana({ environmentId, threadId }, projectId);
   }, [environmentId, threadId, projectId]);
 
-  if (state.status !== "ready" || !state.result.connected) return null;
-  const { boardUrl, link } = state.result;
-  if (boardUrl === null && link === null) return null;
+  if (state.status !== "ready") return null;
+  const { boardUrl, link, connected } = state.result;
+  if (!connected || (boardUrl === null && link === null)) {
+    return (
+      <Button
+        size="xs"
+        variant="outline"
+        type="button"
+        aria-label="Set up Asana"
+        className="shrink-0"
+        onClick={() => openAsanaSetup(threadRef, projectId)}
+      >
+        <KanbanSquareIcon />
+        Asana
+      </Button>
+    );
+  }
+  const openLinkDialog = () => openLinkAsanaCard(threadRef, projectId);
 
   const unlink = async () => {
     setBusy(true);
@@ -235,7 +284,7 @@ export function AsanaThreadControls({
       )}
       {link === null ? (
         boardUrl === null ? null : (
-          <Button size="xs" variant="ghost-muted" type="button" onClick={() => setDialogOpen(true)}>
+          <Button size="xs" variant="ghost-muted" type="button" onClick={openLinkDialog}>
             Link card
           </Button>
         )
@@ -258,20 +307,12 @@ export function AsanaThreadControls({
           </MenuTrigger>
           <MenuPopup align="end">
             <MenuItem onClick={() => void openAsanaUrl(threadRef, link.url)}>Open card</MenuItem>
-            <MenuItem onClick={() => setDialogOpen(true)}>Change card</MenuItem>
+            <MenuItem onClick={openLinkDialog}>Change card</MenuItem>
             <MenuSeparator />
             <MenuItem onClick={() => void unlink()}>Unlink</MenuItem>
           </MenuPopup>
         </Menu>
       )}
-      {dialogOpen ? (
-        <LinkCardDialog
-          environmentId={environmentId}
-          threadId={threadId}
-          projectId={projectId}
-          onClose={() => setDialogOpen(false)}
-        />
-      ) : null}
     </div>
   );
 }
@@ -345,6 +386,87 @@ function LinkCardDialog({
         </DialogFooter>
       </DialogPopup>
     </Dialog>
+  );
+}
+
+// ── Asana dialogs, shown from the header, the thread menu and the command palette ───────────
+
+/** Mounted once at the app root; shows whichever Asana dialog was last requested. */
+export function AsanaDialogHost() {
+  const request = useAsanaDialogRequest();
+  const close = () => requestAsanaDialog(null);
+  if (request === null) return null;
+  if (request.kind === "link") {
+    return (
+      <LinkCardDialog
+        environmentId={request.threadRef.environmentId}
+        threadId={request.threadRef.threadId}
+        projectId={request.projectId}
+        onClose={close}
+      />
+    );
+  }
+  const { project } = request;
+  return (
+    <AsanaSetupDialog
+      project={project}
+      onClose={() => {
+        close();
+        // The header shows what the dialog just changed.
+        if (project !== null) {
+          void refreshThreadAsana(project, project.id, { force: true });
+        }
+      }}
+    />
+  );
+}
+
+function AsanaSetupDialog({
+  project,
+  onClose,
+}: {
+  readonly project: { readonly environmentId: EnvironmentId; readonly id: string } | null;
+  readonly onClose: () => void;
+}) {
+  return (
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
+      <DialogPopup className="sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle>Asana</DialogTitle>
+          <DialogDescription>
+            Connect Asana, then give each project its board. Threads then open the board and get
+            cards on it.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogPanel>
+          <SlubAsanaSettings />
+          {project === null ? (
+            <p className="px-1 pt-3 text-muted-foreground text-xs">
+              Set a project's board in Settings → Projects, or open Asana from one of its threads.
+            </p>
+          ) : (
+            <ProjectAsanaBoardRow members={[project]} />
+          )}
+        </DialogPanel>
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" />}>Done</DialogClose>
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
+  );
+}
+
+/** The Asana entry in the Settings sidebar. */
+export function AsanaSettingsItem() {
+  return (
+    <SidebarMenu>
+      <SidebarMenuItem>
+        <SidebarMenuButton onClick={() => openAsanaSetup(null, null)}>
+          <KanbanSquareIcon />
+          <span>Asana</span>
+        </SidebarMenuButton>
+      </SidebarMenuItem>
+    </SidebarMenu>
   );
 }
 
