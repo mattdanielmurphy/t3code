@@ -1,0 +1,3 @@
+# Slub Code ideas
+
+- 2026-12-01 · Matt · **Package QMD with Slub Code.** On first run, Slub Code installs QMD (`bun install -g @tobilu/qmd`), sets up default collections (Obsidian vault, thread exports, school/docs folders the user picks) and exposes search to every agent as a built-in tool, so a new Mac never silently loses search again. Take: strong idea; this Mac ran 4 days with no index and nobody noticed. Ship it as an install-and-check step plus a health check ("index is N hours stale"), not by bundling QMD inside the app: QMD is a CLI with a ~300 MB model download and native build steps, so bundling bloats the app and breaks on updates. Medium build: first-run step, settings page for collections, refresh job, an agent tool.
