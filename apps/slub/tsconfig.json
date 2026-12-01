@@ -29,6 +29,8 @@
     "scripts/seed-groq-key-impl.ts",
     "threadSummaryServer.ts",
     "chainRotationServer.ts",
-    "tests/threadSummary.test.ts"
+    "tests/threadSummary.test.ts",
+    "asanaServer.ts",
+    "tests/asana.test.ts"
   ]
 }

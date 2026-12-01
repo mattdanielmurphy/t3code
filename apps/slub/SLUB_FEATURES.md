@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 28 features covering 129 upstream overrides.
+Pinned to T3 v0.1.13: 29 features covering 137 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -19,7 +19,7 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
   - `apps/web/src/components/sidebar/SidebarUpdatePill.tsx`: 16 exact edits. Slub source updater status takes priority in the existing sidebar update control.
   - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`: 1 exact edit. Share the running-thread count with the Slub restart offer and update pill..
   - `apps/web/src/hooks/useHandleNewThread.ts`: 2 exact edits. Every way to start a thread passes through this handler; Slub offers a ready update from it..
-  - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
+  - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 2 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 2 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 7 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
@@ -49,16 +49,16 @@ Recordings of any length are transcribed in ordered background chunks of at most
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/pcmWorklet.ts`: replaced by `overrides/pcmWorklet.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/voiceInputSession.ts`: replaced by `overrides/voiceInputSession.ts`. Bounded background transcription without a five-minute capture stop.
-  - `apps/web/src/i18n/translations/de.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/en.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/es.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/fr.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/ja.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/ko.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/pt-BR.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/ru.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/sv.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/zh.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/de.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/en.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/es.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/fr.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ja.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ko.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/pt-BR.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ru.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/sv.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/zh.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
 - **Upstream code it imports:**
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
   - `apps/web/src/i18n/messages.ts`: `m`
@@ -209,7 +209,7 @@ Keeps the app's data in ~/.slub instead of ~/.t3 and opens slubcode:// links the
 - **Overlaps upstream:** Desktop data location and app links
 - **Upstream overrides:**
   - `apps/desktop/src/app/DesktopStatePaths.ts`: 1 exact edit. Slub keeps its data in ~/.slub.
-  - `apps/desktop/src/app/DesktopClerk.ts`: 1 exact edit. slubcode:// links behave like t3code:// links.
+  - `apps/desktop/src/app/DesktopClerk.ts`: 3 exact edits. slubcode:// links behave like t3code:// links.
 - **Keywords the audit matches:** slub home, .slub, T3CODE_HOME, slubcode, url scheme, deep link
 
 ## Sidebar cards with large project icons
@@ -277,7 +277,7 @@ Slub's own defaults.json replaces upstream defaults; the owner can promote a cha
 - **Overlaps upstream:** Settings contract, server RPC and settings service
 - **Slub files:** `defaultsContract.ts`, `defaultsServer.ts`, `settingDefaults.ts`, `settingsChangeLog.ts`, `clientSettingsChangeLog.ts`
 - **Upstream overrides:**
-  - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
+  - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 2 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 2 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 7 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
@@ -407,8 +407,8 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `apps/server/src/orchestration-v2/ProjectionStore.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadMessageIntake.ts`: 1 exact edit. Settlements: images and files kept with a settle note are claimed by the thread.
-  - `apps/server/src/mcp/toolkits/thread/tools.ts`: 3 exact edits. Settlements: carry the settle note and outcome through the server.
-  - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/mcp/toolkits/thread/tools.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 4 exact edits. Settlements: carry the settle note and outcome through the server.
   - `packages/client-runtime/src/operations/commands.ts`: 3 exact edits. Settlements: settle a thread with a note and outcome.
   - `packages/client-runtime/src/state/threadCommands.ts`: 1 exact edit. Settlements: settle a thread with a note and outcome.
   - `packages/client-runtime/src/state/models.ts`: 2 exact edits. Settlements: carry a thread's saved settlements to the clients.
@@ -461,17 +461,17 @@ Each thread keeps a rolling summary, updated with the text-generation model when
 - **Overlaps upstream:** Server reactor and store, websocket method, MCP thread read, thread menu, Settings
 - **Slub files:** `threadSummaryContract.ts`, `threadSummaryServer.ts`, `threadSummaryStore.ts`, `ThreadSummary.tsx`
 - **Upstream overrides:**
-  - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
+  - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 2 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
-  - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included.
+  - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 2 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 7 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `apps/server/src/server.ts`: 6 exact edits. Keeps each thread's rolling summary up to date when a turn settles.
-  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 6 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick).
+  - `apps/server/src/server.ts`: 6 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card.
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 6 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card.
   - `packages/client-runtime/src/state/server.ts`: 2 exact edits. Slub's settings-defaults commands on the environment server atoms.
-  - `apps/web/src/components/threadActionMenu.logic.ts`: 3 exact edits. A Summary item in the thread menu.
-  - `apps/web/src/hooks/useThreadActionMenu.ts`: 2 exact edits. The Summary menu item opens the summary dialog.
+  - `apps/web/src/components/threadActionMenu.logic.ts`: 4 exact edits. A Summary item in the thread menu.
+  - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog.
   - `apps/web/src/components/Sidebar.tsx`: 10 exact edits. Sidebar rows leave out a machine or provider that every row shares.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 4 exact edits. Thread summaries switch in Settings.
 - **Upstream code it imports:**
@@ -504,29 +504,29 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
 - **Upstream overrides:**
   - `packages/contracts/src/orchestrationV2.ts`: 8 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
   - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
-  - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
+  - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 2 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: 17 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn; the thread keeps its Auto/lock mode.
   - `apps/server/src/orchestration-v2/contextBoundary.ts`: 1 exact edit. Chain rotation: an undone summary rotation is not a context boundary.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
-  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 6 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick).
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 6 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 2 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 7 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `apps/server/src/server.ts`: 6 exact edits. Keeps each thread's rolling summary up to date when a turn settles.
+  - `apps/server/src/server.ts`: 6 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card.
   - `packages/client-runtime/src/state/server.ts`: 2 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 3 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 4 exact edits. Thread summaries switch in Settings.
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 2 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for.
-  - `apps/web/src/i18n/translations/de.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/en.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/es.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/fr.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/ja.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/ko.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/pt-BR.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/ru.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/sv.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/zh.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/de.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/en.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/es.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/fr.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ja.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ko.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/pt-BR.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ru.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/sv.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/zh.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/de.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/en.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/es.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
@@ -580,20 +580,20 @@ Claude and Codex effort gains Auto: a small local scorer picks a level for each 
 - **Overlaps upstream:** Server send path (Orchestrator), provider option descriptors, composer, Settings default pickers, message rows (web, mobile), MCP send and launch
 - **Slub files:** `thinkingEffort.ts`, `thinkingEffortDraft.ts`, `ThinkingLock.tsx`, `AutoEffortLabel.tsx`
 - **Upstream overrides:**
-  - `apps/web/src/i18n/translations/de.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/en.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/es.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/fr.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/ja.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/ko.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/pt-BR.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/ru.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/sv.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
-  - `apps/web/src/i18n/translations/zh.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/de.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/en.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/es.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/fr.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ja.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ko.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/pt-BR.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/ru.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/sv.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
+  - `apps/web/src/i18n/translations/zh.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings.
   - `packages/contracts/src/orchestrationV2.ts`: 8 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: 17 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn; the thread keeps its Auto/lock mode.
-  - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included.
-  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 6 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick).
+  - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 6 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card.
   - `apps/server/src/orchestration-v2/modelSwitch.ts`: 3 exact edits. Auto thinking level: effort changes Auto made itself show no divider; the user message records the Auto level.
   - `apps/server/src/claudeModelOptions.ts`: 2 exact edits. Auto thinking level: a stray Auto reaching Claude means no effort.
   - `apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts`: 2 exact edits. Auto thinking level: a stray Auto reaching a Codex turn means the default effort.
@@ -636,6 +636,66 @@ Claude and Codex effort gains Auto: a small local scorer picks a level for each 
   - `packages/contracts/src/index.ts`: `ModelCapabilities`, `ProviderOptionDescriptor`, `ProviderInstanceId`, `ScopedThreadRef`, `EnvironmentId`, `ModelSelection`, `ProjectId`
   - `packages/shared/src/projectSettings.ts`: `resolveProjectSettings`
 - **Keywords the audit matches:** effort, thinking level, reasoning effort, auto effort, lock, ultrathink, per prompt
+
+## Asana board and thread-to-card links
+
+Connect Asana with a personal access token (kept as a server secret) and give a project its Asana board address. Threads get a Board button that opens the board in the side browser pane (a new tab on the web) and a chip for the linked card (open, change, unlink). After three turns a top-level thread links to a card with a matching name or gets a new card in the In progress section; unlinking stops that for the thread. Cards carry an https link that opens the thread, and a new-from-card link that starts a thread in the project whose board holds the card; the desktop app handles both in the side pane and from slubcode:// links, and the static bounce page in open-slub/ turns the https links into slubcode:// links elsewhere. Agents link, unlink and read a thread's card with MCP tools, and t3_thread_read includes it.
+
+- **ID:** `asana-link`
+- **Overlaps upstream:** Server service and worker, websocket method, MCP thread tools, thread header, thread menu, Settings, desktop link handling, iPhone thread header
+- **Slub files:** `asanaLinks.ts`, `asanaCore.ts`, `asanaContract.ts`, `asanaApi.ts`, `asanaServer.ts`, `asanaStore.ts`, `asanaPending.ts`, `AsanaBoard.tsx`, `mobile/AsanaHeader.tsx`
+- **Upstream overrides:**
+  - `apps/desktop/src/app/DesktopClerk.ts`: 3 exact edits. slubcode:// links behave like t3code:// links.
+  - `apps/desktop/src/preview/Manager.ts`: 4 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page.
+  - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
+  - `packages/contracts/src/clientRpcPermissions.ts`: 2 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 2 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 7 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `packages/client-runtime/src/state/server.ts`: 2 exact edits. Slub's settings-defaults commands on the environment server atoms.
+  - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 4 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/mcp/toolkits/thread/tools.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 6 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card.
+  - `apps/server/src/server.ts`: 6 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card.
+  - `apps/web/src/components/threadActionMenu.logic.ts`: 4 exact edits. A Summary item in the thread menu.
+  - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog.
+  - `apps/web/src/components/settings/SettingsPanels.tsx`: 4 exact edits. Thread summaries switch in Settings.
+  - `packages/shared/src/t3McpToolPresentation.ts`: 1 exact edit. The Asana card tool has a name in the activity feed.
+  - `apps/web/src/components/chat/ChatHeader.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
+  - `apps/web/src/components/settings/ProjectSettingsPanel.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
+  - `apps/web/src/components/desktop/DesktopWebLinkCoordinator.tsx`: 3 exact edits. Asana: board button and card chip, Settings rows, link routing.
+  - `apps/web/src/browser/ElectronBrowserHost.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
+  - `apps/mobile/src/features/threads/ThreadHeader.tsx`: 4 exact edits. The thread header shows the project's Asana board and the thread's card as buttons that open them.
+  - `apps/mobile/src/features/threads/ThreadRouteScreen.tsx`: 1 exact edit. The thread header needs the thread's project to find its Asana board.
+- **Upstream code it imports:**
+  - `apps/server/src/auth/ServerSecretStore.ts`
+  - `apps/server/src/environment/ServerEnvironment.ts`
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`
+  - `apps/server/src/orchestration-v2/ProjectionStore.ts`
+  - `apps/server/src/serverActivation.ts`: `forkParked`
+  - `apps/web/src/browser/browserLinkTarget.ts`: `canOpenLinksInApp`
+  - `apps/web/src/browser/openFileInPreview.ts`: `openUrlInPreview`, `OpenPreviewMutation`
+  - `apps/web/src/components/settings/settingsLayout.tsx`: `SettingsRow`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogClose`, `DialogDescription`, `DialogFooter`, `DialogHeader`, `DialogPanel`, `DialogPopup`, `DialogTitle`
+  - `apps/web/src/components/ui/input.tsx`: `Input`
+  - `apps/web/src/components/ui/menu.tsx`: `Menu`, `MenuItem`, `MenuPopup`, `MenuSeparator`, `MenuTrigger`
+  - `apps/web/src/components/ui/switch.tsx`: `Switch`
+  - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
+  - `apps/web/src/composerDraftStore.ts`: `useComposerDraftStore`
+  - `apps/web/src/hooks/useHandleNewThread.ts`: `createNewThreadHandler`
+  - `apps/web/src/localApi.ts`: `readLocalApi`
+  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/state/environments.ts`: `readPrimaryEnvironmentId`, `usePrimaryEnvironmentId`
+  - `apps/web/src/state/preview.ts`: `previewEnvironment`
+  - `apps/web/src/state/query.ts`: `formatEnvironmentQueryError`
+  - `apps/web/src/state/server.ts`: `serverEnvironment`
+  - `apps/web/src/state/threads.ts`: `environmentThreadShells`
+  - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`
+  - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `AtomCommand`
+  - `packages/contracts/src/index.ts`: `isDelegatedAppThread`, `ThreadId`, `EnvironmentId`, `ProjectId`, `ScopedThreadRef`
+  - `packages/shared/src/searchRanking.ts`: `normalizeSearchQuery`
+- **Keywords the audit matches:** asana, kanban, board, card, task link, open.slub.cc, slubcode
 
 ## Tooling (not features)
 

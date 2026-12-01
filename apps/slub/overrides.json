@@ -335,10 +335,6 @@
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"Die Transkription kommt nicht hinterher\",\n  \"afaa52a782a04417\": \"Die Aufnahme wird gestoppt, wenn die Transkription nicht aufholen kann. Ihre aufgenommenen Worte werden weiterhin transkribiert.\",\n  \"92176771de05a353\": \"Aufnahme gestoppt, während die Transkription aufholt\",\n  \"498edf5047c025d2\": \"Ihre aufgenommenen Worte werden noch transkribiert.\",\n  \"333ca2faa4e935a3\": \"Hat nicht funktioniert\",\n  \"de570747e1e7cdfa\": \"Zurückgestellt\",\n  \"d3d206fd083f7aa4\": \"Ergebnis\",\n  \"15b6a43a4e22cae9\": \"Kurze Notiz hinzufügen (optional)\",\n  \"f3439d1621a2cd1a\": \"Notiz hinzufügen\",\n  \"22d86168569bb964\": \"Notiz bearbeiten\",\n  \"83be7b76863cadb1\": \"Abschluss konnte nicht gespeichert werden\",\n  \"0c0761b14de67cd1\": \"Abschließen und als Notiz speichern\",\n  \"8f9c27e04115b56c\": \"Eine Notiz darf bis zu {max} Zeichen lang sein\"\n}"
-        },
-        {
-          "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"Neue Sitzung aus der Zusammenfassung\",\n  \"3a672568f2d0fa05\": \"Der Thread war eine Weile inaktiv, daher hat diese Nachricht eine neue Agent-Sitzung gestartet. Diese bekam zuerst den folgenden Text.\",\n  \"22bda2064e375ed7\": \"Zusammenfassung wird geladen…\",\n  \"56ed6094062a029c\": \"Die Zusammenfassung konnte nicht geladen werden.\",\n  \"f4297f7b27ab6b92\": \"Die Zusammenfassung ist nicht mehr gespeichert.\",\n  \"8e8c07b645fb2482\": \"Rückgängig gemacht: Die Nachricht wurde erneut in der früheren Sitzung gesendet.\",\n  \"d5161033ace44d3e\": \"Wird rückgängig gemacht…\",\n  \"b87d7b05e88320ea\": \"Neue Sitzung · aus der Zusammenfassung\",\n  \"587d58ac31d2211e\": \"Die Zusammenfassung anzeigen, mit der diese Sitzung gestartet wurde\",\n  \"fb35048d6efa39af\": \"Neue Sitzung nach langer Inaktivität\",\n  \"3c0d93515a80a395\": \"Wenn Sie einem Thread schreiben, der über {idle} Minuten inaktiv war und viel Kontext enthält, wird eine neue Agent-Sitzung aus der Thread-Zusammenfassung gestartet, statt die alte fortzusetzen. Über die Trennlinie können Sie die Zusammenfassung ansehen und das Ganze rückgängig machen.\"\n}"
         },
         {
@@ -352,10 +348,6 @@
       "blob": "f07c9c1f0d6da89c18783f24078c82d9251f67a2",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
-        {
-          "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"Transcription is falling behind\",\n  \"afaa52a782a04417\": \"Recording will stop if transcription cannot catch up. Your recorded words will still be transcribed.\",\n  \"92176771de05a353\": \"Recording stopped while transcription catches up\",\n  \"498edf5047c025d2\": \"Your recorded words are still being transcribed.\",\n  \"333ca2faa4e935a3\": \"Didn't work\",\n  \"de570747e1e7cdfa\": \"On hold\",\n  \"d3d206fd083f7aa4\": \"Outcome\",\n  \"15b6a43a4e22cae9\": \"Add a short note (optional)\",\n  \"f3439d1621a2cd1a\": \"Add note\",\n  \"22d86168569bb964\": \"Edit note\",\n  \"83be7b76863cadb1\": \"Failed to save settlement\",\n  \"0c0761b14de67cd1\": \"Settle and save this as a note\",\n  \"8f9c27e04115b56c\": \"A note can be up to {max} characters\"\n}"
-        },
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"New session from summary\",\n  \"3a672568f2d0fa05\": \"The thread sat idle for a while, so this message started a fresh agent session. It was given this text first.\",\n  \"22bda2064e375ed7\": \"Loading the summary…\",\n  \"56ed6094062a029c\": \"Could not load the summary.\",\n  \"f4297f7b27ab6b92\": \"The summary is no longer stored.\",\n  \"8e8c07b645fb2482\": \"Undone: the message was sent again on the earlier session.\",\n  \"d5161033ace44d3e\": \"Undoing…\",\n  \"b87d7b05e88320ea\": \"New session · from summary\",\n  \"587d58ac31d2211e\": \"Show the summary this session started from\",\n  \"fb35048d6efa39af\": \"Fresh session after a long idle\",\n  \"3c0d93515a80a395\": \"When you message a thread that has sat idle for over {idle} minutes and holds a lot of context, start a new agent session from the thread summary instead of resuming the old one. The divider lets you see the summary and undo.\"\n}"
@@ -373,10 +365,6 @@
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"La transcripción se está retrasando\",\n  \"afaa52a782a04417\": \"La grabación se detendrá si la transcripción no puede ponerse al día. Tus palabras grabadas se seguirán transcribiendo.\",\n  \"92176771de05a353\": \"Grabación detenida mientras la transcripción se pone al día\",\n  \"498edf5047c025d2\": \"Tus palabras grabadas se siguen transcribiendo.\",\n  \"333ca2faa4e935a3\": \"No funcionó\",\n  \"de570747e1e7cdfa\": \"En espera\",\n  \"d3d206fd083f7aa4\": \"Resultado\",\n  \"15b6a43a4e22cae9\": \"Añade una nota breve (opcional)\",\n  \"f3439d1621a2cd1a\": \"Añadir nota\",\n  \"22d86168569bb964\": \"Editar nota\",\n  \"83be7b76863cadb1\": \"No se pudo guardar el cierre\",\n  \"0c0761b14de67cd1\": \"Resolver y guardar esto como nota\",\n  \"8f9c27e04115b56c\": \"Una nota puede tener hasta {max} caracteres\"\n}"
-        },
-        {
-          "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"Nueva sesión desde el resumen\",\n  \"3a672568f2d0fa05\": \"El hilo llevaba un tiempo inactivo, así que este mensaje inició una sesión de agente nueva. Recibió este texto primero.\",\n  \"22bda2064e375ed7\": \"Cargando el resumen…\",\n  \"56ed6094062a029c\": \"No se pudo cargar el resumen.\",\n  \"f4297f7b27ab6b92\": \"El resumen ya no está guardado.\",\n  \"8e8c07b645fb2482\": \"Deshecho: el mensaje se volvió a enviar en la sesión anterior.\",\n  \"d5161033ace44d3e\": \"Deshaciendo…\",\n  \"b87d7b05e88320ea\": \"Nueva sesión · desde el resumen\",\n  \"587d58ac31d2211e\": \"Mostrar el resumen con el que empezó esta sesión\",\n  \"fb35048d6efa39af\": \"Sesión nueva tras una larga inactividad\",\n  \"3c0d93515a80a395\": \"Cuando envías un mensaje a un hilo que lleva inactivo más de {idle} minutos y tiene mucho contexto, se inicia una sesión de agente nueva a partir del resumen del hilo en lugar de retomar la anterior. El separador te permite ver el resumen y deshacer.\"\n}"
         },
         {
@@ -390,10 +378,6 @@
       "blob": "7cb78bf164b121d4df7193840a118430fb73bddd",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
-        {
-          "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"La transcription prend du retard\",\n  \"afaa52a782a04417\": \"L’enregistrement s’arrêtera si la transcription ne peut pas rattraper son retard. Vos paroles enregistrées seront toujours transcrites.\",\n  \"92176771de05a353\": \"Enregistrement arrêté pendant que la transcription rattrape son retard\",\n  \"498edf5047c025d2\": \"Vos paroles enregistrées sont toujours en cours de transcription.\",\n  \"333ca2faa4e935a3\": \"N'a pas fonctionné\",\n  \"de570747e1e7cdfa\": \"En attente\",\n  \"d3d206fd083f7aa4\": \"Résultat\",\n  \"15b6a43a4e22cae9\": \"Ajouter une courte note (facultatif)\",\n  \"f3439d1621a2cd1a\": \"Ajouter une note\",\n  \"22d86168569bb964\": \"Modifier la note\",\n  \"83be7b76863cadb1\": \"Impossible d'enregistrer le règlement\",\n  \"0c0761b14de67cd1\": \"Régler et enregistrer ceci comme note\",\n  \"8f9c27e04115b56c\": \"Une note peut contenir jusqu'à {max} caractères\"\n}"
-        },
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"Nouvelle session à partir du résumé\",\n  \"3a672568f2d0fa05\": \"Le fil était inactif depuis un moment, donc ce message a démarré une nouvelle session d'agent. Elle a d'abord reçu ce texte.\",\n  \"22bda2064e375ed7\": \"Chargement du résumé…\",\n  \"56ed6094062a029c\": \"Impossible de charger le résumé.\",\n  \"f4297f7b27ab6b92\": \"Le résumé n'est plus enregistré.\",\n  \"8e8c07b645fb2482\": \"Annulé : le message a été renvoyé dans la session précédente.\",\n  \"d5161033ace44d3e\": \"Annulation…\",\n  \"b87d7b05e88320ea\": \"Nouvelle session · à partir du résumé\",\n  \"587d58ac31d2211e\": \"Afficher le résumé avec lequel cette session a démarré\",\n  \"fb35048d6efa39af\": \"Nouvelle session après une longue inactivité\",\n  \"3c0d93515a80a395\": \"Quand vous écrivez dans un fil inactif depuis plus de {idle} minutes et qui contient beaucoup de contexte, une nouvelle session d'agent démarre à partir du résumé du fil au lieu de reprendre l'ancienne. Le séparateur permet de voir le résumé et d'annuler.\"\n}"
@@ -411,10 +395,6 @@
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"文字起こしが遅れています\",\n  \"afaa52a782a04417\": \"文字起こしが追いつかない場合、録音は停止します。録音済みの音声の文字起こしは続行されます。\",\n  \"92176771de05a353\": \"文字起こしが追いつくまで録音を停止しました\",\n  \"498edf5047c025d2\": \"録音済みの音声の文字起こしを続行しています。\",\n  \"333ca2faa4e935a3\": \"うまくいかなかった\",\n  \"de570747e1e7cdfa\": \"保留中\",\n  \"d3d206fd083f7aa4\": \"結果\",\n  \"15b6a43a4e22cae9\": \"短いメモを追加(任意)\",\n  \"f3439d1621a2cd1a\": \"メモを追加\",\n  \"22d86168569bb964\": \"メモを編集\",\n  \"83be7b76863cadb1\": \"決着の保存に失敗しました\",\n  \"0c0761b14de67cd1\": \"決着にしてこれをメモとして保存\",\n  \"8f9c27e04115b56c\": \"メモは最大{max}文字までです\"\n}"
-        },
-        {
-          "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"要約からの新しいセッション\",\n  \"3a672568f2d0fa05\": \"スレッドはしばらくの間アイドル状態だったため、このメッセージで新しいエージェントセッションが開始されました。最初に次のテキストが渡されています。\",\n  \"22bda2064e375ed7\": \"要約を読み込み中…\",\n  \"56ed6094062a029c\": \"要約を読み込めませんでした。\",\n  \"f4297f7b27ab6b92\": \"要約はすでに保存されていません。\",\n  \"8e8c07b645fb2482\": \"取り消しました：メッセージは以前のセッションで再送信されました。\",\n  \"d5161033ace44d3e\": \"取り消し中…\",\n  \"b87d7b05e88320ea\": \"新しいセッション · 要約から\",\n  \"587d58ac31d2211e\": \"このセッションの開始時に使われた要約を表示\",\n  \"fb35048d6efa39af\": \"長時間のアイドル後は新しいセッションにする\",\n  \"3c0d93515a80a395\": \"{idle} 分以上アイドル状態で多くのコンテキストを持つスレッドにメッセージを送ると、以前のセッションを再開する代わりに、スレッドの要約から新しいエージェントセッションを開始します。区切り線から要約を確認して取り消すことができます。\"\n}"
         },
         {
@@ -428,10 +408,6 @@
       "blob": "99a605a50ae9239d8fec8435d6154b0521a681cb",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
-        {
-          "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"받아쓰기가 지연되고 있습니다\",\n  \"afaa52a782a04417\": \"받아쓰기가 따라잡지 못하면 녹음이 중지됩니다. 녹음된 내용은 계속 받아쓰기됩니다.\",\n  \"92176771de05a353\": \"받아쓰기가 따라잡을 때까지 녹음이 중지되었습니다\",\n  \"498edf5047c025d2\": \"녹음된 내용을 계속 받아쓰고 있습니다.\",\n  \"333ca2faa4e935a3\": \"작동하지 않음\",\n  \"de570747e1e7cdfa\": \"보류 중\",\n  \"d3d206fd083f7aa4\": \"결과\",\n  \"15b6a43a4e22cae9\": \"짧은 메모 추가(선택 사항)\",\n  \"f3439d1621a2cd1a\": \"메모 추가\",\n  \"22d86168569bb964\": \"메모 편집\",\n  \"83be7b76863cadb1\": \"정산을 저장하지 못했습니다\",\n  \"0c0761b14de67cd1\": \"정산하고 메모로 저장\",\n  \"8f9c27e04115b56c\": \"메모는 최대 {max}자까지 입력할 수 있습니다\"\n}"
-        },
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"요약에서 시작한 새 세션\",\n  \"3a672568f2d0fa05\": \"스레드가 한동안 유휴 상태였기 때문에 이 메시지로 새 에이전트 세션이 시작되었습니다. 먼저 다음 텍스트가 전달되었습니다.\",\n  \"22bda2064e375ed7\": \"요약을 불러오는 중…\",\n  \"56ed6094062a029c\": \"요약을 불러오지 못했습니다.\",\n  \"f4297f7b27ab6b92\": \"요약이 더 이상 저장되어 있지 않습니다.\",\n  \"8e8c07b645fb2482\": \"실행 취소됨: 메시지가 이전 세션에서 다시 전송되었습니다.\",\n  \"d5161033ace44d3e\": \"실행 취소 중…\",\n  \"b87d7b05e88320ea\": \"새 세션 · 요약에서 시작\",\n  \"587d58ac31d2211e\": \"이 세션이 시작된 요약 보기\",\n  \"fb35048d6efa39af\": \"오래 유휴 상태였다면 새 세션 시작\",\n  \"3c0d93515a80a395\": \"{idle}분 넘게 유휴 상태이고 컨텍스트가 많은 스레드에 메시지를 보내면, 이전 세션을 재개하는 대신 스레드 요약에서 새 에이전트 세션을 시작합니다. 구분선에서 요약을 확인하고 실행 취소할 수 있습니다.\"\n}"
@@ -449,10 +425,6 @@
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"A transcrição está ficando para trás\",\n  \"afaa52a782a04417\": \"A gravação será interrompida se a transcrição não conseguir acompanhar. Suas palavras gravadas continuarão sendo transcritas.\",\n  \"92176771de05a353\": \"Gravação interrompida enquanto a transcrição alcança o áudio\",\n  \"498edf5047c025d2\": \"Suas palavras gravadas ainda estão sendo transcritas.\",\n  \"333ca2faa4e935a3\": \"Não funcionou\",\n  \"de570747e1e7cdfa\": \"Em espera\",\n  \"d3d206fd083f7aa4\": \"Resultado\",\n  \"15b6a43a4e22cae9\": \"Adicione uma nota curta (opcional)\",\n  \"f3439d1621a2cd1a\": \"Adicionar nota\",\n  \"22d86168569bb964\": \"Editar nota\",\n  \"83be7b76863cadb1\": \"Falha ao salvar o fechamento\",\n  \"0c0761b14de67cd1\": \"Concluir e salvar isto como nota\",\n  \"8f9c27e04115b56c\": \"Uma nota pode ter até {max} caracteres\"\n}"
-        },
-        {
-          "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"Nova sessão a partir do resumo\",\n  \"3a672568f2d0fa05\": \"A conversa ficou inativa por um tempo, então esta mensagem iniciou uma nova sessão do agente. Ela recebeu este texto primeiro.\",\n  \"22bda2064e375ed7\": \"Carregando o resumo…\",\n  \"56ed6094062a029c\": \"Não foi possível carregar o resumo.\",\n  \"f4297f7b27ab6b92\": \"O resumo não está mais armazenado.\",\n  \"8e8c07b645fb2482\": \"Desfeito: a mensagem foi enviada novamente na sessão anterior.\",\n  \"d5161033ace44d3e\": \"Desfazendo…\",\n  \"b87d7b05e88320ea\": \"Nova sessão · a partir do resumo\",\n  \"587d58ac31d2211e\": \"Mostrar o resumo com que esta sessão começou\",\n  \"fb35048d6efa39af\": \"Nova sessão após longa inatividade\",\n  \"3c0d93515a80a395\": \"Quando você envia uma mensagem a uma conversa inativa há mais de {idle} minutos e com muito contexto, uma nova sessão do agente é iniciada a partir do resumo da conversa, em vez de retomar a anterior. O divisor permite ver o resumo e desfazer.\"\n}"
         },
         {
@@ -466,10 +438,6 @@
       "blob": "20cdd8617f61ba05b169155ca204d84fce36b5c6",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
-        {
-          "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"Транскрипция отстает\",\n  \"afaa52a782a04417\": \"Запись остановится, если транскрипция не успеет обработать аудио. Записанные слова будут расшифрованы.\",\n  \"92176771de05a353\": \"Запись остановлена, пока транскрипция обрабатывает аудио\",\n  \"498edf5047c025d2\": \"Записанные слова все еще расшифровываются.\",\n  \"333ca2faa4e935a3\": \"Не сработало\",\n  \"de570747e1e7cdfa\": \"Отложено\",\n  \"d3d206fd083f7aa4\": \"Результат\",\n  \"15b6a43a4e22cae9\": \"Добавьте короткую заметку (необязательно)\",\n  \"f3439d1621a2cd1a\": \"Добавить заметку\",\n  \"22d86168569bb964\": \"Изменить заметку\",\n  \"83be7b76863cadb1\": \"Не удалось сохранить итог\",\n  \"0c0761b14de67cd1\": \"Завершить и сохранить это как заметку\",\n  \"8f9c27e04115b56c\": \"Заметка может содержать до {max} символов\"\n}"
-        },
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"Новая сессия из сводки\",\n  \"3a672568f2d0fa05\": \"Поток некоторое время простаивал, поэтому это сообщение запустило новую сессию агента. Сначала ей был передан этот текст.\",\n  \"22bda2064e375ed7\": \"Загрузка сводки…\",\n  \"56ed6094062a029c\": \"Не удалось загрузить сводку.\",\n  \"f4297f7b27ab6b92\": \"Сводка больше не хранится.\",\n  \"8e8c07b645fb2482\": \"Отменено: сообщение отправлено повторно в прежней сессии.\",\n  \"d5161033ace44d3e\": \"Отмена…\",\n  \"b87d7b05e88320ea\": \"Новая сессия · из сводки\",\n  \"587d58ac31d2211e\": \"Показать сводку, с которой началась эта сессия\",\n  \"fb35048d6efa39af\": \"Новая сессия после долгого простоя\",\n  \"3c0d93515a80a395\": \"Когда вы пишете в поток, который простаивал более {idle} мин. и содержит много контекста, вместо возобновления старой сессии запускается новая сессия агента из сводки потока. Разделитель позволяет посмотреть сводку и отменить.\"\n}"
@@ -487,10 +455,6 @@
       "edits": [
         {
           "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"Transkriberingen halkar efter\",\n  \"afaa52a782a04417\": \"Inspelningen stoppas om transkriberingen inte hinner ikapp. Dina inspelade ord kommer fortfarande att transkriberas.\",\n  \"92176771de05a353\": \"Inspelningen stoppades medan transkriberingen hinner ikapp\",\n  \"498edf5047c025d2\": \"Dina inspelade ord transkriberas fortfarande.\",\n  \"333ca2faa4e935a3\": \"Fungerade inte\",\n  \"de570747e1e7cdfa\": \"Pausad\",\n  \"d3d206fd083f7aa4\": \"Resultat\",\n  \"15b6a43a4e22cae9\": \"Lägg till en kort anteckning (valfritt)\",\n  \"f3439d1621a2cd1a\": \"Lägg till anteckning\",\n  \"22d86168569bb964\": \"Redigera anteckning\",\n  \"83be7b76863cadb1\": \"Det gick inte att spara avslutet\",\n  \"0c0761b14de67cd1\": \"Avsluta och spara detta som anteckning\",\n  \"8f9c27e04115b56c\": \"En anteckning kan vara högst {max} tecken\"\n}"
-        },
-        {
-          "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"Ny session från sammanfattningen\",\n  \"3a672568f2d0fa05\": \"Tråden hade varit inaktiv ett tag, så det här meddelandet startade en ny agentsession. Den fick först den här texten.\",\n  \"22bda2064e375ed7\": \"Läser in sammanfattningen…\",\n  \"56ed6094062a029c\": \"Det gick inte att läsa in sammanfattningen.\",\n  \"f4297f7b27ab6b92\": \"Sammanfattningen sparas inte längre.\",\n  \"8e8c07b645fb2482\": \"Ångrat: meddelandet skickades igen i den tidigare sessionen.\",\n  \"d5161033ace44d3e\": \"Ångrar…\",\n  \"b87d7b05e88320ea\": \"Ny session · från sammanfattningen\",\n  \"587d58ac31d2211e\": \"Visa sammanfattningen som den här sessionen startade från\",\n  \"fb35048d6efa39af\": \"Ny session efter lång inaktivitet\",\n  \"3c0d93515a80a395\": \"När du skriver i en tråd som varit inaktiv i över {idle} minuter och har mycket kontext startas en ny agentsession från trådens sammanfattning i stället för att den gamla återupptas. Avdelaren låter dig se sammanfattningen och ångra.\"\n}"
         },
         {
@@ -504,10 +468,6 @@
       "blob": "bb54babd6289397d32f2f9ded9805013049a8423",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
       "edits": [
-        {
-          "before": "\n}",
-          "after": ",\n  \"966de4ab5b265f73\": \"转录进度落后\",\n  \"afaa52a782a04417\": \"如果转录无法赶上进度，录音将停止。已录制的内容仍会继续转录。\",\n  \"92176771de05a353\": \"录音已停止，正在等待转录赶上进度\",\n  \"498edf5047c025d2\": \"已录制的内容仍在转录中。\",\n  \"333ca2faa4e935a3\": \"没有成功\",\n  \"de570747e1e7cdfa\": \"已搁置\",\n  \"d3d206fd083f7aa4\": \"结果\",\n  \"15b6a43a4e22cae9\": \"添加简短备注(可选)\",\n  \"f3439d1621a2cd1a\": \"添加备注\",\n  \"22d86168569bb964\": \"编辑备注\",\n  \"83be7b76863cadb1\": \"保存结算失败\",\n  \"0c0761b14de67cd1\": \"结算并将此保存为备注\",\n  \"8f9c27e04115b56c\": \"备注最多可包含 {max} 个字符\"\n}"
-        },
         {
           "before": "\n}",
           "after": ",\n  \"a6d26c39f42c7e00\": \"从摘要开始的新会话\",\n  \"3a672568f2d0fa05\": \"该线程已闲置一段时间，因此这条消息启动了一个新的智能体会话。它首先收到了下面这段文字。\",\n  \"22bda2064e375ed7\": \"正在加载摘要…\",\n  \"56ed6094062a029c\": \"无法加载摘要。\",\n  \"f4297f7b27ab6b92\": \"摘要已不再保存。\",\n  \"8e8c07b645fb2482\": \"已撤销：消息已在之前的会话中重新发送。\",\n  \"d5161033ace44d3e\": \"正在撤销…\",\n  \"b87d7b05e88320ea\": \"新会话 · 来自摘要\",\n  \"587d58ac31d2211e\": \"显示此会话开始时使用的摘要\",\n  \"fb35048d6efa39af\": \"长时间闲置后开启新会话\",\n  \"3c0d93515a80a395\": \"当你向闲置超过 {idle} 分钟且上下文较多的线程发送消息时，会根据线程摘要启动新的智能体会话，而不是恢复旧会话。通过分隔线可以查看摘要并撤销。\"\n}"
@@ -537,6 +497,14 @@
         {
           "before": "if (handleOpenUrl(url)) event.preventDefault();",
           "after": "if (handleOpenUrl(url.replace(/^slubcode:/i, \"t3code:\"))) event.preventDefault();"
+        },
+        {
+          "before": "if (!value || (promptLinkAppPath(value) === null && readPairingAppLink(value) === null))",
+          "after": "if (\n          !value ||\n          (promptLinkAppPath(value) === null &&\n            readPairingAppLink(value) === null &&\n            !isSlubLink(value))\n        )"
+        },
+        {
+          "before": "import { readPairingAppLink } from \"@t3tools/shared/remote\";",
+          "after": "import { readPairingAppLink } from \"@t3tools/shared/remote\";\nimport { isSlubLink } from \"../../../slub/asanaLinks.ts\";"
         }
       ]
     },
@@ -782,23 +750,23 @@
     {
       "upstream": "packages/contracts/src/rpc.ts",
       "blob": "f99279b911a14d7705581b1feeb264678fc15512",
-      "reason": "Slub's two settings-defaults methods: read the live defaults, and promote one (owner only)",
+      "reason": "Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method",
       "edits": [
         {
           "before": "import { SecretReference } from \"./secretReference.ts\";",
-          "after": "import { SecretReference } from \"./secretReference.ts\";\nimport {\n  SlubDefaultsError,\n  SlubDefaultsInfo,\n  SlubPromoteDefaultInput,\n  SlubPromoteDefaultResult,\n} from \"../../../apps/slub/defaultsContract.ts\";\nimport { SelfUpdateStatusResult, SelfUpdateError } from \"../../../apps/slub/selfUpdateContract.ts\";\nimport {\n  SlubThreadSummaryError,\n  SlubThreadSummaryInput,\n  SlubThreadSummaryResult,\n} from \"../../../apps/slub/threadSummaryContract.ts\";"
+          "after": "import { SecretReference } from \"./secretReference.ts\";\nimport {\n  SlubDefaultsError,\n  SlubDefaultsInfo,\n  SlubPromoteDefaultInput,\n  SlubPromoteDefaultResult,\n} from \"../../../apps/slub/defaultsContract.ts\";\nimport { SelfUpdateStatusResult, SelfUpdateError } from \"../../../apps/slub/selfUpdateContract.ts\";\nimport {\n  SlubThreadSummaryError,\n  SlubThreadSummaryInput,\n  SlubThreadSummaryResult,\n} from \"../../../apps/slub/threadSummaryContract.ts\";\nimport {\n  SlubAsanaChangeInput,\n  SlubAsanaError,\n  SlubAsanaResult,\n  SlubAsanaStateInput,\n} from \"../../../apps/slub/asanaContract.ts\";"
         },
         {
           "before": "  serverCheckSecretSource: \"server.checkSecretSource\",",
-          "after": "  serverCheckSecretSource: \"server.checkSecretSource\",\n  serverSlubDefaultsInfo: \"server.slubDefaultsInfo\",\n  serverSlubSelfUpdateStatus: \"server.slubSelfUpdateStatus\",\n  serverSlubSelfUpdateInstall: \"server.slubSelfUpdateInstall\",\n  serverSlubPromoteDefault: \"server.slubPromoteDefault\",\n  serverSlubThreadSummary: \"server.slubThreadSummary\","
+          "after": "  serverCheckSecretSource: \"server.checkSecretSource\",\n  serverSlubDefaultsInfo: \"server.slubDefaultsInfo\",\n  serverSlubSelfUpdateStatus: \"server.slubSelfUpdateStatus\",\n  serverSlubSelfUpdateInstall: \"server.slubSelfUpdateInstall\",\n  serverSlubPromoteDefault: \"server.slubPromoteDefault\",\n  serverSlubThreadSummary: \"server.slubThreadSummary\",\n  serverSlubAsana: \"server.slubAsana\",\n  serverSlubAsanaState: \"server.slubAsanaState\","
         },
         {
           "before": "const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {",
-          "after": "const WsServerSlubSelfUpdateStatusRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateStatus, {\n  payload: Schema.Struct({}), success: SelfUpdateStatusResult, error: EnvironmentAuthorizationError,\n});\nconst WsServerSlubSelfUpdateInstallRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateInstall, {\n  payload: Schema.Struct({}), success: Schema.Boolean, error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubDefaultsInfoRpc = Rpc.make(WS_METHODS.serverSlubDefaultsInfo, {\n  payload: Schema.Struct({}),\n  success: SlubDefaultsInfo,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubPromoteDefaultRpc = Rpc.make(WS_METHODS.serverSlubPromoteDefault, {\n  payload: SlubPromoteDefaultInput,\n  success: SlubPromoteDefaultResult,\n  error: Schema.Union([SlubDefaultsError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubThreadSummaryRpc = Rpc.make(WS_METHODS.serverSlubThreadSummary, {\n  payload: SlubThreadSummaryInput,\n  success: SlubThreadSummaryResult,\n  error: Schema.Union([SlubThreadSummaryError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
+          "after": "const WsServerSlubSelfUpdateStatusRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateStatus, {\n  payload: Schema.Struct({}), success: SelfUpdateStatusResult, error: EnvironmentAuthorizationError,\n});\nconst WsServerSlubSelfUpdateInstallRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateInstall, {\n  payload: Schema.Struct({}), success: Schema.Boolean, error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubDefaultsInfoRpc = Rpc.make(WS_METHODS.serverSlubDefaultsInfo, {\n  payload: Schema.Struct({}),\n  success: SlubDefaultsInfo,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubPromoteDefaultRpc = Rpc.make(WS_METHODS.serverSlubPromoteDefault, {\n  payload: SlubPromoteDefaultInput,\n  success: SlubPromoteDefaultResult,\n  error: Schema.Union([SlubDefaultsError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubThreadSummaryRpc = Rpc.make(WS_METHODS.serverSlubThreadSummary, {\n  payload: SlubThreadSummaryInput,\n  success: SlubThreadSummaryResult,\n  error: Schema.Union([SlubThreadSummaryError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubAsanaRpc = Rpc.make(WS_METHODS.serverSlubAsana, {\n  payload: SlubAsanaChangeInput,\n  success: SlubAsanaResult,\n  error: Schema.Union([SlubAsanaError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubAsanaStateRpc = Rpc.make(WS_METHODS.serverSlubAsanaState, {\n  payload: SlubAsanaStateInput,\n  success: SlubAsanaResult,\n  error: Schema.Union([SlubAsanaError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
         },
         {
           "before": "  WsServerCheckSecretSourceRpc,\n",
-          "after": "  WsServerCheckSecretSourceRpc,\n  WsServerSlubDefaultsInfoRpc,\n  WsServerSlubSelfUpdateStatusRpc,\n  WsServerSlubSelfUpdateInstallRpc,\n  WsServerSlubPromoteDefaultRpc,\n  WsServerSlubThreadSummaryRpc,\n"
+          "after": "  WsServerCheckSecretSourceRpc,\n  WsServerSlubDefaultsInfoRpc,\n  WsServerSlubSelfUpdateStatusRpc,\n  WsServerSlubSelfUpdateInstallRpc,\n  WsServerSlubPromoteDefaultRpc,\n  WsServerSlubThreadSummaryRpc,\n  WsServerSlubAsanaRpc,\n  WsServerSlubAsanaStateRpc,\n"
         },
         {
           "before": "} from \"../../../apps/slub/threadSummaryContract.ts\";",
@@ -825,7 +793,7 @@
       "edits": [
         {
           "before": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n",
-          "after": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubDefaultsInfo]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateStatus]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateInstall]: AuthEnvironmentMaintainScope,\n  // Promoting a default edits the Slub checkout, so it needs the same scope as changing settings.\n  [WS_METHODS.serverSlubPromoteDefault]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n"
+          "after": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubDefaultsInfo]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateStatus]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateInstall]: AuthEnvironmentMaintainScope,\n  // Promoting a default edits the Slub checkout, so it needs the same scope as changing settings.\n  [WS_METHODS.serverSlubPromoteDefault]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n  // Connecting, linking and reading a card save or spend the Asana token, so they need the same\n  // scope as changing settings. Reading a thread's card and board touches only Slub's store.\n  [WS_METHODS.serverSlubAsana]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubAsanaState]: AuthOrchestrationReadScope,\n"
         },
         {
           "before": "  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n",
@@ -840,7 +808,7 @@
       "edits": [
         {
           "before": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n",
-          "after": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n  [WS_METHODS.serverSlubDefaultsInfo]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateStatus]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateInstall]: \"server\",\n  [WS_METHODS.serverSlubPromoteDefault]: \"server\",\n  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n"
+          "after": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n  [WS_METHODS.serverSlubDefaultsInfo]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateStatus]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateInstall]: \"server\",\n  [WS_METHODS.serverSlubPromoteDefault]: \"server\",\n  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n  [WS_METHODS.serverSlubAsana]: \"server\",\n  [WS_METHODS.serverSlubAsanaState]: \"server\",\n"
         },
         {
           "before": "  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n",
@@ -855,11 +823,11 @@
       "edits": [
         {
           "before": "import { requestUrl } from \"./requestUrl.ts\";",
-          "after": "import { requestUrl } from \"./requestUrl.ts\";\nimport { promoteDefaultEffect, slubDefaultsInfoEffect } from \"../../slub/defaultsServer.ts\";\nimport { slubThreadSummaryEffect } from \"../../slub/threadSummaryServer.ts\";\nimport { selfUpdateStatusEffect, installSelfUpdateEffect } from \"../../slub/selfUpdateServer.ts\";"
+          "after": "import { requestUrl } from \"./requestUrl.ts\";\nimport { promoteDefaultEffect, slubDefaultsInfoEffect } from \"../../slub/defaultsServer.ts\";\nimport { slubThreadSummaryEffect } from \"../../slub/threadSummaryServer.ts\";\nimport { slubAsanaEffect } from \"../../slub/asanaServer.ts\";\nimport { selfUpdateStatusEffect, installSelfUpdateEffect } from \"../../slub/selfUpdateServer.ts\";"
         },
         {
           "before": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n",
-          "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubSelfUpdateStatus]: (_input) => selfUpdateStatusEffect(config.baseDir),\n        [WS_METHODS.serverSlubSelfUpdateInstall]: (_input) => installSelfUpdateEffect(config.baseDir),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n"
+          "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubSelfUpdateStatus]: (_input) => selfUpdateStatusEffect(config.baseDir),\n        [WS_METHODS.serverSlubSelfUpdateInstall]: (_input) => installSelfUpdateEffect(config.baseDir),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n        [WS_METHODS.serverSlubAsana]: (input) => slubAsanaEffect(input),\n        [WS_METHODS.serverSlubAsanaState]: (input) => slubAsanaEffect(input),\n"
         },
         {
           "before": "import { slubThreadSummaryEffect } from \"../../slub/threadSummaryServer.ts\";",
@@ -890,7 +858,7 @@
       "edits": [
         {
           "before": "    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {",
-          "after": "    slubSelfUpdateStatus: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-status\", tag: WS_METHODS.serverSlubSelfUpdateStatus,\n    }),\n    slubSelfUpdateInstall: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-install\", tag: WS_METHODS.serverSlubSelfUpdateInstall,\n    }),\n    slubDefaultsInfo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-defaults-info\",\n      tag: WS_METHODS.serverSlubDefaultsInfo,\n    }),\n    slubPromoteDefault: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-promote-default\",\n      tag: WS_METHODS.serverSlubPromoteDefault,\n    }),\n    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {"
+          "after": "    slubSelfUpdateStatus: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-status\", tag: WS_METHODS.serverSlubSelfUpdateStatus,\n    }),\n    slubSelfUpdateInstall: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-install\", tag: WS_METHODS.serverSlubSelfUpdateInstall,\n    }),\n    slubDefaultsInfo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-defaults-info\",\n      tag: WS_METHODS.serverSlubDefaultsInfo,\n    }),\n    slubPromoteDefault: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-promote-default\",\n      tag: WS_METHODS.serverSlubPromoteDefault,\n    }),\n    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n    slubAsana: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-asana\",\n      tag: WS_METHODS.serverSlubAsana,\n    }),\n    slubAsanaState: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-asana-state\",\n      tag: WS_METHODS.serverSlubAsanaState,\n    }),\n    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {"
         },
         {
           "before": "    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n",
@@ -1549,6 +1517,14 @@
         {
           "before": "          .settleThread({ ...common, byOwnAgent: caller?.id === projection.thread.id })",
           "after": "          .settleThread({\n            ...common,\n            byOwnAgent: caller?.id === projection.thread.id,\n            ...settlementField(input),\n          })"
+        },
+        {
+          "before": "import { ThreadToolkit } from \"./tools.ts\";",
+          "after": "import { ThreadToolkit } from \"./tools.ts\";\nimport { threadCardAction } from \"../../../../../slub/asanaServer.ts\";"
+        },
+        {
+          "before": "export const layer = McpToolAccess.toLayer(ThreadToolkit, {",
+          "after": "const threadCard = Effect.fn(\"mcp.threadCard\")(\n  function* (input: {\n    readonly action: \"read\" | \"link\" | \"unlink\";\n    readonly threadId?: ThreadId | undefined;\n    readonly card?: string | undefined;\n  }) {\n    const { projection } = yield* readThread(input.threadId);\n    const threadId = projection.thread.id;\n    const card =\n      input.action === \"link\"\n        ? yield* threadCardAction({\n            action: \"link\",\n            threadId,\n            projectId: projection.thread.projectId,\n            card: yield* required(input.card, \"card\"),\n          })\n        : yield* threadCardAction({ action: input.action, threadId });\n    return { card };\n  },\n  (effect) =>\n    effect.pipe(\n      Effect.catchTags({\n        SlubAsanaError: (error) =>\n          Effect.fail(\n            new OrchestratorMcpFailure({ code: \"orchestration_error\", message: error.message }),\n          ),\n        SqlError: () =>\n          Effect.fail(\n            new OrchestratorMcpFailure({\n              code: \"orchestration_error\",\n              message: \"The Asana link store is unavailable.\",\n            }),\n          ),\n      }),\n    ),\n);\n\nexport const layer = McpToolAccess.toLayer(ThreadToolkit, {\n  t3_thread_card: McpToolAccess.either(\n    (input) => input.action === \"read\",\n    McpToolAccess.reads(threadCard),\n    writesThread(threadCard),\n  ),"
         }
       ]
     },
@@ -1613,6 +1589,18 @@
         {
           "before": "    snoozedUntil: Schema.optional(IsoDateTime),\n  }),\n  success: Schema.Union([\n    OrchestrationV2DispatchCommandResult,\n    Schema.Struct({ settlesWhenTurnEnds",
           "after": "    snoozedUntil: Schema.optional(IsoDateTime),\n    note: Schema.optional(Schema.String),\n    outcome: Schema.optional(SettlementOutcome),\n  }),\n  success: Schema.Union([\n    OrchestrationV2DispatchCommandResult,\n    Schema.Struct({ settlesWhenTurnEnds"
+        },
+        {
+          "before": "import * as McpInvocationContext from \"../../McpInvocationContext.ts\";",
+          "after": "import * as McpInvocationContext from \"../../McpInvocationContext.ts\";\nimport { SlubAsanaAgentCard } from \"../../../../../slub/asanaContract.ts\";"
+        },
+        {
+          "before": "export const ThreadToolkit = Toolkit.make(",
+          "after": "const ThreadCardTool = Tool.make(\"t3_thread_card\", {\n  description:\n    \"Read, set or clear the Asana card linked to a thread. Omit `threadId` for this thread. link: `card` is an Asana task URL or id. Threads in a project with an Asana board get a card on their own; unlink stops that for the thread.\",\n  parameters: Schema.Struct({\n    environmentId: OrchestratorMcpEnvironmentTarget,\n    threadId: Schema.optional(ThreadId),\n    action: Schema.Literals([\"read\", \"link\", \"unlink\"]),\n    card: Schema.optional(Schema.String),\n  }),\n  success: Schema.Struct({ card: Schema.NullOr(SlubAsanaAgentCard) }),\n  failure: OrchestratorMcpFailure,\n  failureMode: \"return\" as const,\n  dependencies: [McpInvocationContext.McpInvocationContext, ThreadManagementService.ThreadManagementService],\n})\n  .annotate(Tool.Title, \"Asana card of a thread\")\n  .annotate(Tool.Strict, true)\n  .annotate(Tool.Destructive, false)\n  .annotate(Tool.OpenWorld, true);\n\nexport const ThreadToolkit = Toolkit.make("
+        },
+        {
+          "before": "  SubmitOutputTool,\n);",
+          "after": "  SubmitOutputTool,\n  ThreadCardTool,\n);"
         }
       ]
     },
@@ -1683,11 +1671,11 @@
     {
       "upstream": "packages/contracts/src/orchestratorMcp.ts",
       "blob": "49595364ad78677fe9d15f26e2314c692ec4a2cd",
-      "reason": "Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included",
+      "reason": "Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card",
       "edits": [
         {
           "before": "  earlierPosition: Schema.optional(Schema.NullOr(NonNegativeInt)),\n});\nexport type OrchestratorMcpThreadReadResult",
-          "after": "  earlierPosition: Schema.optional(Schema.NullOr(NonNegativeInt)),\n  /** The thread's rolling summary, when it has one. */\n  summary: Schema.optional(Schema.String),\n});\nexport type OrchestratorMcpThreadReadResult"
+          "after": "  earlierPosition: Schema.optional(Schema.NullOr(NonNegativeInt)),\n  /** The thread's rolling summary, when it has one. */\n  summary: Schema.optional(Schema.String),\n  /** The Asana card the thread is linked to, when it has one. */\n  card: Schema.optional(\n    Schema.Struct({ taskGid: Schema.String, name: Schema.String, url: Schema.String }),\n  ),\n});\nexport type OrchestratorMcpThreadReadResult"
         },
         {
           "before": "  mode: Schema.optional(Schema.Literals([\"auto\", \"queue\", \"steer\", \"restart\"])),\n  freshContext: Schema.optional(\n    Schema.Boolean.annotate({\n      description:\n        \"Start a new provider session without the thread's earlier context, like /clear. Never steers.\",\n    }),\n  ),\n  outputSchema: Schema.optional(\n    Schema.Record(Schema.String, Schema.Json).annotate({\n      description:\n        \"JSON Schema for a result the turn must return as data, read back as `output` from `t3_thread_wait`. Never steers.\",\n    }),\n  ),\n  clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),\n});\nexport type OrchestratorMcpThreadSendInput",
@@ -1698,19 +1686,19 @@
     {
       "upstream": "apps/server/src/mcp/OrchestratorMcpService.ts",
       "blob": "5c80c95805dea2ca0b72d942a7daf8e45cfd3a9b",
-      "reason": "t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick)",
+      "reason": "t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card",
       "edits": [
         {
           "before": "import { formatThreadLink } from \"@t3tools/shared/threadLinks\";",
-          "after": "import { formatThreadLink } from \"@t3tools/shared/threadLinks\";\nimport { formatSummaryForAgent } from \"../../../slub/threadSummaryContract.ts\";\nimport { readThreadSummary } from \"../../../slub/threadSummaryServer.ts\";"
+          "after": "import { formatThreadLink } from \"@t3tools/shared/threadLinks\";\nimport { formatSummaryForAgent } from \"../../../slub/threadSummaryContract.ts\";\nimport { readThreadSummary } from \"../../../slub/threadSummaryServer.ts\";\nimport { readThreadCard } from \"../../../slub/asanaServer.ts\";"
         },
         {
           "before": "      return {\n        thread,\n        recentRuns,\n        items,\n        nextPosition: items.at(-1)?.position ?? null,",
-          "after": "      const threadSummary = yield* readThreadSummary(input.threadId);\n      return {\n        thread,\n        recentRuns,\n        items,\n        nextPosition: items.at(-1)?.position ?? null,"
+          "after": "      const threadSummary = yield* readThreadSummary(input.threadId);\n      const threadCard = yield* readThreadCard(input.threadId);\n      return {\n        thread,\n        recentRuns,\n        items,\n        nextPosition: items.at(-1)?.position ?? null,"
         },
         {
           "before": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n      } satisfies OrchestratorMcpThreadReadResult;",
-          "after": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n        ...(threadSummary.enabled && threadSummary.summary !== null\n          ? { summary: formatSummaryForAgent(threadSummary.summary) }\n          : {}),\n      } satisfies OrchestratorMcpThreadReadResult;"
+          "after": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n        ...(threadSummary.enabled && threadSummary.summary !== null\n          ? { summary: formatSummaryForAgent(threadSummary.summary) }\n          : {}),\n        ...(threadCard === null ? {} : { card: threadCard }),\n      } satisfies OrchestratorMcpThreadReadResult;"
         },
         {
           "before": "import * as ProviderRegistry from \"../provider/ProviderRegistry.ts\";",
@@ -1729,19 +1717,19 @@
     {
       "upstream": "apps/server/src/server.ts",
       "blob": "491669209f7bf5e4e149f378720a9ab2bb11c64b",
-      "reason": "Keeps each thread's rolling summary up to date when a turn settles",
+      "reason": "Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card",
       "edits": [
         {
           "before": "import * as ThreadSettlementService from \"./orchestration-v2/ThreadSettlementService.ts\";",
-          "after": "import * as ThreadSettlementService from \"./orchestration-v2/ThreadSettlementService.ts\";\nimport * as SlubThreadSummary from \"../../slub/threadSummaryServer.ts\";"
+          "after": "import * as ThreadSettlementService from \"./orchestration-v2/ThreadSettlementService.ts\";\nimport * as SlubThreadSummary from \"../../slub/threadSummaryServer.ts\";\nimport * as SlubAsana from \"../../slub/asanaServer.ts\";"
         },
         {
           "before": "const layerThreadPullRequestWorker = Layer.effectDiscard(",
-          "after": "const layerThreadSummaryWorker = Layer.effectDiscard(\n  SlubThreadSummary.make().pipe(Effect.flatMap((service) => service.start())),\n).pipe(Layer.provide(ProjectionStoreV2.layer));\n\nconst layerThreadPullRequestWorker = Layer.effectDiscard("
+          "after": "const layerThreadSummaryWorker = Layer.effectDiscard(\n  SlubThreadSummary.make().pipe(Effect.flatMap((service) => service.start())),\n).pipe(Layer.provide(ProjectionStoreV2.layer));\n\nconst layerAsanaWorker = Layer.effectDiscard(\n  SlubAsana.make().pipe(Effect.flatMap((service) => service.start())),\n).pipe(Layer.provide(ProjectionStoreV2.layer));\n\nconst layerThreadPullRequestWorker = Layer.effectDiscard("
         },
         {
           "before": "  layerThreadSettlementWorker,\n  layerIdleCompactionWorker,\n",
-          "after": "  layerThreadSettlementWorker,\n  layerIdleCompactionWorker,\n  layerThreadSummaryWorker,\n"
+          "after": "  layerThreadSettlementWorker,\n  layerIdleCompactionWorker,\n  layerThreadSummaryWorker,\n  layerAsanaWorker,\n"
         },
         {
           "before": "import * as SlubThreadSummary from \"../../slub/threadSummaryServer.ts\";",
@@ -1764,7 +1752,7 @@
       "edits": [
         {
           "before": "  | \"find\"\n  | \"new-thread-on-branch\"",
-          "after": "  | \"find\"\n  | \"summary\"\n  | \"new-thread-on-branch\""
+          "after": "  | \"find\"\n  | \"summary\"\n  | \"asana-board\"\n  | \"new-thread-on-branch\""
         },
         {
           "before": "    \"find\",\n    \"new-thread-on-branch\",",
@@ -1772,7 +1760,11 @@
         },
         {
           "before": "      ? [{ id: \"find\" as const, label: resolve(msg(\"Find in thread\")), icon: \"text-search\" }]\n      : []),\n",
-          "after": "      ? [{ id: \"find\" as const, label: resolve(msg(\"Find in thread\")), icon: \"text-search\" }]\n      : []),\n    { id: \"summary\" as const, label: \"Summary\", icon: \"message-square\" },\n"
+          "after": "      ? [{ id: \"find\" as const, label: resolve(msg(\"Find in thread\")), icon: \"text-search\" }]\n      : []),\n    { id: \"summary\" as const, label: \"Summary\", icon: \"message-square\" },\n    ...(state.canOpenAsanaBoard\n      ? [{ id: \"asana-board\" as const, label: \"Open Asana board\", icon: \"folder\" }]\n      : []),\n"
+        },
+        {
+          "before": "  readonly canTurnIntoProject?: boolean;\n}",
+          "after": "  readonly canTurnIntoProject?: boolean;\n  /** Asana is connected and the thread's project has a board. */\n  readonly canOpenAsanaBoard?: boolean;\n}"
         }
       ]
     },
@@ -1783,11 +1775,15 @@
       "edits": [
         {
           "before": "import { useRouter } from \"@tanstack/react-router\";",
-          "after": "import { useRouter } from \"@tanstack/react-router\";\nimport { openThreadSummary } from \"../../../slub/threadSummaryStore\";"
+          "after": "import { useRouter } from \"@tanstack/react-router\";\nimport { openThreadSummary } from \"../../../slub/threadSummaryStore\";\nimport { openAsanaBoardForThread } from \"../../../slub/AsanaBoard\";\nimport { hasAsanaBoard } from \"../../../slub/asanaStore\";"
         },
         {
           "before": "        case \"find\":\n          onFind?.(threadRef);\n          return;",
-          "after": "        case \"summary\":\n          void openThreadSummary(threadRef, thread.title);\n          return;\n        case \"find\":\n          onFind?.(threadRef);\n          return;"
+          "after": "        case \"asana-board\":\n          void openAsanaBoardForThread(threadRef, thread.projectId);\n          return;\n        case \"summary\":\n          void openThreadSummary(threadRef, thread.title);\n          return;\n        case \"find\":\n          onFind?.(threadRef);\n          return;"
+        },
+        {
+          "before": "      canTurnIntoProject: canTurnThreadIntoProject(threadRef),\n    });",
+          "after": "      canTurnIntoProject: canTurnThreadIntoProject(threadRef),\n      canOpenAsanaBoard: hasAsanaBoard(threadRef),\n    });"
         }
       ]
     },
@@ -1798,11 +1794,11 @@
       "edits": [
         {
           "before": "import { ThreadTitleInstructionsSettings } from \"./ThreadTitleInstructionsSettings\";",
-          "after": "import { ThreadTitleInstructionsSettings } from \"./ThreadTitleInstructionsSettings\";\nimport { SlubThreadSummarySetting } from \"../../../../slub/ThreadSummary\";"
+          "after": "import { ThreadTitleInstructionsSettings } from \"./ThreadTitleInstructionsSettings\";\nimport { SlubThreadSummarySetting } from \"../../../../slub/ThreadSummary\";\nimport { SlubAsanaSettings } from \"../../../../slub/AsanaBoard\";"
         },
         {
           "before": "          <ThreadTitleInstructionsSettings />\n",
-          "after": "          <ThreadTitleInstructionsSettings />\n          <SlubThreadSummarySetting />\n"
+          "after": "          <ThreadTitleInstructionsSettings />\n          <SlubThreadSummarySetting />\n          <SlubAsanaSettings />\n"
         },
         {
           "before": "import { SlubThreadSummarySetting } from \"../../../../slub/ThreadSummary\";",
@@ -2375,6 +2371,138 @@
         {
           "before": "              if (providerOpts) {\n                if (appliesToSticky) {\n                  nextStickyMap[instanceKey] = createModelSelection(\n                    instanceKey,\n                    stickyBase.model,\n                    providerOpts,\n                  );\n                }\n                nextOptionsByModel = {\n                  ...state.stickyOptionsByModelByProvider,\n                  [instanceKey]: {\n                    ...state.stickyOptionsByModelByProvider[instanceKey],\n                    [rememberedModel]: providerOpts,\n                  },\n                };",
           "after": "              if (stickyOpts) {\n                if (appliesToSticky) {\n                  nextStickyMap[instanceKey] = createModelSelection(\n                    instanceKey,\n                    stickyBase.model,\n                    stickyOpts,\n                  );\n                }\n                nextOptionsByModel = {\n                  ...state.stickyOptionsByModelByProvider,\n                  [instanceKey]: {\n                    ...state.stickyOptionsByModelByProvider[instanceKey],\n                    [rememberedModel]: stickyOpts,\n                  },\n                };"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/shared/src/t3McpToolPresentation.ts",
+      "blob": "860f28c44f0a163cc1433c89f0b71099141ba508",
+      "reason": "The Asana card tool has a name in the activity feed",
+      "edits": [
+        {
+          "before": "  t3_thread_update: tool([\"Update\", \"Updating\", \"Updated\", \"T3 thread metadata\"], \"thread-update\"),",
+          "after": "  t3_thread_update: tool([\"Update\", \"Updating\", \"Updated\", \"T3 thread metadata\"], \"thread-update\"),\n  t3_thread_card: tool([\"Use\", \"Using\", \"Used\", \"a thread's Asana card\"], \"thread-update\"),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ChatHeader.tsx",
+      "blob": "0b11a6c7f1242acb77be369e19f8d10074d4a5cb",
+      "reason": "Asana: board button and card chip, Settings rows, link routing",
+      "edits": [
+        {
+          "before": "import { GuestShareIndicator } from \"./GuestShareControls\";",
+          "after": "import { GuestShareIndicator } from \"./GuestShareControls\";\nimport { AsanaThreadControls } from \"../../../../slub/AsanaBoard\";"
+        },
+        {
+          "before": "      {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}\n",
+          "after": "      {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}\n      {isServerThread && activeProject ? (\n        <AsanaThreadControls threadRef={activeThreadRef} projectId={activeProject.id} />\n      ) : null}\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/settings/ProjectSettingsPanel.tsx",
+      "blob": "d10dfaaa8f45550c50f075fd6159e8aed910e78a",
+      "reason": "Asana: board button and card chip, Settings rows, link routing",
+      "edits": [
+        {
+          "before": "import { ProjectDefaultsSettings } from \"./ProjectDefaultsSettings\";",
+          "after": "import { ProjectDefaultsSettings } from \"./ProjectDefaultsSettings\";\nimport { ProjectAsanaBoardRow } from \"../../../../slub/AsanaBoard\";"
+        },
+        {
+          "before": "        </SettingsSection>\n        <ProjectDefaultsSettings category=\"project\" />",
+          "after": "          <ProjectAsanaBoardRow members={group.memberProjects} />\n        </SettingsSection>\n        <ProjectDefaultsSettings category=\"project\" />"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/desktop/DesktopWebLinkCoordinator.tsx",
+      "blob": "35bbd9482d06513b4574fb55570622e680eeb46c",
+      "reason": "Asana: board button and card chip, Settings rows, link routing",
+      "edits": [
+        {
+          "before": "import { stackedThreadToast, toastManager } from \"../ui/toast\";",
+          "after": "import { stackedThreadToast, toastManager } from \"../ui/toast\";\nimport { routeSlubLink, useSlubLinkRouter } from \"../../../../slub/AsanaBoard\";"
+        },
+        {
+          "before": "  const router = useRouter();\n  const gt = useGT();",
+          "after": "  const router = useRouter();\n  useSlubLinkRouter(router);\n  const gt = useGT();"
+        },
+        {
+          "before": "  const openLink = useEffectEvent(async (url: string) => {\n    const pairingUrl",
+          "after": "  const openLink = useEffectEvent(async (url: string) => {\n    if (await routeSlubLink(url)) return;\n    const pairingUrl"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/browser/ElectronBrowserHost.tsx",
+      "blob": "e818b4b400dc1fb9ae2f615092c70cc2c4609b26",
+      "reason": "Asana: board button and card chip, Settings rows, link routing",
+      "edits": [
+        {
+          "before": "import { useBrowserPointerStore } from \"./browserPointerStore\";",
+          "after": "import { useBrowserPointerStore } from \"./browserPointerStore\";\nimport { routeSlubLink } from \"../../../slub/AsanaBoard\";"
+        },
+        {
+          "before": "  void openUrlInPreview({\n    threadRef: source.threadRef,\n    url,\n    openPreview: (input) => runAtomCommand(appAtomRegistry, previewEnvironment.open, input),\n    profileId: source.snapshot.profileId,\n    background,\n  });",
+          "after": "  // A card's link to a thread or a new thread opens in the app, not as a page in the pane.\n  void routeSlubLink(url).then((handled) =>\n    handled\n      ? undefined\n      : openUrlInPreview({\n          threadRef: source.threadRef,\n          url,\n          openPreview: (input) => runAtomCommand(appAtomRegistry, previewEnvironment.open, input),\n          profileId: source.snapshot.profileId,\n          background,\n        }),\n  );"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/desktop/src/preview/Manager.ts",
+      "blob": "eaa2f51d52af4859f02b4b314f7dfbce98e7b3eb",
+      "reason": "A card's thread link clicked in the side pane opens in the app instead of loading the bounce page",
+      "edits": [
+        {
+          "before": "import { DEFAULT_RECORDING_INPUT_OPTIONS, type RecordingInputOptions } from \"./RecordingInput.ts\";",
+          "after": "import { DEFAULT_RECORDING_INPUT_OPTIONS, type RecordingInputOptions } from \"./RecordingInput.ts\";\nimport { isSlubLink } from \"../../../slub/asanaLinks.ts\";"
+        },
+        {
+          "before": "    yield* Scope.addFinalizer(\n      scope,\n      attempt({ operation: \"detachListeners\", tabId, webContentsId: wc.id }, () => {",
+          "after": "    const slubNavigation = (event: { preventDefault: () => void }, url: string) => {\n      if (!isSlubLink(url)) return;\n      event.preventDefault();\n      runFork(emitOpenLink({ tabId, url, background: false }));\n    };\n    yield* Scope.addFinalizer(\n      scope,\n      attempt({ operation: \"detachListeners\", tabId, webContentsId: wc.id }, () => {"
+        },
+        {
+          "before": "        wc.off(\"before-mouse-event\", beforeMouse);",
+          "after": "        wc.off(\"before-mouse-event\", beforeMouse);\n        wc.off(\"will-navigate\", slubNavigation as never);"
+        },
+        {
+          "before": "        wc.on(\"before-mouse-event\", beforeMouse);",
+          "after": "        wc.on(\"before-mouse-event\", beforeMouse);\n        wc.on(\"will-navigate\", slubNavigation as never);"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ThreadHeader.tsx",
+      "blob": "d85956dabbc1832fbc50ac7e5bb4f40e0d96a7ba",
+      "reason": "The thread header shows the project's Asana board and the thread's card as buttons that open them",
+      "edits": [
+        {
+          "before": "import { useGT, useMessages } from \"gt-react-native\";",
+          "after": "import { useGT, useMessages } from \"gt-react-native\";\nimport { useAsanaHeaderActions } from \"../../slub/AsanaHeader\";"
+        },
+        {
+          "before": "  readonly onOpenFilesInspector: () => void;\n}) {",
+          "after": "  readonly onOpenFilesInspector: () => void;\n  readonly asanaProjectId?: string;\n}) {"
+        },
+        {
+          "before": "  const menus = [gitMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu !== null);",
+          "after": "  const menus = [gitMenu, terminalMenu].filter((menu): menu is AppBarMenu => menu !== null);\n  const asanaActions = useAsanaHeaderActions(\n    props.draft || props.asanaProjectId === undefined\n      ? null\n      : {\n          environmentId: String(props.gitControls.environmentId),\n          threadId: String(props.gitControls.threadId),\n          projectId: props.asanaProjectId,\n        },\n  );"
+        },
+        {
+          "before": "      actions={actions}",
+          "after": "      actions={[...actions, ...asanaActions]}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ThreadRouteScreen.tsx",
+      "blob": "8f111fc2c69c8287644d24365c2cebabac27f015",
+      "reason": "The thread header needs the thread's project to find its Asana board",
+      "edits": [
+        {
+          "before": "            <ThreadHeader\n              title={selectedThread.title}",
+          "after": "            <ThreadHeader\n              asanaProjectId={String(selectedThread.projectId)}\n              title={selectedThread.title}"
         }
       ]
     }

@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Open in Slub Code</title>
+    <style>
+      :root {
+        --bg: #f7f7f8;
+        --card: #ffffff;
+        --text: #1c1d21;
+        --muted: #62656e;
+        --line: #dcdde2;
+        --accent: #2f4fd8;
+        --accent-text: #ffffff;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #14151a;
+          --card: #1d1f26;
+          --text: #ececf0;
+          --muted: #a0a3ad;
+          --line: #32353f;
+          --accent: #7f97ff;
+          --accent-text: #10131f;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--text);
+        font:
+          16px/1.5 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
+      }
+      main {
+        width: 100%;
+        max-width: 26rem;
+        padding: 28px 24px;
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+      }
+      h1 {
+        margin: 0 0 6px;
+        font-size: 1.25rem;
+        text-wrap: balance;
+      }
+      p {
+        margin: 0 0 16px;
+        color: var(--muted);
+        text-wrap: pretty;
+      }
+      .button {
+        display: inline-block;
+        padding: 10px 18px;
+        border-radius: 10px;
+        background: var(--accent);
+        color: var(--accent-text);
+        font-weight: 600;
+        text-decoration: none;
+      }
+      .button:focus-visible {
+        outline: 2px solid var(--text);
+        outline-offset: 2px;
+      }
+      .note {
+        margin: 20px 0 0;
+        padding-top: 16px;
+        border-top: 1px solid var(--line);
+        font-size: 0.875rem;
+      }
+      [hidden] {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="title">Opening Slub Code…</h1>
+      <p id="detail">If nothing happens, press the button.</p>
+      <a id="open" class="button" href="#">Open Slub Code</a>
+      <p class="note" id="note">
+        This link opens a thread or an Asana card in the Slub Code app on a computer or phone that
+        has it. If you don't have the app, ask whoever shared the link to show you the thread.
+      </p>
+    </main>
+    <script>
+      // Turns `/t/<environment>/<thread>` and `/new?card=<gid>` into the app's own `slubcode://`
+      // links. Keep this in step with parseSlubLink and schemeLink in apps/slub/asanaLinks.ts.
+      function schemeFor(pathname, search) {
+        var parts = pathname.split("/").filter(function (part) {
+          return part !== "";
+        });
+        function decode(part) {
+          try {
+            return decodeURIComponent(part);
+          } catch (error) {
+            return null;
+          }
+        }
+        if (parts.length === 3 && parts[0] === "t") {
+          var environmentId = decode(parts[1]);
+          var threadId = decode(parts[2]);
+          if (environmentId && threadId) {
+            return (
+              "slubcode://t/" +
+              encodeURIComponent(environmentId) +
+              "/" +
+              encodeURIComponent(threadId)
+            );
+          }
+        }
+        if (parts.length === 1 && parts[0] === "new") {
+          var card = new URLSearchParams(search).get("card");
+          if (card && /^\d{4,}$/.test(card))
+            return "slubcode://new?card=" + encodeURIComponent(card);
+        }
+        return null;
+      }
+
+      if (typeof document !== "undefined") {
+        var target = schemeFor(location.pathname, location.search);
+        var button = document.getElementById("open");
+        if (target === null) {
+          document.getElementById("title").textContent = "This link is not one Slub Code knows";
+          document.getElementById("detail").textContent = "Ask whoever shared it for a new one.";
+          button.hidden = true;
+        } else {
+          button.href = target;
+          // Browsers ask before handing a link to an app, so this is safe to do on load.
+          location.href = target;
+        }
+      }
+    </script>
+  </body>
+</html>
