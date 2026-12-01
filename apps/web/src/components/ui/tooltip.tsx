@@ -144,7 +144,8 @@ function TooltipPopup({
   align?: TooltipPrimitive.Positioner.Props["align"];
   side?: TooltipPrimitive.Positioner.Props["side"];
   sideOffset?: TooltipPrimitive.Positioner.Props["sideOffset"];
-  variant?: "default" | "glass" | "code";
+  /** prose: sentence-length descriptions read at body size. */
+  variant?: "default" | "glass" | "code" | "prose";
   anchor?: TooltipPrimitive.Positioner.Props["anchor"];
 }) {
   return (
@@ -158,7 +159,9 @@ function TooltipPopup({
               : "border bg-popover not-dark:bg-clip-padding shadow-md/5",
             variant === "code"
               ? "max-w-120 wrap-anywhere text-left font-mono text-[11px] leading-relaxed"
-              : "max-w-80 wrap-anywhere whitespace-normal leading-snug",
+              : variant === "prose"
+                ? "max-w-96 wrap-anywhere whitespace-normal text-sm leading-snug"
+                : "max-w-80 wrap-anywhere whitespace-normal leading-snug",
             className,
           )}
           data-slot="tooltip-popup"

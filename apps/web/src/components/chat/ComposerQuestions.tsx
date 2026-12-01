@@ -157,7 +157,7 @@ function QuestionFieldset({
           const chip = (
             <Button
               key={option.label}
-              size="xs"
+              size="sm"
               variant={
                 !question.multiSelect && answer.selections.includes(option.label)
                   ? "default"
@@ -190,13 +190,15 @@ function QuestionFieldset({
           return (
             <Tooltip key={option.label}>
               <TooltipTrigger delay={OPTION_DESCRIPTION_DELAY_MS} render={chip} />
-              <TooltipPopup side="bottom">{option.description}</TooltipPopup>
+              <TooltipPopup side="bottom" variant="prose">
+                {option.description}
+              </TooltipPopup>
             </Tooltip>
           );
         })}
         {!question.required && (
           <Button
-            size="xs"
+            size="sm"
             variant={answer.skipped ? "default" : "ghost"}
             aria-pressed={answer.skipped}
             onPointerDown={(event) => event.preventDefault()}
@@ -217,7 +219,6 @@ function QuestionFieldset({
       <div className="flex flex-wrap items-center gap-1.5">
         <Input
           ref={inputRef}
-          size="compact"
           className="min-w-40 flex-1"
           maxLength={4000}
           value={answer.text}
