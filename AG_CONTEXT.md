@@ -1,4 +1,0 @@
-- Read aloud synthesizes Speechify MP3 on the server through the authenticated voice HTTP group; web and desktop share playback.
-- Speechify credentials are a secret-managed field in cloudSpeechCredentials and are excluded from dictation providers.
-- Auto-read preference and timed or indefinite snooze persist per client; voice ID and speed are environment settings.
-- Focused-thread completion comes from ThreadNotificationCoordinator; locally submitted message IDs authorize auto-read once details arrive.
