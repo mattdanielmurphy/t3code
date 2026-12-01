@@ -177,3 +177,27 @@ export function canUndoRotation(input: {
 export function freshSessionLabel(mark: SlubRotationMark | undefined): string | null {
   return mark === undefined ? null : "New session · from summary";
 }
+
+/** The rows an undone rotation leaves behind: its prompt carries the mark. */
+interface RotationMarkedItem {
+  readonly type: string;
+  readonly runId: string | null;
+  readonly slubRotation?: SlubRotationMark | undefined;
+}
+
+/**
+ * Runs a provider handoff may cover. An undone rotation's exchange was taken back: the earlier
+ * session never saw it, and a later handoff (a model switch, a recovery) must not hand it over.
+ */
+export function withoutUndoneRotationRuns<Run extends { readonly id: string }>(
+  runs: ReadonlyArray<Run>,
+  turnItems: ReadonlyArray<RotationMarkedItem>,
+): ReadonlyArray<Run> {
+  const undone = new Set<string>();
+  for (const item of turnItems) {
+    if (item.type === "user_message" && item.runId !== null && item.slubRotation === "undone") {
+      undone.add(item.runId);
+    }
+  }
+  return undone.size === 0 ? runs : runs.filter((run) => !undone.has(run.id));
+}

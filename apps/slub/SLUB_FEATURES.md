@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 27 features covering 105 upstream overrides.
+Pinned to T3 v0.1.13: 27 features covering 115 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -49,16 +49,16 @@ Recordings of any length are transcribed in ordered background chunks of at most
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/pcmWorklet.ts`: replaced by `overrides/pcmWorklet.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/voiceInputSession.ts`: replaced by `overrides/voiceInputSession.ts`. Bounded background transcription without a five-minute capture stop.
-  - `apps/web/src/i18n/translations/de.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
-  - `apps/web/src/i18n/translations/en.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
-  - `apps/web/src/i18n/translations/es.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
-  - `apps/web/src/i18n/translations/fr.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
-  - `apps/web/src/i18n/translations/ja.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
-  - `apps/web/src/i18n/translations/ko.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
-  - `apps/web/src/i18n/translations/pt-BR.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
-  - `apps/web/src/i18n/translations/ru.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
-  - `apps/web/src/i18n/translations/sv.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
-  - `apps/web/src/i18n/translations/zh.json`: 1 exact edit. Four long-dictation backlog warnings; Settlements copy.
+  - `apps/web/src/i18n/translations/de.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/en.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/es.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/fr.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/ja.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/ko.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/pt-BR.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/ru.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/sv.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/zh.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
 - **Upstream code it imports:**
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
   - `apps/web/src/i18n/messages.ts`: `m`
@@ -402,7 +402,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
 - **Slub files:** `settlement.ts`, `SettlementLines.tsx`, `SettleWithNoteButton.tsx`, `SettleNoteField.tsx`, `useSaveSettlement.ts`
 - **Upstream overrides:**
   - `packages/contracts/src/orchestrationV2.ts`: 6 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 7 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 12 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ProjectionStore.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadMessageIntake.ts`: 1 exact edit. Settlements: images and files kept with a settle note are claimed by the thread.
@@ -505,7 +505,7 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
   - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
   - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
   - `packages/contracts/src/clientRpcPermissions.ts`: 2 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 7 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 12 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/contextBoundary.ts`: 1 exact edit. Chain rotation: an undone summary rotation is not a context boundary.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/OrchestratorMcpService.ts`: 4 exact edits. t3_thread_read returns the thread's rolling summary.
@@ -516,6 +516,26 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 2 exact edits. A session started from a thread summary says so, and opens the summary with Undo.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 4 exact edits. Thread summaries switch in Settings.
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 1 exact edit. The mobile divider names a session started from a thread summary.
+  - `apps/web/src/i18n/translations/de.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/en.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/es.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/fr.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/ja.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/ko.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/pt-BR.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/ru.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/sv.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/web/src/i18n/translations/zh.json`: 2 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy.
+  - `apps/mobile/src/i18n/translations/de.json`: 1 exact edit. chain-rotation divider label.
+  - `apps/mobile/src/i18n/translations/en.json`: 1 exact edit. chain-rotation divider label.
+  - `apps/mobile/src/i18n/translations/es.json`: 1 exact edit. chain-rotation divider label.
+  - `apps/mobile/src/i18n/translations/fr.json`: 1 exact edit. chain-rotation divider label.
+  - `apps/mobile/src/i18n/translations/ja.json`: 1 exact edit. chain-rotation divider label.
+  - `apps/mobile/src/i18n/translations/ko.json`: 1 exact edit. chain-rotation divider label.
+  - `apps/mobile/src/i18n/translations/pt-BR.json`: 1 exact edit. chain-rotation divider label.
+  - `apps/mobile/src/i18n/translations/ru.json`: 1 exact edit. chain-rotation divider label.
+  - `apps/mobile/src/i18n/translations/sv.json`: 1 exact edit. chain-rotation divider label.
+  - `apps/mobile/src/i18n/translations/zh.json`: 1 exact edit. chain-rotation divider label.
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/contextBoundary.ts`: `contextBoundaryOrdinal`
   - `apps/server/src/orchestration-v2/EventSink.ts`

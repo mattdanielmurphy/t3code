@@ -5,6 +5,7 @@ import {
   decideRotation,
   freshSessionLabel,
   rotationSettings,
+  withoutUndoneRotationRuns,
   SEED_SIDE_MAX_CHARS,
   type RotationFacts,
 } from "../chainRotationContract.ts";
@@ -168,5 +169,33 @@ describe("undo and label", () => {
     expect(freshSessionLabel("summary")).toBe("New session · from summary");
     expect(freshSessionLabel("undone")).toBe("New session · from summary");
     expect(freshSessionLabel(undefined)).toBeNull();
+  });
+});
+
+describe("withoutUndoneRotationRuns", () => {
+  const runs = [{ id: "run1" }, { id: "run2" }, { id: "run3" }];
+  const prompt = (runId: string, slubRotation?: "summary" | "undone") => ({
+    type: "user_message",
+    runId,
+    ...(slubRotation === undefined ? {} : { slubRotation }),
+  });
+
+  it("drops the run whose prompt was undone, so no handoff covers its exchange", () => {
+    // run1 is the old session's last run, run2 the undone fresh session, run3 the re-run.
+    const items = [prompt("run1"), prompt("run2", "undone"), prompt("run3")];
+    expect(withoutUndoneRotationRuns(runs, items).map((run) => run.id)).toEqual(["run1", "run3"]);
+  });
+
+  it("keeps a rotation that was not undone and runs with no marked prompt", () => {
+    expect(withoutUndoneRotationRuns(runs, [prompt("run2", "summary")])).toBe(runs);
+    expect(withoutUndoneRotationRuns(runs, [])).toBe(runs);
+  });
+
+  it("ignores the mark on rows that are not a prompt or have no run", () => {
+    const items = [
+      { type: "assistant_message", runId: "run2", slubRotation: "undone" as const },
+      { type: "user_message", runId: null, slubRotation: "undone" as const },
+    ];
+    expect(withoutUndoneRotationRuns(runs, items)).toBe(runs);
   });
 });
