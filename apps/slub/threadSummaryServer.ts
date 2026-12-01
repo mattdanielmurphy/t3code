@@ -16,7 +16,6 @@ import * as TextGeneration from "../server/src/textGeneration/TextGeneration.ts"
 import {
   buildSummaryPrompt,
   cleanSummary,
-  longEnoughToSummarize,
   selectNewRuns,
   SlubThreadSummaryError,
   turnsFromMessages,
@@ -128,7 +127,6 @@ export const make = Effect.fn("SlubThreadSummary.make")(function* (
       runStatuses: ["completed"],
     });
     if (withRuns.thread.lineage.relationshipToParent === "subagent") return false;
-    if (!longEnoughToSummarize(withRuns.runs)) return false;
 
     const previous = yield* readStored(threadId).pipe(
       Effect.provideService(SqlClient.SqlClient, sql),

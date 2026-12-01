@@ -24,8 +24,6 @@ export const SlubThreadSummaryResult = Schema.Struct({
 });
 export type SlubThreadSummaryResult = typeof SlubThreadSummaryResult.Type;
 
-/** Threads shorter than this many completed turns get no summary. */
-export const MIN_SUMMARY_TURNS = 3;
 /** One update reads at most this many new turns; a longer backlog is caught up over later turns. */
 export const MAX_TURNS_PER_UPDATE = 12;
 /** Each side of a turn is cut to this many characters before it reaches the model. */
@@ -113,11 +111,6 @@ export function selectNewRuns<Run extends SummaryRun>(
     .filter((run) => run.status === "completed" && run.ordinal > throughRunOrdinal)
     .toSorted((a, b) => a.ordinal - b.ordinal)
     .slice(0, MAX_TURNS_PER_UPDATE);
-}
-
-/** Whether a thread has enough completed turns to be worth summarizing. */
-export function longEnoughToSummarize(runs: ReadonlyArray<SummaryRun>): boolean {
-  return runs.filter((run) => run.status === "completed").length >= MIN_SUMMARY_TURNS;
 }
 
 export interface SummaryMessage {

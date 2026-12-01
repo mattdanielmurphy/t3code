@@ -18,7 +18,6 @@ import {
   buildSummaryPrompt,
   cleanSummary,
   CONDENSE_ABOVE_CHARS,
-  longEnoughToSummarize,
   MAX_SUMMARY_CHARS,
   MAX_TURN_SIDE_CHARS,
   MAX_TURNS_PER_UPDATE,
@@ -28,12 +27,6 @@ import {
 } from "../threadSummaryContract.ts";
 
 const run = (ordinal: number, status = "completed") => ({ id: `run${ordinal}`, ordinal, status });
-
-it("skips threads with fewer than three completed turns", () => {
-  expect(longEnoughToSummarize([run(1), run(2)])).toBe(false);
-  expect(longEnoughToSummarize([run(1), run(2), run(3, "running")])).toBe(false);
-  expect(longEnoughToSummarize([run(1), run(2), run(3)])).toBe(true);
-});
 
 it("selects only completed runs after the stored ordinal, oldest first, capped", () => {
   const runs = [run(5), run(3), run(4, "failed"), run(1), run(2)];
@@ -159,13 +152,13 @@ it.effect("summarizes a long enough thread, then updates it from only the new tu
   }).pipe(Effect.provide(layer));
 });
 
-it.effect("does nothing for a short thread or with summaries switched off", () => {
+it.effect("does nothing before a turn finishes or with summaries switched off", () => {
   const updateOnce = (h: ReturnType<typeof harness>) =>
     Effect.gen(function* () {
       const service = yield* make({ debounce: Duration.zero });
       return yield* service.update(threadId as never);
     }).pipe(Effect.provide(h.layer));
-  const short = harness({ runs: [run(1), run(2)] });
+  const short = harness({ runs: [run(1, "running")] });
   const off = harness({
     runs: [run(1), run(2), run(3)],
     settings: { threadSummariesEnabled: false },

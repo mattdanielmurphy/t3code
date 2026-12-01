@@ -16,7 +16,6 @@ import {
   useScopedSettings,
   useUpdateScopedSettings,
 } from "../web/src/components/settings/useScopedSettings";
-import { MIN_SUMMARY_TURNS } from "./threadSummaryContract.ts";
 import { closeThreadSummary, useThreadSummaryView } from "./threadSummaryStore.ts";
 
 const SETTING_KEYS = ["threadSummariesEnabled"] as unknown as readonly (keyof ServerSettings)[];
@@ -54,7 +53,7 @@ export function ThreadSummaryHost() {
             <p className="text-muted-foreground text-sm">
               {result?.enabled === false
                 ? "Thread summaries are off. Turn them on in Settings, under Threads."
-                : `No summary yet. A thread gets one after ${MIN_SUMMARY_TURNS} turns, and it updates each time a turn finishes.`}
+                : "No summary yet. A thread gets one when its first turn finishes, and it updates each time a turn finishes."}
             </p>
           )}
         </DialogPanel>
@@ -77,7 +76,7 @@ export function SlubThreadSummarySetting() {
       serverScoped
       settingKeys={SETTING_KEYS}
       title="Thread summaries"
-      description={`Keeps a short running summary of each thread, updated with the text-generation model when a turn finishes. Skips threads under ${MIN_SUMMARY_TURNS} turns. Agents read it with the thread read tool.`}
+      description={`Keeps a short running summary of each thread, updated with the text-generation model when a turn finishes. Agents read it with the thread read tool.`}
       control={
         <ScopedSwitch
           settingKeys={SETTING_KEYS}
