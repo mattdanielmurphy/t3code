@@ -218,7 +218,7 @@ Risks: the server serving a swappable web folder is an upstream change (needs an
 
 **Take:**
 
-- **Censoring has a fix that never shipped.** `c3e6d2ef95` (2026-11-28, branch `dictation-verbatim-and-long`) keeps profanity verbatim but was never merged into `slub`. A builder is porting it on 2026-12-01 and checking the Groq path too (Whisper masks swear words unless told not to).
+- **Censoring: most of the fix is already live.** Slub's build overlay (`overrides.json`) keeps profanity in the cleanup prompt and turns off Apple Speech's etiquette replacements. The gap: the Groq Whisper request sends no `prompt`, and Whisper can mask or soften swear words on its own. A builder is adding a verbatim-style prompt (plus your custom words) on 2026-12-01.
 - **Slow because cleanup ran on the whole message at the end.** Show raw words the moment they're recognized, tidy each finished sentence in the background and swap it in place, then one light whole-message pass.
 - **Words as you speak needs a streaming engine.** Groq is fast but batch. Apple Speech (on-device, streams partial words) or Deepgram (already paid for) can stream.
 - **Typing and talking together is the hard part.** Dictated text has to land at its own anchor and never overwrite what you typed meanwhile. Needs its own careful design. Size: big. No owner thread yet; start one once the censoring fix lands.
