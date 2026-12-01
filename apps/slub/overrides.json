@@ -209,16 +209,16 @@
           "after": "provider: Schema.Literals([\"groq\", \"openai\", \"xai\"]),"
         },
         {
-          "before": "  openrouter: CloudSpeechCredential,\n});",
-          "after": "  openrouter: CloudSpeechCredential,\n  groq: CloudSpeechCredential,\n});"
+          "before": "  openrouter: CloudSpeechCredential,\n  speechify: Schema.optionalKey(CloudSpeechCredential),\n});",
+          "after": "  openrouter: CloudSpeechCredential,\n  groq: CloudSpeechCredential,\n  speechify: Schema.optionalKey(CloudSpeechCredential),\n});"
         },
         {
           "before": "Effect.succeed({ openai: \"\", xai: \"\", openrouter: \"\" })",
           "after": "Effect.succeed({ openai: \"\", xai: \"\", openrouter: \"\", groq: \"\" })"
         },
         {
-          "before": "      openrouter: Schema.optionalKey(SettingsSecretValue),\n    }),",
-          "after": "      openrouter: Schema.optionalKey(SettingsSecretValue),\n      groq: Schema.optionalKey(SettingsSecretValue),\n    }),"
+          "before": "      openrouter: Schema.optionalKey(SettingsSecretValue),\n      speechify: Schema.optionalKey(SettingsSecretValue),\n    }),",
+          "after": "      openrouter: Schema.optionalKey(SettingsSecretValue),\n      groq: Schema.optionalKey(SettingsSecretValue),\n      speechify: Schema.optionalKey(SettingsSecretValue),\n    }),"
         },
         {
           "before": "import { EasDeviceHostConfigs, SimlockDeviceHostConfigs, SshDeviceHostConfigs } from \"./device.ts\";",
