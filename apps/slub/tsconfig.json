@@ -19,7 +19,8 @@
     "*.tsx",
     "feedback",
     "../web/src/vite-env.d.ts",
-    "../web/src/markdown/wordsWasm.d.ts"
+    "../web/src/markdown/wordsWasm.d.ts",
+    "../web/src/router.ts"
   ],
   "exclude": [
     "tmp",
