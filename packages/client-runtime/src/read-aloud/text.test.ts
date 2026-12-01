@@ -26,3 +26,13 @@ describe("spoken markdown", () => {
     ).toBe("long ".repeat(1500).trim());
   });
 });
+
+describe("details footer", () => {
+  it("never reads the Details link line aloud", () => {
+    expect(
+      speakableText(
+        "Done.\n\nDetails: [2026-12-01-x.md](/Users/matt/x.md) · [Readthrough](https://mattmurphy.ca/claude/code/x)",
+      ),
+    ).toBe("Done.");
+  });
+});

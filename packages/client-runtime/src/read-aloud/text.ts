@@ -12,6 +12,7 @@ function spoken(node: Root | RootContent): string {
   if (node.type === "text" || node.type === "inlineCode") return node.value;
   if (node.type === "break") return " ";
   if (!("children" in node)) return "";
+  if (node.type === "paragraph" && isDetailsFooter(node)) return "";
   const separator =
     node.type === "tableRow"
       ? ", "
@@ -30,6 +31,12 @@ function spoken(node: Root | RootContent): string {
     if (htmlDepth === 0) parts.push(spoken(child));
   }
   return parts.filter(Boolean).join(separator);
+}
+// Agent replies end with a "Details: [file](path) · [Readthrough](url)" footer meant for clicking, not listening.
+function isDetailsFooter(node: RootContent & { children: RootContent[] }): boolean {
+  const first = node.children[0];
+  const lead = first?.type === "strong" || first?.type === "emphasis" ? first.children[0] : first;
+  return lead?.type === "text" && /^\s*details\s*:/i.test(lead.value);
 }
 export function speakableText(markdown: string): string {
   return spoken(parser.parse(markdown))
