@@ -128,8 +128,8 @@ export function ThinkingLock(props: {
   const choices = modelEffortChoicesFor(props.models, props.model, driver);
   const autoLevel = resolveAutoEffort({
     driver,
+    // A preview from the fallback rules; the level a send gets is picked on the server.
     text: draft.prompt,
-    priorTurns: isServer && shell ? 1 : 0,
     available: choices.available,
     defaultLevel: choices.defaultLevel,
   });

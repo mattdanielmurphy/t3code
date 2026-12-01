@@ -3,6 +3,7 @@
   "compilerOptions": { "composite": false, "rootDir": "../..", "types": ["node"] },
   "include": [
     "threadSummaryServer.ts",
+    "autoEffortClassifierServer.ts",
     "threadSummaryContract.ts",
     "tests/threadSummary.test.ts",
     "asanaServer.ts",

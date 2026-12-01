@@ -414,7 +414,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
 - **Slub files:** `settlement.ts`, `SettlementLines.tsx`, `SettleWithNoteButton.tsx`, `SettleNoteField.tsx`, `useSaveSettlement.ts`
 - **Upstream overrides:**
   - `packages/contracts/src/orchestrationV2.ts`: 8 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 17 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn; the thread keeps its Auto/lock mode.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 18 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode.
   - `apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts`: 2 exact edits. thinking-effort: the send path reads a model's effort choices from the provider's snapshot (Auto's normal tier is the model's own default).
   - `apps/server/src/orchestration-v2/ProjectionStore.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
@@ -518,7 +518,7 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
   - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
   - `packages/contracts/src/rpc.ts`: 8 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 2 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 17 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn; the thread keeps its Auto/lock mode.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 18 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode.
   - `apps/server/src/orchestration-v2/contextBoundary.ts`: 1 exact edit. Chain rotation: an undone summary rotation is not a context boundary.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/OrchestratorMcpService.ts`: 6 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card.
@@ -586,11 +586,11 @@ Append changed quota readings to userdata/quota-log.jsonl, preserving fractional
 
 ## Auto thinking level per prompt, with a lock
 
-Claude and Codex effort gains Auto: a small local scorer picks a level for each prompt at send time (short follow-up low, ordinary the model's own default level, long or code or words like plan/debug/refactor high, 'think hard' the top), the composer previews it as 'Auto · high' and the sent message is labelled 'auto · high'. A manual pick applies to the next prompt only; a lock button beside the picker locks a level for this thread, this project or all projects (project and global use the existing default model selection). MCP t3_thread_send and t3_thread_launch accept effort/auto. Auto never changes the model and never adds a model-switch divider.
+Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-oss-20b with the dictation Groq key, else OpenRouter) reads the prompt, its attachments and the last two exchanges and picks a tier (low for trivial acks only; normal is the model's own default level; several asks, building, debugging or design high; 'think hard' the top, with no call). If the call fails or takes over 2.5 s, text rules pick normal or high, never low. The composer previews the rules' guess as 'Auto · high'; the sent message is labelled 'auto · high' and its hover gives the classifier's reason. A manual pick applies to the next prompt only; a lock button beside the picker locks a level for this thread, this project or all projects (project and global use the existing default model selection). MCP t3_thread_send and t3_thread_launch accept effort/auto. Auto never changes the model and never adds a model-switch divider.
 
 - **ID:** `thinking-effort`
 - **Overlaps upstream:** Server send path (Orchestrator), provider option descriptors, composer, Settings default pickers, message rows (web, mobile), MCP send and launch
-- **Slub files:** `thinkingEffort.ts`, `thinkingEffortDraft.ts`, `ThinkingLock.tsx`, `AutoEffortLabel.tsx`
+- **Slub files:** `thinkingEffort.ts`, `thinkingEffortDraft.ts`, `ThinkingLock.tsx`, `AutoEffortLabel.tsx`, `autoEffortClassifier.ts`, `autoEffortClassifierServer.ts`
 - **Upstream overrides:**
   - `apps/web/src/i18n/translations/de.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/web/src/i18n/translations/en.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
@@ -603,7 +603,7 @@ Claude and Codex effort gains Auto: a small local scorer picks a level for each 
   - `apps/web/src/i18n/translations/sv.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/web/src/i18n/translations/zh.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `packages/contracts/src/orchestrationV2.ts`: 8 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 17 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn; the thread keeps its Auto/lock mode.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 18 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode.
   - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
   - `apps/server/src/mcp/OrchestratorMcpService.ts`: 6 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card.
   - `apps/server/src/orchestration-v2/modelSwitch.ts`: 3 exact edits. Auto thinking level: effort changes Auto made itself show no divider; the user message records the Auto level.
@@ -632,6 +632,8 @@ Claude and Codex effort gains Auto: a small local scorer picks a level for each 
   - `apps/mobile/src/i18n/translations/zh.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/en.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
 - **Upstream code it imports:**
+  - `apps/server/src/secrets/settingsSecretValue.ts`: `requireSettingsSecret`
+  - `apps/server/src/serverSettings.ts`
   - `apps/web/src/components/chat/ComposerControl.tsx`: `ComposerControl`, `ComposerControlIcon`
   - `apps/web/src/components/chat/composerEventScope.ts`: `useComposerMenuProps`
   - `apps/web/src/components/settings/SettingsScopeContext.tsx`: `SettingsScopeProvider`
@@ -645,7 +647,8 @@ Claude and Codex effort gains Auto: a small local scorer picks a level for each 
   - `apps/web/src/state/threads.ts`: `threadEnvironment`
   - `apps/web/src/state/use-orchestration-command.ts`: `useOrchestrationCommand`
   - `packages/client-runtime/src/environment/index.ts`: `scopedThreadKey`
-  - `packages/contracts/src/index.ts`: `ModelCapabilities`, `ProviderOptionDescriptor`, `ProviderInstanceId`, `ScopedThreadRef`, `EnvironmentId`, `ModelSelection`, `ProjectId`
+  - `packages/contracts/src/index.ts`: `ModelCapabilities`, `ProviderOptionDescriptor`, `ProviderInstanceId`, `ScopedThreadRef`, `EnvironmentId`, `ModelSelection`, `ProjectId`, `SettingsSecretValue`
+  - `packages/secret-provider-core/src/server/SecretResolver.ts`
   - `packages/shared/src/projectSettings.ts`: `resolveProjectSettings`
 - **Keywords the audit matches:** effort, thinking level, reasoning effort, auto effort, lock, ultrathink, per prompt
 

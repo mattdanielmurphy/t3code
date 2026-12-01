@@ -582,13 +582,15 @@
     {
       "id": "thinking-effort",
       "name": "Auto thinking level per prompt, with a lock",
-      "summary": "Claude and Codex effort gains Auto: a small local scorer picks a level for each prompt at send time (short follow-up low, ordinary the model's own default level, long or code or words like plan/debug/refactor high, 'think hard' the top), the composer previews it as 'Auto · high' and the sent message is labelled 'auto · high'. A manual pick applies to the next prompt only; a lock button beside the picker locks a level for this thread, this project or all projects (project and global use the existing default model selection). MCP t3_thread_send and t3_thread_launch accept effort/auto. Auto never changes the model and never adds a model-switch divider.",
+      "summary": "Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-oss-20b with the dictation Groq key, else OpenRouter) reads the prompt, its attachments and the last two exchanges and picks a tier (low for trivial acks only; normal is the model's own default level; several asks, building, debugging or design high; 'think hard' the top, with no call). If the call fails or takes over 2.5 s, text rules pick normal or high, never low. The composer previews the rules' guess as 'Auto · high'; the sent message is labelled 'auto · high' and its hover gives the classifier's reason. A manual pick applies to the next prompt only; a lock button beside the picker locks a level for this thread, this project or all projects (project and global use the existing default model selection). MCP t3_thread_send and t3_thread_launch accept effort/auto. Auto never changes the model and never adds a model-switch divider.",
       "area": "Server send path (Orchestrator), provider option descriptors, composer, Settings default pickers, message rows (web, mobile), MCP send and launch",
       "files": [
         "thinkingEffort.ts",
         "thinkingEffortDraft.ts",
         "ThinkingLock.tsx",
-        "AutoEffortLabel.tsx"
+        "AutoEffortLabel.tsx",
+        "autoEffortClassifier.ts",
+        "autoEffortClassifierServer.ts"
       ],
       "upstream": [
         "apps/web/src/i18n/translations/de.json",

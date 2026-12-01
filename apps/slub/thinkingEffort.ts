@@ -1,12 +1,14 @@
 import type { ModelCapabilities, ProviderOptionDescriptor } from "@t3tools/contracts";
 
-// Auto thinking level: a pure, instant picker for Claude and Codex plus the selection helpers
-// around it. No model call. A model-based picker can replace `scoreAutoEffort` later; callers
-// only depend on `resolveAutoEffort`.
+// Auto thinking level for Claude and Codex plus the selection helpers around it. The tier is
+// picked by a small fast model at send time (autoEffortClassifier.ts); the text rules below are
+// only its fallback, and they can only raise the model's own default level, never lower it.
 
 export const AUTO_EFFORT = "auto";
 /** Set on a run's selection when its effort level came from Auto. */
 export const AUTO_EFFORT_MARKER = "effortAuto";
+/** Set next to the marker: the classifier's short reason for the level, for the message label. */
+export const AUTO_EFFORT_REASON = "effortAutoReason";
 
 type SelectionOption = { readonly id: string; readonly value: string | boolean };
 type SelectionLike = {
@@ -47,9 +49,11 @@ const rankOf = (id: string) => {
   return index === -1 ? null : index;
 };
 
-/** Scoring knobs; each rule adds to the score, thresholds pick the tier. */
+/**
+ * Fallback scoring knobs, used only when the classifier cannot answer; each rule adds to the
+ * score, and a score at `highAtScore` raises the tier to high. Nothing here lowers it.
+ */
 export const AUTO_EFFORT_KNOBS = {
-  shortFollowUpChars: 60,
   longPromptChars: 800,
   veryLongPromptChars: 4000,
   codeBlockPoints: 2,
@@ -62,13 +66,11 @@ export const AUTO_EFFORT_KNOBS = {
   manyAsksItems: 3,
   manyAsksPoints: 2,
   highAtScore: 2,
-  // A follow-up this short, with no heavy signal, drops to the low tier.
-  lowOnlyAfterTurns: 1,
 } as const;
 
 const HEAVY_WORDS =
   /\b(plan|design|architect(?:ure)?|debug|investigate|why|refactor|review|audit|root cause|trade-?offs?)\b/gi;
-const TOP_PHRASES = /\b(think (?:very )?hard(?:er)?|think deeply|ultrathink|megathink)\b/i;
+export const TOP_PHRASES = /\b(think (?:very )?hard(?:er)?|think deeply|ultrathink|megathink)\b/i;
 const LIST_ITEM = /^\s*(?:[-*•]|\d+[.)])\s+\S/gm;
 const STACK_TRACE = /(^|\n)\s+at\s+\S+\s*\(|Traceback \(most recent call last\)|\bError:.*\n\s+at /;
 
@@ -77,11 +79,8 @@ export interface AutoEffortScore {
   readonly reasons: ReadonlyArray<string>;
 }
 
-export function scoreAutoEffort(input: {
-  readonly text: string;
-  /** Earlier user turns in the thread; a first prompt is never a "short follow-up". */
-  readonly priorTurns: number;
-}): AutoEffortScore {
+/** The fallback tier from text rules alone: normal, high or top, never low. */
+export function scoreAutoEffort(input: { readonly text: string }): AutoEffortScore {
   const k = AUTO_EFFORT_KNOBS;
   const text = input.text.trim();
   if (TOP_PHRASES.test(text)) return { tier: "top", reasons: ["asked to think hard"] };
@@ -111,12 +110,6 @@ export function scoreAutoEffort(input: {
     reasons.push(`keywords: ${[...keywords].join(", ")}`);
   }
   if (score >= k.highAtScore) return { tier: "high", reasons };
-  if (score === 0 && text.length <= k.shortFollowUpChars) {
-    // A short follow-up is low; a short first prompt only when it is a plain question.
-    if (input.priorTurns >= k.lowOnlyAfterTurns)
-      return { tier: "low", reasons: ["short follow-up"] };
-    if (text.endsWith("?")) return { tier: "low", reasons: ["quick question"] };
-  }
   return { tier: "normal", reasons };
 }
 
@@ -169,21 +162,22 @@ export function modelEffortChoicesFor(
 }
 
 /**
- * The level Auto picks for this prompt, or null for a driver without Auto. Normal is the
- * model's own default level, and no tier lands below it unless it is the low tier. `available`
- * (the model's effort option ids) clamps the pick to the nearest level the model offers.
+ * The level Auto picks for this prompt, or null for a driver without Auto. `tier` is the
+ * classifier's pick; without one, the text rules pick (never low). Normal is the model's own
+ * default level, and no tier lands below it unless it is the low tier. `available` (the model's
+ * effort option ids) clamps the pick to the nearest level the model offers.
  */
 export function resolveAutoEffort(input: {
   readonly driver: string;
   readonly text: string;
-  readonly priorTurns: number;
+  readonly tier?: AutoEffortTier | undefined;
   readonly available?: ReadonlyArray<string> | undefined;
   readonly defaultLevel?: string | undefined;
 }): { readonly level: string; readonly tier: AutoEffortTier } | null {
   const ladder = AUTO_EFFORT_LEVELS[input.driver];
   const fallback = AUTO_EFFORT_NORMAL_FALLBACK[input.driver];
   if (!ladder || fallback === undefined) return null;
-  const { tier } = scoreAutoEffort(input);
+  const tier = input.tier ?? scoreAutoEffort(input).tier;
   const normal =
     input.defaultLevel !== undefined && rankOf(input.defaultLevel) !== null
       ? input.defaultLevel
@@ -238,15 +232,20 @@ function withOption<S extends SelectionLike>(
   return { ...selection, options: value === undefined ? rest : [...rest, { id, value }] };
 }
 
-/** The selection a run uses: Auto replaced by its resolved level, plus the from-Auto marker. */
+/**
+ * The selection a run uses: Auto replaced by its resolved level, plus the from-Auto marker and,
+ * when the classifier gave one, its reason.
+ */
 export function withAutoLevel<S extends SelectionLike>(
   selection: S,
   driver: string,
   level: string,
+  reason?: string,
 ): S {
   const id = AUTO_EFFORT_OPTION_ID[driver];
   if (id === undefined) return selection;
-  return withOption(withOption(selection, id, level), AUTO_EFFORT_MARKER, true);
+  const marked = withOption(withOption(selection, id, level), AUTO_EFFORT_MARKER, true);
+  return withOption(marked, AUTO_EFFORT_REASON, reason?.trim() ? reason.trim() : undefined);
 }
 
 export const isAutoRun = (selection: SelectionLike) =>
@@ -254,10 +253,14 @@ export const isAutoRun = (selection: SelectionLike) =>
   false;
 
 export const withoutAutoMarker = <S extends SelectionLike>(selection: S): S =>
-  isAutoRun(selection)
+  selection.options?.some(
+    (option) => option.id === AUTO_EFFORT_MARKER || option.id === AUTO_EFFORT_REASON,
+  )
     ? ({
         ...selection,
-        options: (selection.options ?? []).filter((option) => option.id !== AUTO_EFFORT_MARKER),
+        options: (selection.options ?? []).filter(
+          (option) => option.id !== AUTO_EFFORT_MARKER && option.id !== AUTO_EFFORT_REASON,
+        ),
       } as S)
     : selection;
 
@@ -278,33 +281,44 @@ export function threadSelectionAfterSend<S extends SelectionLike>(
   return withOption(sent, id, typeof mode === "string" ? mode : undefined);
 }
 
-/** Resolves a send. `selection` is what the run uses; `threadSelection` is what the thread keeps. */
+/**
+ * Whether Auto picks this send's level: a driver with Auto and an effort of Auto or none. No
+ * effort at all counts as Auto too, so threads from before Auto and MCP sends behave the same as
+ * the composer's default. The server asks the classifier only when this holds.
+ */
+export function needsAutoEffort(driver: string, sent: SelectionLike): boolean {
+  if (!supportsAutoEffort(driver)) return false;
+  const asked = effortOptionValue(sent, driver);
+  return asked === undefined || asked === AUTO_EFFORT;
+}
+
+/**
+ * Resolves a send. `selection` is what the run uses; `threadSelection` is what the thread keeps.
+ * `tier` and `reason` come from the classifier; without a tier the text rules decide.
+ */
 export function resolveSendSelection<S extends SelectionLike>(input: {
   readonly driver: string;
   readonly sent: S;
   readonly thread: SelectionLike;
   readonly text: string;
-  readonly priorTurns: number;
+  readonly tier?: AutoEffortTier | undefined;
+  readonly reason?: string | undefined;
   readonly choices?: ModelEffortChoices | undefined;
 }): { readonly selection: S; readonly threadSelection: S } {
   const { driver, sent } = input;
   const threadSelection = threadSelectionAfterSend(sent, input.thread, driver);
   if (!supportsAutoEffort(driver)) return { selection: sent, threadSelection: sent };
-  // No effort at all counts as Auto too, so threads from before Auto and MCP sends behave the
-  // same as the composer's default; the run never keeps a stray "auto".
-  const asked = effortOptionValue(sent, driver);
-  if (asked !== undefined && asked !== AUTO_EFFORT) {
-    return { selection: sent, threadSelection };
-  }
+  // The run never keeps a stray "auto".
+  if (!needsAutoEffort(driver, sent)) return { selection: sent, threadSelection };
   const picked = resolveAutoEffort({
     driver,
     text: input.text,
-    priorTurns: input.priorTurns,
+    tier: input.tier,
     available: input.choices?.available,
     defaultLevel: input.choices?.defaultLevel,
   });
   return {
-    selection: picked === null ? sent : withAutoLevel(sent, driver, picked.level),
+    selection: picked === null ? sent : withAutoLevel(sent, driver, picked.level, input.reason),
     threadSelection,
   };
 }
@@ -345,11 +359,22 @@ export function withEffortMode<S extends SelectionLike>(
 
 const EFFORT_OPTION_IDS = new Set(Object.values(AUTO_EFFORT_OPTION_ID));
 
-/** The level Auto picked for a run, recorded even when a handoff row replaces the switch divider. */
-export function autoEffortOf(to: SelectionLike): { autoEffort?: string } {
+/**
+ * The level Auto picked for a run and the classifier's reason, recorded even when a handoff row
+ * replaces the switch divider.
+ */
+export function autoEffortOf(to: SelectionLike): {
+  autoEffort?: string;
+  autoEffortReason?: string;
+} {
   if (!isAutoRun(to)) return {};
   const level = to.options?.find((option) => EFFORT_OPTION_IDS.has(option.id))?.value;
-  return typeof level === "string" ? { autoEffort: level } : {};
+  if (typeof level !== "string") return {};
+  const reason = to.options?.find((option) => option.id === AUTO_EFFORT_REASON)?.value;
+  return {
+    autoEffort: level,
+    ...(typeof reason === "string" && reason !== "" ? { autoEffortReason: reason } : {}),
+  };
 }
 
 /**
@@ -360,7 +385,7 @@ export function autoEffortSwitch<S extends SelectionLike>(
   from: S | undefined,
   to: S,
   equal: (left: S, right: S) => boolean,
-): { autoEffort?: string; modelSwitch?: { from: S; to: S } } {
+): { autoEffort?: string; autoEffortReason?: string; modelSwitch?: { from: S; to: S } } {
   const cleanTo = withoutAutoMarker(to);
   const cleanFrom = from === undefined ? undefined : withoutAutoMarker(from);
   if (!isAutoRun(to)) {
@@ -368,7 +393,7 @@ export function autoEffortSwitch<S extends SelectionLike>(
       ? {}
       : { modelSwitch: { from: cleanFrom, to: cleanTo } };
   }
-  const { autoEffort: level } = autoEffortOf(to);
+  const recorded = autoEffortOf(to);
   const withoutEffort = (selection: S): S => ({
     ...selection,
     options: (selection.options ?? []).filter((option) => !EFFORT_OPTION_IDS.has(option.id)),
@@ -376,7 +401,7 @@ export function autoEffortSwitch<S extends SelectionLike>(
   const modelChanged =
     cleanFrom !== undefined && !equal(withoutEffort(cleanFrom), withoutEffort(cleanTo));
   return {
-    ...(typeof level === "string" ? { autoEffort: level } : {}),
+    ...recorded,
     ...(modelChanged ? { modelSwitch: { from: cleanFrom, to: cleanTo } } : {}),
   };
 }
