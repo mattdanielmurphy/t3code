@@ -19,7 +19,11 @@ import type {
   SpeechStreamText,
   SpeechTranscriptionOptions,
 } from "@t3tools/contracts";
-import { DEFAULT_CLIENT_SETTINGS, EnvironmentInternalError } from "@t3tools/contracts";
+import {
+  CLOUD_SPEECH_LABELS,
+  DEFAULT_CLIENT_SETTINGS,
+  EnvironmentInternalError,
+} from "@t3tools/contracts";
 import { resolveSpeechVocabulary } from "@t3tools/shared/speech";
 import * as Schema from "effect/Schema";
 import { useEffect, useSyncExternalStore } from "react";
@@ -136,6 +140,15 @@ export class VoiceInputSession {
       | undefined;
     const platformInput = {
       hasAudioConsent,
+      getRecordingContext: () => ({
+        ownerKey: this.target?.ownerKey ?? null,
+        label: this.target?.label ?? null,
+        destination: key.cloudProvider
+          ? CLOUD_SPEECH_LABELS[key.cloudProvider]
+          : key.prepared
+            ? "Environment"
+            : "Apple Speech",
+      }),
       getStatusListener: () => this.onSpeechStatus,
       getStreamingEnabled: () =>
         this.target?.readContext().clientSettings.speechStreaming ??
@@ -180,20 +193,11 @@ export class VoiceInputSession {
           type: "warning",
           title: m(msg("Transcription is falling behind")),
           description: m(
-            msg(
-              "Recording will stop if transcription cannot catch up. Your recorded words will still be transcribed.",
-            ),
+            msg("Your audio is saved. You can keep recording while transcription catches up."),
           ),
         });
       },
-      onDurationLimit: () => {
-        toastManager.add({
-          type: "warning",
-          title: m(msg("Recording stopped while transcription catches up")),
-          description: m(msg("Your recorded words are still being transcribed.")),
-        });
-        void this.controller.stop();
-      },
+      onDurationLimit: () => void this.controller.stop(),
       onError: (message: string, code?: VoiceInputErrorCode) => {
         if (!this.disposed) void this.controller.interruptRecording(message, null, code);
       },
@@ -261,6 +265,7 @@ export class VoiceInputSession {
         return target && draft ? { ownerKey: target.ownerKey, ...draft } : null;
       },
       commitDraft: (text, selection) => {
+        platform.updateRecording({ status: "done", lastError: null });
         const ownerKey = this.target?.ownerKey ?? null;
         this.target?.commitDraft(text, selection);
         if (ownerKey !== null && this.pendingSubmission?.ownerKey === ownerKey) {
@@ -268,6 +273,17 @@ export class VoiceInputSession {
         }
       },
       onStateChange: (state) => {
+        if (state.phase === "error" || state.phase === "idle") {
+          // Recovery must wait for the worklet's final chunk, including interruption and cancel.
+          const settle = () =>
+            platform.updateRecording(
+              state.phase === "error"
+                ? { status: "failed", lastError: state.error }
+                : { status: "interrupted" },
+            );
+          void platform.recorder.stop().then(settle, settle);
+        } else if (state.phase === "transcribing")
+          platform.updateRecording({ status: "transcribing" });
         if (this.disposed) return;
         const recordingStartedAt =
           state.phase !== "recording" ? null : (this.snapshot.recordingStartedAt ?? Date.now());

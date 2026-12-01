@@ -59,7 +59,7 @@ export function stageUpstream(kind: "mobile" | "relay") {
   for (const entry of NodeFS.readdirSync(NodePath.join(repo, "packages"))) {
     const source = NodePath.join(repo, "packages", entry);
     const output = NodePath.join(stagedPackages, entry);
-    if (entry !== "contracts") {
+    if (entry !== "contracts" && !(kind === "mobile" && entry === "client-runtime")) {
       NodeFS.symlinkSync(source, output);
       continue;
     }
@@ -71,8 +71,11 @@ export function stageUpstream(kind: "mobile" | "relay") {
       NodePath.join(source, "node_modules"),
       NodePath.join(output, "node_modules"),
     );
-    for (const override of manifest.overrides.filter(
-      (item) => item.upstream === "packages/contracts/src/relay.ts",
+    for (const override of manifest.overrides.filter((item) =>
+      entry === "client-runtime"
+        ? item.upstream.startsWith("packages/client-runtime/src/voice-input/")
+        : item.upstream === "packages/contracts/src/relay.ts" ||
+          (kind === "mobile" && item.upstream === "packages/contracts/src/speech.ts"),
     )) {
       NodeFS.writeFileSync(
         NodePath.join(destination, override.upstream),
@@ -92,8 +95,8 @@ export function stageUpstream(kind: "mobile" | "relay") {
     NodeFS.mkdirSync(output);
     for (const name of NodeFS.readdirSync(source)) {
       NodeFS.symlinkSync(
-        name === "contracts"
-          ? NodePath.join(stagedPackages, "contracts")
+        name === "contracts" || (kind === "mobile" && name === "client-runtime")
+          ? NodePath.join(stagedPackages, name)
           : NodePath.join(source, name),
         NodePath.join(output, name),
       );

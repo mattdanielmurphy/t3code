@@ -18,7 +18,6 @@ import * as SecretResolver from "../../../packages/secret-provider-core/src/serv
 import * as CloudSpeech from "../../server/src/speech/CloudSpeech.ts";
 import * as ServerSettingsModule from "../../server/src/serverSettings.ts";
 import { buildTranscriptionPostProcessingPrompt } from "../../server/src/textGeneration/TranscriptionPostProcessing.ts";
-import { isGroqRateLimit, withGroqFallback } from "../groqFallback";
 import { whisperVerbatimPrompt } from "../whisperPrompt";
 
 // Type checking reads upstream contracts, which lack the build-time Groq edits.
@@ -147,54 +146,6 @@ it("reports Groq's HTTP 429 as the rate-limit error the client falls back on", a
     }),
   );
   expect(error).toMatchObject({ provider: "groq", reason: "rate-limit" });
-  expect(isGroqRateLimit(error)).toBe(true);
-  expect(isGroqRateLimit(new Error("Groq couldn’t transcribe this recording."))).toBe(false);
-  expect(isGroqRateLimit(null)).toBe(false);
-});
-
-const rateLimit = Object.assign(new Error(), {
-  message: "Groq reached a usage limit. Check the account's quota or try again later.",
-});
-
-it("falls back to OpenRouter on a Groq rate limit when an OpenRouter key is saved", async () => {
-  const onFallback = vi.fn();
-  const fallback = vi.fn(async () => "from openrouter");
-  const text = await withGroqFallback({
-    provider: "groq",
-    primary: async () => Promise.reject(rateLimit),
-    openRouterSaved: async () => true,
-    fallback,
-    onFallback,
-  });
-  expect(text).toBe("from openrouter");
-  expect(fallback).toHaveBeenCalledOnce();
-  expect(onFallback).toHaveBeenCalledOnce();
-});
-
-it("keeps the Groq error when there is nothing valid to fall back to", async () => {
-  const fallback = vi.fn(async () => "nope");
-  const run = (input: { provider: string; error: Error; saved: boolean }) =>
-    withGroqFallback({
-      provider: input.provider,
-      primary: async () => Promise.reject(input.error),
-      openRouterSaved: async () => input.saved,
-      fallback,
-      onFallback: () => undefined,
-    });
-  await expect(run({ provider: "groq", error: rateLimit, saved: false })).rejects.toBe(rateLimit);
-  const other = new Error("Groq rejected this API key.");
-  await expect(run({ provider: "groq", error: other, saved: true })).rejects.toBe(other);
-  await expect(run({ provider: "openai", error: rateLimit, saved: true })).rejects.toBe(rateLimit);
-  expect(fallback).not.toHaveBeenCalled();
-  await expect(
-    withGroqFallback({
-      provider: "groq",
-      primary: async () => "fine",
-      openRouterSaved: async () => true,
-      fallback,
-      onFallback: () => undefined,
-    }),
-  ).resolves.toBe("fine");
 });
 
 it("keeps profanity in every cleanup prompt", () => {

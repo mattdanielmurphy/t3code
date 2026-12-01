@@ -6,6 +6,7 @@ import { ThreadSummaryHost } from "./ThreadSummary";
 import { SlubAutoLink } from "./SlubAutoLink";
 import { useSelfUpdatePoll } from "./useSelfUpdate";
 import { useWebUpdate } from "./useWebUpdate";
+import { useVoiceRecordingRecovery } from "./useVoiceRecordingRecovery";
 
 try {
   // The page has already painted the standard theme by now, so repaint with the one just picked.
@@ -19,6 +20,7 @@ export function SlubBootstrap() {
   useFirstRunDictation();
   useWebUpdate();
   useSelfUpdatePoll();
+  useVoiceRecordingRecovery();
   return (
     <>
       <ThreadSummaryHost />

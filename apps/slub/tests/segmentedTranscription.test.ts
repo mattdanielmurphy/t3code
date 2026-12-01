@@ -1,106 +1,158 @@
 import { expect, it, vi } from "vite-plus/test";
 import { createSegmentedTranscription } from "../overrides/segmentedTranscription";
 
-it("transcribes bounded chunks during capture and joins out-of-order replies without losing samples", async () => {
-  const replies = [Promise.withResolvers<string>(), Promise.withResolvers<string>()];
+it("serializes segments, retries only failures, and joins in capture order", async () => {
+  const first = Promise.withResolvers<string>();
+  const started = Promise.withResolvers<void>();
   const uploaded: Float32Array[] = [];
-  const started = [Promise.withResolvers<void>(), Promise.withResolvers<void>()];
-  const options = { signal: new AbortController().signal };
-  const onError = vi.fn();
-  const onText = vi.fn();
+  const onWarning = vi.fn();
+  const onLimit = vi.fn();
+  const transcribe = vi.fn(async (uri: string) => {
+    uploaded.push(new Float32Array(await (await fetch(uri)).arrayBuffer()));
+    if (uploaded.length === 1) {
+      started.resolve();
+      return first.promise;
+    }
+    if (uploaded.length === 2) throw new Error("quota");
+    return uploaded.length === 3 ? "tail" : "middle";
+  });
   const transcription = createSegmentedTranscription({
-    options,
+    options: { signal: new AbortController().signal },
+    prepare: async () => ({ locale: "en", transcribe }),
+    onWarning,
+    onLimit,
+    onError: vi.fn(),
+  });
+  const pcm = new Float32Array(16_000 * 100).fill(0.25);
+  pcm[0] = 0.5;
+  pcm[16_000 * 45] = 0.75;
+  pcm[pcm.length - 1] = 1;
+  transcription.feed(pcm);
+  expect(onWarning).toHaveBeenCalledOnce();
+  expect(onLimit).not.toHaveBeenCalled();
+  await started.promise;
+  expect(uploaded).toHaveLength(1);
+  expect(uploaded[0]).toHaveLength(16_000 * 45);
+  const finished = transcription.finish();
+  first.resolve("first");
+  await expect(finished).resolves.toBe("first middle tail");
+  expect(uploaded.map((part) => part.length)).toEqual([720_000, 720_000, 160_000, 720_000]);
+  const joined = new Float32Array(pcm.length);
+  joined.set(uploaded[0]!);
+  joined.set(uploaded[3]!, 720_000);
+  joined.set(uploaded[2]!, 1_440_000);
+  expect(joined).toEqual(pcm);
+});
+
+it("cuts after continuous quiet near 30 seconds and retains a complete streaming copy", async () => {
+  const uploaded: number[] = [];
+  const batch = createSegmentedTranscription({
+    options: { signal: new AbortController().signal },
     prepare: async () => ({
       locale: "en",
-      async transcribe(uri) {
-        const index = uploaded.length;
-        uploaded.push(new Float32Array());
-        uploaded[index] = new Float32Array(await (await fetch(uri)).arrayBuffer());
-        started[index]!.resolve();
-        return replies[index]!.promise;
+      transcribe: async (uri) => {
+        uploaded.push((await (await fetch(uri)).arrayBuffer()).byteLength / 4);
+        return "words";
       },
     }),
     onWarning: vi.fn(),
     onLimit: vi.fn(),
-    onError,
-    onText,
+    onError: vi.fn(),
   });
-  const pcm = new Float32Array(16_000 * 301).fill(0.25);
-  pcm[0] = 0.5;
-  pcm[16_000 * 240] = 0.75;
-  pcm[pcm.length - 1] = 1;
-  transcription.feed(pcm);
-  await started[0]!.promise;
-  expect(uploaded[0]).toHaveLength(16_000 * 240);
-  const finished = transcription.finish();
-  await started[1]!.promise;
-  replies[1]!.resolve("second");
-  replies[0]!.resolve("first");
-  await expect(finished).resolves.toBe("first second");
-  const combined = new Float32Array(pcm.length);
-  combined.set(uploaded[0]!);
-  combined.set(uploaded[1]!, uploaded[0]!.length);
-  expect(combined).toEqual(pcm);
-  expect(onError).not.toHaveBeenCalled();
-  expect(onText).not.toHaveBeenCalledWith({ committed: "second", tentative: "" });
-  expect(onText).toHaveBeenLastCalledWith({ committed: "first second", tentative: "" });
+  batch.feed(new Float32Array(16_000 * 29.8).fill(0.25));
+  batch.feed(new Float32Array(16_000 * 0.4));
+  await expect(batch.finish()).resolves.toBe("words words");
+  expect(uploaded).toEqual([16_000 * 30.1, 16_000 * 0.1]);
+
+  const streamReady = Promise.withResolvers<void>();
+  const feed = vi.fn(() => streamReady.resolve());
+  const transcribe = vi.fn(async () => "recovered words");
+  const streaming = createSegmentedTranscription({
+    options: { signal: new AbortController().signal },
+    prepare: async () => ({
+      locale: "en",
+      transcribe,
+      streaming: {
+        feed,
+        finish: async () => {
+          throw new Error("network");
+        },
+      },
+    }),
+    onWarning: vi.fn(),
+    onLimit: vi.fn(),
+    onError: vi.fn(),
+  });
+  const pcm = new Float32Array([0.2, 0.3, 0.4]);
+  streaming.feed(pcm);
+  await streamReady.promise;
+  expect(new Float32Array(await streaming.recordingBlob()!.arrayBuffer())).toEqual(pcm);
+  await expect(streaming.finish()).resolves.toBe("recovered words");
+  expect(transcribe).toHaveBeenCalledOnce();
 });
 
-it("rotates live streams, warns before backlog stops capture, and ignores audio after cancellation", async () => {
-  const options = { signal: new AbortController().signal };
-  const streams: Array<{
-    samples: number;
-    reply: ReturnType<typeof Promise.withResolvers<string>>;
-  }> = [];
-  const ready = Promise.withResolvers<void>();
-  const onWarning = vi.fn();
+it("keeps long streams recording and recovers a failed stream in bounded batch segments", async () => {
+  const connected = Promise.withResolvers<void>();
+  const sizes: number[] = [];
   const onLimit = vi.fn();
-  const transcription = createSegmentedTranscription({
-    options,
-    prepare: async () => {
-      const stream = { samples: 0, reply: Promise.withResolvers<string>() };
-      streams.push(stream);
-      return {
-        locale: "en",
-        streaming: {
-          feed: (pcm) => {
-            stream.samples += pcm.length;
-            ready.resolve();
-          },
-          finish: () => stream.reply.promise,
+  const capture = createSegmentedTranscription({
+    options: { signal: new AbortController().signal },
+    prepare: async () => ({
+      locale: "en",
+      streaming: {
+        feed: () => connected.resolve(),
+        finish: async () => {
+          throw new Error("stream lost");
         },
-        transcribe: async () => {
-          throw new Error("unexpected batch fallback");
-        },
-      };
-    },
-    onWarning,
+      },
+      transcribe: async (uri) => {
+        sizes.push((await (await fetch(uri)).arrayBuffer()).byteLength / 4);
+        return "words";
+      },
+    }),
+    onWarning: vi.fn(),
     onLimit,
     onError: vi.fn(),
   });
-  transcription.feed(new Float32Array(16_000 * 240).fill(0.25));
-  await ready.promise;
-  transcription.feed(new Float32Array(16_000 * 240).fill(0.25));
-  expect(onWarning).toHaveBeenCalledOnce();
+  capture.feed(new Float32Array([0.25, 0.25]));
+  await connected.promise;
+  capture.feed(new Float32Array(16_000 * 301).fill(0.25));
+  await capture.finish();
   expect(onLimit).not.toHaveBeenCalled();
-  transcription.feed(new Float32Array(16_000 * 240).fill(0.25));
-  expect(onLimit).toHaveBeenCalledOnce();
-  const finished = transcription.finish();
-  streams.forEach(({ reply }, index) => reply.resolve(String(index)));
-  await expect(finished).resolves.toBe("0 1 2");
-  expect(streams.map(({ samples }) => samples)).toEqual([16_000 * 240, 16_000 * 240, 16_000 * 240]);
+  expect(sizes.length).toBe(7);
+  expect(Math.max(...sizes)).toBeLessThanOrEqual(16_000 * 45 + 2);
+  expect(sizes.reduce((sum, size) => sum + size, 0)).toBe(16_000 * 301 + 2);
+});
 
+it("ignores late results from an aborted operation before retrying its saved segments", async () => {
   const abort = new AbortController();
-  const prepare = vi.fn(async () => ({ locale: "en", transcribe: async () => "" }));
-  const cancelled = createSegmentedTranscription({
+  const started = Promise.withResolvers<void>();
+  const late = Promise.withResolvers<string>();
+  const onText = vi.fn();
+  let calls = 0;
+  const capture = createSegmentedTranscription({
     options: { signal: abort.signal },
-    prepare,
-    onWarning,
-    onLimit,
+    prepare: async () => ({
+      locale: "en",
+      transcribe: async () => {
+        if (++calls === 1) {
+          started.resolve();
+          return late.promise;
+        }
+        return "fresh";
+      },
+    }),
+    onText,
+    onWarning: vi.fn(),
+    onLimit: vi.fn(),
     onError: vi.fn(),
   });
+  capture.feed(new Float32Array(16_000 * 46).fill(0.25));
+  await started.promise;
   abort.abort();
-  cancelled.feed(new Float32Array(16_000 * 301));
-  await expect(cancelled.finish()).rejects.toBe(abort.signal.reason);
-  expect(prepare).toHaveBeenCalledOnce();
+  late.resolve("stale words");
+  await expect(capture.finish({ signal: new AbortController().signal })).resolves.toBe(
+    "fresh fresh",
+  );
+  expect(onText).not.toHaveBeenCalledWith(expect.objectContaining({ committed: "stale words" }));
 });

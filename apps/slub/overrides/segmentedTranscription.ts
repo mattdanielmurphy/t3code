@@ -4,15 +4,20 @@ import type {
   VoiceStreamingSession,
   VoiceTranscriptionOptions,
 } from "@t3tools/client-runtime/voice-input";
+import {
+  voiceRecordings,
+  type VoiceRecordingStore,
+  type RecordingSegment,
+} from "../voiceRecordingStore";
 
 export type PreparedPcmTranscription = PreparedVoiceTranscription & {
   readonly streaming?: VoiceStreamingSession & { readonly feed: (pcm: Float32Array) => void };
 };
 
-// Stay below the server's five-minute per-request budget, including resampler tails.
-const SEGMENT_SAMPLES = 16_000 * 240;
-const QUIET_WINDOW_START = 16_000 * 238;
-const QUIET_FRAME_SAMPLES = 320;
+const SAMPLE_RATE = 16_000;
+const SEGMENT_TARGET = SAMPLE_RATE * 30;
+const SEGMENT_LIMIT = SAMPLE_RATE * 45;
+const QUIET_SAMPLES = SAMPLE_RATE * 0.3;
 const QUIET_ENERGY = 0.003 ** 2;
 
 export function createSegmentedTranscription(input: {
@@ -20,177 +25,212 @@ export function createSegmentedTranscription(input: {
   readonly prepare: (
     canStream: () => boolean,
     onText: (text: SpeechStreamText) => void,
+    options: VoiceTranscriptionOptions,
   ) => Promise<PreparedPcmTranscription>;
+  readonly recordingId?: string;
+  readonly store?: VoiceRecordingStore;
   readonly onText?: ((text: SpeechStreamText) => void) | undefined;
   readonly onWarning: () => void;
   readonly onLimit: () => void;
   readonly onError: (error: unknown) => void;
 }) {
-  const { signal } = input.options;
-  const results: Promise<string>[] = [];
-  const completed: string[] = [];
-  let preview: SpeechStreamText = { committed: "", tentative: "" };
-  const publish = () => {
-    let count = 0;
-    while (completed[count] !== undefined) count++;
-    const prefix = completed.slice(0, count).filter(Boolean).join(" ");
-    const live = count === results.length ? preview : { committed: "", tentative: "" };
-    input.onText?.({
-      committed: [prefix, live.committed].filter(Boolean).join(" "),
-      tentative: live.tentative,
-    });
-  };
-  let outstanding = 0;
+  const store = input.store ?? voiceRecordings;
+  const id = input.recordingId;
+  const segments: RecordingSegment[] = [];
+  const chunks: Float32Array<ArrayBuffer>[] = [];
+  let total = 0;
+  let start = 0;
+  let quiet = 0;
   let stopped = false;
-  let locale = "auto";
-  let reported = false;
-  const report = (error: unknown) => {
-    if (!signal.aborted && !reported) {
-      reported = true;
-      input.onError(error);
+  let prepared: PreparedPcmTranscription | undefined;
+  let preparationError: unknown;
+  let serial = Promise.resolve();
+  let finishing: Promise<string> | undefined;
+  let streamFailed = false;
+  let outstanding = 0;
+  let warned = false;
+  const publish = () => {
+    const transcript = segments
+      .map((segment) => segment.text ?? "")
+      .filter(Boolean)
+      .join(" ");
+    if (id) store.update(id, { segments, transcript });
+    input.onText?.({ committed: transcript, tentative: "" });
+  };
+  const ready = input
+    .prepare(
+      () => !stopped && !input.options.signal.aborted,
+      (text) => {
+        if (id)
+          store.update(id, {
+            transcript: [text.committed, text.tentative].filter(Boolean).join(" "),
+          });
+        input.onText?.(text);
+      },
+      input.options,
+    )
+    .then((value) => {
+      prepared = value;
+      if (value.streaming) for (const chunk of chunks) value.streaming.feed(chunk);
+      return value;
+    })
+    .catch((error: unknown) => {
+      preparationError = error;
+    });
+
+  const blob = (from: number, to: number) => {
+    const parts: Float32Array<ArrayBuffer>[] = [];
+    let offset = 0;
+    for (const chunk of chunks) {
+      const left = Math.max(0, from - offset);
+      const right = Math.min(chunk.length, to - offset);
+      if (right > left) parts.push(chunk.slice(left, right));
+      offset += chunk.length;
+      if (offset >= to) break;
+    }
+    return new Blob(parts, { type: "application/octet-stream" });
+  };
+  const transcribe = async (segment: RecordingSegment, options: VoiceTranscriptionOptions) => {
+    const uri = URL.createObjectURL(blob(segment.start, segment.end));
+    try {
+      options.signal.throwIfAborted();
+      await ready;
+      // A new signal also re-prepares a failed destination; no stream is opened for a retry.
+      const destination =
+        options.signal !== input.options.signal || !prepared
+          ? await input.prepare(
+              () => false,
+              () => {},
+              options,
+            )
+          : prepared;
+      const text = await destination.transcribe(uri, options);
+      options.signal.throwIfAborted();
+      segment.text = text.trim();
+      delete segment.error;
+      publish();
+    } catch (error) {
+      segment.error = error instanceof Error ? error.message : String(error);
+      if (id) store.update(id, { segments, lastError: segment.error });
+      throw error;
+    } finally {
+      URL.revokeObjectURL(uri);
     }
   };
-
-  const segment = () => {
-    const index = results.length;
-    let chunks: Float32Array<ArrayBuffer>[] = [];
-    let samples = 0;
-    let sealed = false;
-    let destination: PreparedPcmTranscription | undefined;
-    const ready = input
-      .prepare(
-        () => !sealed && !stopped && !signal.aborted,
-        (text) => {
-          if (!signal.aborted && index === results.length) {
-            preview = text;
-            publish();
-          }
-        },
-      )
-      .then((value) => {
-        signal.throwIfAborted();
-        destination = value;
-        locale = value.locale;
-        if (value.streaming) {
-          for (const chunk of chunks) value.streaming.feed(chunk);
-          chunks = [];
-        }
-        return value;
-      });
-    void ready.catch(report);
-    return {
-      get samples() {
-        return samples;
-      },
-      get streaming() {
-        return destination?.streaming;
-      },
-      blob() {
-        return new Blob(chunks, { type: "application/octet-stream" });
-      },
-      async transcribe(uri: string, options: VoiceTranscriptionOptions) {
-        const prepared = await ready;
-        chunks = [];
-        return prepared.transcribe(uri, options);
-      },
-      push(pcm: Float32Array<ArrayBuffer>) {
-        samples += pcm.length;
-        if (destination?.streaming) destination.streaming.feed(pcm);
-        else chunks.push(pcm);
-      },
-      finish() {
-        sealed = true;
-        preview = { committed: "", tentative: "" };
-        outstanding++;
-        const result = ready
-          .then(async (prepared) => {
-            signal.throwIfAborted();
-            if (prepared.streaming) return prepared.streaming.finish(input.options);
-            if (!samples) return "";
-            const uri = URL.createObjectURL(new Blob(chunks, { type: "application/octet-stream" }));
-            chunks = [];
-            try {
-              return await prepared.transcribe(uri, input.options);
-            } finally {
-              URL.revokeObjectURL(uri);
-            }
-          })
-          .then((text) => {
-            completed[index] = text.trim();
-            if (!signal.aborted) publish();
-            return text;
-          })
-          .finally(() => {
-            chunks = [];
-            outstanding--;
-          });
-        results.push(result);
-        void result.catch(report);
-      },
-    };
+  const seal = () => {
+    if (total === start) return;
+    const segment: RecordingSegment = { start, end: total };
+    start = total;
+    quiet = 0;
+    segments.push(segment);
+    if (prepared?.streaming) {
+      if (id) store.update(id, { segments });
+      return;
+    }
+    publish();
+    outstanding++;
+    if (outstanding >= 2 && !warned) {
+      warned = true;
+      input.onWarning();
+    }
+    serial = serial.then(async () => {
+      try {
+        await ready;
+        if (!prepared?.streaming) await transcribe(segment, input.options);
+      } catch {
+      } finally {
+        outstanding--;
+        if (outstanding === 0) warned = false;
+      }
+    });
   };
-  let current: ReturnType<typeof segment> | undefined = segment();
-  let finished: Promise<string> | undefined;
+
   return {
     get locale() {
-      return locale;
+      return prepared?.locale ?? "auto";
     },
+    // The controller calls finish for both streamed and background batch transcription.
     get streaming() {
-      return results.length > 0 || Boolean(current?.streaming);
+      return true;
     },
     recordingBlob() {
-      return results.length === 0 && current && !current.streaming && current.samples
-        ? current.blob()
-        : null;
+      return total ? blob(0, total) : null;
     },
-    transcribe(uri: string, options: VoiceTranscriptionOptions) {
-      if (!current) return Promise.reject(new Error("No active transcription segment."));
-      return current.transcribe(uri, options);
+    transcribe(_uri: string, options: VoiceTranscriptionOptions) {
+      return this.finish(options);
     },
     feed(pcm: Float32Array<ArrayBuffer>) {
-      if (stopped || signal.aborted) return;
-      let offset = 0;
-      while (offset < pcm.length) {
-        current ??= segment();
-        const length = Math.min(
-          pcm.length - offset,
-          SEGMENT_SAMPLES - current.samples,
-          current.samples >= QUIET_WINDOW_START
-            ? QUIET_FRAME_SAMPLES
-            : QUIET_WINDOW_START - current.samples,
-        );
-        const frame = pcm.slice(offset, offset + length);
-        current.push(frame);
-        offset += length;
-        const quiet =
-          current.samples >= QUIET_WINDOW_START &&
-          frame.length >= QUIET_FRAME_SAMPLES &&
-          frame.reduce((energy, sample) => energy + sample * sample, 0) / frame.length <
-            QUIET_ENERGY;
-        if (current.samples === SEGMENT_SAMPLES || quiet) {
-          current.finish();
-          current = undefined;
-          // Bound retained PCM when the destination cannot keep up with capture.
-          if (outstanding === 2) input.onWarning();
-          if (outstanding >= 3) {
-            input.onLimit();
-          }
+      if (stopped || input.options.signal.aborted) return;
+      chunks.push(pcm);
+      if (id) store.append(id, pcm);
+      if (prepared?.streaming) {
+        try {
+          prepared.streaming.feed(pcm);
+        } catch (error) {
+          streamFailed = true;
+          input.onError(error);
         }
       }
-    },
-    finish() {
-      if (!finished) {
-        stopped = true;
-        current?.finish();
-        finished = Promise.all(results).then((texts) => {
-          signal.throwIfAborted();
-          return texts
-            .map((text) => text.trim())
-            .filter(Boolean)
-            .join(" ");
-        });
+      // Analyze sample windows so the quiet period is continuous, including across chunks.
+      for (let offset = 0; offset < pcm.length; offset += 160) {
+        const frame = pcm.subarray(offset, Math.min(offset + 160, pcm.length));
+        const energy = frame.reduce((sum, sample) => sum + sample * sample, 0) / frame.length;
+        total += frame.length;
+        quiet = energy < QUIET_ENERGY ? quiet + frame.length : 0;
+        if (
+          total - start >= SEGMENT_LIMIT ||
+          (total - start >= SEGMENT_TARGET && quiet >= QUIET_SAMPLES)
+        )
+          seal();
       }
-      return finished;
+    },
+    async finish(options = input.options): Promise<string> {
+      if (finishing) return finishing;
+      finishing = (async () => {
+        stopped = true;
+        await ready;
+        if (id) store.update(id, { status: "transcribing" });
+        if (prepared?.streaming && !streamFailed && options.signal === input.options.signal) {
+          try {
+            const text = await prepared.streaming.finish(options);
+            segments.length = 0;
+            segments.push({ start: 0, end: total, text: text.trim() });
+            start = total;
+            publish();
+            return text;
+          } catch {
+            streamFailed = true;
+          }
+        }
+        // Failed streams use the full local copy. Batch retries keep every successful segment.
+        if (prepared?.streaming && start === 0) {
+          segments.push({ start: 0, end: total });
+          start = total;
+        } else seal();
+        await serial;
+        let failure: unknown;
+        for (const segment of segments) {
+          if (segment.text !== undefined) continue;
+          try {
+            await transcribe(segment, options);
+          } catch (error) {
+            failure ??= error;
+          }
+        }
+        if (failure) throw failure;
+        options.signal.throwIfAborted();
+        if (!total && preparationError) throw preparationError;
+        publish();
+        return segments
+          .map((segment) => segment.text ?? "")
+          .filter(Boolean)
+          .join(" ");
+      })();
+      try {
+        return await finishing;
+      } finally {
+        finishing = undefined;
+      }
     },
   };
 }

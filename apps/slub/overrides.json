@@ -303,6 +303,14 @@
         {
           "before": "  if (provider === \"openrouter\")\n    return <ProviderPackageIcon",
           "after": "  if (provider === \"groq\")\n    return (\n      <span aria-hidden className=\"grid size-4 shrink-0 place-items-center text-[11px] font-bold\">\n        G\n      </span>\n    );\n  if (provider === \"openrouter\")\n    return <ProviderPackageIcon"
+        },
+        {
+          "before": "import { thrownErrorMessage }",
+          "after": "import { RecentVoiceRecordings } from \"../../../../slub/RecentVoiceRecordings\";\nimport { thrownErrorMessage }"
+        },
+        {
+          "before": "      <SettingsSection id=\"voice-dictionary\"",
+          "after": "      <RecentVoiceRecordings />\n\n      <SettingsSection id=\"voice-dictionary\""
         }
       ]
     },
@@ -331,7 +339,7 @@
     {
       "upstream": "apps/web/src/i18n/translations/de.json",
       "blob": "ebebb8d288b1f801ca9db4addc7720f739052541",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
           "before": "\n}",
@@ -340,13 +348,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"Die Transkription kommt nicht hinterher\",\n  \"afaa52a782a04417\": \"Die Aufnahme wird gestoppt, wenn die Transkription nicht aufholen kann. Ihre aufgenommenen Worte werden weiterhin transkribiert.\",\n  \"92176771de05a353\": \"Aufnahme gestoppt, während die Transkription aufholt\",\n  \"498edf5047c025d2\": \"Ihre aufgenommenen Worte werden noch transkribiert.\",\n  \"333ca2faa4e935a3\": \"Hat nicht funktioniert\",\n  \"de570747e1e7cdfa\": \"Zurückgestellt\",\n  \"d3d206fd083f7aa4\": \"Ergebnis\",\n  \"15b6a43a4e22cae9\": \"Kurze Notiz hinzufügen (optional)\",\n  \"f3439d1621a2cd1a\": \"Notiz hinzufügen\",\n  \"22d86168569bb964\": \"Notiz bearbeiten\",\n  \"83be7b76863cadb1\": \"Abschluss konnte nicht gespeichert werden\",\n  \"0c0761b14de67cd1\": \"Abschließen und als Notiz speichern\",\n  \"8f9c27e04115b56c\": \"Eine Notiz darf bis zu {max} Zeichen lang sein\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Denkstufe für diesen Thread auf {level} festgelegt.\",\n  \"4e3fef93cd28dacd\": \"Denkstufe für dieses Projekt auf {level} festgelegt.\",\n  \"f97b9f0eeb36f891\": \"Denkstufe für alle Projekte auf {level} festgelegt.\",\n  \"85e4d6d263d6e132\": \"Die Denkstufe folgt Auto. Lege eine Stufe für einen Thread, ein Projekt oder alle Projekte fest.\",\n  \"d41912827141ce0e\": \"Denkstufe festlegen\",\n  \"ae38e2d388f9b634\": \"{level} für diesen Thread festlegen\",\n  \"be59499d5beca27a\": \"{level} für dieses Projekt festlegen\",\n  \"e58d9cbecfb7dfb6\": \"{level} für alle Projekte festlegen\",\n  \"549b015217a2090a\": \"Diesen Thread freigeben\",\n  \"f5c6e34bfdc1ead6\": \"Dieses Projekt freigeben\",\n  \"604263177f28c892\": \"Alle Projekte freigeben\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"ba66d22c2646c308\": \"Aufnahme\",\n  \"ac1a3f94891b603c\": \"Transkription läuft\",\n  \"fb743920d901975e\": \"Transkribiert\",\n  \"f54f7052ff673cb9\": \"Diese Aufnahme konnte nicht wiederhergestellt werden\",\n  \"05464bd50e3b2039\": \"Gespeichertes Audio ist nicht verfügbar.\",\n  \"4ff0aa48acc16c75\": \"Letzte Aufnahmen\",\n  \"4dcff4e83cae49f0\": \"Audio bleibt 7 Tage auf diesem Gerät, bis zu 200 MB. Erneute Versuche nutzen dein aktuelles Transkriptionsziel und behalten fertige Abschnitte.\",\n  \"063bcdf157b3a351\": \"Der Aufnahmespeicher ist nicht verfügbar. Lass dieses Fenster offen und lade dein Audio herunter.\",\n  \"a4dde93e9ce17382\": \"Keine letzten Aufnahmen\",\n  \"b26b743e28a69b75\": \"Transkript kopiert\",\n  \"7f13215ce3a6acf6\": \"Transkript kopieren\",\n  \"fb89c2ea2bea2af7\": \"Audio herunterladen\",\n  \"db52038693d15112\": \"Löschen\",\n  \"f4495a783c3c7d79\": \"Aufnahmespeicher nicht verfügbar\",\n  \"50520cc191185a66\": \"Lass dieses Fenster offen und lade dein Audio unter „Letzte Aufnahmen“ herunter.\",\n  \"82e5d5c72c8ba311\": \"Aufnahmen öffnen\",\n  \"d9daf545560831b4\": \"Unterbrochene Sprachaufnahmen wurden gespeichert\",\n  \"6f7a1d41476ee640\": \"Transkriptionsziel fehlgeschlagen\",\n  \"bab458906dd0ae45\": \"Für diese Aufnahme wurde {destination} verwendet\",\n  \"edbffbe101909c2d\": \"Die Transkriptionsumgebung ist nicht verfügbar.\",\n  \"104086575387dd96\": \"Dein Audio ist gespeichert. Du kannst weiter aufnehmen, während die Transkription aufholt.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/en.json",
       "blob": "f07c9c1f0d6da89c18783f24078c82d9251f67a2",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
           "before": "\n}",
@@ -355,13 +367,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"Transcription is falling behind\",\n  \"afaa52a782a04417\": \"Recording will stop if transcription cannot catch up. Your recorded words will still be transcribed.\",\n  \"92176771de05a353\": \"Recording stopped while transcription catches up\",\n  \"498edf5047c025d2\": \"Your recorded words are still being transcribed.\",\n  \"333ca2faa4e935a3\": \"Didn't work\",\n  \"de570747e1e7cdfa\": \"On hold\",\n  \"d3d206fd083f7aa4\": \"Outcome\",\n  \"15b6a43a4e22cae9\": \"Add a short note (optional)\",\n  \"f3439d1621a2cd1a\": \"Add note\",\n  \"22d86168569bb964\": \"Edit note\",\n  \"83be7b76863cadb1\": \"Failed to save settlement\",\n  \"0c0761b14de67cd1\": \"Settle and save this as a note\",\n  \"8f9c27e04115b56c\": \"A note can be up to {max} characters\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Thinking level locked to {level} for this thread.\",\n  \"4e3fef93cd28dacd\": \"Thinking level locked to {level} for this project.\",\n  \"f97b9f0eeb36f891\": \"Thinking level locked to {level} for all projects.\",\n  \"85e4d6d263d6e132\": \"Thinking level follows Auto. Lock a level for a thread, project or all projects.\",\n  \"d41912827141ce0e\": \"Thinking level lock\",\n  \"ae38e2d388f9b634\": \"Lock {level} for this thread\",\n  \"be59499d5beca27a\": \"Lock {level} for this project\",\n  \"e58d9cbecfb7dfb6\": \"Lock {level} for all projects\",\n  \"549b015217a2090a\": \"Unlock this thread\",\n  \"f5c6e34bfdc1ead6\": \"Unlock this project\",\n  \"604263177f28c892\": \"Unlock all projects\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"ba66d22c2646c308\": \"Recording\",\n  \"ac1a3f94891b603c\": \"Transcribing\",\n  \"fb743920d901975e\": \"Transcribed\",\n  \"f54f7052ff673cb9\": \"Could not recover this recording\",\n  \"05464bd50e3b2039\": \"Saved audio is unavailable.\",\n  \"4ff0aa48acc16c75\": \"Recent recordings\",\n  \"4dcff4e83cae49f0\": \"Audio stays on this device for 7 days, up to 200 MB. Retry uses your current voice destination and keeps completed segments.\",\n  \"063bcdf157b3a351\": \"Recording storage is unavailable. Keep this window open and download your audio.\",\n  \"a4dde93e9ce17382\": \"No recent recordings\",\n  \"b26b743e28a69b75\": \"Transcript copied\",\n  \"7f13215ce3a6acf6\": \"Copy transcript\",\n  \"fb89c2ea2bea2af7\": \"Download audio\",\n  \"db52038693d15112\": \"Delete\",\n  \"f4495a783c3c7d79\": \"Recording storage is unavailable\",\n  \"50520cc191185a66\": \"Keep this window open and download your audio from Recent recordings.\",\n  \"82e5d5c72c8ba311\": \"Open recordings\",\n  \"d9daf545560831b4\": \"Interrupted voice recordings were saved\",\n  \"6f7a1d41476ee640\": \"Destination failed\",\n  \"bab458906dd0ae45\": \"Used {destination} for this recording\",\n  \"edbffbe101909c2d\": \"The transcription environment is unavailable.\",\n  \"104086575387dd96\": \"Your audio is saved. You can keep recording while transcription catches up.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/es.json",
       "blob": "51ad556830c87183b8295e6b880869ba6069912f",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
           "before": "\n}",
@@ -370,13 +386,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"La transcripción se está retrasando\",\n  \"afaa52a782a04417\": \"La grabación se detendrá si la transcripción no puede ponerse al día. Tus palabras grabadas se seguirán transcribiendo.\",\n  \"92176771de05a353\": \"Grabación detenida mientras la transcripción se pone al día\",\n  \"498edf5047c025d2\": \"Tus palabras grabadas se siguen transcribiendo.\",\n  \"333ca2faa4e935a3\": \"No funcionó\",\n  \"de570747e1e7cdfa\": \"En espera\",\n  \"d3d206fd083f7aa4\": \"Resultado\",\n  \"15b6a43a4e22cae9\": \"Añade una nota breve (opcional)\",\n  \"f3439d1621a2cd1a\": \"Añadir nota\",\n  \"22d86168569bb964\": \"Editar nota\",\n  \"83be7b76863cadb1\": \"No se pudo guardar el cierre\",\n  \"0c0761b14de67cd1\": \"Resolver y guardar esto como nota\",\n  \"8f9c27e04115b56c\": \"Una nota puede tener hasta {max} caracteres\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Nivel de razonamiento fijado en {level} para este hilo.\",\n  \"4e3fef93cd28dacd\": \"Nivel de razonamiento fijado en {level} para este proyecto.\",\n  \"f97b9f0eeb36f891\": \"Nivel de razonamiento fijado en {level} para todos los proyectos.\",\n  \"85e4d6d263d6e132\": \"El nivel de razonamiento sigue en Auto. Fija un nivel para un hilo, un proyecto o todos los proyectos.\",\n  \"d41912827141ce0e\": \"Bloqueo del nivel de razonamiento\",\n  \"ae38e2d388f9b634\": \"Fijar {level} para este hilo\",\n  \"be59499d5beca27a\": \"Fijar {level} para este proyecto\",\n  \"e58d9cbecfb7dfb6\": \"Fijar {level} para todos los proyectos\",\n  \"549b015217a2090a\": \"Desbloquear este hilo\",\n  \"f5c6e34bfdc1ead6\": \"Desbloquear este proyecto\",\n  \"604263177f28c892\": \"Desbloquear todos los proyectos\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"ba66d22c2646c308\": \"Grabando\",\n  \"ac1a3f94891b603c\": \"Transcribiendo\",\n  \"fb743920d901975e\": \"Transcrito\",\n  \"f54f7052ff673cb9\": \"No se pudo recuperar esta grabación\",\n  \"05464bd50e3b2039\": \"El audio guardado no está disponible.\",\n  \"4ff0aa48acc16c75\": \"Grabaciones recientes\",\n  \"4dcff4e83cae49f0\": \"El audio permanece en este dispositivo durante 7 días, hasta 200 MB. Los reintentos usan el destino de voz actual y conservan los segmentos completados.\",\n  \"063bcdf157b3a351\": \"El almacenamiento de grabaciones no está disponible. Mantén esta ventana abierta y descarga el audio.\",\n  \"a4dde93e9ce17382\": \"No hay grabaciones recientes\",\n  \"b26b743e28a69b75\": \"Transcripción copiada\",\n  \"7f13215ce3a6acf6\": \"Copiar transcripción\",\n  \"fb89c2ea2bea2af7\": \"Descargar audio\",\n  \"db52038693d15112\": \"Eliminar\",\n  \"f4495a783c3c7d79\": \"El almacenamiento de grabaciones no está disponible\",\n  \"50520cc191185a66\": \"Mantén esta ventana abierta y descarga el audio desde Grabaciones recientes.\",\n  \"82e5d5c72c8ba311\": \"Abrir grabaciones\",\n  \"d9daf545560831b4\": \"Se guardaron las grabaciones de voz interrumpidas\",\n  \"6f7a1d41476ee640\": \"El destino falló\",\n  \"bab458906dd0ae45\": \"Se usó {destination} para esta grabación\",\n  \"edbffbe101909c2d\": \"El entorno de transcripción no está disponible.\",\n  \"104086575387dd96\": \"Tu audio está guardado. Puedes seguir grabando mientras la transcripción se pone al día.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/fr.json",
       "blob": "7cb78bf164b121d4df7193840a118430fb73bddd",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
           "before": "\n}",
@@ -385,13 +405,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"La transcription prend du retard\",\n  \"afaa52a782a04417\": \"L’enregistrement s’arrêtera si la transcription ne peut pas rattraper son retard. Vos paroles enregistrées seront toujours transcrites.\",\n  \"92176771de05a353\": \"Enregistrement arrêté pendant que la transcription rattrape son retard\",\n  \"498edf5047c025d2\": \"Vos paroles enregistrées sont toujours en cours de transcription.\",\n  \"333ca2faa4e935a3\": \"N'a pas fonctionné\",\n  \"de570747e1e7cdfa\": \"En attente\",\n  \"d3d206fd083f7aa4\": \"Résultat\",\n  \"15b6a43a4e22cae9\": \"Ajouter une courte note (facultatif)\",\n  \"f3439d1621a2cd1a\": \"Ajouter une note\",\n  \"22d86168569bb964\": \"Modifier la note\",\n  \"83be7b76863cadb1\": \"Impossible d'enregistrer le règlement\",\n  \"0c0761b14de67cd1\": \"Régler et enregistrer ceci comme note\",\n  \"8f9c27e04115b56c\": \"Une note peut contenir jusqu'à {max} caractères\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Niveau de réflexion verrouillé sur {level} pour ce fil.\",\n  \"4e3fef93cd28dacd\": \"Niveau de réflexion verrouillé sur {level} pour ce projet.\",\n  \"f97b9f0eeb36f891\": \"Niveau de réflexion verrouillé sur {level} pour tous les projets.\",\n  \"85e4d6d263d6e132\": \"Le niveau de réflexion suit Auto. Verrouillez un niveau pour un fil, un projet ou tous les projets.\",\n  \"d41912827141ce0e\": \"Verrouillage du niveau de réflexion\",\n  \"ae38e2d388f9b634\": \"Verrouiller {level} pour ce fil\",\n  \"be59499d5beca27a\": \"Verrouiller {level} pour ce projet\",\n  \"e58d9cbecfb7dfb6\": \"Verrouiller {level} pour tous les projets\",\n  \"549b015217a2090a\": \"Déverrouiller ce fil\",\n  \"f5c6e34bfdc1ead6\": \"Déverrouiller ce projet\",\n  \"604263177f28c892\": \"Déverrouiller tous les projets\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"ba66d22c2646c308\": \"Enregistrement\",\n  \"ac1a3f94891b603c\": \"Transcription en cours\",\n  \"fb743920d901975e\": \"Transcrit\",\n  \"f54f7052ff673cb9\": \"Impossible de récupérer cet enregistrement\",\n  \"05464bd50e3b2039\": \"L’audio enregistré n’est pas disponible.\",\n  \"4ff0aa48acc16c75\": \"Enregistrements récents\",\n  \"4dcff4e83cae49f0\": \"L’audio reste sur cet appareil pendant 7 jours, jusqu’à 200 Mo. Les nouvelles tentatives utilisent votre destination vocale actuelle et conservent les segments terminés.\",\n  \"063bcdf157b3a351\": \"Le stockage des enregistrements n’est pas disponible. Gardez cette fenêtre ouverte et téléchargez votre audio.\",\n  \"a4dde93e9ce17382\": \"Aucun enregistrement récent\",\n  \"b26b743e28a69b75\": \"Transcription copiée\",\n  \"7f13215ce3a6acf6\": \"Copier la transcription\",\n  \"fb89c2ea2bea2af7\": \"Télécharger l’audio\",\n  \"db52038693d15112\": \"Supprimer\",\n  \"f4495a783c3c7d79\": \"Stockage des enregistrements indisponible\",\n  \"50520cc191185a66\": \"Gardez cette fenêtre ouverte et téléchargez votre audio depuis Enregistrements récents.\",\n  \"82e5d5c72c8ba311\": \"Ouvrir les enregistrements\",\n  \"d9daf545560831b4\": \"Les enregistrements vocaux interrompus ont été sauvegardés\",\n  \"6f7a1d41476ee640\": \"La destination a échoué\",\n  \"bab458906dd0ae45\": \"{destination} a été utilisé pour cet enregistrement\",\n  \"edbffbe101909c2d\": \"L’environnement de transcription n’est pas disponible.\",\n  \"104086575387dd96\": \"Votre audio est sauvegardé. Vous pouvez continuer à enregistrer pendant que la transcription rattrape son retard.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/ja.json",
       "blob": "ba87bfdead1ad49bdd110f97af7cdd4fc039c4e4",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
           "before": "\n}",
@@ -400,13 +424,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"文字起こしが遅れています\",\n  \"afaa52a782a04417\": \"文字起こしが追いつかない場合、録音は停止します。録音済みの音声の文字起こしは続行されます。\",\n  \"92176771de05a353\": \"文字起こしが追いつくまで録音を停止しました\",\n  \"498edf5047c025d2\": \"録音済みの音声の文字起こしを続行しています。\",\n  \"333ca2faa4e935a3\": \"うまくいかなかった\",\n  \"de570747e1e7cdfa\": \"保留中\",\n  \"d3d206fd083f7aa4\": \"結果\",\n  \"15b6a43a4e22cae9\": \"短いメモを追加(任意)\",\n  \"f3439d1621a2cd1a\": \"メモを追加\",\n  \"22d86168569bb964\": \"メモを編集\",\n  \"83be7b76863cadb1\": \"決着の保存に失敗しました\",\n  \"0c0761b14de67cd1\": \"決着にしてこれをメモとして保存\",\n  \"8f9c27e04115b56c\": \"メモは最大{max}文字までです\",\n  \"6f868c6291fb429f\": \"自動 · {level}\",\n  \"4b31ba2c57b7f5ee\": \"自動 · {level}\",\n  \"febf74bded3beeac\": \"このスレッドの思考レベルを {level} に固定しました。\",\n  \"4e3fef93cd28dacd\": \"このプロジェクトの思考レベルを {level} に固定しました。\",\n  \"f97b9f0eeb36f891\": \"すべてのプロジェクトの思考レベルを {level} に固定しました。\",\n  \"85e4d6d263d6e132\": \"思考レベルは自動に従います。スレッド、プロジェクト、またはすべてのプロジェクトに固定できます。\",\n  \"d41912827141ce0e\": \"思考レベルの固定\",\n  \"ae38e2d388f9b634\": \"このスレッドを {level} に固定\",\n  \"be59499d5beca27a\": \"このプロジェクトを {level} に固定\",\n  \"e58d9cbecfb7dfb6\": \"すべてのプロジェクトを {level} に固定\",\n  \"549b015217a2090a\": \"このスレッドの固定を解除\",\n  \"f5c6e34bfdc1ead6\": \"このプロジェクトの固定を解除\",\n  \"604263177f28c892\": \"すべてのプロジェクトの固定を解除\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"ba66d22c2646c308\": \"録音中\",\n  \"ac1a3f94891b603c\": \"文字起こし中\",\n  \"fb743920d901975e\": \"文字起こし済み\",\n  \"f54f7052ff673cb9\": \"この録音を復元できませんでした\",\n  \"05464bd50e3b2039\": \"保存された音声を利用できません。\",\n  \"4ff0aa48acc16c75\": \"最近の録音\",\n  \"4dcff4e83cae49f0\": \"音声はこのデバイスに7日間、最大200 MB保存されます。再試行では現在の音声送信先を使用し、完了したセグメントを保持します。\",\n  \"063bcdf157b3a351\": \"録音ストレージを利用できません。このウィンドウを開いたまま音声をダウンロードしてください。\",\n  \"a4dde93e9ce17382\": \"最近の録音はありません\",\n  \"b26b743e28a69b75\": \"文字起こしをコピーしました\",\n  \"7f13215ce3a6acf6\": \"文字起こしをコピー\",\n  \"fb89c2ea2bea2af7\": \"音声をダウンロード\",\n  \"db52038693d15112\": \"削除\",\n  \"f4495a783c3c7d79\": \"録音ストレージを利用できません\",\n  \"50520cc191185a66\": \"このウィンドウを開いたまま「最近の録音」から音声をダウンロードしてください。\",\n  \"82e5d5c72c8ba311\": \"録音を開く\",\n  \"d9daf545560831b4\": \"中断された音声録音を保存しました\",\n  \"6f7a1d41476ee640\": \"送信先でエラーが発生しました\",\n  \"bab458906dd0ae45\": \"この録音には{destination}を使用しました\",\n  \"edbffbe101909c2d\": \"文字起こし環境を利用できません。\",\n  \"104086575387dd96\": \"音声は保存されています。文字起こしが追いつくまで録音を続けられます。\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/ko.json",
       "blob": "99a605a50ae9239d8fec8435d6154b0521a681cb",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
           "before": "\n}",
@@ -415,13 +443,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"받아쓰기가 지연되고 있습니다\",\n  \"afaa52a782a04417\": \"받아쓰기가 따라잡지 못하면 녹음이 중지됩니다. 녹음된 내용은 계속 받아쓰기됩니다.\",\n  \"92176771de05a353\": \"받아쓰기가 따라잡을 때까지 녹음이 중지되었습니다\",\n  \"498edf5047c025d2\": \"녹음된 내용을 계속 받아쓰고 있습니다.\",\n  \"333ca2faa4e935a3\": \"작동하지 않음\",\n  \"de570747e1e7cdfa\": \"보류 중\",\n  \"d3d206fd083f7aa4\": \"결과\",\n  \"15b6a43a4e22cae9\": \"짧은 메모 추가(선택 사항)\",\n  \"f3439d1621a2cd1a\": \"메모 추가\",\n  \"22d86168569bb964\": \"메모 편집\",\n  \"83be7b76863cadb1\": \"정산을 저장하지 못했습니다\",\n  \"0c0761b14de67cd1\": \"정산하고 메모로 저장\",\n  \"8f9c27e04115b56c\": \"메모는 최대 {max}자까지 입력할 수 있습니다\",\n  \"6f868c6291fb429f\": \"자동 · {level}\",\n  \"4b31ba2c57b7f5ee\": \"자동 · {level}\",\n  \"febf74bded3beeac\": \"이 스레드의 사고 수준을 {level}(으)로 고정했습니다.\",\n  \"4e3fef93cd28dacd\": \"이 프로젝트의 사고 수준을 {level}(으)로 고정했습니다.\",\n  \"f97b9f0eeb36f891\": \"모든 프로젝트의 사고 수준을 {level}(으)로 고정했습니다.\",\n  \"85e4d6d263d6e132\": \"사고 수준이 자동을 따릅니다. 스레드, 프로젝트 또는 모든 프로젝트에 수준을 고정할 수 있습니다.\",\n  \"d41912827141ce0e\": \"사고 수준 고정\",\n  \"ae38e2d388f9b634\": \"이 스레드를 {level}(으)로 고정\",\n  \"be59499d5beca27a\": \"이 프로젝트를 {level}(으)로 고정\",\n  \"e58d9cbecfb7dfb6\": \"모든 프로젝트를 {level}(으)로 고정\",\n  \"549b015217a2090a\": \"이 스레드 고정 해제\",\n  \"f5c6e34bfdc1ead6\": \"이 프로젝트 고정 해제\",\n  \"604263177f28c892\": \"모든 프로젝트 고정 해제\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"ba66d22c2646c308\": \"녹음 중\",\n  \"ac1a3f94891b603c\": \"텍스트 변환 중\",\n  \"fb743920d901975e\": \"텍스트 변환 완료\",\n  \"f54f7052ff673cb9\": \"이 녹음을 복구할 수 없습니다\",\n  \"05464bd50e3b2039\": \"저장된 오디오를 사용할 수 없습니다.\",\n  \"4ff0aa48acc16c75\": \"최근 녹음\",\n  \"4dcff4e83cae49f0\": \"오디오는 이 기기에 7일 동안 최대 200 MB까지 저장됩니다. 재시도 시 현재 음성 대상을 사용하며 완료된 구간은 유지됩니다.\",\n  \"063bcdf157b3a351\": \"녹음 저장소를 사용할 수 없습니다. 이 창을 열어 둔 채 오디오를 다운로드하세요.\",\n  \"a4dde93e9ce17382\": \"최근 녹음이 없습니다\",\n  \"b26b743e28a69b75\": \"변환된 텍스트를 복사했습니다\",\n  \"7f13215ce3a6acf6\": \"텍스트 복사\",\n  \"fb89c2ea2bea2af7\": \"오디오 다운로드\",\n  \"db52038693d15112\": \"삭제\",\n  \"f4495a783c3c7d79\": \"녹음 저장소를 사용할 수 없습니다\",\n  \"50520cc191185a66\": \"이 창을 열어 둔 채 최근 녹음에서 오디오를 다운로드하세요.\",\n  \"82e5d5c72c8ba311\": \"녹음 열기\",\n  \"d9daf545560831b4\": \"중단된 음성 녹음이 저장되었습니다\",\n  \"6f7a1d41476ee640\": \"대상에서 오류가 발생했습니다\",\n  \"bab458906dd0ae45\": \"이 녹음에 {destination}을 사용했습니다\",\n  \"edbffbe101909c2d\": \"음성 변환 환경을 사용할 수 없습니다.\",\n  \"104086575387dd96\": \"오디오가 저장되었습니다. 텍스트 변환이 따라잡는 동안 계속 녹음할 수 있습니다.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/pt-BR.json",
       "blob": "4b25fae6328b0e0caf88ebd89f877df58eab288b",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
           "before": "\n}",
@@ -430,13 +462,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"A transcrição está ficando para trás\",\n  \"afaa52a782a04417\": \"A gravação será interrompida se a transcrição não conseguir acompanhar. Suas palavras gravadas continuarão sendo transcritas.\",\n  \"92176771de05a353\": \"Gravação interrompida enquanto a transcrição alcança o áudio\",\n  \"498edf5047c025d2\": \"Suas palavras gravadas ainda estão sendo transcritas.\",\n  \"333ca2faa4e935a3\": \"Não funcionou\",\n  \"de570747e1e7cdfa\": \"Em espera\",\n  \"d3d206fd083f7aa4\": \"Resultado\",\n  \"15b6a43a4e22cae9\": \"Adicione uma nota curta (opcional)\",\n  \"f3439d1621a2cd1a\": \"Adicionar nota\",\n  \"22d86168569bb964\": \"Editar nota\",\n  \"83be7b76863cadb1\": \"Falha ao salvar o fechamento\",\n  \"0c0761b14de67cd1\": \"Concluir e salvar isto como nota\",\n  \"8f9c27e04115b56c\": \"Uma nota pode ter até {max} caracteres\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Nível de raciocínio fixado em {level} para este thread.\",\n  \"4e3fef93cd28dacd\": \"Nível de raciocínio fixado em {level} para este projeto.\",\n  \"f97b9f0eeb36f891\": \"Nível de raciocínio fixado em {level} para todos os projetos.\",\n  \"85e4d6d263d6e132\": \"O nível de raciocínio segue o Auto. Fixe um nível para um thread, um projeto ou todos os projetos.\",\n  \"d41912827141ce0e\": \"Bloqueio do nível de raciocínio\",\n  \"ae38e2d388f9b634\": \"Fixar {level} para este thread\",\n  \"be59499d5beca27a\": \"Fixar {level} para este projeto\",\n  \"e58d9cbecfb7dfb6\": \"Fixar {level} para todos os projetos\",\n  \"549b015217a2090a\": \"Desbloquear este thread\",\n  \"f5c6e34bfdc1ead6\": \"Desbloquear este projeto\",\n  \"604263177f28c892\": \"Desbloquear todos os projetos\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"ba66d22c2646c308\": \"Gravando\",\n  \"ac1a3f94891b603c\": \"Transcrevendo\",\n  \"fb743920d901975e\": \"Transcrito\",\n  \"f54f7052ff673cb9\": \"Não foi possível recuperar esta gravação\",\n  \"05464bd50e3b2039\": \"O áudio salvo não está disponível.\",\n  \"4ff0aa48acc16c75\": \"Gravações recentes\",\n  \"4dcff4e83cae49f0\": \"O áudio fica neste dispositivo por 7 dias, até 200 MB. Novas tentativas usam seu destino de voz atual e mantêm os segmentos concluídos.\",\n  \"063bcdf157b3a351\": \"O armazenamento de gravações não está disponível. Mantenha esta janela aberta e baixe seu áudio.\",\n  \"a4dde93e9ce17382\": \"Nenhuma gravação recente\",\n  \"b26b743e28a69b75\": \"Transcrição copiada\",\n  \"7f13215ce3a6acf6\": \"Copiar transcrição\",\n  \"fb89c2ea2bea2af7\": \"Baixar áudio\",\n  \"db52038693d15112\": \"Excluir\",\n  \"f4495a783c3c7d79\": \"Armazenamento de gravações indisponível\",\n  \"50520cc191185a66\": \"Mantenha esta janela aberta e baixe seu áudio em Gravações recentes.\",\n  \"82e5d5c72c8ba311\": \"Abrir gravações\",\n  \"d9daf545560831b4\": \"As gravações de voz interrompidas foram salvas\",\n  \"6f7a1d41476ee640\": \"O destino falhou\",\n  \"bab458906dd0ae45\": \"{destination} foi usado para esta gravação\",\n  \"edbffbe101909c2d\": \"O ambiente de transcrição não está disponível.\",\n  \"104086575387dd96\": \"Seu áudio está salvo. Você pode continuar gravando enquanto a transcrição avança.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/ru.json",
       "blob": "20cdd8617f61ba05b169155ca204d84fce36b5c6",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
           "before": "\n}",
@@ -445,13 +481,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"Транскрипция отстает\",\n  \"afaa52a782a04417\": \"Запись остановится, если транскрипция не успеет обработать аудио. Записанные слова будут расшифрованы.\",\n  \"92176771de05a353\": \"Запись остановлена, пока транскрипция обрабатывает аудио\",\n  \"498edf5047c025d2\": \"Записанные слова все еще расшифровываются.\",\n  \"333ca2faa4e935a3\": \"Не сработало\",\n  \"de570747e1e7cdfa\": \"Отложено\",\n  \"d3d206fd083f7aa4\": \"Результат\",\n  \"15b6a43a4e22cae9\": \"Добавьте короткую заметку (необязательно)\",\n  \"f3439d1621a2cd1a\": \"Добавить заметку\",\n  \"22d86168569bb964\": \"Изменить заметку\",\n  \"83be7b76863cadb1\": \"Не удалось сохранить итог\",\n  \"0c0761b14de67cd1\": \"Завершить и сохранить это как заметку\",\n  \"8f9c27e04115b56c\": \"Заметка может содержать до {max} символов\",\n  \"6f868c6291fb429f\": \"Авто · {level}\",\n  \"4b31ba2c57b7f5ee\": \"авто · {level}\",\n  \"febf74bded3beeac\": \"Уровень рассуждения для этого треда закреплён на {level}.\",\n  \"4e3fef93cd28dacd\": \"Уровень рассуждения для этого проекта закреплён на {level}.\",\n  \"f97b9f0eeb36f891\": \"Уровень рассуждения для всех проектов закреплён на {level}.\",\n  \"85e4d6d263d6e132\": \"Уровень рассуждения определяется автоматически. Закрепите уровень для треда, проекта или всех проектов.\",\n  \"d41912827141ce0e\": \"Закрепление уровня рассуждения\",\n  \"ae38e2d388f9b634\": \"Закрепить {level} для этого треда\",\n  \"be59499d5beca27a\": \"Закрепить {level} для этого проекта\",\n  \"e58d9cbecfb7dfb6\": \"Закрепить {level} для всех проектов\",\n  \"549b015217a2090a\": \"Открепить этот тред\",\n  \"f5c6e34bfdc1ead6\": \"Открепить этот проект\",\n  \"604263177f28c892\": \"Открепить все проекты\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"ba66d22c2646c308\": \"Идёт запись\",\n  \"ac1a3f94891b603c\": \"Распознавание\",\n  \"fb743920d901975e\": \"Распознано\",\n  \"f54f7052ff673cb9\": \"Не удалось восстановить эту запись\",\n  \"05464bd50e3b2039\": \"Сохранённое аудио недоступно.\",\n  \"4ff0aa48acc16c75\": \"Недавние записи\",\n  \"4dcff4e83cae49f0\": \"Аудио хранится на этом устройстве 7 дней, до 200 МБ. Повторные попытки используют текущий сервис распознавания и сохраняют готовые фрагменты.\",\n  \"063bcdf157b3a351\": \"Хранилище записей недоступно. Не закрывайте это окно и скачайте аудио.\",\n  \"a4dde93e9ce17382\": \"Нет недавних записей\",\n  \"b26b743e28a69b75\": \"Текст скопирован\",\n  \"7f13215ce3a6acf6\": \"Копировать текст\",\n  \"fb89c2ea2bea2af7\": \"Скачать аудио\",\n  \"db52038693d15112\": \"Удалить\",\n  \"f4495a783c3c7d79\": \"Хранилище записей недоступно\",\n  \"50520cc191185a66\": \"Не закрывайте это окно и скачайте аудио из раздела «Недавние записи».\",\n  \"82e5d5c72c8ba311\": \"Открыть записи\",\n  \"d9daf545560831b4\": \"Прерванные голосовые записи сохранены\",\n  \"6f7a1d41476ee640\": \"Ошибка сервиса распознавания\",\n  \"bab458906dd0ae45\": \"Для этой записи использован {destination}\",\n  \"edbffbe101909c2d\": \"Среда распознавания недоступна.\",\n  \"104086575387dd96\": \"Ваше аудио сохранено. Можно продолжать запись, пока распознавание догоняет.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/sv.json",
       "blob": "dec8130de522acd420e5084593075c519002eec3",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
           "before": "\n}",
@@ -460,13 +500,17 @@
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"Transkriberingen halkar efter\",\n  \"afaa52a782a04417\": \"Inspelningen stoppas om transkriberingen inte hinner ikapp. Dina inspelade ord kommer fortfarande att transkriberas.\",\n  \"92176771de05a353\": \"Inspelningen stoppades medan transkriberingen hinner ikapp\",\n  \"498edf5047c025d2\": \"Dina inspelade ord transkriberas fortfarande.\",\n  \"333ca2faa4e935a3\": \"Fungerade inte\",\n  \"de570747e1e7cdfa\": \"Pausad\",\n  \"d3d206fd083f7aa4\": \"Resultat\",\n  \"15b6a43a4e22cae9\": \"Lägg till en kort anteckning (valfritt)\",\n  \"f3439d1621a2cd1a\": \"Lägg till anteckning\",\n  \"22d86168569bb964\": \"Redigera anteckning\",\n  \"83be7b76863cadb1\": \"Det gick inte att spara avslutet\",\n  \"0c0761b14de67cd1\": \"Avsluta och spara detta som anteckning\",\n  \"8f9c27e04115b56c\": \"En anteckning kan vara högst {max} tecken\",\n  \"6f868c6291fb429f\": \"Auto · {level}\",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\",\n  \"febf74bded3beeac\": \"Tänkenivån är låst till {level} för den här tråden.\",\n  \"4e3fef93cd28dacd\": \"Tänkenivån är låst till {level} för det här projektet.\",\n  \"f97b9f0eeb36f891\": \"Tänkenivån är låst till {level} för alla projekt.\",\n  \"85e4d6d263d6e132\": \"Tänkenivån följer Auto. Lås en nivå för en tråd, ett projekt eller alla projekt.\",\n  \"d41912827141ce0e\": \"Lås tänkenivå\",\n  \"ae38e2d388f9b634\": \"Lås {level} för den här tråden\",\n  \"be59499d5beca27a\": \"Lås {level} för det här projektet\",\n  \"e58d9cbecfb7dfb6\": \"Lås {level} för alla projekt\",\n  \"549b015217a2090a\": \"Lås upp den här tråden\",\n  \"f5c6e34bfdc1ead6\": \"Lås upp det här projektet\",\n  \"604263177f28c892\": \"Lås upp alla projekt\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"ba66d22c2646c308\": \"Spelar in\",\n  \"ac1a3f94891b603c\": \"Transkriberar\",\n  \"fb743920d901975e\": \"Transkriberad\",\n  \"f54f7052ff673cb9\": \"Det gick inte att återställa inspelningen\",\n  \"05464bd50e3b2039\": \"Sparat ljud är inte tillgängligt.\",\n  \"4ff0aa48acc16c75\": \"Senaste inspelningar\",\n  \"4dcff4e83cae49f0\": \"Ljudet sparas på enheten i 7 dagar, upp till 200 MB. Nya försök använder din aktuella röstdestination och behåller färdiga segment.\",\n  \"063bcdf157b3a351\": \"Lagring av inspelningar är inte tillgänglig. Håll fönstret öppet och ladda ner ljudet.\",\n  \"a4dde93e9ce17382\": \"Inga senaste inspelningar\",\n  \"b26b743e28a69b75\": \"Transkriptionen kopierad\",\n  \"7f13215ce3a6acf6\": \"Kopiera transkription\",\n  \"fb89c2ea2bea2af7\": \"Ladda ner ljud\",\n  \"db52038693d15112\": \"Ta bort\",\n  \"f4495a783c3c7d79\": \"Lagring av inspelningar är inte tillgänglig\",\n  \"50520cc191185a66\": \"Håll fönstret öppet och ladda ner ljudet från Senaste inspelningar.\",\n  \"82e5d5c72c8ba311\": \"Öppna inspelningar\",\n  \"d9daf545560831b4\": \"Avbrutna röstinspelningar har sparats\",\n  \"6f7a1d41476ee640\": \"Destinationen misslyckades\",\n  \"bab458906dd0ae45\": \"{destination} användes för inspelningen\",\n  \"edbffbe101909c2d\": \"Transkriptionsmiljön är inte tillgänglig.\",\n  \"104086575387dd96\": \"Ditt ljud är sparat. Du kan fortsätta spela in medan transkriptionen kommer ikapp.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/zh.json",
       "blob": "bb54babd6289397d32f2f9ded9805013049a8423",
-      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
           "before": "\n}",
@@ -475,6 +519,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"转录进度落后\",\n  \"afaa52a782a04417\": \"如果转录无法赶上进度，录音将停止。已录制的内容仍会继续转录。\",\n  \"92176771de05a353\": \"录音已停止，正在等待转录赶上进度\",\n  \"498edf5047c025d2\": \"已录制的内容仍在转录中。\",\n  \"333ca2faa4e935a3\": \"没有成功\",\n  \"de570747e1e7cdfa\": \"已搁置\",\n  \"d3d206fd083f7aa4\": \"结果\",\n  \"15b6a43a4e22cae9\": \"添加简短备注(可选)\",\n  \"f3439d1621a2cd1a\": \"添加备注\",\n  \"22d86168569bb964\": \"编辑备注\",\n  \"83be7b76863cadb1\": \"保存结算失败\",\n  \"0c0761b14de67cd1\": \"结算并将此保存为备注\",\n  \"8f9c27e04115b56c\": \"备注最多可包含 {max} 个字符\",\n  \"6f868c6291fb429f\": \"自动 · {level}\",\n  \"4b31ba2c57b7f5ee\": \"自动 · {level}\",\n  \"febf74bded3beeac\": \"此对话的思考级别已锁定为 {level}。\",\n  \"4e3fef93cd28dacd\": \"此项目的思考级别已锁定为 {level}。\",\n  \"f97b9f0eeb36f891\": \"所有项目的思考级别已锁定为 {level}。\",\n  \"85e4d6d263d6e132\": \"思考级别跟随自动。可为单个对话、项目或所有项目锁定级别。\",\n  \"d41912827141ce0e\": \"思考级别锁定\",\n  \"ae38e2d388f9b634\": \"为此对话锁定 {level}\",\n  \"be59499d5beca27a\": \"为此项目锁定 {level}\",\n  \"e58d9cbecfb7dfb6\": \"为所有项目锁定 {level}\",\n  \"549b015217a2090a\": \"解锁此对话\",\n  \"f5c6e34bfdc1ead6\": \"解锁此项目\",\n  \"604263177f28c892\": \"解锁所有项目\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"ba66d22c2646c308\": \"录音中\",\n  \"ac1a3f94891b603c\": \"转录中\",\n  \"fb743920d901975e\": \"已转录\",\n  \"f54f7052ff673cb9\": \"无法恢复此录音\",\n  \"05464bd50e3b2039\": \"已保存的音频不可用。\",\n  \"4ff0aa48acc16c75\": \"最近的录音\",\n  \"4dcff4e83cae49f0\": \"音频在此设备上保留7天，最多200 MB。重试使用当前的语音目标，并保留已完成的片段。\",\n  \"063bcdf157b3a351\": \"录音存储不可用。请保持此窗口打开并下载音频。\",\n  \"a4dde93e9ce17382\": \"没有最近的录音\",\n  \"b26b743e28a69b75\": \"已复制转录文本\",\n  \"7f13215ce3a6acf6\": \"复制转录文本\",\n  \"fb89c2ea2bea2af7\": \"下载音频\",\n  \"db52038693d15112\": \"删除\",\n  \"f4495a783c3c7d79\": \"录音存储不可用\",\n  \"50520cc191185a66\": \"请保持此窗口打开，并从“最近的录音”下载音频。\",\n  \"82e5d5c72c8ba311\": \"打开录音\",\n  \"d9daf545560831b4\": \"已保存中断的语音录音\",\n  \"6f7a1d41476ee640\": \"目标服务失败\",\n  \"bab458906dd0ae45\": \"此录音已使用{destination}\",\n  \"edbffbe101909c2d\": \"转录环境不可用。\",\n  \"104086575387dd96\": \"音频已保存。转录处理赶上进度之前，您可以继续录音。\"\n}"
         }
       ]
     },
@@ -2503,6 +2551,183 @@
         {
           "before": "            <ThreadHeader\n              title={selectedThread.title}",
           "after": "            <ThreadHeader\n              asanaProjectId={String(selectedThread.projectId)}\n              title={selectedThread.title}"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/client-runtime/src/voice-input/controller.ts",
+      "blob": "ffc6fb24c7b70dcdf4fe8448c96f08446400030e",
+      "reason": "Durable voice recording recovery without losing audio",
+      "edits": [
+        {
+          "before": "\n/** Which known failure `error` describes, so clients label it without reading the text. */\nexport type VoiceInputErrorCode =\n  | \"microphone-blocked\"\n  | \"draft-unavailable\"\n  | \"already-recording\"\n",
+          "after": "\n/** Which known failure `error` describes, so clients label it without reading the text. */\nexport type VoiceInputErrorCode =\n  | \"quota-reached\"\n  | \"destination-failed\"\n  | \"microphone-blocked\"\n  | \"draft-unavailable\"\n  | \"already-recording\"\n"
+        },
+        {
+          "before": "  readonly error: string | null;\n  readonly errorAction: \"retry\" | \"settings\" | null;\n  readonly errorCode?: VoiceInputErrorCode;\n};\n\ntype VoiceInputFailure = { readonly message: string; readonly code?: VoiceInputErrorCode };\n",
+          "after": "  readonly error: string | null;\n  readonly errorAction: \"retry\" | \"settings\" | null;\n  readonly errorCode?: VoiceInputErrorCode;\n  readonly hasRecording?: boolean;\n};\n\ntype VoiceInputFailure = { readonly message: string; readonly code?: VoiceInputErrorCode };\n"
+        },
+        {
+          "before": "  locale: string,\n): TranscriptCommitResult {\n  if (!current || current.ownerKey !== captured.ownerKey) {\n    return { kind: \"stale\" };\n  }\n\n  const replacement = transcript.trim();\n",
+          "after": "  locale: string,\n): TranscriptCommitResult {\n  if (!current || current.ownerKey !== captured.ownerKey) {\n    if (!current) return { kind: \"stale\" };\n    return resolveTranscriptCommit(\n      { ...current, selection: { start: current.text.length, end: current.text.length } },\n      current, transcript, locale,\n    );\n  }\n\n  const replacement = transcript.trim();\n"
+        },
+        {
+          "before": "    };\n  }\n  return isVoiceTranscriptionError(error) && error.message.trim()\n    ? { message: errorDisplayMessage(error, resolve) ?? error.message }\n    : { message: resolve(msg(\"Could not prepare voice transcription.\")), code: \"start-failed\" };\n}\n\n",
+          "after": "    };\n  }\n  return isVoiceTranscriptionError(error) && error.message.trim()\n    ? { message: errorDisplayMessage(error, resolve) ?? error.message, code: \"start-failed\" }\n    : { message: resolve(msg(\"Could not prepare voice transcription.\")), code: \"start-failed\" };\n}\n\n"
+        },
+        {
+          "before": "    };\n  }\n  return isVoiceTranscriptionError(error)\n    ? { message: errorDisplayMessage(error, resolve) ?? error.message }\n    : {\n        message: resolve(msg(\"Could not transcribe this recording.\")),\n        code: \"transcription-failed\",\n",
+          "after": "    };\n  }\n  return isVoiceTranscriptionError(error)\n    ? { message: errorDisplayMessage(error, resolve) ?? error.message,\n        code: (errorCode(error) === \"quota-reached\" || /usage limit|quota|rate.limit|429/i.test(error.message)) ? \"quota-reached\" : \"destination-failed\" }\n    : {\n        message: resolve(msg(\"Could not transcribe this recording.\")),\n        code: \"transcription-failed\",\n"
+        },
+        {
+          "before": "      const abortController = new AbortController();\n      this.transcriptionAbortController = abortController;\n\n      if (this.retryRecording && this.retryRecording.ownerKey !== initiatingDraft.ownerKey) {\n        this.retryRecording = null;\n        this.deleteOwnedRecordings();\n      }\n      if (this.retryRecording) {\n        this.recordingUri = this.retryRecording.uri;\n        this.capturedDraft = initiatingDraft;\n",
+          "after": "      const abortController = new AbortController();\n      this.transcriptionAbortController = abortController;\n\n      if (this.retryRecording && this.dependencies.recorder.hasAudio === false) {\n        this.retryRecording = null;\n        this.deleteOwnedRecordings();\n      }\n      if (this.retryRecording) {\n        this.recordingUri = this.retryRecording.uri;\n        this.capturedDraft = initiatingDraft;\n"
+        },
+        {
+          "before": "      case \"idle\":\n        return;\n      case \"error\":\n        this.retryRecording = null;\n        this.deleteOwnedRecordings();\n        this.setState(IDLE_STATE);\n        return;\n      case \"preparing\":\n",
+          "after": "      case \"idle\":\n        return;\n      case \"error\":\n        this.setState(IDLE_STATE);\n        return;\n      case \"preparing\":\n"
+        },
+        {
+          "before": "      message === undefined\n        ? { message: this.text(msg(\"Voice recording was interrupted.\")), code: \"interrupted\" }\n        : code === undefined\n          ? { message }\n          : { message, code };\n    if (this.state.phase === \"preparing\") {\n      this.invalidateOperation();\n",
+          "after": "      message === undefined\n        ? { message: this.text(msg(\"Voice recording was interrupted.\")), code: \"interrupted\" }\n        : code === undefined\n          ? { message, code: \"interrupted\" }\n          : { message, code };\n    if (this.state.phase === \"preparing\") {\n      this.invalidateOperation();\n"
+        },
+        {
+          "before": "          ));\n      } catch (error) {\n        if (this.isCurrent(operationToken)) {\n          if (\n            this.dependencies.retryFailedRecording &&\n            errorCode(error) !== \"preparation-failed\" &&\n            !this.liveTranscription &&\n            !transcription.streaming &&\n            recordingUri\n          ) {\n            this.retryRecording = {\n              uri: recordingUri,\n              ownerKey: capturedDraft.ownerKey,\n              transcription,\n            };\n          }\n          this.setFailure(transcriptionFailure(error, this.resolve), \"retry\");\n        }\n        return;\n",
+          "after": "          ));\n      } catch (error) {\n        if (this.isCurrent(operationToken)) {\n          this.retainRecording(recordingUri, capturedDraft, transcription);\n          this.setFailure(transcriptionFailure(error, this.resolve), \"retry\");\n        }\n        return;\n"
+        },
+        {
+          "before": "      }\n\n      this.dependencies.commitDraft(result.text, result.selection);\n      this.setState(IDLE_STATE);\n    } catch {\n      if (this.isCurrent(operationToken)) {\n",
+          "after": "      }\n\n      this.dependencies.commitDraft(result.text, result.selection);\n      this.retryRecording = null;\n      this.setState(IDLE_STATE);\n    } catch {\n      if (this.isCurrent(operationToken)) {\n"
+        },
+        {
+          "before": "    error: string | null,\n    errorCode?: VoiceInputErrorCode,\n  ): Promise<void> {\n    this.invalidateOperation();\n    this.setState(\n      error\n        ? errorCode === undefined\n",
+          "after": "    error: string | null,\n    errorCode?: VoiceInputErrorCode,\n  ): Promise<void> {\n    // Stop and drain capture before aborting its signal: the worklet still has a partial chunk.\n    this.operationToken += 1;\n    if (this.sessionToken) this.sessionToken.abandoned = true;\n    this.setState(\n      error\n        ? errorCode === undefined\n"
+        },
+        {
+          "before": "  }\n\n  private async releaseResources(): Promise<void> {\n    this.transcriptionAbortController?.abort();\n    this.postProcessingAbortController?.abort();\n    this.rememberRecordingUri(this.recordingUri);\n    try {\n",
+          "after": "  }\n\n  private async releaseResources(): Promise<void> {\n    this.postProcessingAbortController?.abort();\n    this.rememberRecordingUri(this.recordingUri);\n    try {\n"
+        },
+        {
+          "before": "        await this.dependencies.recorder.stop();\n      } catch {}\n    }\n    await this.liveTranscription;\n    this.liveTranscription = null;\n    this.recordingUri = null;\n",
+          "after": "        await this.dependencies.recorder.stop();\n      } catch {}\n    }\n    const uri = this.dependencies.recorder.uri ?? this.recordingUri;\n    this.rememberRecordingUri(uri);\n    if (this.state.phase !== \"idle\" || this.sessionToken?.abandoned)\n      this.retainRecording(uri, this.capturedDraft, this.transcription);\n    this.transcriptionAbortController?.abort();\n    await this.liveTranscription;\n    this.liveTranscription = null;\n    this.recordingUri = null;\n"
+        },
+        {
+          "before": "    this.skipPostProcessingRequested = false;\n  }\n\n  private deleteOwnedRecordings(): void {\n    for (const uri of this.ownedRecordingUris) {\n      if (uri === this.retryRecording?.uri) continue;\n",
+          "after": "    this.skipPostProcessingRequested = false;\n  }\n\n  private retainRecording(\n    uri: string | null,\n    draft: VoiceDraftSnapshot | null,\n    transcription: PreparedVoiceTranscription | null,\n  ): void {\n    if (!this.dependencies.retryFailedRecording || !uri || !draft || !transcription || this.dependencies.recorder.hasAudio === false) return;\n    this.retryRecording = {\n      uri, ownerKey: draft.ownerKey,\n      // Streaming sessions and native live inference are single-use. Retry their saved file.\n      transcription: { locale: transcription.locale, transcribe: transcription.transcribe },\n    };\n    if (this.state.phase === \"error\") this.setState({ ...this.state, hasRecording: true });\n  }\n\n  private deleteOwnedRecordings(): void {\n    for (const uri of this.ownedRecordingUris) {\n      if (uri === this.retryRecording?.uri) continue;\n"
+        },
+        {
+          "before": "  }\n\n  private setState(state: VoiceInputState): void {\n    this.state = state;\n    this.dependencies.onStateChange(state);\n  }\n}\n\n",
+          "after": "  }\n\n  private setState(state: VoiceInputState): void {\n    this.state = state.phase === \"error\"\n      ? { ...state, errorCode: state.errorCode ?? \"destination-failed\", hasRecording: Boolean(this.retryRecording) }\n      : state;\n    this.dependencies.onStateChange(this.state);\n  }\n}\n\n"
+        },
+        {
+          "before": "  readonly uri: string | null;",
+          "after": "  readonly uri: string | null;\n  readonly hasAudio?: boolean;"
+        },
+        {
+          "before": "  readonly retryFailedRecording?: boolean;",
+          "after": "  readonly retryFailedRecording?: boolean;\n  readonly reprepareOnRetry?: boolean;"
+        },
+        {
+          "before": "        this.transcription = this.retryRecording.transcription;",
+          "after": "        this.transcription = this.dependencies.reprepareOnRetry\n          ? await runTranscriptionOperation(async () => {\n              const transcriber = this.dependencies.getTranscriber();\n              if (!transcriber) throw new Error(this.text(msg(\"Voice transcription is not available.\")));\n              return transcriber.prepare({ signal: abortController.signal });\n            })\n          : this.retryRecording.transcription;"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/client-runtime/src/voice-input/transcription.ts",
+      "blob": "9516d5260edb05926c35958434c4efee419db2ec",
+      "reason": "Durable voice recording recovery without losing audio",
+      "edits": [
+        {
+          "before": "  \"transcription-failed\",",
+          "after": "  \"transcription-failed\",\n  \"quota-reached\",\n  \"destination-failed\","
+        }
+      ]
+    },
+    {
+      "upstream": "packages/client-runtime/src/voice-input/environment.ts",
+      "blob": "2aa18a7beb5a59f781a946f3eb7ae9854c900b3b",
+      "reason": "Durable voice recording recovery without losing audio",
+      "edits": [
+        {
+          "before": "            code: \"transcription-failed\",\n            message: error.cause.message,",
+          "after": "            code: error.cause.reason === \"rate-limit\" ? \"quota-reached\" : \"destination-failed\",\n            message: error.cause.message,"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/VoiceInputErrorPill.tsx",
+      "blob": "cd5571ee5e0dbd7d40c1b07f57ee244ea11f4e15",
+      "reason": "Durable voice recording recovery without losing audio",
+      "edits": [
+        {
+          "before": "CircleAlertIcon, XIcon",
+          "after": "CircleAlertIcon, HistoryIcon, XIcon"
+        },
+        {
+          "before": "Readonly<Record<VoiceInputErrorCode, string>>",
+          "after": "Readonly<Record<string, string>>"
+        },
+        {
+          "before": "  \"microphone-blocked\": msg(\"Mic blocked\"),",
+          "after": "  ...VOICE_RECORDING_ERROR_LABELS,\n  \"microphone-blocked\": msg(\"Mic blocked\"),"
+        },
+        {
+          "before": "  error: string | null;",
+          "after": "  error: string | null;\n  hasRecording?: boolean;"
+        },
+        {
+          "before": "props.errorCode === \"transcription-failed\"",
+          "after": "props.hasRecording === true"
+        },
+        {
+          "before": "  const message = props.error ?? gt(\"Voice input failed\");",
+          "after": "  const message = props.error ?? gt(\"Transcription failed\");"
+        },
+        {
+          "before": "{errorLabel ? m(errorLabel) : gt(\"Voice input failed\")}",
+          "after": "{errorLabel ? m(errorLabel) : gt(\"Transcription failed\")}"
+        },
+        {
+          "before": "      {props.errorAction ? (",
+          "after": "      <SharedTooltipTrigger label={gt(\"Open recordings\")} render={\n        <Button type=\"button\" size={compact ? \"icon-xs\" : \"icon-sm-pill\"} variant=\"ghost\"\n          aria-label={gt(\"Open recordings\")} onClick={() => void navigate({ to: \"/settings/voice\", hash: \"recent-recordings\" })}>\n          <HistoryIcon />\n        </Button>\n      } />\n      {props.errorAction ? ("
+        },
+        {
+          "before": "import { msg, useGT, useMessages }",
+          "after": "import { VOICE_RECORDING_ERROR_LABELS } from \"../../../../slub/voiceRecordingCopy\";\nimport { msg, useGT, useMessages }"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ComposerSpeechButton.tsx",
+      "blob": "21c02c70f3fafd2101d34f354eecc1f0a0647fad",
+      "reason": "Durable voice recording recovery without losing audio",
+      "edits": [
+        {
+          "before": "        errorCode={props.state.errorCode}",
+          "after": "        errorCode={props.state.errorCode}\n        hasRecording={\"hasRecording\" in props.state && props.state.hasRecording === true}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/voice-input/VoiceInputProvider.tsx",
+      "blob": "882191260a8cdb0ade070c3e9ad8640eea595fd6",
+      "reason": "Durable voice recording recovery without losing audio",
+      "edits": [
+        {
+          "before": "    recorder,\n    getTranscriber:",
+          "after": "    recorder,\n    retryFailedRecording: true,\n    reprepareOnRetry: true,\n    getTranscriber:"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/voice-input/voiceInputSession.ts",
+      "blob": "40e233d1e0d05e5059963d79ceec30ac97b622e5",
+      "reason": "Durable voice recording recovery without losing audio",
+      "edits": [
+        {
+          "before": "        return draft?.text === this.startText ? draft : null;",
+          "after": "        return draft;"
         }
       ]
     }

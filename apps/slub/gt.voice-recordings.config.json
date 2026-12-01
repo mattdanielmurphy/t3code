@@ -1,0 +1,20 @@
+{
+  "defaultLocale": "en",
+  "locales": ["de", "es", "fr", "ja", "ko", "pt-BR", "ru", "sv", "zh"],
+  "src": [
+    "src/**/*.{ts,tsx}",
+    "../../packages/client-runtime/src/**/*.{ts,tsx}",
+    "../../packages/shared/src/**/*.{ts,tsx}",
+    "../slub/RecentVoiceRecordings.tsx",
+    "../slub/useVoiceRecordingRecovery.ts",
+    "../slub/voiceRecordingCopy.ts",
+    "../slub/overrides/browserVoiceInput.ts",
+    "../slub/overrides/voiceInputSession.ts",
+    "!**/*.test.{ts,tsx}"
+  ],
+  "files": {
+    "gt": {
+      "output": "../slub/tmp/voice-i18n/[locale].json"
+    }
+  }
+}

@@ -28,15 +28,20 @@
     },
     {
       "id": "long-dictation",
-      "name": "Long dictation without a stop",
-      "summary": "Recordings of any length are transcribed in ordered background chunks of at most four minutes, with a warning and a pause if transcription falls behind, instead of upstream's five-minute capture stop.",
+      "name": "Recoverable voice dictation",
+      "summary": "Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes ordered 30–45-second background segments, keeps completed words and audio across failures and dismissal, retries only missing segments, and offers a seven-day Recent recordings list. Failed destinations try saved Groq, saved OpenRouter Whisper, then Apple Speech; mobile failures retain the recorded file.",
       "area": "Web voice input (apps/web/src/speech) and its translations",
       "files": [
         "overrides/browserPcmCapture.ts",
         "overrides/browserVoiceInput.ts",
         "overrides/pcmWorklet.ts",
         "overrides/voiceInputSession.ts",
-        "overrides/segmentedTranscription.ts"
+        "overrides/segmentedTranscription.ts",
+        "voiceRecordingStore.ts",
+        "recordingRecovery.ts",
+        "RecentVoiceRecordings.tsx",
+        "useVoiceRecordingRecovery.ts",
+        "voiceRecordingCopy.ts"
       ],
       "upstream": [
         "apps/web/src/speech/browserPcmCapture.ts",
@@ -52,7 +57,14 @@
         "apps/web/src/i18n/translations/pt-BR.json",
         "apps/web/src/i18n/translations/ru.json",
         "apps/web/src/i18n/translations/sv.json",
-        "apps/web/src/i18n/translations/zh.json"
+        "apps/web/src/i18n/translations/zh.json",
+        "packages/client-runtime/src/voice-input/controller.ts",
+        "packages/client-runtime/src/voice-input/transcription.ts",
+        "packages/client-runtime/src/voice-input/environment.ts",
+        "apps/web/src/components/chat/VoiceInputErrorPill.tsx",
+        "apps/web/src/components/chat/ComposerSpeechButton.tsx",
+        "apps/mobile/src/features/voice-input/VoiceInputProvider.tsx",
+        "apps/mobile/src/features/voice-input/voiceInputSession.ts"
       ],
       "keywords": [
         "long dictation",
@@ -95,8 +107,8 @@
     },
     {
       "id": "groq-fallback",
-      "name": "Groq rate-limit fallback",
-      "summary": "When Groq's free quota runs out mid-recording, the same audio goes to OpenRouter's Whisper if an OpenRouter key is saved.",
+      "name": "Dictation destination fallback",
+      "summary": "On destination failure, reuses saved audio with a configured Groq key, a configured OpenRouter Whisper key (skipping the failed provider), then local Apple Speech. A warning names the original failure and the destination that worked.",
       "area": "Web voice input (cloud transcription errors)",
       "files": ["groqFallback.ts"],
       "upstream": ["apps/web/src/speech/browserVoiceInput.ts"],

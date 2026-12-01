@@ -7,6 +7,8 @@
   "exports": {
     "./SlubAccount": "./SlubAccount.tsx",
     "./Bootstrap": "./Bootstrap.tsx",
+    "./RecentVoiceRecordings": "./RecentVoiceRecordings.tsx",
+    "./voiceRecordingCopy": "./voiceRecordingCopy.ts",
     "./SlubRowDefault": "./SlubRowDefault.tsx",
     "./useSelfUpdate": "./useSelfUpdate.ts",
     "./useFirstRunDictation": "./useFirstRunDictation.ts",
@@ -42,6 +44,7 @@
     "@t3tools/client-runtime": "workspace:*",
     "@t3tools/contracts": "workspace:*",
     "@t3tools/shared": "workspace:*",
+    "@tanstack/react-router": "^1.160.2",
     "effect": "catalog:",
     "gt-react": "11.4.18",
     "lucide-react": "^0.564.0",
