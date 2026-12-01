@@ -299,6 +299,37 @@ it.layer(NodeServices.layer)("keybindings", (it) => {
     }).pipe(Effect.provide(layerKeybindings())),
   );
 
+  it.effect("moves an old stash default off mod+s once so save draft gets it", () =>
+    Effect.gen(function* () {
+      const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
+      const keybindings = yield* Keybindings.Keybindings;
+      const when = "!terminalFocus";
+      yield* writeKeybindingsConfig(keybindingsConfigPath, [
+        { key: "mod+s", command: "composer.stash", when },
+      ]);
+
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+      const persisted = yield* readKeybindingsConfig(keybindingsConfigPath);
+      assert.deepStrictEqual(
+        persisted.filter((entry) => entry.command === "composer.stash"),
+        [{ key: "mod+alt+s", command: "composer.stash", when }],
+      );
+      assert.isTrue(
+        persisted.some((entry) => entry.command === "composer.saveDraft" && entry.key === "mod+s"),
+      );
+
+      // Choosing mod+s for stash again afterwards sticks.
+      const rechosen = [{ key: "mod+s", command: "composer.stash", when } as const];
+      yield* writeKeybindingsConfig(keybindingsConfigPath, rechosen);
+      yield* keybindings.syncDefaultKeybindingsOnStartup;
+      const after = yield* readKeybindingsConfig(keybindingsConfigPath);
+      assert.deepStrictEqual(
+        after.filter((entry) => entry.command === "composer.stash"),
+        rechosen,
+      );
+    }).pipe(Effect.provide(layerKeybindings())),
+  );
+
   it.effect("leaves a customized command without the late default", () =>
     Effect.gen(function* () {
       const { keybindingsConfigPath } = yield* ServerConfig.ServerConfig;
