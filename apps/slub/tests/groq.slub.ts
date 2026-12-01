@@ -19,6 +19,7 @@ import * as CloudSpeech from "../../server/src/speech/CloudSpeech.ts";
 import * as ServerSettingsModule from "../../server/src/serverSettings.ts";
 import { buildTranscriptionPostProcessingPrompt } from "../../server/src/textGeneration/TranscriptionPostProcessing.ts";
 import { isGroqRateLimit, withGroqFallback } from "../groqFallback";
+import { whisperVerbatimPrompt } from "../whisperPrompt";
 
 // Type checking reads upstream contracts, which lack the build-time Groq edits.
 const isDestination = Schema.is(VoiceTranscriptionDestination);
@@ -80,9 +81,56 @@ it("sends Groq audio to whisper-large-v3-turbo as OpenAI-style multipart with it
   const form = init?.body as FormData;
   expect(form.get("model")).toBe("whisper-large-v3-turbo");
   expect(form.get("language")).toBe("en");
-  // Whisper has no vocabulary-hint fields; sending xAI's or OpenAI's would be rejected.
-  expect([...form.keys()].sort()).toEqual(["file", "language", "model"]);
+  // Whisper has no vocabulary-hint fields (sending xAI's or OpenAI's would be rejected); it takes
+  // the words in `prompt`.
+  expect([...form.keys()].sort()).toEqual(["file", "language", "model", "prompt"]);
   expect([...form.keys()].at(-1)).toBe("file");
+  const prompt = String(form.get("prompt"));
+  expect(prompt).toContain("Uncensored word-for-word transcript");
+  expect(prompt).toContain("fucking");
+  expect(prompt).not.toMatch(/\w\*+/);
+  expect(prompt).toContain("Server, T3 Code");
+});
+
+it("keeps Groq's prompt inside its 224-token limit and in the audio's language", () => {
+  const many = Array.from({ length: 100 }, (_, index) => `customword${index}`);
+  const long = whisperVerbatimPrompt(many, "en");
+  // Counted as one token per character, far above any real tokenizer, so this has headroom.
+  expect(long.length / 2).toBeLessThanOrEqual(224);
+  expect(long).toContain("customword0");
+  expect(long).not.toContain("customword99");
+  expect(whisperVerbatimPrompt([], "en")).toContain("swear words are written out in full");
+  expect(whisperVerbatimPrompt(["Slub"], "fr")).toBe("Names and terms: Slub.");
+  expect(whisperVerbatimPrompt([], "fr")).toBe("");
+});
+
+it("sends the same prompt to OpenRouter's Whisper fallback", async () => {
+  const upstream = vi.fn<typeof fetch>(async (input) =>
+    String(input).includes("/models")
+      ? Response.json({ data: [{ id: "openai/whisper-large-v3" }] })
+      : Response.json({ text: "hello, fucking world" }),
+  );
+  await Effect.runPromise(
+    Effect.gen(function* () {
+      const service = yield* makeService();
+      yield* service.setKey("openrouter", Redacted.make("sk-or-test"));
+      return yield* service
+        .transcribe(
+          "openrouter",
+          pcm(),
+          { ...options, speechCustomWords: [{ term: "T3 Code", aliases: [] }] },
+          "openai/whisper-large-v3",
+        )
+        .pipe(Effect.provideService(FetchHttpClient.Fetch, upstream));
+    }),
+  );
+  const [, init] = upstream.mock.calls.find(([input]) => !String(input).includes("/models"))!;
+  const body = JSON.parse(
+    typeof init?.body === "string" ? init.body : new TextDecoder().decode(init?.body as Uint8Array),
+  );
+  expect(body.model).toBe("openai/whisper-large-v3");
+  expect(body.prompt).toContain("Uncensored word-for-word transcript");
+  expect(body.prompt).toContain("T3 Code");
 });
 
 it("reports Groq's HTTP 429 as the rate-limit error the client falls back on", async () => {

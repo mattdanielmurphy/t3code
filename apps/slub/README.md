@@ -179,6 +179,9 @@ The status and Trash folders are placed beside that data directory. The optional
   OpenRouter requests may be billed. Existing cleanup instructions remain in
   effect. The inherited Groq changes also keep profanity in the default cleanup
   prompt and remove Apple's etiquette replacement option in the staged helper.
+  Groq and OpenRouter Whisper requests also send a short uncensored `prompt`
+  (spelled-out swear words, then your custom words) because Whisper otherwise masks
+  coarse language; `whisperPrompt.ts` keeps it under Groq's 224-token limit.
 
 To import an existing Groq key, the optional `seed-groq-key` script takes the
 path to its environment file and `--base-dir <isolated-home>` for testing.
@@ -284,7 +287,7 @@ first-run bootstrap have no upstream file to shadow.
 | `apps/web/src/routes/__root.tsx`                                | Mount automatic dictation configuration once after local authentication, including the welcome page |
 | `packages/contracts/src/speech.ts`                              | Groq cloud speech provider; cleanup prompt keeps profanity verbatim                                 |
 | `packages/contracts/src/settings.ts`                            | Groq cloud speech credential and dictation destination                                              |
-| `apps/server/src/speech/CloudSpeech.ts`                         | Groq Whisper endpoint on the OpenAI-style multipart path                                            |
+| `apps/server/src/speech/CloudSpeech.ts`                         | Groq Whisper endpoint on the OpenAI-style multipart path; verbatim `prompt` for Groq and OpenRouter |
 | `apps/web/src/components/settings/VoiceSettingsPanel.tsx`       | Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's)                       |
 | `apps/server/src/textGeneration/TranscriptionPostProcessing.ts` | Dictation cleanup keeps profanity verbatim                                                          |
 | `native/apple-speech/AppleSpeechEngine.swift`                   | Apple speech keeps profanity: no etiquette replacements (applied to a staged copy at build time)    |
