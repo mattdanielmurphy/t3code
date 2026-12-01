@@ -998,14 +998,18 @@ export interface ThreadSearchSubject {
 
 // Use reorders matches of about the same quality but never turns a mid-word
 // hit on a busy thread into a better result than a whole word on a quiet one.
-const USE_BOOST_LIMIT = 2.5;
+const USE_BOOST_LIMIT = 3;
+// Work from the last hours outranks work from days ago, which the two-week
+// half-life alone barely separates.
+const RECENT_HALF_LIFE_MS = DAY_MS;
 
 /**
- * How much use lifts a thread: 1 for a stale, never-opened thread, about 2 for
- * one active today, and up to 2.5 for threads opened often.
+ * How much use lifts a thread: 1 for a stale, never-opened thread, about 3 for
+ * one active in the last hours, about 2 for one active a few days ago.
  */
 function threadUsageBoost(thread: ThreadSearchSubject, now: number): number {
-  const recency = thread.activityAt === null ? 0 : decay(now - thread.activityAt);
+  const age = thread.activityAt === null ? null : Math.max(0, now - thread.activityAt);
+  const recency = age === null ? 0 : decay(age) + 2 ** (-age / RECENT_HALF_LIFE_MS);
   const opens = thread.opens ? thread.opens.score * decay(now - thread.opens.openedAt) : 0;
   return Math.min(USE_BOOST_LIMIT, 1 + recency + 0.5 * Math.log2(1 + opens));
 }
@@ -1191,6 +1195,38 @@ function threadSearchFields(thread: ThreadSearchSubject): ReadonlyArray<Weighted
   return fields;
 }
 
+// Typing a project's name asks for that project's threads, so they rank with
+// title words (recency then orders them), not below every title that holds the word.
+const PROJECT_NAME_QUALITY = 0.95;
+let projectNameMatches:
+  | { readonly query: string; readonly byTitle: Map<string, boolean> }
+  | undefined;
+
+function queryNamesProject(fieldQuery: string, projectTitle: string): boolean {
+  if (projectNameMatches?.query !== fieldQuery) {
+    projectNameMatches = { query: fieldQuery, byTitle: new Map() };
+  }
+  const cached = projectNameMatches.byTitle.get(projectTitle);
+  if (cached !== undefined) return cached;
+  const match =
+    unwrapQuery(fieldQuery).length >= PICK_PREFIX_MIN_LENGTH
+      ? matchSearchFields(fieldQuery, [{ value: projectTitle, weight: 1 }])
+      : null;
+  const names = match !== null && match.strong && match.quality >= 0.7;
+  projectNameMatches.byTitle.set(projectTitle, names);
+  return names;
+}
+
+function liftProjectMatch(
+  match: SearchFieldsMatch,
+  fieldQuery: string,
+  thread: ThreadSearchSubject,
+): SearchFieldsMatch {
+  if (match.quality >= PROJECT_NAME_QUALITY || !thread.projectTitle) return match;
+  if (!queryNamesProject(fieldQuery, thread.projectTitle)) return match;
+  return { ...match, quality: PROJECT_NAME_QUALITY, wholeWords: true, strong: true };
+}
+
 let lastFieldQuery: { readonly query: string; readonly fieldQuery: string } | undefined;
 
 // Strip pull request prefixes and the worktree prefix so queries match the stored fields.
@@ -1234,8 +1270,9 @@ export function scoreThreadSearch(
   const referenceMatch = fieldMatch
     ? null
     : matchReference(exactPhrase(normalizedQuery) ?? normalizedQuery, thread);
-  const match = fieldMatch ?? referenceMatch;
-  if (match === null) return null;
+  const found = fieldMatch ?? referenceMatch;
+  if (found === null) return null;
+  const match = liftProjectMatch(found, fieldQuery, thread);
   // A row whose title shows no match must say why. With several words, one
   // that cannot (its words spread over unrelated fields) is a coincidence and
   // is left out; a single word always sits in the field that matched it, so

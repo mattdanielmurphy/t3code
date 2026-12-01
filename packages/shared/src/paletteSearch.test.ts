@@ -32,6 +32,33 @@ function rankTitles(query: string, threads: ReadonlyArray<ThreadSearchSubject>):
 }
 
 describe("scoreThreadSearch", () => {
+  it("ranks a project's recent threads with title words when the query names the project", () => {
+    expect(
+      rankTitles("matt", [
+        thread("/Users/matt/scratch/notes", { activityAt: NOW - 3 * DAY }),
+        thread("Mac player: crop letterbox", { projectTitle: "Mattinee", activityAt: NOW - 1000 }),
+        thread("Mattinee · Usenet downloads", {
+          projectTitle: "Mattinee",
+          activityAt: NOW - 2 * DAY,
+        }),
+        thread("Unrelated", { projectTitle: "Other" }),
+      ]),
+    ).toEqual([
+      "Mac player: crop letterbox",
+      "Mattinee · Usenet downloads",
+      "/Users/matt/scratch/notes",
+    ]);
+  });
+
+  it("keeps a two-letter project prefix below title words", () => {
+    expect(
+      rankTitles("ma", [
+        thread("Mac player", { projectTitle: "Other" }),
+        thread("Crop letterbox", { projectTitle: "Mattinee", activityAt: NOW }),
+      ]),
+    ).toEqual(["Mac player", "Crop letterbox"]);
+  });
+
   it("ranks whole words over prefixes over newer mid-word matches", () => {
     expect(
       rankTitles("auth", [
@@ -220,8 +247,8 @@ describe("scoreThreadSearch", () => {
       rankTitles("t3code", [
         thread("Fix sidebar lag", { ...busy, projectTitle: "t3code", branch: "t3code/sidebar" }),
         thread("T3 Code vs Gemini Token Volume", { projectTitle: "slophouse" }),
-      ])[0],
-    ).toBe("T3 Code vs Gemini Token Volume");
+      ]),
+    ).toEqual(["Fix sidebar lag", "T3 Code vs Gemini Token Volume"]);
   });
 
   it("matches pull request numbers, branches, and projects with every token somewhere", () => {
