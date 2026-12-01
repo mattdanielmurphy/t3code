@@ -483,6 +483,10 @@ describe("ChatMarkdown streaming", () => {
     await rerender(message("```bash\necho hello\n```"));
     await act(async () => runButtons()[0]!.click());
     expect(onRunShellCommand).toHaveBeenCalledExactlyOnceWith("echo hello");
+    expect(container.querySelector(".chat-markdown-codeblock-line")?.textContent).toContain(
+      "echo hello",
+    );
+    expect(buttonsLabelled(container, "Wrap lines")).toHaveLength(0);
 
     for (const text of [
       "~~~bash\necho tilde\n~~~",
@@ -490,6 +494,8 @@ describe("ChatMarkdown streaming", () => {
       "````bash\necho four\n````",
       "- Command\n\n  ```bash\n  echo list\n  ```",
       "```bash\r\necho crlf\r\n```\r",
+      "```\n~/projects/ai-os/scripts/hs_reload.sh\n```",
+      "```text\ngit status\n```",
     ]) {
       await rerender(message(text));
       expect(runButtons()).toHaveLength(1);
@@ -506,6 +512,7 @@ describe("ChatMarkdown streaming", () => {
       "~~~bash\necho incomplete",
       "````bash\necho incomplete\n```",
       '<pre><code class="language-bash">echo html</code></pre>',
+      "```\nhello world\n```",
     ]) {
       await rerender(message(text));
       expect(runButtons()).toHaveLength(0);

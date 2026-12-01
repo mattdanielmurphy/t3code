@@ -14,14 +14,14 @@ it("follows a changed word wrap default while mounted", async () => {
   await setWordWrap(false);
   await using screen = await render(
     <MarkdownCodeBlock
-      code="a long line"
+      code={"a long line\nand another"}
       language="text"
       fenceTitle={null}
       theme="light"
       isStreaming={false}
     >
       <pre>
-        <code>a long line</code>
+        <code>{"a long line\nand another"}</code>
       </pre>
     </MarkdownCodeBlock>,
     { router: false }, // The code block reads no route state.

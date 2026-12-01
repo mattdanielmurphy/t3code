@@ -24,7 +24,10 @@ import {
   createHighlightCacheKey,
   estimateHighlightedSize,
   extractFenceLanguage,
+  isRunnableCommandLanguage,
 } from "./MarkdownCodeBlock.logic";
+
+const PLAIN_LANGUAGES = new Set(["text", "plaintext", "txt"]);
 import { reportMarkdownActionFailure } from "./markdownActionFailure";
 import { PierreEntryIcon } from "./PierreEntryIcon";
 
@@ -174,7 +177,7 @@ export function MarkdownCodeBlock({
   const canRun =
     onRunShellCommand !== undefined &&
     !isStreaming &&
-    /^(?:sh|bash|zsh|fish|shell|powershell|pwsh)$/.test(language) &&
+    isRunnableCommandLanguage(language, command) &&
     code.endsWith("\n") &&
     command.length > 0 &&
     !command.endsWith("\\") &&
@@ -200,6 +203,45 @@ export function MarkdownCodeBlock({
       {copied ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
     </SharedTooltipTrigger>
   );
+
+  // A one-line block reads like inline code: no language label, no wrap toggle, and a big Run button when runnable.
+  const isCompactLine =
+    !diagram &&
+    !viewToggle &&
+    !fenceTitle &&
+    !isStreaming &&
+    command.length > 0 &&
+    !command.includes("\n") &&
+    (PLAIN_LANGUAGES.has(language) || isRunnableCommandLanguage(language, command));
+  if (isCompactLine) {
+    return (
+      <div
+        dir="ltr"
+        className="chat-markdown-codeblock-line my-[0.4rem] flex w-fit max-w-full items-center gap-1.5 rounded-lg border border-border/70 bg-secondary py-1 ps-2.5 pe-1 dark:border-transparent dark:bg-input/32"
+        data-language={language}
+      >
+        <pre className="m-0 min-w-0 font-mono text-[0.85em] whitespace-pre-wrap [overflow-wrap:anywhere]">
+          <code>{command}</code>
+        </pre>
+        {copyButton}
+        {canRun ? (
+          <SharedTooltipTrigger
+            label={gt("Run in terminal")}
+            render={
+              <button
+                type="button"
+                className="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-message-action text-message-action-foreground shadow-xs shadow-message-action/24 inset-shadow-control-highlight transition-transform duration-150 hover:scale-105 hover:bg-message-action-hover active:inset-shadow-control-pressed active:shadow-none"
+                onClick={() => onRunShellCommand(command)}
+                aria-label={gt("Run in terminal")}
+              />
+            }
+          >
+            <PlayIcon className="size-4 fill-current" />
+          </SharedTooltipTrigger>
+        ) : null}
+      </div>
+    );
+  }
 
   if (diagram) {
     return (

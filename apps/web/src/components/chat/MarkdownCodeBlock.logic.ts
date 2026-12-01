@@ -5,6 +5,16 @@ import type { DiffThemeName } from "../../lib/diffRendering";
 
 const CODE_FENCE_LANGUAGE_REGEX = /(?:^|\s)language-([^\s]+)/;
 
+const SHELL_LANGUAGE_REGEX = /^(?:sh|bash|zsh|fish|shell|powershell|pwsh)$/;
+// An untagged one-liner runs only when it plainly starts with a script path or a common CLI.
+const UNTAGGED_COMMAND_REGEX =
+  /^(?:~?\.{0,2}\/\S|(?:cd|git|bun|bunx|vp|npx|node|python3?|brew|gh|ssh|curl|ls|cat|open|hs|launchctl|defaults|make|docker|sudo|claude)\s)/;
+
+export function isRunnableCommandLanguage(language: string, command: string): boolean {
+  if (SHELL_LANGUAGE_REGEX.test(language)) return true;
+  return (language === "text" || language === "plaintext") && UNTAGGED_COMMAND_REGEX.test(command);
+}
+
 export function extractFenceLanguage(className: string | undefined): string {
   const match = className?.match(CODE_FENCE_LANGUAGE_REGEX);
   return highlighterLanguageOf(match?.[1] ?? "text");
