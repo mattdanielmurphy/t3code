@@ -217,10 +217,11 @@ export function MarkdownCodeBlock({
     return (
       <div
         dir="ltr"
-        className="chat-markdown-codeblock-line my-[0.4rem] flex w-fit max-w-full items-center gap-1.5 rounded-lg border border-border/70 bg-secondary py-1 ps-2.5 pe-1 dark:border-transparent dark:bg-input/32"
+        data-codeblock-line=""
+        className="my-[0.4rem] flex w-fit max-w-full items-center gap-1.5 rounded-lg border border-border/70 bg-secondary py-1 ps-2.5 pe-1 dark:border-transparent dark:bg-input/32"
         data-language={language}
       >
-        <pre className="m-0 min-w-0 font-mono text-[0.85em] whitespace-pre-wrap [overflow-wrap:anywhere]">
+        <pre className="m-0 min-w-0 font-mono text-sm whitespace-pre-wrap [overflow-wrap:anywhere]">
           <code>{command}</code>
         </pre>
         {copyButton}

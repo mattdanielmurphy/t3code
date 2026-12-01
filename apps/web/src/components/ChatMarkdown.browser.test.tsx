@@ -483,7 +483,7 @@ describe("ChatMarkdown streaming", () => {
     await rerender(message("```bash\necho hello\n```"));
     await act(async () => runButtons()[0]!.click());
     expect(onRunShellCommand).toHaveBeenCalledExactlyOnceWith("echo hello");
-    expect(container.querySelector(".chat-markdown-codeblock-line")?.textContent).toContain(
+    expect(container.querySelector("[data-codeblock-line]")?.textContent).toContain(
       "echo hello",
     );
     expect(buttonsLabelled(container, "Wrap lines")).toHaveLength(0);
