@@ -4,10 +4,23 @@
     {
       "id": "local-self-update",
       "name": "Automatic local branch updates",
-      "summary": "An opt-in five-minute launch agent builds the local slub branch in a dedicated detached worktree. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer.",
+      "summary": "An opt-in five-minute launch agent builds the local slub branch in a dedicated detached worktree. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer. The existing sidebar update pill shows its progress and errors, with a confirmed restart for a ready package.",
       "area": "Local macOS build and install workflow",
-      "files": ["scripts/self-update.sh", "scripts/switch-over.sh"],
-      "upstream": [],
+      "files": [
+        "scripts/self-update.sh",
+        "scripts/switch-over.sh",
+        "selfUpdateContract.ts",
+        "selfUpdateServer.ts",
+        "useSelfUpdate.ts"
+      ],
+      "upstream": [
+        "apps/web/src/components/sidebar/SidebarUpdatePill.tsx",
+        "packages/contracts/src/rpc.ts",
+        "packages/contracts/src/clientRpcPermissions.ts",
+        "apps/server/src/observability/RpcInstrumentation.ts",
+        "apps/server/src/ws.ts",
+        "packages/client-runtime/src/state/server.ts"
+      ],
       "keywords": ["self-update", "launchd", "rollback", "local update"]
     },
     {

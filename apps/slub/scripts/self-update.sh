@@ -9,9 +9,9 @@ HEALTH_TIMEOUT=90
 while (( $# )); do
   case "$1" in
     --home|--app) (( $# >= 2 )) || exit 2; if [[ "$1" == --home ]]; then SLUB_HOME="${2:A}"; else APP="${2:A}"; fi; shift 2 ;;
-    --install|--uninstall|--now|--status) ACTION="${1#--}"; shift ;;
+    --install|--uninstall|--now|--status|--install-now) ACTION="${1#--}"; shift ;;
     --health-timeout) (( $# >= 2 )) || exit 2; HEALTH_TIMEOUT="$2"; shift 2 ;;
-    *) echo "Usage: $0 [--install|--uninstall|--now|--status] [--home data-dir] [--app app-path]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [--install|--uninstall|--now|--status|--install-now] [--home data-dir] [--app app-path]" >&2; exit 2 ;;
   esac
 done
 [[ "$HEALTH_TIMEOUT" == <-> ]] && (( HEALTH_TIMEOUT >= 1 && HEALTH_TIMEOUT <= 90 )) || exit 2
@@ -91,7 +91,7 @@ finish_pending() {
   [[ -d "$package" ]] || { echo "Pending package is missing: $package"; return 1; }
   # A receipt means a previous tick stopped during a swap. Recover before doing anything else.
   if [[ ! -s "$WORK/previous-app" ]]; then
-    if ! safe_to_swap; then write_status waiting "Slub Code update ready; installs once no threads are running and Slub Code is in the background"; return 0; fi
+    if [[ "$ACTION" != install-now ]] && ! safe_to_swap; then write_status waiting "Slub Code update ready; installs once no threads are running and Slub Code is in the background"; return 0; fi
     OLD_START=$(read_field "$SLUB_HOME/userdata/server-runtime.json" startedAt 2>/dev/null || true)
     put old-start "$OLD_START"
     write_status updating "Installing Slub Code in the background"
@@ -130,6 +130,7 @@ if [[ -f "$WORK/pending-commit" ]]; then
   finish_pending
   exit 0
 fi
+[[ "$ACTION" != install-now ]] || exit 0
 COMMIT=$(git -C "$REPO" rev-parse --verify 'refs/heads/slub^{commit}')
 [[ ! -f "$WORK/last-commit" || "$(<"$WORK/last-commit")" != "$COMMIT" ]] || exit 0
 echo "$(date): updating $COMMIT"

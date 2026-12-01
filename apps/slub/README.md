@@ -143,6 +143,8 @@ ten minutes or Slub Code is in the background. The app reopens without taking
 focus. If its new server does not answer within 90 seconds, the exact previous
 app is restored from Trash. Failed commits are skipped until the branch advances.
 
+The sidebar update button shows build progress, ready updates and failures. A ready update offers a confirmed restart, warning that running threads will be interrupted. `--install-now` installs only a pending package and bypasses the idle wait.
+
 `bun run self-update --now` runs a tick, `--status` prints the bar status, and
 `--uninstall` removes the launch agent. Logs are in `~/.slub/self-update.log`;
 the bar reads `~/.local/state/selfupdate/slub-code.json`. Build and pending state

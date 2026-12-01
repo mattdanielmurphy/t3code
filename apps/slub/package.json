@@ -8,6 +8,7 @@
     "./SlubAccount": "./SlubAccount.tsx",
     "./Bootstrap": "./Bootstrap.tsx",
     "./SlubRowDefault": "./SlubRowDefault.tsx",
+    "./useSelfUpdate": "./useSelfUpdate.ts",
     "./useFirstRunDictation": "./useFirstRunDictation.ts",
     "./overrides/browserPcmCapture": "./overrides/browserPcmCapture.ts",
     "./overrides/browserVoiceInput": "./overrides/browserVoiceInput.ts",

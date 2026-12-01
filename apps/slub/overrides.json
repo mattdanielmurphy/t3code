@@ -682,19 +682,19 @@
       "edits": [
         {
           "before": "import { SecretReference } from \"./secretReference.ts\";",
-          "after": "import { SecretReference } from \"./secretReference.ts\";\nimport {\n  SlubDefaultsError,\n  SlubDefaultsInfo,\n  SlubPromoteDefaultInput,\n  SlubPromoteDefaultResult,\n} from \"../../../apps/slub/defaultsContract.ts\";\nimport {\n  SlubThreadSummaryError,\n  SlubThreadSummaryInput,\n  SlubThreadSummaryResult,\n} from \"../../../apps/slub/threadSummaryContract.ts\";"
+          "after": "import { SecretReference } from \"./secretReference.ts\";\nimport {\n  SlubDefaultsError,\n  SlubDefaultsInfo,\n  SlubPromoteDefaultInput,\n  SlubPromoteDefaultResult,\n} from \"../../../apps/slub/defaultsContract.ts\";\nimport { SelfUpdateStatusResult, SelfUpdateError } from \"../../../apps/slub/selfUpdateContract.ts\";\nimport {\n  SlubThreadSummaryError,\n  SlubThreadSummaryInput,\n  SlubThreadSummaryResult,\n} from \"../../../apps/slub/threadSummaryContract.ts\";"
         },
         {
           "before": "  serverCheckSecretSource: \"server.checkSecretSource\",",
-          "after": "  serverCheckSecretSource: \"server.checkSecretSource\",\n  serverSlubDefaultsInfo: \"server.slubDefaultsInfo\",\n  serverSlubPromoteDefault: \"server.slubPromoteDefault\",\n  serverSlubThreadSummary: \"server.slubThreadSummary\","
+          "after": "  serverCheckSecretSource: \"server.checkSecretSource\",\n  serverSlubDefaultsInfo: \"server.slubDefaultsInfo\",\n  serverSlubSelfUpdateStatus: \"server.slubSelfUpdateStatus\",\n  serverSlubSelfUpdateInstall: \"server.slubSelfUpdateInstall\",\n  serverSlubPromoteDefault: \"server.slubPromoteDefault\",\n  serverSlubThreadSummary: \"server.slubThreadSummary\","
         },
         {
           "before": "const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {",
-          "after": "const WsServerSlubDefaultsInfoRpc = Rpc.make(WS_METHODS.serverSlubDefaultsInfo, {\n  payload: Schema.Struct({}),\n  success: SlubDefaultsInfo,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubPromoteDefaultRpc = Rpc.make(WS_METHODS.serverSlubPromoteDefault, {\n  payload: SlubPromoteDefaultInput,\n  success: SlubPromoteDefaultResult,\n  error: Schema.Union([SlubDefaultsError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubThreadSummaryRpc = Rpc.make(WS_METHODS.serverSlubThreadSummary, {\n  payload: SlubThreadSummaryInput,\n  success: SlubThreadSummaryResult,\n  error: Schema.Union([SlubThreadSummaryError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
+          "after": "const WsServerSlubSelfUpdateStatusRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateStatus, {\n  payload: Schema.Struct({}), success: SelfUpdateStatusResult, error: EnvironmentAuthorizationError,\n});\nconst WsServerSlubSelfUpdateInstallRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateInstall, {\n  payload: Schema.Struct({}), success: Schema.Boolean, error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubDefaultsInfoRpc = Rpc.make(WS_METHODS.serverSlubDefaultsInfo, {\n  payload: Schema.Struct({}),\n  success: SlubDefaultsInfo,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubPromoteDefaultRpc = Rpc.make(WS_METHODS.serverSlubPromoteDefault, {\n  payload: SlubPromoteDefaultInput,\n  success: SlubPromoteDefaultResult,\n  error: Schema.Union([SlubDefaultsError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubThreadSummaryRpc = Rpc.make(WS_METHODS.serverSlubThreadSummary, {\n  payload: SlubThreadSummaryInput,\n  success: SlubThreadSummaryResult,\n  error: Schema.Union([SlubThreadSummaryError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
         },
         {
           "before": "  WsServerCheckSecretSourceRpc,\n",
-          "after": "  WsServerCheckSecretSourceRpc,\n  WsServerSlubDefaultsInfoRpc,\n  WsServerSlubPromoteDefaultRpc,\n  WsServerSlubThreadSummaryRpc,\n"
+          "after": "  WsServerCheckSecretSourceRpc,\n  WsServerSlubDefaultsInfoRpc,\n  WsServerSlubSelfUpdateStatusRpc,\n  WsServerSlubSelfUpdateInstallRpc,\n  WsServerSlubPromoteDefaultRpc,\n  WsServerSlubThreadSummaryRpc,\n"
         }
       ]
     },
@@ -705,7 +705,7 @@
       "edits": [
         {
           "before": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n",
-          "after": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubDefaultsInfo]: AuthOrchestrationReadScope,\n  // Promoting a default edits the Slub checkout, so it needs the same scope as changing settings.\n  [WS_METHODS.serverSlubPromoteDefault]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n"
+          "after": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubDefaultsInfo]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateStatus]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateInstall]: AuthEnvironmentMaintainScope,\n  // Promoting a default edits the Slub checkout, so it needs the same scope as changing settings.\n  [WS_METHODS.serverSlubPromoteDefault]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n"
         }
       ]
     },
@@ -716,7 +716,7 @@
       "edits": [
         {
           "before": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n",
-          "after": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n  [WS_METHODS.serverSlubDefaultsInfo]: \"server\",\n  [WS_METHODS.serverSlubPromoteDefault]: \"server\",\n  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n"
+          "after": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n  [WS_METHODS.serverSlubDefaultsInfo]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateStatus]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateInstall]: \"server\",\n  [WS_METHODS.serverSlubPromoteDefault]: \"server\",\n  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n"
         }
       ]
     },
@@ -727,11 +727,11 @@
       "edits": [
         {
           "before": "import { requestUrl } from \"./requestUrl.ts\";",
-          "after": "import { requestUrl } from \"./requestUrl.ts\";\nimport { promoteDefaultEffect, slubDefaultsInfoEffect } from \"../../slub/defaultsServer.ts\";\nimport { slubThreadSummaryEffect } from \"../../slub/threadSummaryServer.ts\";"
+          "after": "import { requestUrl } from \"./requestUrl.ts\";\nimport { promoteDefaultEffect, slubDefaultsInfoEffect } from \"../../slub/defaultsServer.ts\";\nimport { slubThreadSummaryEffect } from \"../../slub/threadSummaryServer.ts\";\nimport { selfUpdateStatusEffect, installSelfUpdateEffect } from \"../../slub/selfUpdateServer.ts\";"
         },
         {
           "before": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n",
-          "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n"
+          "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubSelfUpdateStatus]: (_input) => selfUpdateStatusEffect(config.baseDir),\n        [WS_METHODS.serverSlubSelfUpdateInstall]: (_input) => installSelfUpdateEffect(config.baseDir),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n"
         }
       ]
     },
@@ -742,7 +742,7 @@
       "edits": [
         {
           "before": "    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {",
-          "after": "    slubDefaultsInfo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-defaults-info\",\n      tag: WS_METHODS.serverSlubDefaultsInfo,\n    }),\n    slubPromoteDefault: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-promote-default\",\n      tag: WS_METHODS.serverSlubPromoteDefault,\n    }),\n    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {"
+          "after": "    slubSelfUpdateStatus: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-status\", tag: WS_METHODS.serverSlubSelfUpdateStatus,\n    }),\n    slubSelfUpdateInstall: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-install\", tag: WS_METHODS.serverSlubSelfUpdateInstall,\n    }),\n    slubDefaultsInfo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-defaults-info\",\n      tag: WS_METHODS.serverSlubDefaultsInfo,\n    }),\n    slubPromoteDefault: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-promote-default\",\n      tag: WS_METHODS.serverSlubPromoteDefault,\n    }),\n    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {"
         }
       ]
     },
@@ -1566,6 +1566,77 @@
         {
           "before": "bg-destructive/90 text-white shadow-xs shadow-destructive/24 inset-shadow-control-highlight transition-colors duration-150 hover:bg-destructive active:inset-shadow-control-pressed active:shadow-none disabled:cursor-default disabled:opacity-64 disabled:hover:bg-destructive/90 [&_svg]:pointer-events-none",
           "after": "bg-message-action text-message-action-foreground shadow-xs shadow-message-action/24 inset-shadow-control-highlight transition-colors duration-150 hover:bg-message-action-hover active:inset-shadow-control-pressed active:shadow-none disabled:cursor-default disabled:opacity-64 disabled:hover:bg-message-action [&_svg]:pointer-events-none"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/sidebar/SidebarUpdatePill.tsx",
+      "blob": "396db469d308f37ebe03d81d99175fae4b5509a2",
+      "reason": "Slub source updater status takes priority in the existing sidebar update control",
+      "edits": [
+        {
+          "before": "import { isElectron } from \"../../env\";",
+          "after": "import { isElectron } from \"../../env\";\nimport { useSelfUpdate } from \"../../../../slub/useSelfUpdate\";"
+        },
+        {
+          "before": "  const state = useDesktopUpdateState();\n  const gt = useGT();",
+          "after": "  const state = useDesktopUpdateState();\n  const selfUpdate = useSelfUpdate();\n  const gt = useGT();"
+        },
+        {
+          "before": "  const { iconStatus, showUpdateDetails, showUpdateIconState } = resolveSidebarUpdatePresentation({",
+          "after": "  const presentation = resolveSidebarUpdatePresentation({"
+        },
+        {
+          "before": "  const idleTooltip =",
+          "after": "  const iconStatus = selfUpdate.presentation?.icon ?? presentation.iconStatus;\n  const showUpdateDetails = selfUpdate.presentation !== null || presentation.showUpdateDetails;\n  const showUpdateIconState = selfUpdate.presentation !== null || presentation.showUpdateIconState;\n  const idleTooltip ="
+        },
+        {
+          "before": "    !showUpdateDetails && !showCheckIcon",
+          "after": "    !selfUpdate.presentation && !showUpdateDetails && !showCheckIcon"
+        },
+        {
+          "before": "  const tooltip = runsEverything",
+          "after": "  const tooltip = selfUpdate.tooltip ?? (runsEverything"
+        },
+        {
+          "before": "        : (idleTooltip?.title ?? gt(\"Check for updates\"));",
+          "after": "        : (idleTooltip?.title ?? gt(\"Check for updates\")));"
+        },
+        {
+          "before": "  const disabled = showCheckIcon",
+          "after": "  const disabled = selfUpdate.presentation?.disabled ?? (showCheckIcon"
+        },
+        {
+          "before": "        : !canCheckForUpdate(state);",
+          "after": "        : !canCheckForUpdate(state));"
+        },
+        {
+          "before": "  const isInteractionDisabled = disabled || isActionPending || isRunningEverything;",
+          "after": "  const isInteractionDisabled = disabled || isActionPending || (!selfUpdate.presentation && isRunningEverything);"
+        },
+        {
+          "before": "    !isRunningEverything && shouldUseSidebarUpdateReleaseNotesPopover",
+          "after": "    !selfUpdate.presentation && !isRunningEverything && shouldUseSidebarUpdateReleaseNotesPopover"
+        },
+        {
+          "before": "    if (runsEverything) {",
+          "after": "    if (selfUpdate.presentation) {\n      await selfUpdate.install();\n      return;\n    }\n\n    if (runsEverything) {"
+        },
+        {
+          "before": "  if (!isElectron && !runsEverything && !isRunningEverything) return null;",
+          "after": "  if (!selfUpdate.presentation && !isElectron && !runsEverything && !isRunningEverything) return null;"
+        },
+        {
+          "before": "      isCheckAnimating={showCheckIcon && !prefersReducedMotion}",
+          "after": "      isCheckAnimating={(selfUpdate.presentation?.icon === \"checking\" || (!selfUpdate.presentation && showCheckIcon)) && !prefersReducedMotion}"
+        },
+        {
+          "before": "  if (run !== null) {",
+          "after": "  if (run !== null && !selfUpdate.presentation) {"
+        },
+        {
+          "before": "        disabled && !showUpdateIconState && \"opacity-60\",",
+          "after": "        disabled && !showUpdateIconState && \"opacity-60\",\n        selfUpdate.failed && \"text-destructive\","
         }
       ]
     }

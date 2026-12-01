@@ -195,6 +195,39 @@ describe("local self updater", () => {
     }
   });
 
+  it("installs a pending package on explicit request even while busy and frontmost", async () => {
+    const f = fixture("different");
+    f.tick();
+    expect(f.status().state).toBe("waiting");
+    const server = NodeHttp.createServer((_req, res) => res.end("ready"));
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    try {
+      const address = server.address();
+      if (!address || typeof address === "string") throw new Error("missing address");
+      write(
+        NodePath.join(f.dir, "runtime-next"),
+        JSON.stringify({ pid: process.pid, port: address.port, startedAt: "new" }),
+      );
+      const child = NodeChildProcess.spawn("zsh", [...f.args, "--install-now"], {
+        cwd: f.repo,
+        env: f.env,
+      });
+      expect(await new Promise((resolve) => child.on("exit", resolve))).toBe(0);
+      expect(f.status().state).toBe("updated");
+      expect(f.log()).toContain("open -g -j");
+      expect(f.log().match(/bun run build/g)).toHaveLength(1);
+    } finally {
+      server.close();
+    }
+  });
+
+  it("does not build anything when install-now has no pending package", () => {
+    const f = fixture("different");
+    f.command("zsh", [...f.args, "--install-now"]);
+    expect(f.log()).not.toContain("bun run build");
+    expect(f.log()).not.toContain("quit ");
+  });
+
   it("rolls back an unresponsive package and does not retry that commit", () => {
     const f = fixture("different");
     f.idle();
