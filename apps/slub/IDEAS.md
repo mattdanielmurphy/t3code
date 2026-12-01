@@ -79,9 +79,30 @@ Design runs as about 5 X-or-Y steps: layout first, look last. Picks are added he
 - Setup is one Sign in button, with dictation on from the start.
 - Built as a mode of Slub Code's web app, not a second app.
 
-**Planned steps:** 1 overall layout · 2 saying something unrelated (second box or one smart box) · 3 talk-first or type-first composer · 4 where the model slider lives · 5 look.
+- **Step 1, overall layout → both (Matt, 2026-12-01).** Keep Slub Code's current sidebar, threads and settling as they are; add the "just talk, it files itself" ask box as a home page. Like search and folders: both, because threads are too useful a concept to abstract away.
 
-- **Step 1, overall layout:** asked 2026-12-01. X = pick a project in a sidebar, then talk. Y = just talk from a home screen and it files itself.
+**Reframe (Matt, 2026-12-01): Slub Chat is a front end, not a product rebuild.** A Chat thread is a Slub Code thread: one system, no context ever lost, and a Chat agent can do anything a Code agent can. Only the front end and the defaults differ, and you can switch between them instantly. For Matt it's the place for everything that isn't a coding project (life, school); for Dad it's the whole app. The real work is: the triage box, auto model choice, auto thinking level mid-thread, telemetry, and taking out or rewording everything only a developer would know.
+
+**Take:** right, and it shrinks the job. Both are already one web app on one server, so Chat is a view mode over the same threads, not new data. Two cautions:
+- **Same powers, different guardrails.** Equal abilities is fine for you, but guardrails were on Dad's list. Keep the abilities equal and give Dad's build stricter default permissions (it asks before deleting, sending or paying), set by the defaults pack, not by removing tools.
+- **Auto model switches only at a fresh session.** Changing the model mid-session throws away the prompt cache, so the whole thread gets re-read at full price. Auto thinking level per prompt keeps the cache and is already merged (`ThinkingLock`, the per-prompt thinking work). So Auto changes thinking level on every prompt, and changes the model only when a fresh session starts (the Chains rule).
+
+**Planned steps (revised):** 2 how Chat and Code share the sidebar · 3 saying something unrelated mid-thread (second box or one smart box) · 4 how visible Auto model and thinking are. Look: Chat keeps Slub Code's look, so switching feels like the same place (veto if you want Chat to look different). The developer-only parts get a hide / reword / keep list, decided by Claude with only the contested rows shown to Matt.
+
+**Matt's words (verbatim):**
+
+> I actually think the right answer for now, and possibly for ever is what is currently the case in code in terms of the sidebar.
+>
+> However… I do really like Y as kind of home page. And I also like the simplicity of it. However I think it's actually not always better to abstract too much. The idea of threads is too useful a concept to let go of I think and I like t3's settling thing.
+>
+> But I could see a hybrid approach working nicely; it's kind of the right answer to all this.
+>
+> As an analogy, it's like, do you want search or folders? Why not both?
+>
+> Anyway I actually think there's not a ton of work to be done for Slub Chat necessarily. I do want the triage, auto-model selection, auto-thinking level selection (mid thread), telemetry, and for stuff only a dev would know about should be taken out or abstracted away so a normie doesn't ever see or notice it.
+>
+> I also realized, for me, Slub Chat will be a valuable way to chat about everything that isn't my coding projects… like my life and school etc.
+> But what's great about controlling the apps now is I can make it so a slub chat thread is the same as a slub code thread really, and it's all one system so no context is ever lost, and there's nothing a slub code agent can do that a slub chat agent can't. It's basically just a different front end with different defaults and meant for very different tasks. But you can switch from one to the other instantly.
 
 ## 2026-11-30 · Model picker overhaul: cost per task, easy 2D comparisons, and measured Claude quota per task
 
