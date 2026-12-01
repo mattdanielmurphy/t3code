@@ -1,5 +1,18 @@
 # Slub Code ideas
 
+## 2026-12-01 · Reply form: a second Enter sends; dictation in "Other answer"
+
+**Idea (Matt):** When one question is unanswered and you type a reply and press Enter, the form says the question is unanswered. Pressing Enter again should send: you either answered it in your message or chose not to. Later, maybe a local model guesses from context whether you answered. And the "Other answer" field needs dictation, using the app's proper text input that already has the mic button.
+
+**Take:** Both right, and the second-Enter fix needs no model: the agent already reads your message and sees the question as skipped, so it can tell for itself whether you answered. A local model judging that would add a wrong-guess risk for little gain; skip it unless the agent side gets it wrong in practice. Being built now (Sonnet builder, thread "Reply form: Enter again sends, Other gets dictation"); required questions keep blocking. Saved as two global rules in ai-os `.rules/ui_web.md`. Size: small.
+
+**Matt's words (verbatim):**
+
+> also, I know this isn't for you necessarily but I hate this. if it asks me one question, and I type in a response, and I hit enter, and it says: you didn't answer the question, and I hit enter again, it should assume I either don't want to answer the question, or I did in fact answer the question. eventually we'll have some local model that can actually be way better at guessing correctly based on the context (maybe, that actually sounds tough potentially)
+>
+> and, I want to be able to use dictation in that field.
+> there's other areas in the app where you have the dictation button etc, so make sure you're using the proper text input field for the app that has that stuff.
+
 ## 2026-12-01 · Issues panel: only your own repos by default
 
 **Idea (Matt, "Slub Code: to do" note):** The Issues panel lists every GitHub issue across all 48 projects.
