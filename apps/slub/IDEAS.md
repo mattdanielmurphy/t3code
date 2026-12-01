@@ -1,5 +1,37 @@
 # Slub Code ideas
 
+## 2026-12-01 · Start several drafts at once; drafts collapse per project
+
+**Idea (Matt):** Unsent drafts take up a lot of sidebar space. Drafts with no thread yet, in the same project, should collapse into one row. ⌘-click to select several and act on them at once: start them together, with the app picking how many threads, splitting the work and choosing models, and quickly asking whether you agree (or "nah, one thread for all"). Some people (Matt) will want to never be asked, but that has to be built and tested first.
+
+**Take:** Strong, and it's the first real user of the planner that ⌘N New task and the quick queue also need, so the planner is one server service (reachable by MCP tools), not sidebar code. Sidebar ⌘/⇧-click selection already exists for threads; drafts just need to join it. Drafts are client-only (localStorage, `composerDraftStore.ts`, ~5,000 lines shared with upstream), so phones can't see them; moving them server-side is a separate, bigger job. Proposed logic and open decisions were sent to Matt for a 👍 on 2026-12-01 (thread "Start several drafts at once"). Size: medium-big (collapse is small; selection bar small; planner + plan card medium).
+
+**Matt's words (verbatim):**
+
+> I've got a number of little drafts I've made for Slub Code; and I realize, it'd be nice if I could quickly start several like tasks at once.
+> They're also taking up a lot of space in the sidebar; I think they should collapse into one thing when they're drafts (no thread yet) and are for the same project.
+> I also think I should be able to cmd-click and select several of them at once to take action on them... like, start them at once, starting the ideal number of threads for it and distributing the work properly and choosing the right models etc. perhaps we quickly ask the user if they're cool with the decisions we're making; some users will be happy to never have to think about this (me frankly, but this has to be made and tested first of course)... sometimes you might want to say: nah, I'd rather just have one thread take care of this.
+
+## 2026-12-01 · Slub's own Chrome extension: talk to a real Code thread from any tab
+
+**Idea (Matt):** Claude in Chrome has limits that upset him, e.g. it can't read a tab it didn't open itself. Start a Slub Code sub-project for our own, better extension. ChatGPT's extension shows it can be done well: talking to it is talking to a Code thread, not just a chat.
+
+**Take:** Strong direction, big build. The pieces fit what Slub already has: the Chrome side panel can host Slub's web client (it's already a remote-ready web app talking to the Slub server), and the extension can hand the thread tab tools (read, screenshot, click) through a local bridge. "Can't read a tab it didn't open" is Anthropic's safety choice, not a technical limit; ours can read the active tab on a click or all tabs with permission. The real risk is prompt injection: a web page talking to an agent with full access to the Mac, so page text must stay untrusted and actions on sensitive sites need approval. Before building, try what exists for a week: Google's open-source chrome-devtools-mcp and Browser MCP both let an agent drive your real Chrome, and would show what's actually missing. Connections: slub-hq IDEAS "Slub Utils Companion" (one Chrome extension for all Slub Utils browser needs; make this the same extension) and the "Reduce Desktop App Resource Use" thread (running Slub Code in Chrome instead of Electron). Size: big; its own sub-project.
+
+**Matt's words (verbatim):**
+
+> `Claude in Chrome can't read a tab it didn't open itself` There's a lot of limitations with Claude in Chrome that upset me. We have to start a Slub Code sub-project to create out own improved Slub Code extension. I know that it can be done way better because ChatGPT's extension is fantastic; when you talk to it, you're talking to a Code thread, NOT merely a Chat thread which is the case with Claude annoyingly.
+
+## 2026-12-01 · Slub Chat now: Slub Code minus the developer stuff, models as one slider
+
+**Idea (Matt):** Start the Slub Chat project right away: take out all the developer/advanced parts. Model choice is a single slider, like ChatGPT had; later you can customize which models the slider's stops are.
+
+**Take:** Right, and already planned (slub-hq IDEAS 2026-11-28: Slub Chat = the Basic edition, Dad first, built from this repo). The slider fits the model picker overhaul above: each stop is a preset of model + effort, and "customize the stops" is the expanded picker, so build them together. Build it as a mode of the same web app that hides advanced UI, not a second app, or every feature has to be built twice. Start with X-or-Y design decisions, not code. Asked Matt on 2026-12-01 whether to start its design thread now. Size: big.
+
+**Matt's words (verbatim):**
+
+> We also should start a Slub Chat project right away, and basically just take out all the developer/advanced stuff. Model selection should just be a single slider, like chatgpt had, but if you want you can customize what the slider value models actually are (that can wait).
+
 ## 2026-11-30 · Model picker overhaul: cost per task, easy 2D comparisons, and measured Claude quota per task
 
 **Idea (Matt):** The model picker should be minimal at first but expand to dive deep, tied in with the Artificial Analysis 3D chart work (model-charts). Always show cost per task. The expanded view skips the 3D chart (a gimmick for now) and does what Artificial Analysis makes painful: hide the ~30 models far from the Pareto frontier, filter to one provider (only Claude, only OpenAI), and show clear, configurable 2D charts. Big part: measure how much each Fable run moves the weekly Claude quota (simplest: only count threads running solo), so the picker can show **Claude quota per task** instead of API cost. Fable low beats Opus high on intelligence per dollar but costs far more quota, and nobody knows whether API prices for Sonnet and Opus match quota cost.
@@ -179,6 +211,17 @@ Risks: the server serving a swappable web folder is an upstream change (needs an
 **Take:** Strong and expected now. Note the 2026-11-27 TypeWhisper lesson in ai-os IDEAS: the live preview must already be clean, not just the pasted result. A cheap model can tidy each finished sentence while the next one is being spoken, then do one whole-message pass at the end (dictation often corrects itself a sentence later). Never lose raw audio or raw text if cleanup fails. Size: medium.
 
 **Matt's words (verbatim):** see "Areas and sub-projects" above: "we definitely gotta improve the dictation, by the way. We need it to do the, cleanup, and it also should appear and clean up as it goes, like, Claude's does."
+
+### Update 2026-12-01 · Censoring, slowness, and typing while talking
+
+**Matt (verbatim):** "Also, dictation sucks. It's censoring my words, and we need a cleanup layer; it's just, when I had it going before, it was CRAZY slow. I want the words to appear as I say them, and I want to be able to type or delete stuff, and talk, and it just work."
+
+**Take:**
+
+- **Censoring has a fix that never shipped.** `c3e6d2ef95` (2026-11-28, branch `dictation-verbatim-and-long`) keeps profanity verbatim but was never merged into `slub`. A builder is porting it on 2026-12-01 and checking the Groq path too (Whisper masks swear words unless told not to).
+- **Slow because cleanup ran on the whole message at the end.** Show raw words the moment they're recognized, tidy each finished sentence in the background and swap it in place, then one light whole-message pass.
+- **Words as you speak needs a streaming engine.** Groq is fast but batch. Apple Speech (on-device, streams partial words) or Deepgram (already paid for) can stream.
+- **Typing and talking together is the hard part.** Dictated text has to land at its own anchor and never overwrite what you typed meanwhile. Needs its own careful design. Size: big. No owner thread yet; start one once the censoring fix lands.
 
 ## 2026-11-30 · Split threads, live summaries, reply-as-a-form, asides
 
