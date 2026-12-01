@@ -123,7 +123,17 @@ export function buildCardNotes(input: {
   readonly title: string;
   readonly openLink: string;
 }): string {
-  return `${input.description}\n\nOwner thread: ${input.title}\n${input.openLink}`;
+  const description = escapeXml(input.description);
+  const link = `<a href="${escapeXml(input.openLink)}">▶ Open in Slub Code</a>`;
+  return `<body>${description}\n\n<strong>${escapeXml(input.title)}</strong>\n${link}</body>`;
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
 }
 
 /** Notes seed a new thread's draft; this is the prompt it starts with. */

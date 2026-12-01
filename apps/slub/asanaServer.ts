@@ -485,7 +485,7 @@ export const attachThread = Effect.fn("SlubAsana.attach")(function* (
         projectGid: board.project_gid,
         sectionGid: section?.gid ?? null,
         name: thread.title,
-        notes,
+        htmlNotes: notes,
       }),
     );
     yield* saveLink(sql, {

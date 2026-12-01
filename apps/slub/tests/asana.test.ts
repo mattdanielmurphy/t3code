@@ -179,10 +179,12 @@ it("writes a two-line description, then the owner thread and its link", () => {
   expect(
     buildCardNotes({
       description: "Line one\nLine two",
-      title: "My thread",
+      title: "Fix <b> & co",
       openLink: "https://open.slub.cc/t/e/t",
     }),
-  ).toBe("Line one\nLine two\n\nOwner thread: My thread\nhttps://open.slub.cc/t/e/t");
+  ).toBe(
+    '<body>Line one\nLine two\n\n<strong>Fix &lt;b&gt; &amp; co</strong>\n<a href="https://open.slub.cc/t/e/t">▶ Open in Slub Code</a></body>',
+  );
   expect(promptFromCard({ name: "Card", notes: "  " })).toBe("Card");
   expect(promptFromCard({ name: "Card", notes: "Notes" })).toBe("Card\n\nNotes");
 });
@@ -241,11 +243,16 @@ it("sends the token, pages through open cards and creates a card in a section", 
   expect(calls[1]?.url).toContain("offset=abc");
   const firstHeaders = calls[0]?.init?.headers as Record<string, string> | undefined;
   expect(firstHeaders?.authorization).toBe("Bearer secret-token");
-  await client.createTask({ projectGid: "9", sectionGid: "7", name: "New", notes: "n" });
+  await client.createTask({
+    projectGid: "9",
+    sectionGid: "7",
+    name: "New",
+    htmlNotes: "<body>n</body>",
+  });
   expect(JSON.parse(String(calls[2]?.init?.body))).toEqual({
     data: {
       name: "New",
-      notes: "n",
+      html_notes: "<body>n</body>",
       projects: ["9"],
       memberships: [{ project: "9", section: "7" }],
     },
@@ -318,13 +325,13 @@ function fakeAsana(options: {
       await maybeFail();
       return options.sections ?? [];
     },
-    createTask: async (input: { name: string; notes: string; sectionGid: string | null }) => {
+    createTask: async (input: { name: string; htmlNotes: string; sectionGid: string | null }) => {
       await maybeFail();
-      created.push({ name: input.name, notes: input.notes, sectionGid: input.sectionGid });
+      created.push({ name: input.name, notes: input.htmlNotes, sectionGid: input.sectionGid });
       return {
         gid: "777",
         name: input.name,
-        notes: input.notes,
+        notes: input.htmlNotes,
         permalinkUrl: "https://app.asana.com/0/9000/777",
         projectGids: ["9000"],
       };
@@ -514,7 +521,7 @@ it.effect("creates a card in the In progress section when nothing matches", () =
             name: "Add Asana board link",
             sectionGid: "s2",
             notes:
-              "Wires the board.\nAdds a header chip.\n\nOwner thread: Add Asana board link\nhttps://open.slub.cc/t/env-1/t1",
+              '<body>Wires the board.\nAdds a header chip.\n\n<strong>Add Asana board link</strong>\n<a href="https://open.slub.cc/t/env-1/t1">▶ Open in Slub Code</a></body>',
           },
         ]);
         expect(yield* readLink(deps.sql, "t1")).toMatchObject({ taskGid: "777", source: "auto" });
@@ -527,7 +534,7 @@ it.effect("falls back to the first section and the title when there is no summar
     Effect.gen(function* () {
       yield* attachThread(deps, thread);
       expect(asana.created[0]).toMatchObject({ sectionGid: "s9" });
-      expect(asana.created[0]?.notes.startsWith("Add Asana board link\n\nOwner thread:")).toBe(
+      expect(asana.created[0]?.notes.startsWith("<body>Add Asana board link\n\n<strong>")).toBe(
         true,
       );
     }),
@@ -660,7 +667,7 @@ async function fakeFetch(asana: ReturnType<typeof fakeAsana>, url: string, init?
       asana.client as never as { createTask: (i: unknown) => Promise<unknown> }
     ).createTask({
       name: body.name,
-      notes: body.notes,
+      htmlNotes: body.html_notes,
       sectionGid: body.memberships?.[0]?.section ?? null,
     });
     return jsonResponse({

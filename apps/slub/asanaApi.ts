@@ -138,13 +138,13 @@ export function makeAsanaClient(token: string, fetchImpl: typeof fetch = fetch) 
       readonly projectGid: string;
       readonly sectionGid: string | null;
       readonly name: string;
-      readonly notes: string;
+      readonly htmlNotes: string;
     }): Promise<AsanaTask> {
       const body = await request("/tasks?opt_fields=name,notes,permalink_url", {
         method: "POST",
         body: {
           name: input.name,
-          notes: input.notes,
+          html_notes: input.htmlNotes,
           // Asana refuses `memberships` alone (400 "specify one of workspace, parent, projects").
           projects: [input.projectGid],
           ...(input.sectionGid === null
