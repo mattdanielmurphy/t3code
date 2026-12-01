@@ -26,6 +26,8 @@
 
 **Take:** Strong, and it's the first real user of the planner that ⌘N New task and the quick queue also need, so the planner is one server service (reachable by MCP tools), not sidebar code. Sidebar ⌘/⇧-click selection already exists for threads; drafts just need to join it. Drafts are client-only (localStorage, `composerDraftStore.ts`, ~5,000 lines shared with upstream), so phones can't see them; moving them server-side is a separate, bigger job. Proposed logic and open decisions were sent to Matt for a 👍 on 2026-12-01 (thread "Start several drafts at once"). Size: medium-big (collapse is small; selection bar small; planner + plan card medium).
 
+**Decided (Matt, 2026-12-01): build it.** Order: (1) sync drafts through the server first, so the phone sees them too; (2) collapse per project; (3) ⌘/⇧-click selection with Start, Discard and Move to project in both a bar at the bottom of the sidebar and the right-click menu; (4) the planner as one server service reachable by MCP, its plan card opening in the main pane like a thread (Start, Edit, One thread for all; never mixes projects); (5) "Just start" stays off and hidden until tested. Full logic: ai-os `docs/details/2026-12-01-slub-drafts-multi-start.md`. · take: draft sync is the big, risky part (the draft store is ~5,000 lines shared with upstream T3, so every upstream update can conflict); keep the server store separate and have the client store only mirror it.
+
 **Matt's words (verbatim):**
 
 > I've got a number of little drafts I've made for Slub Code; and I realize, it'd be nice if I could quickly start several like tasks at once.
