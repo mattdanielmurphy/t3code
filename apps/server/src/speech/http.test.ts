@@ -34,6 +34,7 @@ import * as CloudSpeech from "./CloudSpeech.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
+import * as TextToSpeech from "./TextToSpeech.ts";
 import { speechHttpApiLayer } from "./http.ts";
 
 const decodeSessionId = Schema.decodeUnknownSync(AuthSessionId);
@@ -52,6 +53,11 @@ const principalWith = (scopes: ReadonlySet<AuthEnvironmentScope>) =>
 const principal = (...scopes: AuthEnvironmentScope[]) => principalWith(new Set(scopes));
 
 const dependencies = Layer.mergeAll(
+  Layer.mock(TextToSpeech.TextToSpeech)({
+    configured: Effect.succeed({ speechify: true }),
+    speak: () => Effect.succeed(new Uint8Array([1, 2, 3])),
+    setKey: () => Effect.void,
+  }),
   Layer.mock(CloudSpeech.CloudSpeech)({}),
   Layer.mock(ProviderRegistry.ProviderRegistry)({ getProviders: Effect.succeed([]) }),
   Layer.mock(ServerSettings.ServerSettingsService)({
@@ -118,6 +124,26 @@ effectIt.live("rejects oversized chunked audio without invoking transcription", 
         }),
       );
       expect(changeKey.status).toBe(403);
+      const ttsKey = yield* Effect.promise(() =>
+        fetch(new URL("tts/speechify/key", url), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ key: "fixture" }),
+        }),
+      );
+      expect(ttsKey.status).toBe(403);
+      const tts = yield* Effect.promise(() =>
+        fetch(new URL("tts/speak", url), {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text: "Hello" }),
+        }),
+      );
+      expect(tts.status).toBe(200);
+      expect(tts.headers.get("content-type")).toBe("audio/mpeg");
+      expect(new Uint8Array(yield* Effect.promise(() => tts.arrayBuffer()))).toEqual(
+        new Uint8Array([1, 2, 3]),
+      );
       yield* Effect.promise(() =>
         expect(
           fetch(url, {

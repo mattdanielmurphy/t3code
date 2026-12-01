@@ -1467,7 +1467,7 @@
         },
         {
           "before": "        attachments: command.attachments,\n        ...(freshContext ? { freshContext: true } : {}),\n        ...(run.contextHandoffId === null ? modelSwitchSince(projection, modelSelection) : {}),",
-          "after": "        attachments: command.attachments,\n        ...(freshContext ? { freshContext: true } : {}),\n        ...(slubSeedHandoffId === null ? {} : { slubRotation: \"summary\" as const }),\n        ...(run.contextHandoffId === null ? modelSwitchSince(projection, modelSelection) : {}),"
+          "after": "        attachments: command.attachments,\n        ...(freshContext ? { freshContext: true } : {}),\n        ...(slubSeedHandoffId === null ? {} : { slubRotation: \"summary\" as const }),\n        ...(run.contextHandoffId === null ? modelSwitchSince(projection, modelSelection) : autoEffortOf(modelSelection)),"
         },
         {
           "before": "import { planSlubRotation, slubSeedHandoff } from \"../../../slub/chainRotationServer.ts\";",
@@ -1491,7 +1491,7 @@
         },
         {
           "before": "import { modelSwitchSince } from \"./modelSwitch.ts\";",
-          "after": "import { modelSwitchSince } from \"./modelSwitch.ts\";\nimport {\n  modelEffortChoicesFor,\n  resolveSendSelection,\n  threadSelectionAfterSend,\n  withoutAutoMarker,\n} from \"../../../slub/thinkingEffort.ts\";"
+          "after": "import { modelSwitchSince } from \"./modelSwitch.ts\";\nimport {\n  autoEffortOf,\n  modelEffortChoicesFor,\n  resolveSendSelection,\n  threadSelectionAfterSend,\n  withoutAutoMarker,\n} from \"../../../slub/thinkingEffort.ts\";"
         },
         {
           "before": "    let modelSelection = command.modelSelection ?? projection.thread.modelSelection;\n",

@@ -1,3 +1,4 @@
+import { noteReadAloudCompletion } from "../readAloud";
 import { msg } from "gt-react";
 import { m } from "../i18n/messages";
 import {
@@ -305,6 +306,19 @@ export function startThreadNotifications(
     entry.gate.retain(new Set(next.keys()));
     const now = Date.now();
     for (const [prior, state] of changed) {
+      const active = activeThread();
+      if (
+        prior &&
+        state.settled &&
+        (!prior.settled || prior.thread.latestRun?.runId !== state.thread.latestRun?.runId) &&
+        active.environmentId === environmentId &&
+        active.threadId === state.thread.id &&
+        document.visibilityState === "visible" &&
+        document.hasFocus() &&
+        state.thread.latestRun
+      ) {
+        noteReadAloudCompletion(environmentId, state.thread.id, state.thread.latestRun.runId);
+      }
       entry.gate.observe(state.thread.id, prior, state, {
         archived: state.thread.archivedAt !== null,
         quiet: state.raw.latestRunStopRequested === true,

@@ -28,6 +28,7 @@ import {
   requireEnvironmentScope,
 } from "../auth/http.ts";
 import * as SpeechPostProcessing from "./postProcessing.ts";
+import * as TextToSpeech from "./TextToSpeech.ts";
 import * as CloudSpeech from "./CloudSpeech.ts";
 import * as SpeechService from "./SpeechService.ts";
 
@@ -82,6 +83,7 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
   Effect.fnUntraced(function* (handlers) {
     const speech = yield* SpeechService.SpeechService;
     const cloud = yield* CloudSpeech.CloudSpeech;
+    const tts = yield* TextToSpeech.TextToSpeech;
     const postProcessing = yield* SpeechPostProcessing.SpeechPostProcessing;
     const guard = Effect.fnUntraced(function* (
       endpoint: string,
@@ -91,6 +93,42 @@ export const speechHttpApiLayer = HttpApiBuilder.group(
       yield* requireEnvironmentScope(scope);
     });
     return handlers
+      .handle(
+        "ttsKeys",
+        Effect.fn("environment.voice.ttsKeys")(function* (args) {
+          yield* guard(args.endpoint.name);
+          return yield* tts.configured.pipe(
+            Effect.catch((error) => failEnvironmentInternal("internal_error", error)),
+          );
+        }),
+      )
+      .handle(
+        "setTtsKey",
+        Effect.fn("environment.voice.setTtsKey")(function* (args) {
+          yield* guard(args.endpoint.name, AuthSettingsWriteScope);
+          const key = args.payload.key;
+          for (const scope of requiredScopesForServerSettingsPatch({
+            cloudSpeechCredentials: {
+              speechify: key === null || Redacted.isRedacted(key) ? "" : key,
+            },
+          }))
+            yield* requireEnvironmentScope(scope);
+          yield* tts
+            .setKey(key)
+            .pipe(Effect.catch((error) => failEnvironmentInternal("internal_error", error)));
+        }),
+      )
+      .handle(
+        "ttsSpeak",
+        Effect.fn("environment.voice.ttsSpeak")(function* (args) {
+          yield* guard(args.endpoint.name);
+          return yield* tts.speak(args.payload.text).pipe(
+            Effect.catchTags({
+              ServerSettingsError: (error) => failEnvironmentInternal("internal_error", error),
+            }),
+          );
+        }),
+      )
       .handle(
         "cloudKeys",
         Effect.fn("environment.voice.cloudKeys")(function* (args) {

@@ -50,7 +50,7 @@ const rankOf = (id: string) => {
 /** Scoring knobs; each rule adds to the score, thresholds pick the tier. */
 export const AUTO_EFFORT_KNOBS = {
   shortFollowUpChars: 60,
-  longPromptChars: 1200,
+  longPromptChars: 800,
   veryLongPromptChars: 4000,
   codeBlockPoints: 2,
   stackTracePoints: 2,
@@ -58,6 +58,9 @@ export const AUTO_EFFORT_KNOBS = {
   veryLongPromptPoints: 1,
   keywordPoints: 1,
   keywordPointsCap: 2,
+  // A prompt with this many bullet or numbered items is several asks at once.
+  manyAsksItems: 3,
+  manyAsksPoints: 2,
   highAtScore: 2,
   // A follow-up this short, with no heavy signal, drops to the low tier.
   lowOnlyAfterTurns: 1,
@@ -66,6 +69,7 @@ export const AUTO_EFFORT_KNOBS = {
 const HEAVY_WORDS =
   /\b(plan|design|architect(?:ure)?|debug|investigate|why|refactor|review|audit|root cause|trade-?offs?)\b/gi;
 const TOP_PHRASES = /\b(think (?:very )?hard(?:er)?|think deeply|ultrathink|megathink)\b/i;
+const LIST_ITEM = /^\s*(?:[-*•]|\d+[.)])\s+\S/gm;
 const STACK_TRACE = /(^|\n)\s+at\s+\S+\s*\(|Traceback \(most recent call last\)|\bError:.*\n\s+at /;
 
 export interface AutoEffortScore {
@@ -96,18 +100,22 @@ export function scoreAutoEffort(input: {
     reasons.push("long");
   }
   if (text.length >= k.veryLongPromptChars) score += k.veryLongPromptPoints;
+  const items = (text.match(LIST_ITEM) ?? []).length;
+  if (items >= k.manyAsksItems) {
+    score += k.manyAsksPoints;
+    reasons.push(`${items} asks`);
+  }
   const keywords = new Set((text.match(HEAVY_WORDS) ?? []).map((word) => word.toLowerCase()));
   if (keywords.size > 0) {
     score += Math.min(keywords.size * k.keywordPoints, k.keywordPointsCap);
     reasons.push(`keywords: ${[...keywords].join(", ")}`);
   }
   if (score >= k.highAtScore) return { tier: "high", reasons };
-  if (
-    score === 0 &&
-    text.length <= k.shortFollowUpChars &&
-    input.priorTurns >= k.lowOnlyAfterTurns
-  ) {
-    return { tier: "low", reasons: ["short follow-up"] };
+  if (score === 0 && text.length <= k.shortFollowUpChars) {
+    // A short follow-up is low; a short first prompt only when it is a plain question.
+    if (input.priorTurns >= k.lowOnlyAfterTurns)
+      return { tier: "low", reasons: ["short follow-up"] };
+    if (text.endsWith("?")) return { tier: "low", reasons: ["quick question"] };
   }
   return { tier: "normal", reasons };
 }
@@ -337,6 +345,13 @@ export function withEffortMode<S extends SelectionLike>(
 
 const EFFORT_OPTION_IDS = new Set(Object.values(AUTO_EFFORT_OPTION_ID));
 
+/** The level Auto picked for a run, recorded even when a handoff row replaces the switch divider. */
+export function autoEffortOf(to: SelectionLike): { autoEffort?: string } {
+  if (!isAutoRun(to)) return {};
+  const level = to.options?.find((option) => EFFORT_OPTION_IDS.has(option.id))?.value;
+  return typeof level === "string" ? { autoEffort: level } : {};
+}
+
 /**
  * What a run's user message records: the Auto level, and the model switch divider only for
  * changes Auto did not make itself (its own effort changes, and the marker, never show).
@@ -353,7 +368,7 @@ export function autoEffortSwitch<S extends SelectionLike>(
       ? {}
       : { modelSwitch: { from: cleanFrom, to: cleanTo } };
   }
-  const level = to.options?.find((option) => EFFORT_OPTION_IDS.has(option.id))?.value;
+  const { autoEffort: level } = autoEffortOf(to);
   const withoutEffort = (selection: S): S => ({
     ...selection,
     options: (selection.options ?? []).filter((option) => !EFFORT_OPTION_IDS.has(option.id)),

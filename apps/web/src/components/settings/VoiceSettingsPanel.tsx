@@ -60,6 +60,7 @@ import {
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { msg, T, useGT, useLocale, useMessages, Var } from "gt-react";
 
+import { ReadAloudSettings } from "./ReadAloudSettings";
 import { useStableCallback } from "~/hooks/useStableCallback";
 import { supportsAppleSpeechLocale, useAppleSpeechLocales } from "../../speech/appleSpeech";
 import { cn } from "~/lib/utils";
@@ -1827,6 +1828,12 @@ export function VoiceSettingsPanel() {
         <ProjectDictionaryRow />
       </SettingsSection>
 
+      <SettingsSection id="read-aloud" title={gt("Read aloud")}>
+        <ReadAloudSettings
+          key={settingsScope?.environment?.environmentId ?? destination.environmentId}
+          environmentId={settingsScope?.environment?.environmentId ?? destination.environmentId}
+        />
+      </SettingsSection>
       <SettingsSection id={setting("speech-post-processing").id} title={gt("Cleanup")}>
         <SettingsRow
           title={gt("Clean up transcripts")}

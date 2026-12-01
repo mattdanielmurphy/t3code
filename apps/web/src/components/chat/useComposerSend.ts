@@ -1,3 +1,4 @@
+import { rememberReadAloudSend } from "../../readAloud";
 import * as Equal from "effect/Equal";
 import { msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -1590,6 +1591,7 @@ export function useComposerSend(input: ComposerSendInput) {
           )
         : null;
       if (backgroundThreadRef) beginBackgroundDraftSubmissionByRef(backgroundThreadRef);
+      rememberReadAloudSend(environmentId, threadIdForSend, messageIdForSend);
       const startPromise = startThreadTurn({
         environmentId,
         input: {

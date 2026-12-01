@@ -243,7 +243,12 @@ it("sends the token, pages through open cards and creates a card in a section", 
   expect(firstHeaders?.authorization).toBe("Bearer secret-token");
   await client.createTask({ projectGid: "9", sectionGid: "7", name: "New", notes: "n" });
   expect(JSON.parse(String(calls[2]?.init?.body))).toEqual({
-    data: { name: "New", notes: "n", memberships: [{ project: "9", section: "7" }] },
+    data: {
+      name: "New",
+      notes: "n",
+      projects: ["9"],
+      memberships: [{ project: "9", section: "7" }],
+    },
   });
 });
 
