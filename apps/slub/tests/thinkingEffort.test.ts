@@ -29,6 +29,7 @@ const tier = (text: string, priorTurns = 3) => scoreAutoEffort({ text, priorTurn
 it("scores short follow-ups low, but never a first prompt", () => {
   expect(tier("ok do it")).toBe("low");
   expect(tier("ok do it", 0)).toBe("normal");
+  expect(tier("need to be completed? for real?", 0)).toBe("low");
 });
 
 it("keeps ordinary prompts at the normal tier", () => {
@@ -43,6 +44,13 @@ it("scores code, stack traces, long prompts and heavy words high", () => {
   expect(tier("x ".repeat(700))).toBe("high");
   expect(tier("Please debug and investigate why the sync fails")).toBe("high");
   expect(tier("Why is this slow?")).toBe("normal");
+});
+
+it("scores a list of several asks high even when it is not long", () => {
+  const ideas =
+    "ideas:\n- fix the dark mode line\n- make the sync musical\n- add a quick sync jingle";
+  expect(tier(ideas, 0)).toBe("high");
+  expect(tier("two things:\n- rename it\n- push", 0)).toBe("normal");
 });
 
 it("sends explicit think-hard requests to the top tier", () => {
