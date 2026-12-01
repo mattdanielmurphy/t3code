@@ -1,5 +1,15 @@
 # Slub Code ideas
 
+## 2026-12-01 · ⌘N starts projectless and guesses the project as you type
+
+**Idea (Matt):** ⌘N should open what ⌘⌥N opens (a new thread with no project). As you write, even when you only paste a screenshot and before you send, a cheap model guesses the project from the content. The send button then says "Send to X", with a way to pick another project, create a new one, or keep it projectless.
+
+**Take:** Strong, and most parts exist: ⌘⌥N's scratch thread, the Groq/OpenRouter quick classifier from Auto thinking level (2026-12-01), and the `#triage` router idea (2026-11-30) is the same guess applied to a tagged line, so build one "which project?" service both use. Watch-outs: guess on a pause (~700 ms idle) or a paste, not every keystroke; screenshots need a vision model (Groq's gpt-oss-20b is text-only, so images go to Gemini Flash-Lite via OpenRouter); once you pick a project by hand the guess never overrides it; the guess only labels the button, it never sends by itself. ⌘N today means "new thread in this project", so that needs a new home (⌘⇧O already does it). Size: medium.
+
+**Matt's words (verbatim):**
+
+> Also, when I hit cmd-N, I think it should take you what cmd-opt-n takes you to. defaults to no project, but AS you write (even when you merely paste a screenshot), before you even send it, a cheap model will determine the project based on the content. Then the send button should say: Send to X Project, and have an option to override that, and send it to another project or to create a new project or leave it projectless I guess.
+
 ## 2026-12-01 · Reply form: a second Enter sends; dictation in "Other answer"
 
 **Idea (Matt):** When one question is unanswered and you type a reply and press Enter, the form says the question is unanswered. Pressing Enter again should send: you either answered it in your message or chose not to. Later, maybe a local model guesses from context whether you answered. And the "Other answer" field needs dictation, using the app's proper text input that already has the mic button.
