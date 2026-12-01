@@ -60,6 +60,10 @@ function fixture(installedKey = "same") {
 if [[ "$1" == -e ]]; then echo same; exit; fi
 print -r -- "bun $*" >> "$FIXTURE/calls"
 [[ ! -f "$FIXTURE/fail-build" ]] || exit 1
+if [[ "$2" == build && -f "$FIXTURE/advance" ]]; then
+  rm "$FIXTURE/advance"
+  git -C "$FIXTURE/checkout" commit --allow-empty -qm moved
+fi
 if [[ "$2" == package ]]; then
   mkdir -p "$PWD/release/new.app" dist
   echo new > "$PWD/release/new.app/version"
@@ -69,7 +73,8 @@ fi`,
   executable(
     NodePath.join(bin, "osascript"),
     `
-if [[ "$1" == -e ]]; then cat "$FIXTURE/front"; else
+if [[ "$2" == display* ]]; then print -r -- "notify $2" >> "$FIXTURE/calls"
+elif [[ "$1" == -e ]]; then cat "$FIXTURE/front"; else
   print -r -- "quit $*" >> "$FIXTURE/calls"
   cat >/dev/null
 fi`,
@@ -97,13 +102,14 @@ if [[ -f "$FIXTURE/runtime-next" ]]; then cp "$FIXTURE/runtime-next" "$HOME/.slu
   command("git", ["commit", "-qm", "fixture"]);
   const sha = command("git", ["rev-parse", "HEAD"]);
   const script = NodePath.join(root, "scripts/self-update.sh");
-  const args = [script, "--home", data, "--app", app, "--health-timeout", "1"];
+  const args = [script, "--home", data, "--app", app, "--health-timeout", "1", "--settle", "0"];
   const tick = (...extra: string[]) => command("zsh", [...args, ...extra]);
   const status = () =>
     JSON.parse(
       NodeFS.readFileSync(NodePath.join(home, ".local/state/selfupdate/slub-code.json"), "utf8"),
     );
   const log = () => (NodeFS.existsSync(calls) ? NodeFS.readFileSync(calls, "utf8") : "");
+  const flag = NodePath.join(data, "self-update/install-when-ready");
   const idle = () =>
     command("sqlite3", [
       NodePath.join(data, "userdata/statev2.sqlite"),
@@ -125,10 +131,228 @@ if [[ -f "$FIXTURE/runtime-next" ]]; then cp "$FIXTURE/runtime-next" "$HOME/.slu
     status,
     log,
     idle,
+    flag,
   };
 }
 
+/** Runs the updater with a fixture web server answering the post-install health probe. */
+async function runHealthy(f: ReturnType<typeof fixture>, ...extra: string[]) {
+  const server = NodeHttp.createServer((_req, res) => res.end("ready"));
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("missing address");
+    write(
+      NodePath.join(f.dir, "runtime-next"),
+      JSON.stringify({ pid: process.pid, port: address.port, startedAt: "new" }),
+    );
+    const child = NodeChildProcess.spawn("zsh", [...f.args, ...extra], { cwd: f.repo, env: f.env });
+    return await new Promise((resolve) => child.on("exit", resolve));
+  } finally {
+    server.close();
+  }
+}
+const installedStamp = (f: ReturnType<typeof fixture>, stamp: object) =>
+  write(
+    NodePath.join(f.app, "Contents/Resources/app/apps/server/dist/client/slub-web.json"),
+    JSON.stringify(stamp),
+  );
+const commitFile = (f: ReturnType<typeof fixture>, name: string) => {
+  write(NodePath.join(f.repo, name), name);
+  f.command("git", ["add", name]);
+  f.command("git", ["commit", "-qm", name]);
+  return f.command("git", ["rev-parse", "HEAD"]);
+};
+
 describe("local self updater", () => {
+  it("supersedes a pending package when slub advances", () => {
+    const f = fixture("different");
+    f.tick();
+    const next = commitFile(f, "next");
+    f.tick();
+    expect(
+      NodeFS.readFileSync(NodePath.join(f.data, "self-update/pending-commit"), "utf8").trim(),
+    ).toBe(next);
+    expect(f.log().match(/bun run build/g)).toHaveLength(2);
+  });
+
+  it.each([false, true])(
+    "never downgrades to a pending package the installed app already contains (legacy stamp: %s)",
+    (legacy) => {
+      const f = fixture("different");
+      f.tick();
+      const installed = commitFile(f, "installed");
+      commitFile(f, "newer");
+      installedStamp(
+        f,
+        legacy
+          ? { key: "different", stamp: `Nov 30 15:17 · ${installed.slice(0, 10)}+` }
+          : { key: "different", commit: installed },
+      );
+      f.tick();
+      expect(f.log().match(/bun run build/g)).toHaveLength(2);
+      expect(
+        NodeFS.readFileSync(NodePath.join(f.data, "self-update/pending-commit"), "utf8").trim(),
+      ).toBe(f.command("git", ["rev-parse", "HEAD"]));
+    },
+  );
+
+  it("drops a stale pending package when the installed app already has slub", () => {
+    const f = fixture("different");
+    f.tick();
+    installedStamp(f, { key: "different", commit: f.sha });
+    f.tick();
+    expect(NodeFS.existsSync(NodePath.join(f.data, "self-update/pending-commit"))).toBe(false);
+    expect(f.status().message).toBe("Slub Code is up to date");
+    expect(f.log().match(/bun run build/g)).toHaveLength(1);
+  });
+
+  it("builds the newer commit when slub moves during a build", () => {
+    const f = fixture("different");
+    write(NodePath.join(f.dir, "advance"), "yes");
+    f.tick();
+    expect(f.log().match(/bun run build/g)).toHaveLength(2);
+    expect(
+      NodeFS.readFileSync(NodePath.join(f.data, "self-update/pending-commit"), "utf8").trim(),
+    ).toBe(f.command("git", ["rev-parse", "HEAD"]));
+  });
+
+  it("waits for slub to be still before building, but not when asked to install", () => {
+    const f = fixture("different");
+    executable(NodePath.join(f.bin, "sleep"), 'print -r -- "sleep $*" >> "$FIXTURE/calls"');
+    f.command("zsh", [f.script, "--home", f.data, "--app", f.app, "--health-timeout", "1"]);
+    expect(f.log().match(/^sleep 5$/gm)!.length).toBeGreaterThanOrEqual(10);
+    expect(f.log()).toContain("bun run build");
+    const g = fixture("different");
+    executable(NodePath.join(g.bin, "sleep"), 'print -r -- "sleep $*" >> "$FIXTURE/calls"');
+    g.command("zsh", [
+      g.script,
+      "--home",
+      g.data,
+      "--app",
+      g.app,
+      "--health-timeout",
+      "1",
+      "--install-now",
+    ]);
+    expect(g.log()).not.toContain("sleep 5");
+    expect(g.log()).toContain("bun run build");
+  });
+
+  it("runs the newest committed switch-over script, not an old one", () => {
+    const f = fixture("different");
+    f.tick();
+    executable(
+      NodePath.join(f.repo, "apps/slub/scripts/switch-over.sh"),
+      'print -r -- "current switch" >> "$FIXTURE/calls"; exit 1',
+    );
+    f.command("git", ["commit", "-qam", "switch"]);
+    expect(() => f.tick("--install-now")).toThrow();
+    expect(f.log()).toContain("current switch");
+  });
+
+  it("install-now builds the newest commit and installs it as soon as it is ready", async () => {
+    const f = fixture("different");
+    expect(await runHealthy(f, "--install-now")).toBe(0);
+    expect(f.status().state).toBe("updated");
+    expect(f.log().match(/bun run build/g)).toHaveLength(1);
+    expect(f.log()).toContain("open -g -j");
+    expect(f.log()).toContain("Building the newest Slub Code update; it restarts when ready");
+    expect(f.log()).toContain("Installing the ready Slub Code update");
+    expect(NodeFS.existsSync(f.flag)).toBe(false);
+  });
+
+  it("a tick installs right after its build when an install was queued mid-build", async () => {
+    const f = fixture("different");
+    write(f.flag, "yes");
+    expect(await runHealthy(f)).toBe(0);
+    expect(f.log()).toContain("open -g -j");
+    expect(NodeFS.existsSync(f.flag)).toBe(false);
+  });
+
+  it("install-now while a tick holds the lock leaves the flag and returns at once", async () => {
+    const f = fixture("different");
+    const child = NodeChildProcess.spawn(
+      "zsh",
+      [
+        "-c",
+        'zmodload zsh/system; touch "$1"; zsystem flock -f fd "$1"; echo ready; read answer',
+        "lock",
+        NodePath.join(f.data, "self-update.lock"),
+      ],
+      { env: f.env },
+    );
+    await new Promise<void>((resolve) => child.stdout.once("data", () => resolve()));
+    try {
+      f.tick("--install-now");
+      expect(NodeFS.existsSync(f.flag)).toBe(true);
+      expect(f.log()).toContain("notify display notification");
+      expect(f.log()).not.toContain("bun run build");
+    } finally {
+      child.stdin.end("done\n");
+      await new Promise((resolve) => child.on("exit", resolve));
+    }
+  });
+
+  it("install-now ships web-only changes without a restart", () => {
+    const f = fixture("same");
+    f.tick("--install-now");
+    expect(f.log()).toContain("bun run ship-web");
+    expect(f.log()).not.toContain("open ");
+    expect(f.status().state).toBe("updated");
+    expect(NodeFS.existsSync(f.flag)).toBe(false);
+  });
+
+  it("install-now says so when already up to date", () => {
+    const f = fixture("different");
+    installedStamp(f, { key: "different", commit: f.sha });
+    f.tick("--install-now");
+    expect(f.log()).not.toContain("bun run build");
+    expect(f.status().message).toBe("Slub Code is up to date");
+    expect(f.log()).toContain("Slub Code is up to date");
+    expect(NodeFS.existsSync(f.flag)).toBe(false);
+  });
+
+  it("a failed install-now clears the flag", () => {
+    const f = fixture("different");
+    write(NodePath.join(f.dir, "fail-build"), "yes");
+    expect(() => f.tick("--install-now")).toThrow();
+    expect(NodeFS.existsSync(f.flag)).toBe(false);
+    expect(f.status().state).toBe("failed");
+  });
+
+  it("switch-over clones the package and only stops the process inside the app", () => {
+    const f = fixture("different");
+    write(NodePath.join(f.app, "Contents/Info.plist"), "<plist/>");
+    executable(
+      NodePath.join(f.bin, "cp"),
+      'print -r -- "cp $*" >> "$FIXTURE/calls"; exec /bin/cp "$@"',
+    );
+    const outsider = NodeChildProcess.spawn("sleep", ["300"]);
+    executable(NodePath.join(f.bin, "lsappinfo"), `echo '"pid"=${outsider.pid}'`);
+    try {
+      const pkg = NodePath.join(f.dir, "package.app");
+      write(NodePath.join(pkg, "version"), "new");
+      f.command("zsh", [
+        NodePath.join(f.repo, "apps/slub/scripts/switch-over.sh"),
+        "--detached",
+        "--background",
+        "--home",
+        f.data,
+        "--app",
+        f.app,
+        "--package",
+        pkg,
+      ]);
+      expect(f.log()).toContain("cp -c -R");
+      expect(f.log()).not.toContain("quit ");
+      expect(NodeFS.readFileSync(NodePath.join(f.app, "version"), "utf8").trim()).toBe("new");
+      expect(() => process.kill(outsider.pid!, 0)).not.toThrow();
+    } finally {
+      outsider.kill();
+    }
+  });
+
   it("ships the local branch from a detached worktree once, ignoring owner edits", () => {
     const f = fixture();
     write(NodePath.join(f.repo, "pnpm-lock.yaml"), "uncommitted owner changes");
@@ -221,13 +445,6 @@ describe("local self updater", () => {
     }
   });
 
-  it("does not build anything when install-now has no pending package", () => {
-    const f = fixture("different");
-    f.command("zsh", [...f.args, "--install-now"]);
-    expect(f.log()).not.toContain("bun run build");
-    expect(f.log()).not.toContain("quit ");
-  });
-
   it("rolls back an unresponsive package and does not retry that commit", () => {
     const f = fixture("different");
     f.idle();
@@ -292,6 +509,8 @@ describe("local self updater", () => {
     const plist = NodePath.join(f.home, "Library/LaunchAgents/cc.slub.self-update.plist");
     const text = NodeFS.readFileSync(plist, "utf8");
     expect(text).toContain("<integer>300</integer>");
+    expect(text).toContain("<key>WatchPaths</key>");
+    expect(text).toContain(".git/logs/refs/heads/slub");
     expect(text).toMatch(/<key>RunAtLoad<\/key>\s*<false\/>/);
     expect(text).toContain(fallbackPath(f.home));
     f.tick("--uninstall");

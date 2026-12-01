@@ -1188,15 +1188,15 @@
     {
       "upstream": "apps/desktop/src/window/DesktopApplicationMenu.ts",
       "blob": "6c9cb3fe02bf08624cab33c4ef0dbbb984705bf4",
-      "reason": "Launch the local Slub rebuild, package and restart workflow from the macOS app menu.",
+      "reason": "Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu.",
       "edits": [
         {
           "before": "import * as DesktopWindow from \"./DesktopWindow.ts\";",
-          "after": "import * as DesktopWindow from \"./DesktopWindow.ts\";\nimport { rebuildFromMenu } from \"../../../slub/rebuildMenu.ts\";"
+          "after": "import * as DesktopWindow from \"./DesktopWindow.ts\";\nimport { updateNowFromMenu } from \"../../../slub/rebuildMenu.ts\";"
         },
         {
           "before": "            click: checkForUpdatesClick,\n          },\n          { type: \"separator\" },",
-          "after": "            click: checkForUpdatesClick,\n          },\n          {\n            label: \"Rebuild and Update\",\n            click: () => runMenuEffect(\"rebuild-and-restart\", Effect.gen(function* () {\n              const dialog = yield* ElectronDialog.ElectronDialog;\n              yield* rebuildFromMenu(dialog);\n            })),\n          },\n          { type: \"separator\" },"
+          "after": "            click: checkForUpdatesClick,\n          },\n          {\n            label: \"Update Slub Code Now\",\n            click: () => runMenuEffect(\"update-slub-now\", Effect.gen(function* () {\n              const dialog = yield* ElectronDialog.ElectronDialog;\n              yield* updateNowFromMenu(dialog);\n            })),\n          },\n          { type: \"separator\" },"
         }
       ]
     },
@@ -1680,6 +1680,32 @@
         {
           "before": "    const probed = yield* input.checkUsageLimits;",
           "after": "    const probed = yield* input.checkUsageLimits;\n    if (probed) logQuota({ ...probed, complete: true });"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/sidebar/UpdateEverythingDialog.tsx",
+      "blob": "048aa54ae620aa3028e501b4d2b5c015a3dfa4fd",
+      "reason": "Share the running-thread count with the Slub restart offer and update pill.",
+      "edits": [
+        {
+          "before": "const runningThreadCountAtom = Atom.family(",
+          "after": "export const runningThreadCountAtom = Atom.family("
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/hooks/useHandleNewThread.ts",
+      "blob": "c48bbe331ba6f3c73ada802dd683c4a5c785433c",
+      "reason": "Every way to start a thread passes through this handler; Slub offers a ready update from it.",
+      "edits": [
+        {
+          "before": "import { resolveNewThreadModelSelection } from \"@t3tools/shared/usageLimits\";",
+          "after": "import { resolveNewThreadModelSelection } from \"@t3tools/shared/usageLimits\";\nimport { announceNewThread } from \"../../../slub/newThreadSignal\";"
+        },
+        {
+          "before": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    const projects = readProjects();",
+          "after": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    announceNewThread();\n    const projects = readProjects();"
         }
       ]
     }

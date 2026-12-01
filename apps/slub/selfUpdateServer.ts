@@ -19,7 +19,11 @@ export function readSelfUpdateStatus(home: string): SelfUpdateStatus | null {
       !["building", "waiting", "updating", "updated", "failed"].includes(status.state)
     )
       return null;
-    return { state: status.state, logPath: NodePath.join(home, "self-update.log") };
+    return {
+      state: status.state,
+      logPath: NodePath.join(home, "self-update.log"),
+      installQueued: NodeFS.existsSync(NodePath.join(home, "self-update/install-when-ready")),
+    };
   } catch {
     return null;
   }
@@ -43,8 +47,9 @@ function updaterScript(home: string): string {
 export const installSelfUpdateEffect = (home: string) =>
   Effect.tryPromise({
     try: async () => {
-      if (readSelfUpdateStatus(home)?.state !== "waiting")
-        throw new Error("Slub Code has no update ready to install.");
+      const state = readSelfUpdateStatus(home)?.state;
+      if (state !== "waiting" && state !== "building")
+        throw new Error("Slub Code has no update ready or being built.");
       // Only the local configured checkout can supply the script; RPC accepts no paths.
       const script = updaterScript(home);
       if (!NodeFS.existsSync(script)) throw new Error("Slub Code updater script is unavailable.");

@@ -5,7 +5,7 @@ import * as NodeEvents from "node:events";
 import * as Effect from "effect/Effect";
 import { beforeEach, expect, vi } from "vite-plus/test";
 import { it } from "@effect/vitest";
-import { rebuildFromMenu } from "../rebuildMenu";
+import { updateNowFromMenu } from "../rebuildMenu";
 
 vi.mock("node:os", () => ({ homedir: () => "/test-home" }));
 vi.mock("node:fs", () => ({ existsSync: vi.fn(), readFileSync: vi.fn() }));
@@ -26,11 +26,11 @@ it.effect("reports the missing script path without spawning", () =>
   Effect.gen(function* () {
     vi.mocked(NodeFS.existsSync).mockReturnValue(false);
     const dialogs = dialog();
-    yield* rebuildFromMenu(dialogs);
+    yield* updateNowFromMenu(dialogs);
     expect(dialogs.showMessageBox).toHaveBeenCalledWith(
       expect.objectContaining({
         type: "error",
-        detail: "/test-home/projects/slub-code/apps/slub/scripts/rebuild.sh",
+        detail: "/test-home/projects/slub-code/apps/slub/scripts/self-update.sh",
       }),
     );
     expect(NodeChildProcess.spawn).not.toHaveBeenCalled();
@@ -48,11 +48,14 @@ it.effect.each([false, true])(
         queueMicrotask(() => child.emit("spawn"));
         return child as unknown as NodeChildProcess.ChildProcess;
       });
-      yield* rebuildFromMenu(dialog());
+      yield* updateNowFromMenu(dialog());
       expect(NodeChildProcess.spawn).toHaveBeenCalledWith(
         "/bin/zsh",
         [
-          `${owner ? "/owner/checkout" : "/test-home/projects/slub-code"}/apps/slub/scripts/rebuild.sh`,
+          `${owner ? "/owner/checkout" : "/test-home/projects/slub-code"}/apps/slub/scripts/self-update.sh`,
+          "--home",
+          "/test-home/.slub",
+          "--install-now",
         ],
         { detached: true, stdio: "ignore" },
       );
@@ -68,11 +71,11 @@ it.effect("reports a spawn failure instead of an unhandled child error", () =>
       return child as unknown as NodeChildProcess.ChildProcess;
     });
     const dialogs = dialog();
-    yield* rebuildFromMenu(dialogs);
+    yield* updateNowFromMenu(dialogs);
     expect(dialogs.showMessageBox).toHaveBeenLastCalledWith(
       expect.objectContaining({
         type: "error",
-        message: "Could not start the rebuild",
+        message: "Could not start the update",
       }),
     );
   }),

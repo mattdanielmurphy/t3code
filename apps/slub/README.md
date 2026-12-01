@@ -85,14 +85,13 @@ T3CODE_HOME="$PWD/tmp/package-home" "$(cat dist/package-path.txt)/Contents/MacOS
 Do not use `~/.slub/userdata` (or `~/.t3/userdata`) for development or tests. Upstream automatic app
 updates are disabled by default so they cannot replace this fork.
 
-**Rebuild and Update:** choose **Slub Code → Rebuild and Update** on macOS to
-build the checked-out code and package it in the background, then install and reopen
-the app. It starts right away, without a confirmation. It uses the checkout in
-`~/.slub/owner.json` (or `~/projects/slub-code`), never pulls from git, and leaves the
-installed app running if build or packaging fails. Numbered notifications (1 of 3 to
-3 of 3) show each step; logs are in `~/.slub/rebuild.log`. Only one rebuild runs at a
-time. If the menu item fails, run `~/projects/slub-code/apps/slub/scripts/rebuild.sh --foreground`
-in Terminal to do the same steps with the output on screen.
+**Update Slub Code Now:** choose **Slub Code → Update Slub Code Now** on macOS to
+install the newest prebuilt update and reopen the app (building it first if it is
+not ready yet). It starts right away, without a confirmation, using the checkout in
+`~/.slub/owner.json` (or `~/projects/slub-code`), and leaves the installed app
+running if the build or install fails. Logs are in `~/.slub/self-update.log`; only one
+update runs at a time. For development, `~/projects/slub-code/apps/slub/scripts/rebuild.sh --foreground`
+still builds your checked-out working tree with the output on screen.
 
 ## Release a notarized download
 
@@ -133,17 +132,28 @@ does not match its own, so a newer app never runs an older web bundle. `--home` 
 
 ## Automatic updates from your local branch
 
-From `apps/slub`, opt in with `bun run self-update --install`. Every five minutes
-(not at login), it checks the local `slub` branch of the checkout in
-`~/.slub/owner.json` (`repo`, falling back to `~/projects/slub-code`). It never
-pulls or builds your working tree: it uses the sibling `slub-code-update`
-detached worktree. Compatible web changes ship without a restart. Other changes
-build once, then wait until no runs are active and either you have been idle for
-ten minutes or Slub Code is in the background. The app reopens without taking
-focus. If its new server does not answer within 90 seconds, the exact previous
-app is restored from Trash. Failed commits are skipped until the branch advances.
+From `apps/slub`, opt in with `bun run self-update --install`. The launch agent runs
+when the local `slub` branch changes (and every five minutes as a backstop) for the
+checkout in `~/.slub/owner.json` (`repo`, falling back to `~/projects/slub-code`).
+It never pulls or builds your working tree: it uses the sibling `slub-code-update`
+detached worktree. Once the branch has been still for a minute, every new commit is
+prebuilt; a pending package for an older commit is replaced, and a package the
+installed app already contains is never installed (the web stamp records the full
+`commit`). Compatible web changes ship without a restart. Other changes build once,
+then wait until no runs are active and either you have been idle for ten minutes or
+Slub Code is in the background. The app reopens without taking focus. If its new
+server does not answer within 90 seconds, the exact previous app is restored from
+Trash. Failed commits are skipped until the branch advances.
 
-The sidebar update button shows build progress, ready updates and failures. A ready update offers a confirmed restart, warning that running threads will be interrupted. `--install-now` installs only a pending package and bypasses the idle wait.
+The sidebar update button shows build progress, ready updates and failures, and only
+installs: clicking it while an update is building queues the install for when the
+build finishes, and clicking a ready update restarts at once (a confirmation appears
+only if threads are running). When an update is ready and nothing is running, the
+desktop app also offers a one-tap "Restart now" toast when you return to the window
+after a minute away or start a new thread, at most once per ten minutes.
+`--install-now` (used by the menu item) installs the pending package now, bypassing the
+idle wait; if a build is running it leaves an install-when-ready flag that the running
+tick honors, and if nothing is pending but the branch has moved it builds and installs.
 
 `bun run self-update --now` runs a tick, `--status` prints the bar status, and
 `--uninstall` removes the launch agent. Logs are in `~/.slub/self-update.log`;

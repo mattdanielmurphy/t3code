@@ -6,12 +6,19 @@ import * as NodePath from "node:path";
 import * as Effect from "effect/Effect";
 import type { ElectronDialog } from "../desktop/src/electron/ElectronDialog.ts";
 
-function rebuildScript() {
-  const home = NodeOS.homedir();
-  let repo = NodePath.join(home, "projects/slub-code");
+/** The data folder of the running app: `T3CODE_HOME` when it is not the default `~/.slub`. */
+function dataDir() {
+  const custom = process.env.T3CODE_HOME;
+  return custom && NodePath.isAbsolute(custom)
+    ? NodePath.resolve(custom)
+    : NodePath.join(NodeOS.homedir(), ".slub");
+}
+
+function updateScript(dataHome: string) {
+  let repo = NodePath.join(NodeOS.homedir(), "projects/slub-code");
   try {
     const owner: unknown = JSON.parse(
-      NodeFS.readFileSync(NodePath.join(home, ".slub/owner.json"), "utf8"),
+      NodeFS.readFileSync(NodePath.join(dataHome, "owner.json"), "utf8"),
     );
     if (
       typeof owner === "object" &&
@@ -25,17 +32,19 @@ function rebuildScript() {
   } catch {
     // The owner marker is optional on machines using the conventional checkout path.
   }
-  return NodePath.join(repo, "apps/slub/scripts/rebuild.sh");
+  return NodePath.join(repo, "apps/slub/scripts/self-update.sh");
 }
 
-export const rebuildFromMenu = Effect.fn("slub.rebuildFromMenu")(function* (
+/** Installs the newest prebuilt update as soon as it exists; the updater builds it first if needed. */
+export const updateNowFromMenu = Effect.fn("slub.updateNowFromMenu")(function* (
   dialog: Pick<ElectronDialog["Service"], "showMessageBox">,
 ) {
-  const script = rebuildScript();
+  const home = dataDir();
+  const script = updateScript(home);
   if (!NodeFS.existsSync(script)) {
     yield* dialog.showMessageBox({
       type: "error",
-      message: "Rebuild script not found",
+      message: "Update script not found",
       detail: script,
       buttons: ["OK"],
     });
@@ -44,23 +53,27 @@ export const rebuildFromMenu = Effect.fn("slub.rebuildFromMenu")(function* (
   yield* Effect.tryPromise({
     try: () =>
       new Promise<void>((resolve, reject) => {
-        const child = NodeChildProcess.spawn("/bin/zsh", [script], {
-          detached: true,
-          stdio: "ignore",
-        });
+        const child = NodeChildProcess.spawn(
+          "/bin/zsh",
+          [script, "--home", home, "--install-now"],
+          {
+            detached: true,
+            stdio: "ignore",
+          },
+        );
         child.once("error", reject);
         child.once("spawn", () => {
           child.unref();
           resolve();
         });
       }),
-    catch: (cause) => ({ _tag: "RebuildLaunchError" as const, cause }),
+    catch: (cause) => ({ _tag: "UpdateLaunchError" as const, cause }),
   }).pipe(
     Effect.catch(() =>
       dialog.showMessageBox({
         type: "error",
-        message: "Could not start the rebuild",
-        detail: `Check ${script} and ~/.slub/rebuild.log.`,
+        message: "Could not start the update",
+        detail: `Check ${script} and ${NodePath.join(home, "self-update.log")}.`,
         buttons: ["OK"],
       }),
     ),
