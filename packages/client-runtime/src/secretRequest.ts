@@ -272,10 +272,12 @@ export function secretRequestAnswerInput(
         : undefined;
     return reference === undefined ? null : { ...base, answer: { type: "reference", reference } };
   }
-  const entries = secretRequestInputs(item).map(
-    (input) => [input.key, secretRequestValue(answer.values, input.key).trim()] as const,
-  );
-  if (entries.some(([, value]) => value.length === 0)) return null;
+  // A secret keeps its spaces exactly as typed; only visible fields (an email) are trimmed.
+  const entries = secretRequestInputs(item).map((input) => {
+    const value = secretRequestValue(answer.values, input.key);
+    return [input.key, input.secret ? value : value.trim()] as const;
+  });
+  if (entries.some(([, value]) => value.trim().length === 0)) return null;
   if (item.fields === undefined) {
     return { ...base, answer: { type: "save", secret: entries[0]?.[1] ?? "" } };
   }
