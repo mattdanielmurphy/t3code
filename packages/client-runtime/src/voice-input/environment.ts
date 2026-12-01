@@ -331,3 +331,33 @@ export const removeEnvironmentSpeechModel = (prepared: PreparedConnection, model
     path: (urls) => urls.removeModel(),
     run: ({ client, headers }) => client.removeModel({ headers, payload: { modelId } }),
   });
+
+export const getTextToSpeechKeys = (prepared: PreparedConnection) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "GET",
+    path: (urls) => urls.ttsKeys(),
+    run: ({ client, headers }) => client.ttsKeys({ headers }),
+  });
+export const setTextToSpeechKey = (prepared: PreparedConnection, key: SettingsSecretValue | null) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "POST",
+    path: (urls) => urls.setTtsKey(),
+    run: ({ client, headers }) =>
+      client.setTtsKey({
+        headers,
+        payload: { key: typeof key === "string" ? Redacted.make(key) : key },
+      }),
+  });
+export const synthesizeSpeech = (prepared: PreparedConnection, text: string) =>
+  request({
+    group: "voice",
+    prepared,
+    method: "POST",
+    timeoutMs: 130_000,
+    path: (urls) => urls.ttsSpeak(),
+    run: ({ client, headers }) => client.ttsSpeak({ headers, payload: { text } }),
+  });

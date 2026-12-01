@@ -1,3 +1,5 @@
+import { autoReadPaused, snoozeReadAloud } from "../readAloud";
+import { useClientSettings } from "../hooks/useSettings";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { decodeMsg, useGT, useMessages } from "gt-react";
 import { SettingsIcon } from "lucide-react";
@@ -16,34 +18,76 @@ const NO_SETTINGS_ITEMS: ReadonlyArray<CommandPaletteActionItem> = [];
 export function useCommandPaletteSettingsItems(
   searching: boolean,
 ): ReadonlyArray<CommandPaletteActionItem> {
+  const settings = useClientSettings();
   const gt = useGT();
   const messages = useMessages();
   const navigate = useNavigate();
   const pathname = useLocation({ select: (location) => location.pathname });
   const availableSettingsSearchItems = useAvailableSettingsSearchItems();
   if (!searching) return NO_SETTINGS_ITEMS;
-  return settingsForThisPlatform(availableSettingsSearchItems).map((item) => ({
-    kind: "action",
-    value: `setting:${item.id}`,
-    // Matches the English and the displayed language, like the settings search.
-    searchTerms: [
-      item.title,
-      SETTINGS_SECTION_LABELS[item.to],
-      ...(item.searchTerms ?? []),
-    ].flatMap((term) => [messages(term), decodeMsg(term)]),
-    title: messages(item.title),
-    description: gt("Settings · {section}", {
-      section: messages(SETTINGS_SECTION_LABELS[item.to]),
-    }),
-    ...(item.secondary ? { secondary: true } : {}),
-    icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
-    run: async () => {
-      await navigate({
-        to: item.to,
-        hash: item.targetId ?? item.id,
-        replace: pathname === item.to,
-        hashScrollIntoView: false,
-      });
-    },
-  }));
+  const readAloudItems: CommandPaletteActionItem[] = autoReadPaused(settings.readAloudSnoozedUntil)
+    ? [
+        {
+          kind: "action",
+          value: "readAloud:resume",
+          searchTerms: [gt("Resume auto-read")],
+          title: gt("Resume auto-read"),
+          icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
+          run: async () => {
+            snoozeReadAloud("resume");
+          },
+        },
+      ]
+    : [
+        {
+          kind: "action",
+          value: "readAloud:hour",
+          searchTerms: [gt("Pause auto-read for 1 hour")],
+          title: gt("Pause auto-read for 1 hour"),
+          icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
+          run: async () => {
+            snoozeReadAloud("hour");
+          },
+        },
+        {
+          kind: "action",
+          value: "readAloud:forever",
+          searchTerms: [gt("Pause until I turn it back on")],
+          title: gt("Pause until I turn it back on"),
+          icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
+          run: async () => {
+            snoozeReadAloud("forever");
+          },
+        },
+      ];
+  return [
+    ...readAloudItems,
+    ...settingsForThisPlatform(availableSettingsSearchItems).map(
+      (item) =>
+        ({
+          kind: "action",
+          value: `setting:${item.id}`,
+          // Matches the English and the displayed language, like the settings search.
+          searchTerms: [
+            item.title,
+            SETTINGS_SECTION_LABELS[item.to],
+            ...(item.searchTerms ?? []),
+          ].flatMap((term) => [messages(term), decodeMsg(term)]),
+          title: messages(item.title),
+          description: gt("Settings · {section}", {
+            section: messages(SETTINGS_SECTION_LABELS[item.to]),
+          }),
+          ...(item.secondary ? { secondary: true } : {}),
+          icon: <SettingsIcon className={ITEM_ICON_CLASS} />,
+          run: async () => {
+            await navigate({
+              to: item.to,
+              hash: item.targetId ?? item.id,
+              replace: pathname === item.to,
+              hashScrollIntoView: false,
+            });
+          },
+        }) as CommandPaletteActionItem,
+    ),
+  ];
 }

@@ -42,3 +42,5 @@ export {
   type VoiceTranscriptionErrorCode,
   type VoiceTranscriptionOptions,
 } from "./transcription.ts";
+
+export { getTextToSpeechKeys, setTextToSpeechKey, synthesizeSpeech } from "./environment.ts";

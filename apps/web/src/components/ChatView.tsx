@@ -1,3 +1,5 @@
+import { useAutoReadAloud } from "../speech/useAutoReadAloud";
+import { continueReadAloud, stopReadAloud, useReadAloud } from "../readAloud";
 import { m } from "../i18n/messages";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useGT, useMessages } from "gt-react";
@@ -1803,8 +1805,24 @@ export default function ChatView(props: ChatViewProps) {
     ),
     refresh: useEnvironmentQueryRefresh(gitStatusAtom).refresh,
   };
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the Escape listener installed while the chat can play audio
+  useEffect(() => {
+    const stop = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && useReadAloud.getState().phase !== "idle") stopReadAloud();
+    };
+    window.addEventListener("keydown", stop);
+    return () => window.removeEventListener("keydown", stop);
+  }, []);
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const backgroundThread = use(BackgroundThreadContext);
+  useAutoReadAloud(
+    activeThread?.environmentId ?? null,
+    activeThread?.id ?? null,
+    activeLatestRun,
+    timelineMessages,
+    !backgroundThread,
+  );
+
   const scriptKeybindings =
     useAtomValue(serverEnvironment.configValueAtom(environmentId))?.keybindings ??
     DEFAULT_RESOLVED_KEYBINDINGS;
@@ -2950,6 +2968,9 @@ export default function ChatView(props: ChatViewProps) {
       focusComposerStable();
     },
     commands: {
+      "readAloud.continue": () => {
+        continueReadAloud();
+      },
       ...terminalShortcuts,
       ...rightPanelShortcuts,
       ...threadLifecycleShortcuts,
