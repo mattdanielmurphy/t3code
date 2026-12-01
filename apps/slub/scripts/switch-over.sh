@@ -38,7 +38,18 @@ SLUB_DIR="${0:A:h:h}"
 [[ -d "$NEW_APP" ]] || { echo "No packaged app at $NEW_APP. Run 'bun run package' first."; exit 1; }
 REPO="${SLUB_DIR:h:h}"
 
-APP_PID=$(lsappinfo info -only pid "$APP" | awk '/^[[:space:]]*("pid"|pid)[[:space:]]*=/ {sub(/^[^=]*=[[:space:]]*/,""); print $1}')
+app_pid() {
+  local asn pid comm
+  # lsappinfo info does not accept a bundle path; resolve it to the app's ASN first.
+  asn=$(lsappinfo find bundlepath="$APP" 2>/dev/null || true)
+  [[ -n "$asn" ]] || return 0
+  pid=$({ lsappinfo info -only pid "$asn" || true; } | awk '/^[[:space:]]*("pid"|pid)[[:space:]]*=/ {sub(/^[^=]*=[[:space:]]*/,""); print $1}')
+  [[ "$pid" == <-> ]] || return 0
+  comm=$(ps -p "$pid" -o comm= 2>/dev/null || true)
+  [[ "$comm" == "$APP/"* ]] && print -r -- "$pid"
+  return 0
+}
+APP_PID=$(app_pid)
 SERVER_PID=$(python3 -c 'import json,sys
 try:
  p=json.load(open(sys.argv[1]))["pid"]
@@ -52,10 +63,6 @@ on run argv
   if application id (item 1 of argv) is running then tell application id (item 1 of argv) to quit
 end run
 EOF
-fi
-if [[ "$APP_PID" == <-> ]]; then
-  APP_COMM=$(ps -p "$APP_PID" -o comm= 2>/dev/null || true)
-  [[ "$APP_COMM" == "$APP/"* ]] || APP_PID=""
 fi
 # Electron quits cleanly on SIGTERM; it covers a quit that AppleScript could not deliver.
 [[ "$APP_PID" == <-> ]] && kill -0 "$APP_PID" 2>/dev/null && { sleep 5; kill -TERM "$APP_PID" 2>/dev/null || true; }
@@ -91,5 +98,17 @@ cp -c -R "$NEW_APP" "$APP"
 OPEN_ARGS=()
 $BACKGROUND && OPEN_ARGS+=(-g -j)
 [[ "$SLUB_HOME" == "$HOME/.slub" ]] || OPEN_ARGS+=(--env "T3CODE_HOME=$SLUB_HOME")
-open "${OPEN_ARGS[@]}" "$APP"
+# Leftover processes of the old app can hold Electron's single-instance lock; give them time to go.
+if [[ -n "${BACKUP:-}" ]]; then
+  for _ in {1..15}; do ps -axo comm= | grep -qF -- "$BACKUP/" || break; sleep 1; done
+fi
+# The new app quits on its own when it still sees that lock, so reopen it instead of rolling back.
+CHECK_SECS="${SLUB_LAUNCH_CHECK_SECS:-10}"
+for attempt in 1 2 3; do
+  open "${OPEN_ARGS[@]}" "$APP"
+  (( CHECK_SECS > 0 )) || break
+  sleep "$CHECK_SECS"
+  [[ -z "$(app_pid)" ]] || break
+  echo "Slub Code quit right after opening (try $attempt of 3)."
+done
 echo "Slub Code is installed and open."

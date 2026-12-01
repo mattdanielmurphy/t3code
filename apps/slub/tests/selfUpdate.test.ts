@@ -31,7 +31,13 @@ function fixture(installedKey = "same") {
   const app = NodePath.join(dir, "Slub Code.app");
   const bin = NodePath.join(home, ".bun/bin");
   const calls = NodePath.join(dir, "calls");
-  const env = { ...process.env, HOME: home, PATH: `${bin}:${process.env.PATH}`, FIXTURE: dir };
+  const env = {
+    ...process.env,
+    HOME: home,
+    PATH: `${bin}:${process.env.PATH}`,
+    FIXTURE: dir,
+    SLUB_LAUNCH_CHECK_SECS: "0",
+  };
   const command = (cmd: string, args: string[], cwd = repo) => {
     const result = NodeChildProcess.spawnSync(cmd, args, { cwd, env, encoding: "utf8" });
     if (result.status !== 0) throw new Error(`${cmd}: ${result.stderr} ${result.stdout}`);
@@ -351,6 +357,39 @@ describe("local self updater", () => {
     } finally {
       outsider.kill();
     }
+  });
+
+  it("switch-over reopens the new app when it quits right after launch", () => {
+    const f = fixture("different");
+    const pkg = NodePath.join(f.dir, "package.app");
+    write(NodePath.join(pkg, "version"), "new");
+    // The first open "quits" (no pid); the second one stays up.
+    executable(
+      NodePath.join(f.bin, "open"),
+      'print -r -- "open $*" >> "$FIXTURE/calls"; [[ -f "$FIXTURE/opened" ]] && touch "$FIXTURE/up"; touch "$FIXTURE/opened"',
+    );
+    executable(NodePath.join(f.bin, "lsappinfo"), '[[ -f "$FIXTURE/up" ]] && echo \'"pid"=\'$$');
+    executable(
+      NodePath.join(f.bin, "ps"),
+      `if [[ "$*" == "-p "* ]]; then print -r -- "${f.app}/Contents/MacOS/Slub"; else exec /bin/ps "$@"; fi`,
+    );
+    const result = NodeChildProcess.spawnSync(
+      "zsh",
+      [
+        NodePath.join(f.repo, "apps/slub/scripts/switch-over.sh"),
+        "--detached",
+        "--home",
+        f.data,
+        "--app",
+        f.app,
+        "--package",
+        pkg,
+      ],
+      { env: { ...f.env, SLUB_LAUNCH_CHECK_SECS: "1" }, encoding: "utf8" },
+    );
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("try 1 of 3");
+    expect(f.log().match(/^open /gm)).toHaveLength(2);
   });
 
   it("ships the local branch from a detached worktree once, ignoring owner edits", () => {
