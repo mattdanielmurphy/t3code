@@ -7,10 +7,15 @@ import {
 } from "../voiceRecordingStore";
 import { retryVoiceRecording } from "../recordingRecovery";
 
-function storage(): RecordingStorage {
+function storage(locks = new Set<string>()): RecordingStorage {
   const records = new Map<string, VoiceRecording>();
   const chunks = new Map<string, Float32Array<ArrayBuffer>[]>();
   return {
+    hold: (id) => {
+      locks.add(id);
+      return () => locks.delete(id);
+    },
+    liveIds: async () => new Set(locks),
     list: async () => structuredClone([...records.values()]),
     put: async (record) => {
       records.set(record.id, structuredClone(record));
@@ -20,7 +25,7 @@ function storage(): RecordingStorage {
       parts[index] = pcm;
       chunks.set(id, parts);
     },
-    read: async (record) => new Blob(chunks.get(record.id)),
+    readChunk: async (id, index) => chunks.get(id)?.[index],
     delete: async (record) => {
       records.delete(record.id);
       chunks.delete(record.id);
@@ -30,7 +35,8 @@ function storage(): RecordingStorage {
 const context = { ownerKey: "draft", label: "My draft", destination: "OpenRouter" };
 
 it("persists chunks and partial text before stop, and recovers interrupted recording after reload", async () => {
-  const backend = storage();
+  const locks = new Set<string>();
+  const backend = storage(locks);
   const first = new VoiceRecordingStore(backend);
   const id = first.create(context);
   const pcm = new Float32Array([0.1, -0.2, 0.3]);
@@ -40,6 +46,8 @@ it("persists chunks and partial text before stop, and recovers interrupted recor
     segments: [{ start: 0, end: 2, text: "words so far" }],
   });
   await first.flush();
+  // The browser frees a closed tab's locks.
+  locks.clear();
   const reloaded = new VoiceRecordingStore(backend);
   const recovered = await reloaded.initialize();
   expect(recovered).toMatchObject([{ id, status: "interrupted", transcript: "words so far" }]);
@@ -137,4 +145,95 @@ it("retries only missing segments, includes a crash tail, and coalesces concurre
   await store.flush();
   store.delete(id);
   expect(store.get(id)).toBeUndefined();
+});
+
+function saved(patch: Partial<VoiceRecording> & Pick<VoiceRecording, "id">): VoiceRecording {
+  return {
+    createdAt: 1_000,
+    duration: 0,
+    samples: 1,
+    chunks: 0,
+    chunkSizes: [],
+    sampleRate: 16_000,
+    format: "float32-mono",
+    ownerKey: null,
+    label: null,
+    destination: "test",
+    status: "done",
+    transcript: "",
+    lastError: null,
+    segments: [],
+    ...patch,
+  };
+}
+
+it("makes room only by evicting transcribed audio, never failed or interrupted audio", async () => {
+  using _now = vi.spyOn(Date, "now").mockReturnValue(100_000);
+  const backend = storage();
+  await backend.put(
+    saved({ id: "failed", createdAt: 1_000, samples: 30_000_000, status: "failed" }),
+  );
+  await backend.put(
+    saved({ id: "crashed", createdAt: 1_500, samples: 30_000_000, status: "recording" }),
+  );
+  await backend.put(saved({ id: "done", createdAt: 2_000, samples: 1_000_000 }));
+  await backend.put(saved({ id: "newest", createdAt: 3_000 }));
+  const store = new VoiceRecordingStore(backend);
+  expect((await store.initialize()).map((record) => record.id)).toEqual(["crashed"]);
+  expect(store.getSnapshot().map((record) => record.id)).toEqual(["newest", "crashed", "failed"]);
+  store.prune(100_000 + 8 * 86_400_000);
+  expect(store.getSnapshot()).toEqual([]);
+});
+
+it("replaces a chunk whose write failed with silence instead of losing the recording", async () => {
+  const backend = storage();
+  const append = backend.append;
+  backend.append = async (id, index, pcm) => {
+    if (index === 1) throw new Error("write failed");
+    return append(id, index, pcm);
+  };
+  const first = new VoiceRecordingStore(backend);
+  const id = first.create(context);
+  first.append(id, new Float32Array([0.1, 0.2]));
+  first.append(id, new Float32Array([0.3, 0.4]));
+  first.append(id, new Float32Array([0.5]));
+  first.update(id, { status: "failed" });
+  first.release(id);
+  await first.flush();
+  const reloaded = new VoiceRecordingStore(backend);
+  await reloaded.initialize();
+  const audio = await reloaded.read(id);
+  expect(audio && [...new Float32Array(await audio.arrayBuffer())]).toEqual(
+    [0.1, 0.2, 0, 0, 0.5].map(Math.fround),
+  );
+});
+
+it("drops in-memory audio once a transcribed recording is safely on disk", async () => {
+  const backend = storage();
+  const readChunk = vi.spyOn(backend, "readChunk");
+  const store = new VoiceRecordingStore(backend);
+  const id = store.create(context);
+  store.append(id, new Float32Array([0.25]));
+  store.update(id, { status: "done" });
+  store.release(id);
+  await store.flush();
+  expect(new Float32Array(await (await store.read(id))!.arrayBuffer())).toEqual(
+    new Float32Array([0.25]),
+  );
+  expect(readChunk).toHaveBeenCalledWith(id, 0);
+});
+
+it("leaves another tab's live recording alone and marks it interrupted once that tab is gone", async () => {
+  const locks = new Set<string>();
+  const backend = storage(locks);
+  const capturing = new VoiceRecordingStore(backend);
+  const id = capturing.create(context);
+  capturing.append(id, new Float32Array([0.5]));
+  await capturing.flush();
+  const second = new VoiceRecordingStore(backend);
+  expect(await second.initialize()).toEqual([]);
+  expect((await backend.list())[0]?.status).toBe("recording");
+  locks.clear();
+  const afterCrash = new VoiceRecordingStore(backend);
+  expect(await afterCrash.initialize()).toMatchObject([{ id, status: "interrupted" }]);
 });

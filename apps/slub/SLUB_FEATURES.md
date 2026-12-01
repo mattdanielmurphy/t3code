@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 29 features covering 144 upstream overrides.
+Pinned to T3 v0.1.13: 29 features covering 147 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -59,13 +59,16 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
   - `apps/web/src/i18n/translations/ru.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/web/src/i18n/translations/sv.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/web/src/i18n/translations/zh.json`: 3 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `packages/client-runtime/src/voice-input/controller.ts`: 18 exact edits. Durable voice recording recovery without losing audio.
+  - `packages/client-runtime/src/voice-input/controller.ts`: 19 exact edits. Durable voice recording recovery without losing audio.
   - `packages/client-runtime/src/voice-input/transcription.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
   - `packages/client-runtime/src/voice-input/environment.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
   - `apps/web/src/components/chat/VoiceInputErrorPill.tsx`: 9 exact edits. Durable voice recording recovery without losing audio.
-  - `apps/web/src/components/chat/ComposerSpeechButton.tsx`: 1 exact edit. Durable voice recording recovery without losing audio.
+  - `apps/web/src/components/chat/ComposerSpeechButton.tsx`: 3 exact edits. Durable voice recording recovery without losing audio.
+  - `apps/web/src/speech/useEnvironmentSpeechInput.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
+  - `apps/web/src/speech/useTextFieldSpeech.tsx`: 1 exact edit. Durable voice recording recovery without losing audio.
+  - `apps/web/src/components/chat/GlobalVoiceInputIndicator.tsx`: 1 exact edit. Durable voice recording recovery without losing audio.
   - `apps/mobile/src/features/voice-input/VoiceInputProvider.tsx`: 1 exact edit. Durable voice recording recovery without losing audio.
-  - `apps/mobile/src/features/voice-input/voiceInputSession.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
+  - `apps/mobile/src/features/voice-input/voiceInputSession.ts`: 4 exact edits. Durable voice recording recovery without losing audio.
 - **Upstream code it imports:**
   - `apps/web/src/components/settings/settingsLayout.tsx`: `SettingsSection`
   - `apps/web/src/components/ui/button.tsx`: `Button`
@@ -105,7 +108,7 @@ Adds Groq (whisper-large-v3-turbo) as a cloud speech provider with its own saved
   - `packages/contracts/src/speech.ts`: 5 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
   - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
   - `apps/server/src/speech/CloudSpeech.ts`: 8 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
-  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 3 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
+  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 4 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
 - **Keywords the audit matches:** groq, whisper, cloud speech, speech provider
 
 ## Dictation destination fallback
@@ -423,7 +426,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `packages/client-runtime/src/state/models.ts`: 2 exact edits. Settlements: carry a thread's saved settlements to the clients.
   - `apps/web/src/components/chat/ThreadStatusLine.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 4 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 3 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/Sidebar.tsx`: 10 exact edits. Sidebar rows leave out a machine or provider that every row shares.
 - **Also touches:** `apps/web/src/i18n/translations` (outside overrides.json)
 - **Upstream code it imports:**

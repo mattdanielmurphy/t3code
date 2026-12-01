@@ -181,8 +181,9 @@ export function createBrowserPcmCapture(
     updateRecording: (patch: Partial<Pick<VoiceRecording, "status" | "lastError">>) => {
       if (!recordingId) return;
       const current = voiceRecordings.get(recordingId);
+      // A start that fails before preparing a new recording must not relabel the previous one.
       if (
-        patch.status === "interrupted" &&
+        (patch.status === "interrupted" || patch.status === "failed") &&
         current?.status !== "recording" &&
         current?.status !== "transcribing"
       )

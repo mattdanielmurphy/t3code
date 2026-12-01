@@ -311,6 +311,10 @@
         {
           "before": "      <SettingsSection id=\"voice-dictionary\"",
           "after": "      <RecentVoiceRecordings />\n\n      <SettingsSection id=\"voice-dictionary\""
+        },
+        {
+          "before": "              onStart={() => void speech.start()}\n              onStop={() => void speech.stop()}",
+          "after": "              onStart={() => void speech.start()}\n              onRetry={() => void speech.retry()}\n              onStop={() => void speech.stop()}"
         }
       ]
     },
@@ -1713,6 +1717,10 @@
         {
           "before": "                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n",
           "after": "                  {routeKind === \"server\" &&\n                  activeThreadId !== null &&\n                  canOperateThread &&\n                  !dictationTakesFooter ? (\n                    <SettleWithNoteButton\n                      environmentId={environmentId}\n                      threadId={activeThreadId}\n                      text={prompt}\n                      attachments={[...composerImages, ...composerFiles]}\n                      usesAttachmentUploads={supportsAttachmentUploads}\n                      draftTarget={composerDraftTarget}\n                      disabled={isSendBusy || openQuestions.length > 0}\n                      onSettled={() => setPrompt(\"\")}\n                    />\n                  ) : null}\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n"
+        },
+        {
+          "before": "                          onStart={() => void speechInput.start()}\n                          onStop=",
+          "after": "                          onStart={() => void speechInput.start()}\n                          onRetry={() => void speechInput.retry()}\n                          onStop="
         }
       ]
     },
@@ -2581,11 +2589,7 @@
         },
         {
           "before": "      const abortController = new AbortController();\n      this.transcriptionAbortController = abortController;\n\n      if (this.retryRecording && this.retryRecording.ownerKey !== initiatingDraft.ownerKey) {\n        this.retryRecording = null;\n        this.deleteOwnedRecordings();\n      }\n      if (this.retryRecording) {\n        this.recordingUri = this.retryRecording.uri;\n        this.capturedDraft = initiatingDraft;\n",
-          "after": "      const abortController = new AbortController();\n      this.transcriptionAbortController = abortController;\n\n      if (this.retryRecording && this.dependencies.recorder.hasAudio === false) {\n        this.retryRecording = null;\n        this.deleteOwnedRecordings();\n      }\n      if (this.retryRecording) {\n        this.recordingUri = this.retryRecording.uri;\n        this.capturedDraft = initiatingDraft;\n"
-        },
-        {
-          "before": "      case \"idle\":\n        return;\n      case \"error\":\n        this.retryRecording = null;\n        this.deleteOwnedRecordings();\n        this.setState(IDLE_STATE);\n        return;\n      case \"preparing\":\n",
-          "after": "      case \"idle\":\n        return;\n      case \"error\":\n        this.setState(IDLE_STATE);\n        return;\n      case \"preparing\":\n"
+          "after": "      const abortController = new AbortController();\n      this.transcriptionAbortController = abortController;\n\n      // Only Retry replays kept audio; the mic button and shortcut always record new speech.\n      if (this.retryRecording && (options?.retry !== true || this.dependencies.recorder.hasAudio === false)) {\n        this.retryRecording = null;\n        this.deleteOwnedRecordings();\n      }\n      if (this.retryRecording) {\n        this.recordingUri = this.retryRecording.uri;\n        this.capturedDraft = initiatingDraft;\n"
         },
         {
           "before": "      message === undefined\n        ? { message: this.text(msg(\"Voice recording was interrupted.\")), code: \"interrupted\" }\n        : code === undefined\n          ? { message }\n          : { message, code };\n    if (this.state.phase === \"preparing\") {\n      this.invalidateOperation();\n",
@@ -2609,7 +2613,7 @@
         },
         {
           "before": "        await this.dependencies.recorder.stop();\n      } catch {}\n    }\n    await this.liveTranscription;\n    this.liveTranscription = null;\n    this.recordingUri = null;\n",
-          "after": "        await this.dependencies.recorder.stop();\n      } catch {}\n    }\n    const uri = this.dependencies.recorder.uri ?? this.recordingUri;\n    this.rememberRecordingUri(uri);\n    if (this.state.phase !== \"idle\" || this.sessionToken?.abandoned)\n      this.retainRecording(uri, this.capturedDraft, this.transcription);\n    this.transcriptionAbortController?.abort();\n    await this.liveTranscription;\n    this.liveTranscription = null;\n    this.recordingUri = null;\n"
+          "after": "        await this.dependencies.recorder.stop();\n      } catch {}\n    }\n    const uri = this.dependencies.recorder.uri ?? this.recordingUri;\n    this.rememberRecordingUri(uri);\n    // A user cancel or a silent recording leaves nothing to retry.\n    if (this.state.phase === \"error\" && this.state.errorCode !== \"no-speech\")\n      this.retainRecording(uri, this.capturedDraft, this.transcription);\n    this.transcriptionAbortController?.abort();\n    await this.liveTranscription;\n    this.liveTranscription = null;\n    this.recordingUri = null;\n"
         },
         {
           "before": "    this.skipPostProcessingRequested = false;\n  }\n\n  private deleteOwnedRecordings(): void {\n    for (const uri of this.ownedRecordingUris) {\n      if (uri === this.retryRecording?.uri) continue;\n",
@@ -2630,6 +2634,14 @@
         {
           "before": "        this.transcription = this.retryRecording.transcription;",
           "after": "        this.transcription = this.dependencies.reprepareOnRetry\n          ? await runTranscriptionOperation(async () => {\n              const transcriber = this.dependencies.getTranscriber();\n              if (!transcriber) throw new Error(this.text(msg(\"Voice transcription is not available.\")));\n              return transcriber.prepare({ signal: abortController.signal });\n            })\n          : this.retryRecording.transcription;"
+        },
+        {
+          "before": "  async start(): Promise<void> {",
+          "after": "  async start(options?: { readonly retry?: boolean }): Promise<void> {"
+        },
+        {
+          "before": "  /** Keep a recording whose transcription failed so the next start retries it without recording again. */",
+          "after": "  /** Keep a recording whose transcription failed so `start({ retry: true })` re-sends it without recording again. */"
         }
       ]
     },
@@ -2706,6 +2718,47 @@
         {
           "before": "        errorCode={props.state.errorCode}",
           "after": "        errorCode={props.state.errorCode}\n        hasRecording={\"hasRecording\" in props.state && props.state.hasRecording === true}"
+        },
+        {
+          "before": "  onStart(): void;\n  disabled?: boolean;\n  onStop(): void;",
+          "after": "  onStart(): void;\n  /** Re-sends a failed recording; without it Retry records again. */\n  onRetry?(): void;\n  disabled?: boolean;\n  onStop(): void;"
+        },
+        {
+          "before": "        onRetry={props.onStart}",
+          "after": "        onRetry={\n          \"hasRecording\" in props.state && props.state.hasRecording === true && props.onRetry\n            ? props.onRetry\n            : props.onStart\n        }"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/speech/useEnvironmentSpeechInput.ts",
+      "blob": "c7915685727b62d5c4f63021f9248f87c43b919c",
+      "reason": "Durable voice recording recovery without losing audio",
+      "edits": [
+        {
+          "before": "    stop: useStableCallback(() => (owns && session ? session.stop() : Promise.resolve())),",
+          "after": "    retry: useStableCallback(() => (owns && session ? session.retry() : Promise.resolve())),\n    stop: useStableCallback(() => (owns && session ? session.stop() : Promise.resolve())),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/speech/useTextFieldSpeech.tsx",
+      "blob": "0813fc4bf50edea09455c3ee6397cb9a49e48609",
+      "reason": "Durable voice recording recovery without losing audio",
+      "edits": [
+        {
+          "before": "        onStart={() => void speech.start()}\n        onStop={() => void speech.stop()}",
+          "after": "        onStart={() => void speech.start()}\n        onRetry={() => void speech.retry()}\n        onStop={() => void speech.stop()}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/GlobalVoiceInputIndicator.tsx",
+      "blob": "b756e1beab9adbc6d6552e16705cf74e8b331222",
+      "reason": "Durable voice recording recovery without losing audio",
+      "edits": [
+        {
+          "before": "          onStart={() => void session.start(target)}",
+          "after": "          onStart={() => void session.start(target)}\n          onRetry={() => void session.retry()}"
         }
       ]
     },
@@ -2728,6 +2781,18 @@
         {
           "before": "        return draft?.text === this.startText ? draft : null;",
           "after": "        return draft;"
+        },
+        {
+          "before": "    return this.target ? this.start(this.target) : Promise.resolve();",
+          "after": "    return this.target ? this.start(this.target, { retry: true }) : Promise.resolve();"
+        },
+        {
+          "before": "  start(target: VoiceInputTarget): Promise<void> {",
+          "after": "  start(target: VoiceInputTarget, options?: { readonly retry?: boolean }): Promise<void> {"
+        },
+        {
+          "before": "    return this.controller.start();",
+          "after": "    return this.controller.start(options);"
         }
       ]
     }

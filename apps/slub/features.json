@@ -63,6 +63,9 @@
         "packages/client-runtime/src/voice-input/environment.ts",
         "apps/web/src/components/chat/VoiceInputErrorPill.tsx",
         "apps/web/src/components/chat/ComposerSpeechButton.tsx",
+        "apps/web/src/speech/useEnvironmentSpeechInput.ts",
+        "apps/web/src/speech/useTextFieldSpeech.tsx",
+        "apps/web/src/components/chat/GlobalVoiceInputIndicator.tsx",
         "apps/mobile/src/features/voice-input/VoiceInputProvider.tsx",
         "apps/mobile/src/features/voice-input/voiceInputSession.ts"
       ],

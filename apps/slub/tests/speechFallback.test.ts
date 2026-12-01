@@ -88,3 +88,51 @@ it("preserves the original destination error when all fallbacks fail and leaves 
   ).resolves.toBe("primary words");
   expect(send).not.toHaveBeenCalled();
 });
+
+it("sends a recording's later segments straight to the fallback that worked", async () => {
+  let preferred: string | undefined;
+  const primary = vi.fn(async () => {
+    throw new Error("OpenRouter reached a usage limit");
+  });
+  const groq = vi.fn(async () => "words");
+  for (let segment = 0; segment < 3; segment++)
+    await expect(
+      withSpeechFallback({
+        signal: new AbortController().signal,
+        primaryProvider: "openrouter",
+        primary,
+        preferred,
+        onFallbackWorked: (provider) => {
+          preferred = provider;
+        },
+        fallbacks: [{ provider: "groq", available: () => true, transcribe: groq, onUsed: vi.fn() }],
+      }),
+    ).resolves.toBe("words");
+  expect(primary).toHaveBeenCalledOnce();
+  expect(groq).toHaveBeenCalledTimes(3);
+});
+
+it("returns to the primary and other fallbacks when the remembered fallback fails", async () => {
+  const calls: string[] = [];
+  const result = await withSpeechFallback({
+    signal: new AbortController().signal,
+    primaryProvider: "openrouter",
+    preferred: "groq",
+    primary: async () => {
+      calls.push("openrouter");
+      throw new Error("quota");
+    },
+    fallbacks: ["groq", "apple"].map((provider) => ({
+      provider,
+      available: () => true,
+      onUsed: vi.fn(),
+      transcribe: async () => {
+        calls.push(provider);
+        if (provider === "groq") throw new Error("groq quota");
+        return "apple words";
+      },
+    })),
+  });
+  expect(result).toBe("apple words");
+  expect(calls).toEqual(["groq", "openrouter", "apple"]);
+});

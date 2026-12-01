@@ -60,6 +60,8 @@ export function createBrowserVoiceInputPlatform(input: {
         readonly signal: AbortSignal;
         readonly options: SpeechTranscriptionOptions;
         readonly streaming: boolean;
+        /** The fallback that worked after the primary failed; later segments go straight to it. */
+        fallback?: string;
       }
     | undefined;
   return createBrowserPcmCapture(input, async (options, canStream, onText) => {
@@ -71,6 +73,7 @@ export function createBrowserVoiceInputPlatform(input: {
         streaming: input.getStreamingEnabled(),
       };
     }
+    const current = recording;
     const recordingOptions = recording.options;
     const streamingEnabled = recording.streaming;
     const transcribeRecording = async (
@@ -88,6 +91,10 @@ export function createBrowserVoiceInputPlatform(input: {
           recordingOptions,
           signal: transcriptionSignal,
           hasAudioConsent: input.hasAudioConsent,
+          preferred: current.fallback,
+          onFallbackWorked: (provider) => {
+            current.fallback = provider;
+          },
           onFallback: (destination, error) => {
             if (notifiedFor === options.signal) return;
             notifiedFor = options.signal;
@@ -281,6 +288,8 @@ export async function transcribeSavedAudio(input: {
   readonly signal: AbortSignal;
   readonly hasAudioConsent: () => boolean;
   readonly onFallback?: (destination: string, error: unknown) => void;
+  readonly preferred?: string | undefined;
+  readonly onFallbackWorked?: (provider: string) => void;
 }): Promise<string> {
   const { signal, prepared, pcm, recordingOptions } = input;
   const send = async (provider: CloudSpeechProvider | undefined, model?: CloudSpeechModelId) => {
@@ -328,6 +337,8 @@ export async function transcribeSavedAudio(input: {
     (input.onFallback ?? showSpeechFallback)(label, error);
   return withSpeechFallback({
     signal,
+    preferred: input.preferred,
+    onFallbackWorked: input.onFallbackWorked,
     primaryProvider: prepared ? input.provider : "apple",
     primary: () => (prepared ? send(input.provider, input.model) : apple()),
     fallbacks: [

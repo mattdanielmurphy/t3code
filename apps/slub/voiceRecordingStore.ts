@@ -12,6 +12,8 @@ export type VoiceRecording = {
   duration: number;
   samples: number;
   chunks: number;
+  /** Each chunk's sample count as [samples, run length], so a lost chunk is replaced by silence. */
+  chunkSizes: [number, number][];
   sampleRate: number;
   format: "float32-mono";
   ownerKey: string | null;
@@ -27,12 +29,26 @@ export interface RecordingStorage {
   list(): Promise<VoiceRecording[]>;
   put(record: VoiceRecording): Promise<void>;
   append(id: string, index: number, pcm: Float32Array<ArrayBuffer>): Promise<void>;
-  read(record: VoiceRecording): Promise<Blob>;
+  readChunk(id: string, index: number): Promise<BlobPart | undefined>;
   delete(record: VoiceRecording): Promise<void>;
+  /** Marks a recording live in this tab until the returned release runs or the tab dies. */
+  hold?(id: string): () => void;
+  /** Recordings that some open tab holds live. */
+  liveIds?(): Promise<ReadonlySet<string>>;
 }
 
 const RETENTION_MS = 7 * 24 * 60 * 60 * 1_000;
 const MAX_BYTES = 200 * 1_024 * 1_024;
+const LOCK_PREFIX = "slub-voice-recording:";
+
+function chunkLength(record: VoiceRecording, index: number): number | null {
+  let first = 0;
+  for (const [samples, count] of record.chunkSizes ?? []) {
+    if (index < first + count) return samples;
+    first += count;
+  }
+  return null;
+}
 
 function request<T>(value: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -104,23 +120,37 @@ function browserStorage(): RecordingStorage {
       transaction.objectStore("chunks").put(pcm.buffer, name);
       await done;
     },
-    async read(record) {
-      const root = await directory();
-      const parts: BlobPart[] = [];
-      for (let index = 0; index < record.chunks; index++) {
-        const name = `${record.id}-${index}.pcm`;
-        const fallback = await request<ArrayBuffer | undefined>(
-          (await db()).transaction("chunks").objectStore("chunks").get(name),
-        );
-        let file: File | undefined;
-        try {
-          file = await (await root?.getFileHandle(name))?.getFile();
-        } catch {}
-        const part = fallback ?? file;
-        if (!part) throw new Error("A saved audio chunk is unavailable.");
-        parts.push(part);
+    async readChunk(id, index) {
+      const name = `${id}-${index}.pcm`;
+      const fallback = await request<ArrayBuffer | undefined>(
+        (await db()).transaction("chunks").objectStore("chunks").get(name),
+      );
+      if (fallback) return fallback;
+      try {
+        return await (await (await directory())?.getFileHandle(name))?.getFile();
+      } catch {
+        return undefined;
       }
-      return new Blob(parts, { type: "application/octet-stream" });
+    },
+    hold(id) {
+      const locks = globalThis.navigator?.locks;
+      if (!locks) return () => {};
+      const held = Promise.withResolvers<void>();
+      // The browser frees the lock when the tab closes or crashes, unlike a stored flag.
+      void locks.request(LOCK_PREFIX + id, () => held.promise).catch(() => {});
+      return held.resolve;
+    },
+    async liveIds() {
+      try {
+        const { held = [] } = await navigator.locks.query();
+        return new Set(
+          held.flatMap((lock) =>
+            lock.name?.startsWith(LOCK_PREFIX) ? [lock.name.slice(LOCK_PREFIX.length)] : [],
+          ),
+        );
+      } catch {
+        return new Set();
+      }
     },
     async delete(record) {
       const root = await directory();
@@ -149,6 +179,9 @@ export class VoiceRecordingStore {
   private pending: Promise<void> = Promise.resolve();
   private initialized: Promise<VoiceRecording[]> | undefined;
   private active = new Set<string>();
+  private holds = new Map<string, () => void>();
+  /** Recordings another tab was capturing or transcribing when this one loaded. */
+  private elsewhere: ReadonlySet<string> = new Set();
   storageFailed = false;
 
   constructor(private storage: RecordingStorage = browserStorage()) {}
@@ -176,9 +209,13 @@ export class VoiceRecordingStore {
     this.initialized ??= (async () => {
       const interrupted: VoiceRecording[] = [];
       try {
+        this.elsewhere = (await this.storage.liveIds?.().catch(() => null)) ?? new Set();
         for (const saved of await this.storage.list()) {
           if (this.records.has(saved.id)) continue;
-          if (saved.status === "recording" || saved.status === "transcribing") {
+          if (
+            (saved.status === "recording" || saved.status === "transcribing") &&
+            !this.elsewhere.has(saved.id)
+          ) {
             saved.status = "interrupted";
             interrupted.push(saved);
             this.enqueue(() => this.storage.put(saved));
@@ -204,6 +241,7 @@ export class VoiceRecordingStore {
       duration: 0,
       samples: 0,
       chunks: 0,
+      chunkSizes: [],
       sampleRate: 16_000,
       format: "float32-mono",
       status: "recording",
@@ -211,7 +249,7 @@ export class VoiceRecordingStore {
       lastError: null,
       segments: [],
     };
-    this.active.add(record.id);
+    this.acquire(record.id);
     this.records.set(record.id, record);
     this.audio.set(record.id, []);
     this.enqueue(() => this.storage.put(record));
@@ -228,6 +266,7 @@ export class VoiceRecordingStore {
   }
   acquire(id: string): void {
     this.active.add(id);
+    if (!this.holds.has(id)) this.holds.set(id, this.storage.hold?.(id) ?? (() => {}));
   }
 
   append(id: string, pcm: Float32Array<ArrayBuffer>): void {
@@ -235,16 +274,24 @@ export class VoiceRecordingStore {
     if (!record) return;
     this.audio.get(id)?.push(pcm);
     const index = record.chunks;
+    const chunkSizes = structuredClone(record.chunkSizes ?? []);
+    const last = chunkSizes.at(-1);
+    if (last?.[0] === pcm.length) last[1]++;
+    else chunkSizes.push([pcm.length, 1]);
     const next = {
       ...record,
       chunks: index + 1,
+      chunkSizes,
       samples: record.samples + pcm.length,
       duration: (record.samples + pcm.length) / record.sampleRate,
     };
     this.records.set(id, next);
     this.enqueue(async () => {
-      await this.storage.append(id, index, pcm);
-      await this.storage.put(next);
+      try {
+        await this.storage.append(id, index, pcm);
+      } finally {
+        await this.storage.put(next);
+      }
     });
     this.publish();
   }
@@ -258,11 +305,18 @@ export class VoiceRecordingStore {
     const next = structuredClone({ ...record, ...patch });
     this.records.set(id, next);
     this.enqueue(() => this.storage.put(next));
+    // Saved audio is enough once every chunk is on disk; keep memory if any write failed.
+    if (patch.status === "done")
+      this.enqueue(async () => {
+        if (!this.storageFailed && this.get(id)?.status === "done") this.audio.delete(id);
+      });
     this.publish();
   }
 
   release(id: string): void {
     this.active.delete(id);
+    this.holds.get(id)?.();
+    this.holds.delete(id);
     this.publish();
     this.prune();
   }
@@ -274,12 +328,22 @@ export class VoiceRecordingStore {
     const chunks = this.audio.get(id);
     if (chunks?.length === record.chunks)
       return new Blob(chunks, { type: "application/octet-stream" });
-    try {
-      return await this.storage.read(record);
-    } catch {
-      this.storageFailed = true;
-      return null;
+    const parts: BlobPart[] = [];
+    for (let index = 0; index < record.chunks; index++) {
+      const part = await this.storage.readChunk(id, index).catch(() => undefined);
+      if (part) {
+        parts.push(part);
+        continue;
+      }
+      // A failed chunk write must not cost the rest of the recording.
+      const samples = chunkLength(record, index);
+      if (samples === null) {
+        this.storageFailed = true;
+        return null;
+      }
+      parts.push(new Float32Array(samples));
     }
+    return new Blob(parts, { type: "application/octet-stream" });
   }
 
   delete(id: string): void {
@@ -295,10 +359,13 @@ export class VoiceRecordingStore {
   prune(now = Date.now()): void {
     let bytes = this.snapshot.reduce((sum, record) => sum + record.samples * 4, 0);
     for (const record of [...this.snapshot].reverse()) {
-      if (this.active.has(record.id)) continue;
-      // One long recording can exceed the budget; never erase it as soon as capture ends.
-      if (record.id === this.snapshot[0]?.id && now - record.createdAt <= RETENTION_MS) continue;
-      if (now - record.createdAt <= RETENTION_MS && bytes <= MAX_BYTES) continue;
+      if (this.active.has(record.id) || this.elsewhere.has(record.id)) continue;
+      if (now - record.createdAt <= RETENTION_MS) {
+        // Only transcribed audio makes room; failed and interrupted audio waits for expiry or delete.
+        if (record.status !== "done" || bytes <= MAX_BYTES) continue;
+        // One long recording can exceed the budget; never erase it as soon as capture ends.
+        if (record.id === this.snapshot[0]?.id) continue;
+      }
       bytes -= record.samples * 4;
       this.delete(record.id);
     }

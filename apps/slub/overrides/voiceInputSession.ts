@@ -41,6 +41,9 @@ import { m } from "../../web/src/i18n/messages";
 
 const isEnvironmentInternalError = Schema.is(EnvironmentInternalError);
 
+// The overlay's controller edit adds `retry`; typechecking reads the unpatched upstream source.
+type RetryableController = { start(options?: { readonly retry?: boolean }): Promise<void> };
+
 export const IDLE_VOICE_STATE: VoiceInputState = { phase: "idle", error: null, errorAction: null };
 
 type DraftInput = {
@@ -341,6 +344,13 @@ export class VoiceInputSession {
     this.publishActivity(SILENT_ACTIVITY);
     this.publish({ ...this.snapshot, target });
     return this.controller.start();
+  }
+
+  /** Re-sends the failed recording the error pill offers; only this replays kept audio. */
+  retry(): Promise<void> {
+    if (this.disposed || !this.target) return Promise.resolve();
+    this.pendingSubmission = null;
+    return (this.controller as RetryableController).start({ retry: true });
   }
 
   /** A newly mounted editor for the recording's draft replaces the target that started it. */
