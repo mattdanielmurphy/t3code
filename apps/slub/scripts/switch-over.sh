@@ -86,7 +86,8 @@ if [[ -d "$APP" ]]; then
   if [[ -n "$PREVIOUS_FILE" ]]; then print -r -- "$BACKUP" > "$PREVIOUS_FILE.next"; mv "$PREVIOUS_FILE.next" "$PREVIOUS_FILE"; fi
   mv "$APP" "$BACKUP"
 fi
-cp -c -R "$NEW_APP" "$APP" || cp -R "$NEW_APP" "$APP"
+# -c clones on APFS and falls back to a plain copy by itself; a second cp -R would nest the app.
+cp -c -R "$NEW_APP" "$APP"
 OPEN_ARGS=()
 $BACKGROUND && OPEN_ARGS+=(-g -j)
 [[ "$SLUB_HOME" == "$HOME/.slub" ]] || OPEN_ARGS+=(--env "T3CODE_HOME=$SLUB_HOME")
