@@ -54,6 +54,22 @@
 
 > We also should start a Slub Chat project right away, and basically just take out all the developer/advanced stuff. Model selection should just be a single slider, like chatgpt had, but if you want you can customize what the slider value models actually are (that can wait).
 
+### Design decisions (started 2026-12-01)
+
+Design runs as about 5 X-or-Y steps: layout first, look last. Picks are added here as they land.
+
+**Settled by Claude (no clear fork, veto any):**
+
+- Each project is one ongoing conversation; fresh sessions sit hidden behind it (the Chains idea).
+- Every reply is read aloud on its own, with a visible Stop.
+- No code, files, model names, token counts or tool steps. Work shows as one plain-words status line ("Checking frost dates near you…").
+- Setup is one Sign in button, with dictation on from the start.
+- Built as a mode of Slub Code's web app, not a second app.
+
+**Planned steps:** 1 overall layout · 2 saying something unrelated (second box or one smart box) · 3 talk-first or type-first composer · 4 where the model slider lives · 5 look.
+
+- **Step 1, overall layout:** asked 2026-12-01. X = pick a project in a sidebar, then talk. Y = just talk from a home screen and it files itself.
+
 ## 2026-11-30 · Model picker overhaul: cost per task, easy 2D comparisons, and measured Claude quota per task
 
 **Idea (Matt):** The model picker should be minimal at first but expand to dive deep, tied in with the Artificial Analysis 3D chart work (model-charts). Always show cost per task. The expanded view skips the 3D chart (a gimmick for now) and does what Artificial Analysis makes painful: hide the ~30 models far from the Pareto frontier, filter to one provider (only Claude, only OpenAI), and show clear, configurable 2D charts. Big part: measure how much each Fable run moves the weekly Claude quota (simplest: only count threads running solo), so the picker can show **Claude quota per task** instead of API cost. Fable low beats Opus high on intelligence per dollar but costs far more quota, and nobody knows whether API prices for Sonnet and Opus match quota cost.
