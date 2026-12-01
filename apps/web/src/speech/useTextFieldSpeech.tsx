@@ -17,7 +17,7 @@ export function useTextFieldSpeech(input: {
   readonly projectId?: ProjectId | null | undefined;
   readonly ownerKey: string;
   readonly text: string;
-  readonly textareaRef: RefObject<HTMLTextAreaElement | null>;
+  readonly textareaRef: RefObject<HTMLTextAreaElement | HTMLInputElement | null>;
   readonly onTextChange: (text: string) => void;
   readonly disabled?: boolean | undefined;
 }) {
