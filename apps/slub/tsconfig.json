@@ -27,6 +27,7 @@
     "node_modules",
     "scripts/seed-groq-key-impl.ts",
     "threadSummaryServer.ts",
+    "chainRotationServer.ts",
     "tests/threadSummary.test.ts"
   ]
 }

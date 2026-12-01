@@ -150,9 +150,21 @@ it("adds the dictation warnings and Settlements copy to every locale without cha
     "83be7b76863cadb1",
     "0c0761b14de67cd1",
     "8f9c27e04115b56c",
+    // Fresh session from a summary (web). "b87d7b05e88320ea" is also the mobile divider label.
+    "a6d26c39f42c7e00",
+    "3a672568f2d0fa05",
+    "22bda2064e375ed7",
+    "56ed6094062a029c",
+    "f4297f7b27ab6b92",
+    "8e8c07b645fb2482",
+    "d5161033ace44d3e",
+    "b87d7b05e88320ea",
+    "587d58ac31d2211e",
+    "fb35048d6efa39af",
+    "3c0d93515a80a395",
   ];
   const locales = manifest.overrides.filter((entry) =>
-    entry.upstream.includes("/i18n/translations/"),
+    entry.upstream.startsWith("apps/web/src/i18n/translations/"),
   );
   const upstreamLocales = NodeFS.readdirSync(
     NodePath.resolve(repo, "apps/web/src/i18n/translations"),
@@ -166,6 +178,27 @@ it("adds the dictation warnings and Settlements copy to every locale without cha
     const translated = JSON.parse(applyEdits(source, entry as Override));
     for (const id of ids) expect(translated[id], entry.upstream).toBeTruthy();
     for (const id of ids) delete translated[id];
+    expect(translated).toEqual(original);
+  }
+});
+
+it("adds the fresh-session divider label to every mobile locale without changing existing translations", () => {
+  const id = "b87d7b05e88320ea";
+  const locales = manifest.overrides.filter((entry) =>
+    entry.upstream.startsWith("apps/mobile/src/i18n/translations/"),
+  );
+  const upstreamLocales = NodeFS.readdirSync(
+    NodePath.resolve(repo, "apps/mobile/src/i18n/translations"),
+  )
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => `apps/mobile/src/i18n/translations/${file}`);
+  expect(locales.map((entry) => entry.upstream).sort()).toEqual(upstreamLocales.sort());
+  for (const entry of locales) {
+    const source = NodeFS.readFileSync(NodePath.resolve(repo, entry.upstream), "utf8");
+    const original = JSON.parse(source);
+    const translated = JSON.parse(applyEdits(source, entry as Override));
+    expect(translated[id], entry.upstream).toBeTruthy();
+    delete translated[id];
     expect(translated).toEqual(original);
   }
 });

@@ -243,6 +243,14 @@
         {
           "before": "  threadTitleInstructions: Schema.optionalKey(TrimmedString),\n  branchNamingMode: Schema.optionalKey(BranchNamingMode),\n",
           "after": "  threadTitleInstructions: Schema.optionalKey(TrimmedString),\n  threadSummariesEnabled: Schema.optionalKey(Schema.Boolean),\n  branchNamingMode: Schema.optionalKey(BranchNamingMode),\n"
+        },
+        {
+          "before": "  threadSummariesEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),\n",
+          "after": "  threadSummariesEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),\n  chainRotationEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),\n  chainRotationIdleMinutes: Schema.Number.pipe(Schema.withDecodingDefault(Effect.succeed(60))),\n  chainRotationMinContextTokens: Schema.Number.pipe(Schema.withDecodingDefault(Effect.succeed(40000))),\n"
+        },
+        {
+          "before": "  threadSummariesEnabled: Schema.optionalKey(Schema.Boolean),\n",
+          "after": "  threadSummariesEnabled: Schema.optionalKey(Schema.Boolean),\n  chainRotationEnabled: Schema.optionalKey(Schema.Boolean),\n  chainRotationIdleMinutes: Schema.optionalKey(Schema.Number),\n  chainRotationMinContextTokens: Schema.optionalKey(Schema.Number),\n"
         }
       ]
     },
@@ -323,110 +331,150 @@
     {
       "upstream": "apps/web/src/i18n/translations/de.json",
       "blob": "ebebb8d288b1f801ca9db4addc7720f739052541",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"Die Transkription kommt nicht hinterher\",\n  \"afaa52a782a04417\": \"Die Aufnahme wird gestoppt, wenn die Transkription nicht aufholen kann. Ihre aufgenommenen Worte werden weiterhin transkribiert.\",\n  \"92176771de05a353\": \"Aufnahme gestoppt, während die Transkription aufholt\",\n  \"498edf5047c025d2\": \"Ihre aufgenommenen Worte werden noch transkribiert.\",\n  \"333ca2faa4e935a3\": \"Hat nicht funktioniert\",\n  \"de570747e1e7cdfa\": \"Zurückgestellt\",\n  \"d3d206fd083f7aa4\": \"Ergebnis\",\n  \"15b6a43a4e22cae9\": \"Kurze Notiz hinzufügen (optional)\",\n  \"f3439d1621a2cd1a\": \"Notiz hinzufügen\",\n  \"22d86168569bb964\": \"Notiz bearbeiten\",\n  \"83be7b76863cadb1\": \"Abschluss konnte nicht gespeichert werden\",\n  \"0c0761b14de67cd1\": \"Abschließen und als Notiz speichern\",\n  \"8f9c27e04115b56c\": \"Eine Notiz darf bis zu {max} Zeichen lang sein\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a6d26c39f42c7e00\": \"Neue Sitzung aus der Zusammenfassung\",\n  \"3a672568f2d0fa05\": \"Der Thread war eine Weile inaktiv, daher hat diese Nachricht eine neue Agent-Sitzung gestartet. Diese bekam zuerst den folgenden Text.\",\n  \"22bda2064e375ed7\": \"Zusammenfassung wird geladen…\",\n  \"56ed6094062a029c\": \"Die Zusammenfassung konnte nicht geladen werden.\",\n  \"f4297f7b27ab6b92\": \"Die Zusammenfassung ist nicht mehr gespeichert.\",\n  \"8e8c07b645fb2482\": \"Rückgängig gemacht: Die Nachricht wurde erneut in der früheren Sitzung gesendet.\",\n  \"d5161033ace44d3e\": \"Wird rückgängig gemacht…\",\n  \"b87d7b05e88320ea\": \"Neue Sitzung · aus der Zusammenfassung\",\n  \"587d58ac31d2211e\": \"Die Zusammenfassung anzeigen, mit der diese Sitzung gestartet wurde\",\n  \"fb35048d6efa39af\": \"Neue Sitzung nach langer Inaktivität\",\n  \"3c0d93515a80a395\": \"Wenn Sie einem Thread schreiben, der über {idle} Minuten inaktiv war und viel Kontext enthält, wird eine neue Agent-Sitzung aus der Thread-Zusammenfassung gestartet, statt die alte fortzusetzen. Über die Trennlinie können Sie die Zusammenfassung ansehen und das Ganze rückgängig machen.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/en.json",
       "blob": "f07c9c1f0d6da89c18783f24078c82d9251f67a2",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"Transcription is falling behind\",\n  \"afaa52a782a04417\": \"Recording will stop if transcription cannot catch up. Your recorded words will still be transcribed.\",\n  \"92176771de05a353\": \"Recording stopped while transcription catches up\",\n  \"498edf5047c025d2\": \"Your recorded words are still being transcribed.\",\n  \"333ca2faa4e935a3\": \"Didn't work\",\n  \"de570747e1e7cdfa\": \"On hold\",\n  \"d3d206fd083f7aa4\": \"Outcome\",\n  \"15b6a43a4e22cae9\": \"Add a short note (optional)\",\n  \"f3439d1621a2cd1a\": \"Add note\",\n  \"22d86168569bb964\": \"Edit note\",\n  \"83be7b76863cadb1\": \"Failed to save settlement\",\n  \"0c0761b14de67cd1\": \"Settle and save this as a note\",\n  \"8f9c27e04115b56c\": \"A note can be up to {max} characters\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a6d26c39f42c7e00\": \"New session from summary\",\n  \"3a672568f2d0fa05\": \"The thread sat idle for a while, so this message started a fresh agent session. It was given this text first.\",\n  \"22bda2064e375ed7\": \"Loading the summary…\",\n  \"56ed6094062a029c\": \"Could not load the summary.\",\n  \"f4297f7b27ab6b92\": \"The summary is no longer stored.\",\n  \"8e8c07b645fb2482\": \"Undone: the message was sent again on the earlier session.\",\n  \"d5161033ace44d3e\": \"Undoing…\",\n  \"b87d7b05e88320ea\": \"New session · from summary\",\n  \"587d58ac31d2211e\": \"Show the summary this session started from\",\n  \"fb35048d6efa39af\": \"Fresh session after a long idle\",\n  \"3c0d93515a80a395\": \"When you message a thread that has sat idle for over {idle} minutes and holds a lot of context, start a new agent session from the thread summary instead of resuming the old one. The divider lets you see the summary and undo.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/es.json",
       "blob": "51ad556830c87183b8295e6b880869ba6069912f",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"La transcripción se está retrasando\",\n  \"afaa52a782a04417\": \"La grabación se detendrá si la transcripción no puede ponerse al día. Tus palabras grabadas se seguirán transcribiendo.\",\n  \"92176771de05a353\": \"Grabación detenida mientras la transcripción se pone al día\",\n  \"498edf5047c025d2\": \"Tus palabras grabadas se siguen transcribiendo.\",\n  \"333ca2faa4e935a3\": \"No funcionó\",\n  \"de570747e1e7cdfa\": \"En espera\",\n  \"d3d206fd083f7aa4\": \"Resultado\",\n  \"15b6a43a4e22cae9\": \"Añade una nota breve (opcional)\",\n  \"f3439d1621a2cd1a\": \"Añadir nota\",\n  \"22d86168569bb964\": \"Editar nota\",\n  \"83be7b76863cadb1\": \"No se pudo guardar el cierre\",\n  \"0c0761b14de67cd1\": \"Resolver y guardar esto como nota\",\n  \"8f9c27e04115b56c\": \"Una nota puede tener hasta {max} caracteres\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a6d26c39f42c7e00\": \"Nueva sesión desde el resumen\",\n  \"3a672568f2d0fa05\": \"El hilo llevaba un tiempo inactivo, así que este mensaje inició una sesión de agente nueva. Recibió este texto primero.\",\n  \"22bda2064e375ed7\": \"Cargando el resumen…\",\n  \"56ed6094062a029c\": \"No se pudo cargar el resumen.\",\n  \"f4297f7b27ab6b92\": \"El resumen ya no está guardado.\",\n  \"8e8c07b645fb2482\": \"Deshecho: el mensaje se volvió a enviar en la sesión anterior.\",\n  \"d5161033ace44d3e\": \"Deshaciendo…\",\n  \"b87d7b05e88320ea\": \"Nueva sesión · desde el resumen\",\n  \"587d58ac31d2211e\": \"Mostrar el resumen con el que empezó esta sesión\",\n  \"fb35048d6efa39af\": \"Sesión nueva tras una larga inactividad\",\n  \"3c0d93515a80a395\": \"Cuando envías un mensaje a un hilo que lleva inactivo más de {idle} minutos y tiene mucho contexto, se inicia una sesión de agente nueva a partir del resumen del hilo en lugar de retomar la anterior. El separador te permite ver el resumen y deshacer.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/fr.json",
       "blob": "7cb78bf164b121d4df7193840a118430fb73bddd",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"La transcription prend du retard\",\n  \"afaa52a782a04417\": \"L’enregistrement s’arrêtera si la transcription ne peut pas rattraper son retard. Vos paroles enregistrées seront toujours transcrites.\",\n  \"92176771de05a353\": \"Enregistrement arrêté pendant que la transcription rattrape son retard\",\n  \"498edf5047c025d2\": \"Vos paroles enregistrées sont toujours en cours de transcription.\",\n  \"333ca2faa4e935a3\": \"N'a pas fonctionné\",\n  \"de570747e1e7cdfa\": \"En attente\",\n  \"d3d206fd083f7aa4\": \"Résultat\",\n  \"15b6a43a4e22cae9\": \"Ajouter une courte note (facultatif)\",\n  \"f3439d1621a2cd1a\": \"Ajouter une note\",\n  \"22d86168569bb964\": \"Modifier la note\",\n  \"83be7b76863cadb1\": \"Impossible d'enregistrer le règlement\",\n  \"0c0761b14de67cd1\": \"Régler et enregistrer ceci comme note\",\n  \"8f9c27e04115b56c\": \"Une note peut contenir jusqu'à {max} caractères\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a6d26c39f42c7e00\": \"Nouvelle session à partir du résumé\",\n  \"3a672568f2d0fa05\": \"Le fil était inactif depuis un moment, donc ce message a démarré une nouvelle session d'agent. Elle a d'abord reçu ce texte.\",\n  \"22bda2064e375ed7\": \"Chargement du résumé…\",\n  \"56ed6094062a029c\": \"Impossible de charger le résumé.\",\n  \"f4297f7b27ab6b92\": \"Le résumé n'est plus enregistré.\",\n  \"8e8c07b645fb2482\": \"Annulé : le message a été renvoyé dans la session précédente.\",\n  \"d5161033ace44d3e\": \"Annulation…\",\n  \"b87d7b05e88320ea\": \"Nouvelle session · à partir du résumé\",\n  \"587d58ac31d2211e\": \"Afficher le résumé avec lequel cette session a démarré\",\n  \"fb35048d6efa39af\": \"Nouvelle session après une longue inactivité\",\n  \"3c0d93515a80a395\": \"Quand vous écrivez dans un fil inactif depuis plus de {idle} minutes et qui contient beaucoup de contexte, une nouvelle session d'agent démarre à partir du résumé du fil au lieu de reprendre l'ancienne. Le séparateur permet de voir le résumé et d'annuler.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/ja.json",
       "blob": "ba87bfdead1ad49bdd110f97af7cdd4fc039c4e4",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"文字起こしが遅れています\",\n  \"afaa52a782a04417\": \"文字起こしが追いつかない場合、録音は停止します。録音済みの音声の文字起こしは続行されます。\",\n  \"92176771de05a353\": \"文字起こしが追いつくまで録音を停止しました\",\n  \"498edf5047c025d2\": \"録音済みの音声の文字起こしを続行しています。\",\n  \"333ca2faa4e935a3\": \"うまくいかなかった\",\n  \"de570747e1e7cdfa\": \"保留中\",\n  \"d3d206fd083f7aa4\": \"結果\",\n  \"15b6a43a4e22cae9\": \"短いメモを追加(任意)\",\n  \"f3439d1621a2cd1a\": \"メモを追加\",\n  \"22d86168569bb964\": \"メモを編集\",\n  \"83be7b76863cadb1\": \"決着の保存に失敗しました\",\n  \"0c0761b14de67cd1\": \"決着にしてこれをメモとして保存\",\n  \"8f9c27e04115b56c\": \"メモは最大{max}文字までです\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a6d26c39f42c7e00\": \"要約からの新しいセッション\",\n  \"3a672568f2d0fa05\": \"スレッドはしばらくの間アイドル状態だったため、このメッセージで新しいエージェントセッションが開始されました。最初に次のテキストが渡されています。\",\n  \"22bda2064e375ed7\": \"要約を読み込み中…\",\n  \"56ed6094062a029c\": \"要約を読み込めませんでした。\",\n  \"f4297f7b27ab6b92\": \"要約はすでに保存されていません。\",\n  \"8e8c07b645fb2482\": \"取り消しました：メッセージは以前のセッションで再送信されました。\",\n  \"d5161033ace44d3e\": \"取り消し中…\",\n  \"b87d7b05e88320ea\": \"新しいセッション · 要約から\",\n  \"587d58ac31d2211e\": \"このセッションの開始時に使われた要約を表示\",\n  \"fb35048d6efa39af\": \"長時間のアイドル後は新しいセッションにする\",\n  \"3c0d93515a80a395\": \"{idle} 分以上アイドル状態で多くのコンテキストを持つスレッドにメッセージを送ると、以前のセッションを再開する代わりに、スレッドの要約から新しいエージェントセッションを開始します。区切り線から要約を確認して取り消すことができます。\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/ko.json",
       "blob": "99a605a50ae9239d8fec8435d6154b0521a681cb",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"받아쓰기가 지연되고 있습니다\",\n  \"afaa52a782a04417\": \"받아쓰기가 따라잡지 못하면 녹음이 중지됩니다. 녹음된 내용은 계속 받아쓰기됩니다.\",\n  \"92176771de05a353\": \"받아쓰기가 따라잡을 때까지 녹음이 중지되었습니다\",\n  \"498edf5047c025d2\": \"녹음된 내용을 계속 받아쓰고 있습니다.\",\n  \"333ca2faa4e935a3\": \"작동하지 않음\",\n  \"de570747e1e7cdfa\": \"보류 중\",\n  \"d3d206fd083f7aa4\": \"결과\",\n  \"15b6a43a4e22cae9\": \"짧은 메모 추가(선택 사항)\",\n  \"f3439d1621a2cd1a\": \"메모 추가\",\n  \"22d86168569bb964\": \"메모 편집\",\n  \"83be7b76863cadb1\": \"정산을 저장하지 못했습니다\",\n  \"0c0761b14de67cd1\": \"정산하고 메모로 저장\",\n  \"8f9c27e04115b56c\": \"메모는 최대 {max}자까지 입력할 수 있습니다\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a6d26c39f42c7e00\": \"요약에서 시작한 새 세션\",\n  \"3a672568f2d0fa05\": \"스레드가 한동안 유휴 상태였기 때문에 이 메시지로 새 에이전트 세션이 시작되었습니다. 먼저 다음 텍스트가 전달되었습니다.\",\n  \"22bda2064e375ed7\": \"요약을 불러오는 중…\",\n  \"56ed6094062a029c\": \"요약을 불러오지 못했습니다.\",\n  \"f4297f7b27ab6b92\": \"요약이 더 이상 저장되어 있지 않습니다.\",\n  \"8e8c07b645fb2482\": \"실행 취소됨: 메시지가 이전 세션에서 다시 전송되었습니다.\",\n  \"d5161033ace44d3e\": \"실행 취소 중…\",\n  \"b87d7b05e88320ea\": \"새 세션 · 요약에서 시작\",\n  \"587d58ac31d2211e\": \"이 세션이 시작된 요약 보기\",\n  \"fb35048d6efa39af\": \"오래 유휴 상태였다면 새 세션 시작\",\n  \"3c0d93515a80a395\": \"{idle}분 넘게 유휴 상태이고 컨텍스트가 많은 스레드에 메시지를 보내면, 이전 세션을 재개하는 대신 스레드 요약에서 새 에이전트 세션을 시작합니다. 구분선에서 요약을 확인하고 실행 취소할 수 있습니다.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/pt-BR.json",
       "blob": "4b25fae6328b0e0caf88ebd89f877df58eab288b",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"A transcrição está ficando para trás\",\n  \"afaa52a782a04417\": \"A gravação será interrompida se a transcrição não conseguir acompanhar. Suas palavras gravadas continuarão sendo transcritas.\",\n  \"92176771de05a353\": \"Gravação interrompida enquanto a transcrição alcança o áudio\",\n  \"498edf5047c025d2\": \"Suas palavras gravadas ainda estão sendo transcritas.\",\n  \"333ca2faa4e935a3\": \"Não funcionou\",\n  \"de570747e1e7cdfa\": \"Em espera\",\n  \"d3d206fd083f7aa4\": \"Resultado\",\n  \"15b6a43a4e22cae9\": \"Adicione uma nota curta (opcional)\",\n  \"f3439d1621a2cd1a\": \"Adicionar nota\",\n  \"22d86168569bb964\": \"Editar nota\",\n  \"83be7b76863cadb1\": \"Falha ao salvar o fechamento\",\n  \"0c0761b14de67cd1\": \"Concluir e salvar isto como nota\",\n  \"8f9c27e04115b56c\": \"Uma nota pode ter até {max} caracteres\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a6d26c39f42c7e00\": \"Nova sessão a partir do resumo\",\n  \"3a672568f2d0fa05\": \"A conversa ficou inativa por um tempo, então esta mensagem iniciou uma nova sessão do agente. Ela recebeu este texto primeiro.\",\n  \"22bda2064e375ed7\": \"Carregando o resumo…\",\n  \"56ed6094062a029c\": \"Não foi possível carregar o resumo.\",\n  \"f4297f7b27ab6b92\": \"O resumo não está mais armazenado.\",\n  \"8e8c07b645fb2482\": \"Desfeito: a mensagem foi enviada novamente na sessão anterior.\",\n  \"d5161033ace44d3e\": \"Desfazendo…\",\n  \"b87d7b05e88320ea\": \"Nova sessão · a partir do resumo\",\n  \"587d58ac31d2211e\": \"Mostrar o resumo com que esta sessão começou\",\n  \"fb35048d6efa39af\": \"Nova sessão após longa inatividade\",\n  \"3c0d93515a80a395\": \"Quando você envia uma mensagem a uma conversa inativa há mais de {idle} minutos e com muito contexto, uma nova sessão do agente é iniciada a partir do resumo da conversa, em vez de retomar a anterior. O divisor permite ver o resumo e desfazer.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/ru.json",
       "blob": "20cdd8617f61ba05b169155ca204d84fce36b5c6",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"Транскрипция отстает\",\n  \"afaa52a782a04417\": \"Запись остановится, если транскрипция не успеет обработать аудио. Записанные слова будут расшифрованы.\",\n  \"92176771de05a353\": \"Запись остановлена, пока транскрипция обрабатывает аудио\",\n  \"498edf5047c025d2\": \"Записанные слова все еще расшифровываются.\",\n  \"333ca2faa4e935a3\": \"Не сработало\",\n  \"de570747e1e7cdfa\": \"Отложено\",\n  \"d3d206fd083f7aa4\": \"Результат\",\n  \"15b6a43a4e22cae9\": \"Добавьте короткую заметку (необязательно)\",\n  \"f3439d1621a2cd1a\": \"Добавить заметку\",\n  \"22d86168569bb964\": \"Изменить заметку\",\n  \"83be7b76863cadb1\": \"Не удалось сохранить итог\",\n  \"0c0761b14de67cd1\": \"Завершить и сохранить это как заметку\",\n  \"8f9c27e04115b56c\": \"Заметка может содержать до {max} символов\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a6d26c39f42c7e00\": \"Новая сессия из сводки\",\n  \"3a672568f2d0fa05\": \"Поток некоторое время простаивал, поэтому это сообщение запустило новую сессию агента. Сначала ей был передан этот текст.\",\n  \"22bda2064e375ed7\": \"Загрузка сводки…\",\n  \"56ed6094062a029c\": \"Не удалось загрузить сводку.\",\n  \"f4297f7b27ab6b92\": \"Сводка больше не хранится.\",\n  \"8e8c07b645fb2482\": \"Отменено: сообщение отправлено повторно в прежней сессии.\",\n  \"d5161033ace44d3e\": \"Отмена…\",\n  \"b87d7b05e88320ea\": \"Новая сессия · из сводки\",\n  \"587d58ac31d2211e\": \"Показать сводку, с которой началась эта сессия\",\n  \"fb35048d6efa39af\": \"Новая сессия после долгого простоя\",\n  \"3c0d93515a80a395\": \"Когда вы пишете в поток, который простаивал более {idle} мин. и содержит много контекста, вместо возобновления старой сессии запускается новая сессия агента из сводки потока. Разделитель позволяет посмотреть сводку и отменить.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/sv.json",
       "blob": "dec8130de522acd420e5084593075c519002eec3",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"Transkriberingen halkar efter\",\n  \"afaa52a782a04417\": \"Inspelningen stoppas om transkriberingen inte hinner ikapp. Dina inspelade ord kommer fortfarande att transkriberas.\",\n  \"92176771de05a353\": \"Inspelningen stoppades medan transkriberingen hinner ikapp\",\n  \"498edf5047c025d2\": \"Dina inspelade ord transkriberas fortfarande.\",\n  \"333ca2faa4e935a3\": \"Fungerade inte\",\n  \"de570747e1e7cdfa\": \"Pausad\",\n  \"d3d206fd083f7aa4\": \"Resultat\",\n  \"15b6a43a4e22cae9\": \"Lägg till en kort anteckning (valfritt)\",\n  \"f3439d1621a2cd1a\": \"Lägg till anteckning\",\n  \"22d86168569bb964\": \"Redigera anteckning\",\n  \"83be7b76863cadb1\": \"Det gick inte att spara avslutet\",\n  \"0c0761b14de67cd1\": \"Avsluta och spara detta som anteckning\",\n  \"8f9c27e04115b56c\": \"En anteckning kan vara högst {max} tecken\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a6d26c39f42c7e00\": \"Ny session från sammanfattningen\",\n  \"3a672568f2d0fa05\": \"Tråden hade varit inaktiv ett tag, så det här meddelandet startade en ny agentsession. Den fick först den här texten.\",\n  \"22bda2064e375ed7\": \"Läser in sammanfattningen…\",\n  \"56ed6094062a029c\": \"Det gick inte att läsa in sammanfattningen.\",\n  \"f4297f7b27ab6b92\": \"Sammanfattningen sparas inte längre.\",\n  \"8e8c07b645fb2482\": \"Ångrat: meddelandet skickades igen i den tidigare sessionen.\",\n  \"d5161033ace44d3e\": \"Ångrar…\",\n  \"b87d7b05e88320ea\": \"Ny session · från sammanfattningen\",\n  \"587d58ac31d2211e\": \"Visa sammanfattningen som den här sessionen startade från\",\n  \"fb35048d6efa39af\": \"Ny session efter lång inaktivitet\",\n  \"3c0d93515a80a395\": \"När du skriver i en tråd som varit inaktiv i över {idle} minuter och har mycket kontext startas en ny agentsession från trådens sammanfattning i stället för att den gamla återupptas. Avdelaren låter dig se sammanfattningen och ångra.\"\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/i18n/translations/zh.json",
       "blob": "bb54babd6289397d32f2f9ded9805013049a8423",
-      "reason": "Four long-dictation backlog warnings; Settlements copy",
+      "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy",
       "edits": [
         {
           "before": "\n}",
           "after": ",\n  \"966de4ab5b265f73\": \"转录进度落后\",\n  \"afaa52a782a04417\": \"如果转录无法赶上进度，录音将停止。已录制的内容仍会继续转录。\",\n  \"92176771de05a353\": \"录音已停止，正在等待转录赶上进度\",\n  \"498edf5047c025d2\": \"已录制的内容仍在转录中。\",\n  \"333ca2faa4e935a3\": \"没有成功\",\n  \"de570747e1e7cdfa\": \"已搁置\",\n  \"d3d206fd083f7aa4\": \"结果\",\n  \"15b6a43a4e22cae9\": \"添加简短备注(可选)\",\n  \"f3439d1621a2cd1a\": \"添加备注\",\n  \"22d86168569bb964\": \"编辑备注\",\n  \"83be7b76863cadb1\": \"保存结算失败\",\n  \"0c0761b14de67cd1\": \"结算并将此保存为备注\",\n  \"8f9c27e04115b56c\": \"备注最多可包含 {max} 个字符\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a6d26c39f42c7e00\": \"从摘要开始的新会话\",\n  \"3a672568f2d0fa05\": \"该线程已闲置一段时间，因此这条消息启动了一个新的智能体会话。它首先收到了下面这段文字。\",\n  \"22bda2064e375ed7\": \"正在加载摘要…\",\n  \"56ed6094062a029c\": \"无法加载摘要。\",\n  \"f4297f7b27ab6b92\": \"摘要已不再保存。\",\n  \"8e8c07b645fb2482\": \"已撤销：消息已在之前的会话中重新发送。\",\n  \"d5161033ace44d3e\": \"正在撤销…\",\n  \"b87d7b05e88320ea\": \"新会话 · 来自摘要\",\n  \"587d58ac31d2211e\": \"显示此会话开始时使用的摘要\",\n  \"fb35048d6efa39af\": \"长时间闲置后开启新会话\",\n  \"3c0d93515a80a395\": \"当你向闲置超过 {idle} 分钟且上下文较多的线程发送消息时，会根据线程摘要启动新的智能体会话，而不是恢复旧会话。通过分隔线可以查看摘要并撤销。\"\n}"
         }
       ]
     },
@@ -711,6 +759,22 @@
         {
           "before": "  WsServerCheckSecretSourceRpc,\n",
           "after": "  WsServerCheckSecretSourceRpc,\n  WsServerSlubDefaultsInfoRpc,\n  WsServerSlubSelfUpdateStatusRpc,\n  WsServerSlubSelfUpdateInstallRpc,\n  WsServerSlubPromoteDefaultRpc,\n  WsServerSlubThreadSummaryRpc,\n"
+        },
+        {
+          "before": "} from \"../../../apps/slub/threadSummaryContract.ts\";",
+          "after": "} from \"../../../apps/slub/threadSummaryContract.ts\";\nimport {\n  SlubChainRotationError,\n  SlubChainSeedInput,\n  SlubChainSeedResult,\n  SlubChainUndoResult,\n} from \"../../../apps/slub/chainRotationContract.ts\";"
+        },
+        {
+          "before": "  serverSlubThreadSummary: \"server.slubThreadSummary\",",
+          "after": "  serverSlubThreadSummary: \"server.slubThreadSummary\",\n  serverSlubChainSeed: \"server.slubChainSeed\",\n  serverSlubChainUndo: \"server.slubChainUndo\","
+        },
+        {
+          "before": "const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {",
+          "after": "const WsServerSlubChainSeedRpc = Rpc.make(WS_METHODS.serverSlubChainSeed, {\n  payload: SlubChainSeedInput,\n  success: SlubChainSeedResult,\n  error: Schema.Union([SlubChainRotationError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubChainUndoRpc = Rpc.make(WS_METHODS.serverSlubChainUndo, {\n  payload: SlubChainSeedInput,\n  success: SlubChainUndoResult,\n  error: Schema.Union([SlubChainRotationError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
+        },
+        {
+          "before": "  WsServerSlubThreadSummaryRpc,\n",
+          "after": "  WsServerSlubThreadSummaryRpc,\n  WsServerSlubChainSeedRpc,\n  WsServerSlubChainUndoRpc,\n"
         }
       ]
     },
@@ -722,6 +786,10 @@
         {
           "before": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n",
           "after": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubDefaultsInfo]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateStatus]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateInstall]: AuthEnvironmentMaintainScope,\n  // Promoting a default edits the Slub checkout, so it needs the same scope as changing settings.\n  [WS_METHODS.serverSlubPromoteDefault]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n",
+          "after": "  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubChainSeed]: AuthOrchestrationReadScope,\n  // Undo sends the prompt again, so it needs the same scope as sending a message.\n  [WS_METHODS.serverSlubChainUndo]: AuthOrchestrationOperateScope,\n"
         }
       ]
     },
@@ -733,6 +801,10 @@
         {
           "before": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n",
           "after": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n  [WS_METHODS.serverSlubDefaultsInfo]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateStatus]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateInstall]: \"server\",\n  [WS_METHODS.serverSlubPromoteDefault]: \"server\",\n  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n",
+          "after": "  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n  [WS_METHODS.serverSlubChainSeed]: \"server\",\n  [WS_METHODS.serverSlubChainUndo]: \"server\",\n"
         }
       ]
     },
@@ -748,6 +820,26 @@
         {
           "before": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n",
           "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubSelfUpdateStatus]: (_input) => selfUpdateStatusEffect(config.baseDir),\n        [WS_METHODS.serverSlubSelfUpdateInstall]: (_input) => installSelfUpdateEffect(config.baseDir),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n"
+        },
+        {
+          "before": "import { slubThreadSummaryEffect } from \"../../slub/threadSummaryServer.ts\";",
+          "after": "import { slubThreadSummaryEffect } from \"../../slub/threadSummaryServer.ts\";\nimport { slubChainSeedEffect, slubChainUndoEffect } from \"../../slub/chainRotationServer.ts\";"
+        },
+        {
+          "before": "        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n",
+          "after": "        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n        [WS_METHODS.serverSlubChainSeed]: (input) => slubChainSeedEffect(input),\n        [WS_METHODS.serverSlubChainUndo]: (input) => slubChainUndoEffect(input),\n"
+        },
+        {
+          "before": "import { slubChainSeedEffect, slubChainUndoEffect } from \"../../slub/chainRotationServer.ts\";",
+          "after": "import {\n  slubChainContext,\n  slubChainSeedEffect,\n  slubChainUndoEffect,\n} from \"../../slub/chainRotationServer.ts\";"
+        },
+        {
+          "before": "    const peerClientPairing = yield* PeerClientPairing.PeerClientPairing;\n    const sql = yield* SqlClient.SqlClient;\n    return HttpRouter.add(",
+          "after": "    const peerClientPairing = yield* PeerClientPairing.PeerClientPairing;\n    const sql = yield* SqlClient.SqlClient;\n    const slubChain = yield* slubChainContext;\n    return HttpRouter.add("
+        },
+        {
+          "before": "              Layer.provide(Layer.succeed(SqlClient.SqlClient, sql)),\n",
+          "after": "              Layer.provide(Layer.succeed(SqlClient.SqlClient, sql)),\n              Layer.provide(Layer.succeedContext(slubChain)),\n"
         }
       ]
     },
@@ -759,6 +851,10 @@
         {
           "before": "    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {",
           "after": "    slubSelfUpdateStatus: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-status\", tag: WS_METHODS.serverSlubSelfUpdateStatus,\n    }),\n    slubSelfUpdateInstall: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-install\", tag: WS_METHODS.serverSlubSelfUpdateInstall,\n    }),\n    slubDefaultsInfo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-defaults-info\",\n      tag: WS_METHODS.serverSlubDefaultsInfo,\n    }),\n    slubPromoteDefault: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-promote-default\",\n      tag: WS_METHODS.serverSlubPromoteDefault,\n    }),\n    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {"
+        },
+        {
+          "before": "    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n",
+          "after": "    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n    slubChainSeed: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-chain-seed\",\n      tag: WS_METHODS.serverSlubChainSeed,\n    }),\n    slubChainUndo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-chain-undo\",\n      tag: WS_METHODS.serverSlubChainUndo,\n    }),\n"
         }
       ]
     },
@@ -1261,6 +1357,14 @@
         {
           "before": "    type: Schema.Literal(\"thread.settle\"),\n    commandId: CommandId,\n    threadId: ThreadId,\n    expectedLatestRunId: Schema.optional(RunId),\n    settledAt: Schema.optional(Schema.DateTimeUtc),\n",
           "after": "    type: Schema.Literal(\"thread.settle\"),\n    commandId: CommandId,\n    threadId: ThreadId,\n    expectedLatestRunId: Schema.optional(RunId),\n    settledAt: Schema.optional(Schema.DateTimeUtc),\n    settlement: Schema.optional(ThreadSettlementInput),\n"
+        },
+        {
+          "before": "    freshContext: OrchestrationV2Run.fields.freshContext,\n    inputIntent: OrchestrationV2UserMessageInputIntent,\n    text: Schema.String,\n    /** Same as the text of message `messageId`. */",
+          "after": "    freshContext: OrchestrationV2Run.fields.freshContext,\n    slubRotation: Schema.optional(Schema.Literals([\"summary\", \"undone\"])),\n    inputIntent: OrchestrationV2UserMessageInputIntent,\n    text: Schema.String,\n    /** Same as the text of message `messageId`. */"
+        },
+        {
+          "before": "    freshContext: OrchestrationV2Run.fields.freshContext,\n    inputIntent: OrchestrationV2UserMessageInputIntent,\n    text: Schema.String,\n    context: Schema.optional(OrchestrationMessageContext),",
+          "after": "    freshContext: OrchestrationV2Run.fields.freshContext,\n    slubRotation: Schema.optional(Schema.Literals([\"summary\", \"undone\"])),\n    inputIntent: OrchestrationV2UserMessageInputIntent,\n    text: Schema.String,\n    context: Schema.optional(OrchestrationMessageContext),"
         }
       ]
     },
@@ -1276,6 +1380,46 @@
         {
           "before": "            settledAt: alreadySettled ? thread.settledAt : (command.settledAt ?? now),\n",
           "after": "            settledAt: alreadySettled ? thread.settledAt : (command.settledAt ?? now),\n            ...settlementsPatch(\n              thread.settlements,\n              command.settlement,\n              DateTime.formatIso(now),\n              alreadySettled && thread.settledAt !== null ? DateTime.formatIso(thread.settledAt) : null,\n            ),\n"
+        },
+        {
+          "before": "import { settlementsPatch } from \"../../../slub/settlement.ts\";",
+          "after": "import { settlementsPatch } from \"../../../slub/settlement.ts\";\nimport { planSlubRotation, slubSeedHandoff } from \"../../../slub/chainRotationServer.ts\";"
+        },
+        {
+          "before": "    const freshContext = command.freshContext === true;\n    // A result is asked of one whole turn",
+          "after": "    // A long-idle thread restarts from its summary; the plan is null unless every rule holds.\n    const slubRotationPlan = yield* planSlubRotation({\n      command,\n      projection,\n      backgroundWork: Effect.gen(function* () {\n        const active = projection.providerThreads.find(\n          (candidate) => candidate.id === projection.thread.activeProviderThreadId,\n        );\n        for (const session of sessionsReleasedByFreshContext(projection, active)) {\n          if (yield* sessionHasBackgroundWork(session, projection.providerThreads)) return true;\n        }\n        return false;\n      }),\n    });\n    const freshContext = command.freshContext === true || slubRotationPlan !== null;\n    // A result is asked of one whole turn"
+        },
+        {
+          "before": "      const legacyImportHandoff = shouldPrepareLegacyImportHandoff({",
+          "after": "      const upstreamLegacyImportHandoff = shouldPrepareLegacyImportHandoff({"
+        },
+        {
+          "before": "        : null;\n      const providerThread: OrchestrationV2ProviderThread =\n        reusableProviderThread === undefined",
+          "after": "        : null;\n      // The summary seed rides the same handoff path as an imported thread's history.\n      const slubSeedHandoffId =\n        upstreamLegacyImportHandoff === null && slubRotationPlan !== null\n          ? yield* idAllocator.allocate\n              .contextHandoff({\n                threadId: command.threadId,\n                fromProviderInstanceId: modelSelection.instanceId,\n                toProviderInstanceId: modelSelection.instanceId,\n              })\n              .pipe(mapDispatchError(command))\n          : null;\n      const legacyImportHandoff =\n        upstreamLegacyImportHandoff ??\n        (slubRotationPlan !== null && slubSeedHandoffId !== null\n          ? slubSeedHandoff(slubRotationPlan, {\n              id: slubSeedHandoffId,\n              threadId: command.threadId,\n              targetRunId: runId,\n              toProviderThreadId: providerThreadId,\n              createdAt: now,\n            })\n          : null);\n      const providerThread: OrchestrationV2ProviderThread =\n        reusableProviderThread === undefined"
+        },
+        {
+          "before": "        attachments: command.attachments,\n        ...(freshContext ? { freshContext: true } : {}),\n        ...(run.contextHandoffId === null ? modelSwitchSince(projection, modelSelection) : {}),",
+          "after": "        attachments: command.attachments,\n        ...(freshContext ? { freshContext: true } : {}),\n        ...(slubSeedHandoffId === null ? {} : { slubRotation: \"summary\" as const }),\n        ...(run.contextHandoffId === null ? modelSwitchSince(projection, modelSelection) : {}),"
+        },
+        {
+          "before": "import { planSlubRotation, slubSeedHandoff } from \"../../../slub/chainRotationServer.ts\";",
+          "after": "import { planSlubRotation, slubSeedHandoff } from \"../../../slub/chainRotationServer.ts\";\nimport { withoutUndoneRotationRuns } from \"../../../slub/chainRotationContract.ts\";"
+        },
+        {
+          "before": "      const latestHandoffRun = projection.runs.findLast(isHandoffSourceRun);",
+          "after": "      const latestHandoffRun = withoutUndoneRotationRuns(\n        projection.runs,\n        projection.turnItems,\n      ).findLast(isHandoffSourceRun);"
+        },
+        {
+          "before": "          : projection.runs.filter(\n              (run) =>\n                isHandoffSourceRun(run) &&\n                run.ordinal >= contextBoundary &&\n                run.ordinal > (targetLastCompletedRun?.ordinal ?? 0) &&",
+          "after": "          : withoutUndoneRotationRuns(projection.runs, projection.turnItems).filter(\n              (run) =>\n                isHandoffSourceRun(run) &&\n                run.ordinal >= contextBoundary &&\n                run.ordinal > (targetLastCompletedRun?.ordinal ?? 0) &&"
+        },
+        {
+          "before": "\n    const latestHandoffRun = projection.runs.findLast(isHandoffSourceRun);",
+          "after": "\n    const latestHandoffRun = withoutUndoneRotationRuns(\n      projection.runs,\n      projection.turnItems,\n    ).findLast(isHandoffSourceRun);"
+        },
+        {
+          "before": "        : projection.runs.filter(\n            (run) =>\n              isHandoffSourceRun(run) &&\n              run.ordinal >= contextBoundary &&\n              run.ordinal >\n                (requiresFullProviderSwitchContext",
+          "after": "        : withoutUndoneRotationRuns(projection.runs, projection.turnItems).filter(\n            (run) =>\n              isHandoffSourceRun(run) &&\n              run.ordinal >= contextBoundary &&\n              run.ordinal >\n                (requiresFullProviderSwitchContext"
         }
       ]
     },
@@ -1318,6 +1462,10 @@
         {
           "before": "      type: \"thread.settle\",\n      commandId: input.commandId,\n      threadId: input.threadId,\n    });",
           "after": "      type: \"thread.settle\",\n      commandId: input.commandId,\n      threadId: input.threadId,\n      ...(input.settlement === undefined ? {} : { settlement: input.settlement }),\n    });"
+        },
+        {
+          "before": "      ...(input.freshContext ? { freshContext: true } : {}),",
+          "after": "      ...(input.freshContext === undefined ? {} : { freshContext: input.freshContext }),"
         }
       ]
     },
@@ -1491,6 +1639,10 @@
         {
           "before": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n      } satisfies OrchestratorMcpThreadReadResult;",
           "after": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n        ...(threadSummary.enabled && threadSummary.summary !== null\n          ? { summary: formatSummaryForAgent(threadSummary.summary) }\n          : {}),\n      } satisfies OrchestratorMcpThreadReadResult;"
+        },
+        {
+          "before": "          ...(input.freshContext ? { freshContext: true } : {}),",
+          "after": "          ...(input.freshContext === undefined ? {} : { freshContext: input.freshContext }),"
         }
       ]
     },
@@ -1510,6 +1662,18 @@
         {
           "before": "  layerThreadSettlementWorker,\n  layerIdleCompactionWorker,\n",
           "after": "  layerThreadSettlementWorker,\n  layerIdleCompactionWorker,\n  layerThreadSummaryWorker,\n"
+        },
+        {
+          "before": "import * as SlubThreadSummary from \"../../slub/threadSummaryServer.ts\";",
+          "after": "import * as SlubThreadSummary from \"../../slub/threadSummaryServer.ts\";\nimport * as SlubIdAllocator from \"@t3tools/provider-core/server/IdAllocator\";"
+        },
+        {
+          "before": "const layerThreadSummaryWorker = Layer.effectDiscard(",
+          "after": "// The chain-rotation websocket methods read and mark runs and write events; the event sink is the\n// runtime's own (memoized), so its subscribers see an undo.\nconst layerSlubChainRotationServices = Layer.mergeAll(\n  ProjectionStoreV2.layer,\n  RuntimeLayer.layerEventSink,\n  SlubIdAllocator.layer,\n);\n\nconst layerThreadSummaryWorker = Layer.effectDiscard("
+        },
+        {
+          "before": "    Ws.layer,\n    speechStreamRouteLayer,",
+          "after": "    Ws.layer.pipe(Layer.provide(layerSlubChainRotationServices)),\n    speechStreamRouteLayer,"
         }
       ]
     },
@@ -1559,6 +1723,14 @@
         {
           "before": "          <ThreadTitleInstructionsSettings />\n",
           "after": "          <ThreadTitleInstructionsSettings />\n          <SlubThreadSummarySetting />\n"
+        },
+        {
+          "before": "import { SlubThreadSummarySetting } from \"../../../../slub/ThreadSummary\";",
+          "after": "import { SlubThreadSummarySetting } from \"../../../../slub/ThreadSummary\";\nimport { SlubChainRotationSetting } from \"../../../../slub/ChainRotation\";"
+        },
+        {
+          "before": "          <SlubThreadSummarySetting />\n",
+          "after": "          <SlubThreadSummarySetting />\n          <SlubChainRotationSetting />\n"
         }
       ]
     },
@@ -1706,6 +1878,153 @@
         {
           "before": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    const projects = readProjects();",
           "after": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    announceNewThread();\n    const projects = readProjects();"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/orchestration-v2/contextBoundary.ts",
+      "blob": "9ae34e48195f0bf8498536bb5d5f594764785f18",
+      "reason": "Chain rotation: an undone summary rotation is not a context boundary",
+      "edits": [
+        {
+          "before": "  return prompt?.type === \"user_message\" && prompt.scheduledTaskId !== undefined;",
+          "after": "  // An undone summary rotation is a side session too: the next send resumes the earlier one.\n  return (\n    prompt?.type === \"user_message\" &&\n    (prompt.scheduledTaskId !== undefined || prompt.slubRotation === \"undone\")\n  );"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/TimelineUserMessageRow.tsx",
+      "blob": "92876af4f901540e8bf9d8b4a62f366f8b6e6c53",
+      "reason": "A session started from a thread summary says so, and opens the summary with Undo",
+      "edits": [
+        {
+          "before": "import { FreshSessionRow, ModelSwitchRow } from \"./V2LifecycleRow\";",
+          "after": "import { ModelSwitchRow } from \"./V2LifecycleRow\";\nimport { SlubFreshSessionRow } from \"../../../../slub/ChainRotation\";"
+        },
+        {
+          "before": "      {item?.type === \"user_message\" && item.freshContext ? <FreshSessionRow /> : null}",
+          "after": "      {item?.type === \"user_message\" && item.freshContext ? (\n        <SlubFreshSessionRow\n          item={item}\n          environmentId={ctx.activeThreadEnvironmentId}\n          threadId={ctx.threadRef?.threadId ?? null}\n        />\n      ) : null}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ThreadFeed.tsx",
+      "blob": "9deddb7e9fb7ffc6147e4e16f2f10bce1de19d9f",
+      "reason": "The mobile divider names a session started from a thread summary",
+      "edits": [
+        {
+          "before": "              label={gt(\"New session\")}",
+          "after": "              label={\n                info.item.message.projectedItem.item.slubRotation === undefined\n                  ? gt(\"New session\")\n                  : gt(\"New session · from summary\")\n              }"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/en.json",
+      "blob": "9600ff5f6b5ede6e9a6c473d5a381d26777052d1",
+      "reason": "chain-rotation divider label",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"b87d7b05e88320ea\": \"New session · from summary\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/de.json",
+      "blob": "73295d3123759ecb6ad0cfa3636783da15655380",
+      "reason": "chain-rotation divider label",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"b87d7b05e88320ea\": \"Neue Sitzung · aus der Zusammenfassung\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/es.json",
+      "blob": "9e70765b24a6a2b949479722b9d3e574f2063a3f",
+      "reason": "chain-rotation divider label",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"b87d7b05e88320ea\": \"Nueva sesión · desde el resumen\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/fr.json",
+      "blob": "e4c47a25ddbb02c35fb79ac2897b04a58473ff9e",
+      "reason": "chain-rotation divider label",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"b87d7b05e88320ea\": \"Nouvelle session · à partir du résumé\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/ja.json",
+      "blob": "c132090be453878ef8610e290fd6a5123c21f4ad",
+      "reason": "chain-rotation divider label",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"b87d7b05e88320ea\": \"新しいセッション · 要約から\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/ko.json",
+      "blob": "7f12443c1771ddaaaf0deec267e837d7c1bbed7c",
+      "reason": "chain-rotation divider label",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"b87d7b05e88320ea\": \"새 세션 · 요약에서 시작\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/pt-BR.json",
+      "blob": "cd67e05b60f838c5a49f3fe9d769c9ef82749d68",
+      "reason": "chain-rotation divider label",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"b87d7b05e88320ea\": \"Nova sessão · a partir do resumo\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/ru.json",
+      "blob": "9aedde6ded33629193400b3d55db5c9a694b3eb0",
+      "reason": "chain-rotation divider label",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"b87d7b05e88320ea\": \"Новая сессия · из сводки\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/sv.json",
+      "blob": "3e24cd8ffb01b0eca9a837d9104b19442829ee31",
+      "reason": "chain-rotation divider label",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"b87d7b05e88320ea\": \"Ny session · från sammanfattningen\"\n}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/i18n/translations/zh.json",
+      "blob": "3172a74e82b2d0e345082ca45a0a2e0a4d7ab762",
+      "reason": "chain-rotation divider label",
+      "edits": [
+        {
+          "before": "\n}",
+          "after": ",\n  \"b87d7b05e88320ea\": \"新会话 · 来自摘要\"\n}"
         }
       ]
     }
