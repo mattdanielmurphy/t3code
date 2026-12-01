@@ -337,6 +337,13 @@ export function withEffortMode<S extends SelectionLike>(
 
 const EFFORT_OPTION_IDS = new Set(Object.values(AUTO_EFFORT_OPTION_ID));
 
+/** The level Auto picked for a run, recorded even when a handoff row replaces the switch divider. */
+export function autoEffortOf(to: SelectionLike): { autoEffort?: string } {
+  if (!isAutoRun(to)) return {};
+  const level = to.options?.find((option) => EFFORT_OPTION_IDS.has(option.id))?.value;
+  return typeof level === "string" ? { autoEffort: level } : {};
+}
+
 /**
  * What a run's user message records: the Auto level, and the model switch divider only for
  * changes Auto did not make itself (its own effort changes, and the marker, never show).
@@ -353,7 +360,7 @@ export function autoEffortSwitch<S extends SelectionLike>(
       ? {}
       : { modelSwitch: { from: cleanFrom, to: cleanTo } };
   }
-  const level = to.options?.find((option) => EFFORT_OPTION_IDS.has(option.id))?.value;
+  const { autoEffort: level } = autoEffortOf(to);
   const withoutEffort = (selection: S): S => ({
     ...selection,
     options: (selection.options ?? []).filter((option) => !EFFORT_OPTION_IDS.has(option.id)),

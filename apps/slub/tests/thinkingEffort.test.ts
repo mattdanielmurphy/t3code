@@ -159,7 +159,12 @@ it("locks and unlocks by rewriting the effort option", () => {
   );
 });
 
-import { autoEffortSwitch, withAutoEffort, withAutoLevel } from "../thinkingEffort.ts";
+import {
+  autoEffortOf,
+  autoEffortSwitch,
+  withAutoEffort,
+  withAutoLevel,
+} from "../thinkingEffort.ts";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -187,6 +192,13 @@ it("hides effort changes Auto made but keeps model changes and manual changes", 
   expect(autoEffortSwitch(claude("high"), claude("high"), same)).toEqual({});
   const shown = autoEffortSwitch(autoHigh, { ...claude("low") }, same).modelSwitch;
   expect(shown?.from.options?.some((o) => o.id === AUTO_EFFORT_MARKER)).toBe(false);
+});
+
+it("records the Auto level for a run that starts behind a handoff row", () => {
+  expect(autoEffortOf(withAutoLevel(claude(AUTO_EFFORT), "claudeAgent", "low"))).toEqual({
+    autoEffort: "low",
+  });
+  expect(autoEffortOf(claude("high"))).toEqual({});
 });
 
 it("offers Auto as the first, selected effort choice without touching other models", () => {

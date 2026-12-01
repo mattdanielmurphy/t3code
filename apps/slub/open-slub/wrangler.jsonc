@@ -1,0 +1,8 @@
+// Deploy from this folder: bunx wrangler@4.20.0 deploy (Slub Cloudflare account).
+{
+  "name": "open-slub",
+  "compatibility_date": "2025-06-01",
+  "account_id": "067f8cc0161022135bd420dd28690290",
+  "assets": { "directory": ".", "not_found_handling": "single-page-application" },
+  "routes": [{ "pattern": "open.slub.cc", "custom_domain": true }],
+}

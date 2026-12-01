@@ -145,8 +145,10 @@ export function makeAsanaClient(token: string, fetchImpl: typeof fetch = fetch) 
         body: {
           name: input.name,
           notes: input.notes,
+          // Asana refuses `memberships` alone (400 "specify one of workspace, parent, projects").
+          projects: [input.projectGid],
           ...(input.sectionGid === null
-            ? { projects: [input.projectGid] }
+            ? {}
             : { memberships: [{ project: input.projectGid, section: input.sectionGid }] }),
         },
       });
