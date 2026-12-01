@@ -585,6 +585,10 @@ export const ClientSettingsSchema = Schema.Struct({
   voiceMicrophones: Schema.Array(VoiceMicrophoneEntry).pipe(
     Schema.withDecodingDefault(Effect.succeed([])),
   ),
+  readAloudAutomatically: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  readAloudSnoozedUntil: Schema.NullOr(Schema.Finite).pipe(
+    Schema.withDecodingDefault(Effect.succeed(null)),
+  ),
   voiceShortcutMode: VoiceShortcutMode.pipe(Schema.withDecodingDefault(Effect.succeed("auto"))),
   speechLanguage: SpeechLanguage.pipe(Schema.withDecodingDefault(Effect.succeed("auto"))),
   speechTranslateToEnglish: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),
@@ -1405,6 +1409,7 @@ export const CloudSpeechCredentials = Schema.Struct({
   openai: CloudSpeechCredential,
   xai: CloudSpeechCredential,
   openrouter: CloudSpeechCredential,
+  speechify: Schema.optionalKey(CloudSpeechCredential),
 });
 
 export const ServerSettings = Schema.Struct({
@@ -1447,6 +1452,12 @@ export const ServerSettings = Schema.Struct({
   enablePreviewTunnel: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
   cloudSpeechCredentials: CloudSpeechCredentials.pipe(
     Schema.withDecodingDefault(Effect.succeed({ openai: "", xai: "", openrouter: "" })),
+  ),
+  readAloudVoiceId: TrimmedNonEmptyString.check(Schema.isMaxLength(160)).pipe(
+    Schema.withDecodingDefault(Effect.succeed("beatrice_32")),
+  ),
+  readAloudRate: Schema.Finite.check(Schema.isBetween({ minimum: 0.5, maximum: 2 })).pipe(
+    Schema.withDecodingDefault(Effect.succeed(1.15)),
   ),
   speechModelId: Schema.String.pipe(
     Schema.withDecodingDefault(Effect.succeed("handy-computer/parakeet-unified-en-0.6b-gguf")),
@@ -1920,7 +1931,12 @@ export const ServerSettingsPatch = Schema.Struct({
       openai: Schema.optionalKey(SettingsSecretValue),
       xai: Schema.optionalKey(SettingsSecretValue),
       openrouter: Schema.optionalKey(SettingsSecretValue),
+      speechify: Schema.optionalKey(SettingsSecretValue),
     }),
+  ),
+  readAloudVoiceId: Schema.optionalKey(TrimmedNonEmptyString.check(Schema.isMaxLength(160))),
+  readAloudRate: Schema.optionalKey(
+    Schema.Finite.check(Schema.isBetween({ minimum: 0.5, maximum: 2 })),
   ),
   speechModelId: Schema.optionalKey(Schema.String),
   speechAcceleration: Schema.optionalKey(SpeechAcceleration),
@@ -2193,6 +2209,8 @@ export const ClientSettingsPatch = Schema.Struct({
   timestampFormat: Schema.optionalKey(TimestampFormat),
   voiceMicrophone: Schema.optionalKey(Schema.String),
   voiceMicrophones: Schema.optionalKey(Schema.Array(VoiceMicrophoneEntry)),
+  readAloudAutomatically: Schema.optionalKey(Schema.Boolean),
+  readAloudSnoozedUntil: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
   voiceShortcutMode: Schema.optionalKey(VoiceShortcutMode),
   speechLanguage: Schema.optionalKey(SpeechLanguage),
   speechTranslateToEnglish: Schema.optionalKey(Schema.Boolean),

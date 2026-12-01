@@ -1,3 +1,5 @@
+import { stopReadAloud } from "../../readAloud";
+import { ReadAloudPausedIndicator } from "./ReadAloudPausedIndicator";
 import { copySnapshot } from "./copySnapshot";
 import { questionHasAnswer, type ThreadQuestionAnswer } from "@t3tools/contracts";
 import { ComposerQuestions } from "./ComposerQuestions";
@@ -1755,6 +1757,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     textChanged: boolean,
     fromHistory = false,
   ) => {
+    if (textChanged) stopReadAloud();
     refreshWorkspaceSnapshotOnTyping();
     const trigger = cursorAdjacentToMention
       ? null
@@ -3778,6 +3781,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     >
       <ComposerBanner.Dock>
         <ComposerBanner.Column>
+          <ReadAloudPausedIndicator />
           <ComposerBannerStack items={shelfItems} />
           <ComposerQuestions
             questions={openQuestions}

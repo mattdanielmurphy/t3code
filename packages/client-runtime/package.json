@@ -670,6 +670,10 @@
     "./pull-request-references": {
       "types": "./src/pullRequestReferences.ts",
       "default": "./src/pullRequestReferences.ts"
+    },
+    "./read-aloud": {
+      "types": "./src/read-aloud/text.ts",
+      "default": "./src/read-aloud/text.ts"
     }
   },
   "scripts": {

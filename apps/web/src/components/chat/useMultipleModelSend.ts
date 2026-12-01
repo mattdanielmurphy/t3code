@@ -1,3 +1,4 @@
+import { rememberReadAloudSend } from "../../readAloud";
 import { msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
@@ -169,12 +170,14 @@ export function useMultipleModelSend(input: MultipleModelSendInput) {
             model: target.selection.model,
             uncertainSubmissions: uncertainSubmissionsRef.current,
             start: (targetThreadId) => {
+              const messageId = newMessageId();
+              rememberReadAloudSend(environmentId, targetThreadId, messageId);
               return startThreadTurn({
                 environmentId,
                 input: {
                   threadId: targetThreadId,
                   message: {
-                    messageId: newMessageId(),
+                    messageId,
                     role: "user",
                     attachments,
                     ...withMessageContext({

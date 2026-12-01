@@ -18,8 +18,10 @@ const state = vi.hoisted(() => ({
   sound: vi.fn(),
   unlock: vi.fn(),
   badge: vi.fn(),
+  readAloud: vi.fn(),
   settingsListeners: new Set<() => void>(),
 }));
+vi.mock("../readAloud", () => ({ noteReadAloudCompletion: state.readAloud }));
 vi.mock(import("./ui/toast"), async (original) => {
   const actual = await original();
   return {
@@ -467,3 +469,34 @@ it("opening a thread or removing its environment closes only its in-app toasts, 
   app.changeSettings();
   expect(state.closeToast.mock.calls.slice(3)).toEqual([["one-other"]]);
 });
+
+it.each([
+  { visible: "visible", focus: true, viewing: true, expected: 1 },
+  { visible: "hidden", focus: true, viewing: true, expected: 0 },
+  { visible: "visible", focus: false, viewing: true, expected: 0 },
+  { visible: "visible", focus: true, viewing: false, expected: 0 },
+])(
+  "marks read-aloud completion only for a focused visible thread: %j",
+  async ({ visible, focus, viewing, expected }) => {
+    await using app = setup();
+    focused = focus;
+    visibility = visible;
+    if (viewing) app.openThread("one", "thread");
+    app.start();
+    state.shells.set(
+      "one",
+      shell({
+        latestTurn: { turnId: "turn", state: "completed", completedAt: "2026-09-13T07:00:01.000Z" },
+      }),
+    );
+    expect(state.readAloud).toHaveBeenCalledTimes(expected);
+    if (expected) expect(state.readAloud).toHaveBeenCalledWith("one", "thread", "turn");
+    state.shells.set(
+      "one",
+      shell({
+        latestTurn: { turnId: "turn", state: "completed", completedAt: "2026-09-13T07:00:01.000Z" },
+      }),
+    );
+    expect(state.readAloud).toHaveBeenCalledTimes(expected);
+  },
+);

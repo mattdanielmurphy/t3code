@@ -364,3 +364,26 @@ export const SpeechStreamEvent = Schema.Union([
   Schema.Struct({ type: Schema.Literal("error"), message: Schema.String }),
 ]);
 export type SpeechStreamEvent = typeof SpeechStreamEvent.Type;
+
+export const TextToSpeechKeys = Schema.Struct({ speechify: Schema.Boolean });
+export const TextToSpeechRequest = Schema.Struct({
+  text: TrimmedNonEmptyString.check(Schema.isMaxLength(4_000)),
+});
+export class TextToSpeechError extends Schema.TaggedError<TextToSpeechError>()(
+  "TextToSpeechError",
+  { reason: Schema.Literals(["missing-key", "rejected-key", "rate-limit", "unavailable"]) },
+  { httpApiStatus: 422 },
+) {
+  override get message() {
+    switch (this.reason) {
+      case "missing-key":
+        return "Add your Speechify API key in Settings → Voice.";
+      case "rejected-key":
+        return "Speechify rejected this API key. Check its permissions and billing in Settings → Voice.";
+      case "rate-limit":
+        return "Speechify reached a usage limit. Try again later.";
+      case "unavailable":
+        return "Speechify could not read this reply. Try again later.";
+    }
+  }
+}
