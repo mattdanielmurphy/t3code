@@ -534,8 +534,11 @@ export function useThreadLifecycle(input: ThreadLifecycleInput) {
   const childInputNow = childInputNowItem(
     {
       childThreadInputs,
+      // Reply-form questions wait in the composer and don't hide a child's request.
       parentAwaitingUser: Boolean(
-        activePendingApproval || activePendingUserInput || activeThreadShell?.hasPendingUserInput,
+        activePendingApproval ||
+        activePendingUserInput ||
+        activeThreadShell?.source.pendingRuntimeRequest?.kind === "user_input",
       ),
       onOpenThread: onOpenRelatedThreadStable,
     },

@@ -253,6 +253,25 @@ describe("resolveSidebarThreadStatus", () => {
     ).toBe("approval");
   });
 
+  it("shows a running thread with an open reply-form question as Input", () => {
+    const source = {
+      ...makeThreadFixture().source,
+      latestRunId: RunId.make("run-reply-form"),
+      activeRunId: RunId.make("run-reply-form"),
+      status: "running" as const,
+    };
+    const asking = presentThreadShell(localEnvironmentId, {
+      ...source,
+      openQuestions: [{ id: "q1", text: "Which database?" }],
+    });
+    expect(resolveSidebarThreadStatus(asking)).toBe("input");
+    expect(resolveThreadStatusPill({ thread: asking })).toMatchObject({ label: "Awaiting Input" });
+    expect(isSidebarThreadWorking(asking)).toBe(false);
+
+    const answered = presentThreadShell(localEnvironmentId, { ...source, openQuestions: [] });
+    expect(resolveSidebarThreadStatus(answered)).toBe("working");
+  });
+
   it("shows a waiting guest message as a Request, below the agent's own requests", () => {
     expect(resolveSidebarThreadStatus({ ...idle, pendingGuestMessageCount: 1, runtime })).toBe(
       "request",

@@ -76,6 +76,7 @@ export interface ThreadSnoozeShell extends QueuedThreadShell {
   readonly hasPendingApprovals: boolean;
   readonly hasPendingUserInput: boolean;
   readonly pendingUserInputAt?: string | null;
+  readonly openQuestions?: ReadonlyArray<unknown>;
   readonly pendingSubagentRequest?: PendingSubagentRequest | null;
   readonly pendingGuestMessageCount?: number;
 }
@@ -99,8 +100,12 @@ export function threadRaisedHandWhileSnoozed(shell: ThreadSnoozeShell): boolean 
   const questionAt = pendingQuestionAt(shell);
   // Snoozing an existing question means "ask me later". Only a new question
   // wakes it early; missing or invalid timestamps keep the request visible.
+  // Reply-form questions have no timestamp to compare, so they never end a snooze.
+  const providerAsks =
+    request?.kind === "user_input" ||
+    (shell.hasPendingUserInput && (shell.openQuestions?.length ?? 0) === 0);
   if (
-    (shell.hasPendingUserInput || request?.kind === "user_input") &&
+    providerAsks &&
     (shell.snoozedAt == null ||
       questionAt == null ||
       !(Date.parse(questionAt) <= Date.parse(shell.snoozedAt)))

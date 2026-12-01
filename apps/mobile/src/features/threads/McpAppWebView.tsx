@@ -202,8 +202,10 @@ export function ThreadMcpApp(props: {
   const conversation = useThreadShell(
     scopeThreadRef(props.environmentId, props.conversationThreadId),
   );
+  // The provider's own question, not a reply-form one: those wait without closing the app.
   const awaitingUser =
-    conversation?.hasPendingApprovals === true || conversation?.hasPendingUserInput === true;
+    conversation?.hasPendingApprovals === true ||
+    conversation?.source.pendingRuntimeRequest?.kind === "user_input";
   const live = {
     awaitingUser,
     theme,
