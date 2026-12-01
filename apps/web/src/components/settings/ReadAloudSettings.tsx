@@ -67,6 +67,8 @@ export function ReadAloudControls({ environmentId }: { environmentId: Environmen
   const update = useAtomCommand(serverEnvironment.updateSettings, { reportFailure: true });
   const voice = settings?.readAloudVoiceId ?? "beatrice_32";
   const rate = settings?.readAloudRate ?? 1.15;
+  const known = voices.find((entry) => entry.id === voice);
+  const [customOpen, setCustomOpen] = useState(false);
   const save = (patch: ServerSettingsPatch) => {
     if (environmentId && canManage) void update({ environmentId, input: { patch } });
   };
@@ -78,12 +80,13 @@ export function ReadAloudControls({ environmentId }: { environmentId: Environmen
       <Select
         value={voice}
         onValueChange={(value) => {
+          setCustomOpen(value === "custom");
           if (value && value !== "custom") save({ readAloudVoiceId: value });
         }}
         disabled={!canManage}
       >
         <SelectTrigger id={`${id}-voice`} size="sm">
-          <SelectValue>{voice}</SelectValue>
+          <SelectValue>{known?.name ?? voice}</SelectValue>
         </SelectTrigger>
         <SelectPopup>
           {voices.map((entry) => (
@@ -96,17 +99,19 @@ export function ReadAloudControls({ environmentId }: { environmentId: Environmen
           </SelectItem>
         </SelectPopup>
       </Select>
-      <Input
-        key={voice}
-        aria-label={gt("Custom voice ID")}
-        defaultValue={voice}
-        disabled={!canManage}
-        maxLength={160}
-        onBlur={(event) => {
-          const value = event.target.value.trim();
-          if (value && value !== voice) save({ readAloudVoiceId: value });
-        }}
-      />
+      {(customOpen || !known) && (
+        <Input
+          key={voice}
+          aria-label={gt("Custom voice ID")}
+          defaultValue={voice}
+          disabled={!canManage}
+          maxLength={160}
+          onBlur={(event) => {
+            const value = event.target.value.trim();
+            if (value && value !== voice) save({ readAloudVoiceId: value });
+          }}
+        />
+      )}
       <Label htmlFor={`${id}-rate`}>
         <T>Speed</T>
       </Label>
@@ -176,7 +181,7 @@ export function ReadAloudSettings({ environmentId }: { environmentId: Environmen
     setBusy(false);
   };
   return (
-    <div className="grid max-w-lg gap-3">
+    <div className="grid max-w-lg gap-3 p-4">
       <p className="text-sm text-muted-foreground">
         <T>
           Reply text is sent to Speechify using the key saved on this environment. Automatic reading
