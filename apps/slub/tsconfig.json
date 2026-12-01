@@ -27,6 +27,8 @@
     "node_modules",
     "scripts/seed-groq-key-impl.ts",
     "threadSummaryServer.ts",
-    "tests/threadSummary.test.ts"
+    "tests/threadSummary.test.ts",
+    "asanaServer.ts",
+    "tests/asana.test.ts"
   ]
 }

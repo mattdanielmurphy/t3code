@@ -1,6 +1,16 @@
 {
   "extends": "../server/tsconfig.json",
   "compilerOptions": { "composite": false, "rootDir": "../..", "types": ["node"] },
-  "include": ["threadSummaryServer.ts", "threadSummaryContract.ts", "tests/threadSummary.test.ts"],
+  "include": [
+    "threadSummaryServer.ts",
+    "threadSummaryContract.ts",
+    "tests/threadSummary.test.ts",
+    "asanaServer.ts",
+    "asanaApi.ts",
+    "asanaCore.ts",
+    "asanaContract.ts",
+    "asanaLinks.ts",
+    "tests/asana.test.ts"
+  ],
   "exclude": ["tmp", "node_modules"]
 }

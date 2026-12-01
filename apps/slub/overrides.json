@@ -449,6 +449,14 @@
         {
           "before": "if (handleOpenUrl(url)) event.preventDefault();",
           "after": "if (handleOpenUrl(url.replace(/^slubcode:/i, \"t3code:\"))) event.preventDefault();"
+        },
+        {
+          "before": "if (!value || (promptLinkAppPath(value) === null && readPairingAppLink(value) === null))",
+          "after": "if (\n          !value ||\n          (promptLinkAppPath(value) === null &&\n            readPairingAppLink(value) === null &&\n            !isSlubLink(value))\n        )"
+        },
+        {
+          "before": "import { readPairingAppLink } from \"@t3tools/shared/remote\";",
+          "after": "import { readPairingAppLink } from \"@t3tools/shared/remote\";\nimport { isSlubLink } from \"../../../slub/asanaLinks.ts\";"
         }
       ]
     },
@@ -694,23 +702,23 @@
     {
       "upstream": "packages/contracts/src/rpc.ts",
       "blob": "f99279b911a14d7705581b1feeb264678fc15512",
-      "reason": "Slub's two settings-defaults methods: read the live defaults, and promote one (owner only)",
+      "reason": "Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method",
       "edits": [
         {
           "before": "import { SecretReference } from \"./secretReference.ts\";",
-          "after": "import { SecretReference } from \"./secretReference.ts\";\nimport {\n  SlubDefaultsError,\n  SlubDefaultsInfo,\n  SlubPromoteDefaultInput,\n  SlubPromoteDefaultResult,\n} from \"../../../apps/slub/defaultsContract.ts\";\nimport { SelfUpdateStatusResult, SelfUpdateError } from \"../../../apps/slub/selfUpdateContract.ts\";\nimport {\n  SlubThreadSummaryError,\n  SlubThreadSummaryInput,\n  SlubThreadSummaryResult,\n} from \"../../../apps/slub/threadSummaryContract.ts\";"
+          "after": "import { SecretReference } from \"./secretReference.ts\";\nimport {\n  SlubDefaultsError,\n  SlubDefaultsInfo,\n  SlubPromoteDefaultInput,\n  SlubPromoteDefaultResult,\n} from \"../../../apps/slub/defaultsContract.ts\";\nimport { SelfUpdateStatusResult, SelfUpdateError } from \"../../../apps/slub/selfUpdateContract.ts\";\nimport {\n  SlubThreadSummaryError,\n  SlubThreadSummaryInput,\n  SlubThreadSummaryResult,\n} from \"../../../apps/slub/threadSummaryContract.ts\";\nimport {\n  SlubAsanaError,\n  SlubAsanaInput,\n  SlubAsanaResult,\n} from \"../../../apps/slub/asanaContract.ts\";"
         },
         {
           "before": "  serverCheckSecretSource: \"server.checkSecretSource\",",
-          "after": "  serverCheckSecretSource: \"server.checkSecretSource\",\n  serverSlubDefaultsInfo: \"server.slubDefaultsInfo\",\n  serverSlubSelfUpdateStatus: \"server.slubSelfUpdateStatus\",\n  serverSlubSelfUpdateInstall: \"server.slubSelfUpdateInstall\",\n  serverSlubPromoteDefault: \"server.slubPromoteDefault\",\n  serverSlubThreadSummary: \"server.slubThreadSummary\","
+          "after": "  serverCheckSecretSource: \"server.checkSecretSource\",\n  serverSlubDefaultsInfo: \"server.slubDefaultsInfo\",\n  serverSlubSelfUpdateStatus: \"server.slubSelfUpdateStatus\",\n  serverSlubSelfUpdateInstall: \"server.slubSelfUpdateInstall\",\n  serverSlubPromoteDefault: \"server.slubPromoteDefault\",\n  serverSlubThreadSummary: \"server.slubThreadSummary\",\n  serverSlubAsana: \"server.slubAsana\","
         },
         {
           "before": "const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {",
-          "after": "const WsServerSlubSelfUpdateStatusRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateStatus, {\n  payload: Schema.Struct({}), success: SelfUpdateStatusResult, error: EnvironmentAuthorizationError,\n});\nconst WsServerSlubSelfUpdateInstallRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateInstall, {\n  payload: Schema.Struct({}), success: Schema.Boolean, error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubDefaultsInfoRpc = Rpc.make(WS_METHODS.serverSlubDefaultsInfo, {\n  payload: Schema.Struct({}),\n  success: SlubDefaultsInfo,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubPromoteDefaultRpc = Rpc.make(WS_METHODS.serverSlubPromoteDefault, {\n  payload: SlubPromoteDefaultInput,\n  success: SlubPromoteDefaultResult,\n  error: Schema.Union([SlubDefaultsError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubThreadSummaryRpc = Rpc.make(WS_METHODS.serverSlubThreadSummary, {\n  payload: SlubThreadSummaryInput,\n  success: SlubThreadSummaryResult,\n  error: Schema.Union([SlubThreadSummaryError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
+          "after": "const WsServerSlubSelfUpdateStatusRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateStatus, {\n  payload: Schema.Struct({}), success: SelfUpdateStatusResult, error: EnvironmentAuthorizationError,\n});\nconst WsServerSlubSelfUpdateInstallRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateInstall, {\n  payload: Schema.Struct({}), success: Schema.Boolean, error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubDefaultsInfoRpc = Rpc.make(WS_METHODS.serverSlubDefaultsInfo, {\n  payload: Schema.Struct({}),\n  success: SlubDefaultsInfo,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubPromoteDefaultRpc = Rpc.make(WS_METHODS.serverSlubPromoteDefault, {\n  payload: SlubPromoteDefaultInput,\n  success: SlubPromoteDefaultResult,\n  error: Schema.Union([SlubDefaultsError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubThreadSummaryRpc = Rpc.make(WS_METHODS.serverSlubThreadSummary, {\n  payload: SlubThreadSummaryInput,\n  success: SlubThreadSummaryResult,\n  error: Schema.Union([SlubThreadSummaryError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubAsanaRpc = Rpc.make(WS_METHODS.serverSlubAsana, {\n  payload: SlubAsanaInput,\n  success: SlubAsanaResult,\n  error: Schema.Union([SlubAsanaError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
         },
         {
           "before": "  WsServerCheckSecretSourceRpc,\n",
-          "after": "  WsServerCheckSecretSourceRpc,\n  WsServerSlubDefaultsInfoRpc,\n  WsServerSlubSelfUpdateStatusRpc,\n  WsServerSlubSelfUpdateInstallRpc,\n  WsServerSlubPromoteDefaultRpc,\n  WsServerSlubThreadSummaryRpc,\n"
+          "after": "  WsServerCheckSecretSourceRpc,\n  WsServerSlubDefaultsInfoRpc,\n  WsServerSlubSelfUpdateStatusRpc,\n  WsServerSlubSelfUpdateInstallRpc,\n  WsServerSlubPromoteDefaultRpc,\n  WsServerSlubThreadSummaryRpc,\n  WsServerSlubAsanaRpc,\n"
         }
       ]
     },
@@ -721,7 +729,7 @@
       "edits": [
         {
           "before": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n",
-          "after": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubDefaultsInfo]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateStatus]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateInstall]: AuthEnvironmentMaintainScope,\n  // Promoting a default edits the Slub checkout, so it needs the same scope as changing settings.\n  [WS_METHODS.serverSlubPromoteDefault]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n"
+          "after": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubDefaultsInfo]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateStatus]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubSelfUpdateInstall]: AuthEnvironmentMaintainScope,\n  // Promoting a default edits the Slub checkout, so it needs the same scope as changing settings.\n  [WS_METHODS.serverSlubPromoteDefault]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubThreadSummary]: AuthOrchestrationReadScope,\n  // The Asana token is a secret, so every Asana action needs the same scope as changing settings.\n  [WS_METHODS.serverSlubAsana]: AuthSettingsWriteScope,\n"
         }
       ]
     },
@@ -732,7 +740,7 @@
       "edits": [
         {
           "before": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n",
-          "after": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n  [WS_METHODS.serverSlubDefaultsInfo]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateStatus]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateInstall]: \"server\",\n  [WS_METHODS.serverSlubPromoteDefault]: \"server\",\n  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n"
+          "after": "  [WS_METHODS.serverCheckSecretSource]: \"server\",\n  [WS_METHODS.serverSlubDefaultsInfo]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateStatus]: \"server\",\n  [WS_METHODS.serverSlubSelfUpdateInstall]: \"server\",\n  [WS_METHODS.serverSlubPromoteDefault]: \"server\",\n  [WS_METHODS.serverSlubThreadSummary]: \"server\",\n  [WS_METHODS.serverSlubAsana]: \"server\",\n"
         }
       ]
     },
@@ -743,11 +751,11 @@
       "edits": [
         {
           "before": "import { requestUrl } from \"./requestUrl.ts\";",
-          "after": "import { requestUrl } from \"./requestUrl.ts\";\nimport { promoteDefaultEffect, slubDefaultsInfoEffect } from \"../../slub/defaultsServer.ts\";\nimport { slubThreadSummaryEffect } from \"../../slub/threadSummaryServer.ts\";\nimport { selfUpdateStatusEffect, installSelfUpdateEffect } from \"../../slub/selfUpdateServer.ts\";"
+          "after": "import { requestUrl } from \"./requestUrl.ts\";\nimport { promoteDefaultEffect, slubDefaultsInfoEffect } from \"../../slub/defaultsServer.ts\";\nimport { slubThreadSummaryEffect } from \"../../slub/threadSummaryServer.ts\";\nimport { slubAsanaEffect } from \"../../slub/asanaServer.ts\";\nimport { selfUpdateStatusEffect, installSelfUpdateEffect } from \"../../slub/selfUpdateServer.ts\";"
         },
         {
           "before": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n",
-          "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubSelfUpdateStatus]: (_input) => selfUpdateStatusEffect(config.baseDir),\n        [WS_METHODS.serverSlubSelfUpdateInstall]: (_input) => installSelfUpdateEffect(config.baseDir),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n"
+          "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubSelfUpdateStatus]: (_input) => selfUpdateStatusEffect(config.baseDir),\n        [WS_METHODS.serverSlubSelfUpdateInstall]: (_input) => installSelfUpdateEffect(config.baseDir),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n        [WS_METHODS.serverSlubAsana]: (input) => slubAsanaEffect(input),\n"
         }
       ]
     },
@@ -758,7 +766,7 @@
       "edits": [
         {
           "before": "    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {",
-          "after": "    slubSelfUpdateStatus: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-status\", tag: WS_METHODS.serverSlubSelfUpdateStatus,\n    }),\n    slubSelfUpdateInstall: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-install\", tag: WS_METHODS.serverSlubSelfUpdateInstall,\n    }),\n    slubDefaultsInfo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-defaults-info\",\n      tag: WS_METHODS.serverSlubDefaultsInfo,\n    }),\n    slubPromoteDefault: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-promote-default\",\n      tag: WS_METHODS.serverSlubPromoteDefault,\n    }),\n    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {"
+          "after": "    slubSelfUpdateStatus: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-status\", tag: WS_METHODS.serverSlubSelfUpdateStatus,\n    }),\n    slubSelfUpdateInstall: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-self-update-install\", tag: WS_METHODS.serverSlubSelfUpdateInstall,\n    }),\n    slubDefaultsInfo: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-defaults-info\",\n      tag: WS_METHODS.serverSlubDefaultsInfo,\n    }),\n    slubPromoteDefault: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-promote-default\",\n      tag: WS_METHODS.serverSlubPromoteDefault,\n    }),\n    slubThreadSummary: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-summary\",\n      tag: WS_METHODS.serverSlubThreadSummary,\n    }),\n    slubAsana: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-asana\",\n      tag: WS_METHODS.serverSlubAsana,\n    }),\n    listTextGeneratorModels: createEnvironmentRpcCommand(runtime, {"
         }
       ]
     },
@@ -1333,6 +1341,14 @@
         {
           "before": "          .settleThread({ ...common, byOwnAgent: caller?.id === projection.thread.id })",
           "after": "          .settleThread({\n            ...common,\n            byOwnAgent: caller?.id === projection.thread.id,\n            ...settlementField(input),\n          })"
+        },
+        {
+          "before": "import { ThreadToolkit } from \"./tools.ts\";",
+          "after": "import { ThreadToolkit } from \"./tools.ts\";\nimport { threadCardAction } from \"../../../../../slub/asanaServer.ts\";"
+        },
+        {
+          "before": "export const layer = McpToolAccess.toLayer(ThreadToolkit, {",
+          "after": "const threadCard = Effect.fn(\"mcp.threadCard\")(\n  function* (input: {\n    readonly action: \"read\" | \"link\" | \"unlink\";\n    readonly threadId?: ThreadId | undefined;\n    readonly card?: string | undefined;\n  }) {\n    const { projection } = yield* readThread(input.threadId);\n    const threadId = projection.thread.id;\n    const card =\n      input.action === \"link\"\n        ? yield* threadCardAction({\n            action: \"link\",\n            threadId,\n            projectId: projection.thread.projectId,\n            card: yield* required(input.card, \"card\"),\n          })\n        : yield* threadCardAction({ action: input.action, threadId });\n    return { card };\n  },\n  (effect) =>\n    effect.pipe(\n      Effect.catchTags({\n        SlubAsanaError: (error) =>\n          Effect.fail(\n            new OrchestratorMcpFailure({ code: \"orchestration_error\", message: error.message }),\n          ),\n        SqlError: () =>\n          Effect.fail(\n            new OrchestratorMcpFailure({\n              code: \"orchestration_error\",\n              message: \"The Asana link store is unavailable.\",\n            }),\n          ),\n      }),\n    ),\n);\n\nexport const layer = McpToolAccess.toLayer(ThreadToolkit, {\n  t3_thread_card: McpToolAccess.either(\n    (input) => input.action === \"read\",\n    McpToolAccess.reads(threadCard),\n    writesThread(threadCard),\n  ),"
         }
       ]
     },
@@ -1397,6 +1413,18 @@
         {
           "before": "    snoozedUntil: Schema.optional(IsoDateTime),\n  }),\n  success: Schema.Union([\n    OrchestrationV2DispatchCommandResult,\n    Schema.Struct({ settlesWhenTurnEnds",
           "after": "    snoozedUntil: Schema.optional(IsoDateTime),\n    note: Schema.optional(Schema.String),\n    outcome: Schema.optional(SettlementOutcome),\n  }),\n  success: Schema.Union([\n    OrchestrationV2DispatchCommandResult,\n    Schema.Struct({ settlesWhenTurnEnds"
+        },
+        {
+          "before": "import * as McpInvocationContext from \"../../McpInvocationContext.ts\";",
+          "after": "import * as McpInvocationContext from \"../../McpInvocationContext.ts\";\nimport { SlubAsanaAgentCard } from \"../../../../../slub/asanaContract.ts\";"
+        },
+        {
+          "before": "export const ThreadToolkit = Toolkit.make(",
+          "after": "const ThreadCardTool = Tool.make(\"t3_thread_card\", {\n  description:\n    \"Read, set or clear the Asana card linked to a thread. Omit `threadId` for this thread. link: `card` is an Asana task URL or id. Threads in a project with an Asana board get a card on their own; unlink stops that for the thread.\",\n  parameters: Schema.Struct({\n    environmentId: OrchestratorMcpEnvironmentTarget,\n    threadId: Schema.optional(ThreadId),\n    action: Schema.Literals([\"read\", \"link\", \"unlink\"]),\n    card: Schema.optional(Schema.String),\n  }),\n  success: Schema.Struct({ card: Schema.NullOr(SlubAsanaAgentCard) }),\n  failure: OrchestratorMcpFailure,\n  failureMode: \"return\" as const,\n  dependencies: [McpInvocationContext.McpInvocationContext, ThreadManagementService.ThreadManagementService],\n})\n  .annotate(Tool.Title, \"Asana card of a thread\")\n  .annotate(Tool.Strict, true)\n  .annotate(Tool.Destructive, false)\n  .annotate(Tool.OpenWorld, true);\n\nexport const ThreadToolkit = Toolkit.make("
+        },
+        {
+          "before": "  SubmitOutputTool,\n);",
+          "after": "  SubmitOutputTool,\n  ThreadCardTool,\n);"
         }
       ]
     },
@@ -1467,49 +1495,49 @@
     {
       "upstream": "packages/contracts/src/orchestratorMcp.ts",
       "blob": "49595364ad78677fe9d15f26e2314c692ec4a2cd",
-      "reason": "Agents read a thread's rolling summary with t3_thread_read",
+      "reason": "Agents read a thread's rolling summary with t3_thread_read; and its Asana card",
       "edits": [
         {
           "before": "  earlierPosition: Schema.optional(Schema.NullOr(NonNegativeInt)),\n});\nexport type OrchestratorMcpThreadReadResult",
-          "after": "  earlierPosition: Schema.optional(Schema.NullOr(NonNegativeInt)),\n  /** The thread's rolling summary, when it has one. */\n  summary: Schema.optional(Schema.String),\n});\nexport type OrchestratorMcpThreadReadResult"
+          "after": "  earlierPosition: Schema.optional(Schema.NullOr(NonNegativeInt)),\n  /** The thread's rolling summary, when it has one. */\n  summary: Schema.optional(Schema.String),\n  /** The Asana card the thread is linked to, when it has one. */\n  card: Schema.optional(\n    Schema.Struct({ taskGid: Schema.String, name: Schema.String, url: Schema.String }),\n  ),\n});\nexport type OrchestratorMcpThreadReadResult"
         }
       ]
     },
     {
       "upstream": "apps/server/src/mcp/OrchestratorMcpService.ts",
       "blob": "5c80c95805dea2ca0b72d942a7daf8e45cfd3a9b",
-      "reason": "t3_thread_read returns the thread's rolling summary",
+      "reason": "t3_thread_read returns the thread's rolling summary and its Asana card",
       "edits": [
         {
           "before": "import { formatThreadLink } from \"@t3tools/shared/threadLinks\";",
-          "after": "import { formatThreadLink } from \"@t3tools/shared/threadLinks\";\nimport { formatSummaryForAgent } from \"../../../slub/threadSummaryContract.ts\";\nimport { readThreadSummary } from \"../../../slub/threadSummaryServer.ts\";"
+          "after": "import { formatThreadLink } from \"@t3tools/shared/threadLinks\";\nimport { formatSummaryForAgent } from \"../../../slub/threadSummaryContract.ts\";\nimport { readThreadSummary } from \"../../../slub/threadSummaryServer.ts\";\nimport { readThreadCard } from \"../../../slub/asanaServer.ts\";"
         },
         {
           "before": "      return {\n        thread,\n        recentRuns,\n        items,\n        nextPosition: items.at(-1)?.position ?? null,",
-          "after": "      const threadSummary = yield* readThreadSummary(input.threadId);\n      return {\n        thread,\n        recentRuns,\n        items,\n        nextPosition: items.at(-1)?.position ?? null,"
+          "after": "      const threadSummary = yield* readThreadSummary(input.threadId);\n      const threadCard = yield* readThreadCard(input.threadId);\n      return {\n        thread,\n        recentRuns,\n        items,\n        nextPosition: items.at(-1)?.position ?? null,"
         },
         {
           "before": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n      } satisfies OrchestratorMcpThreadReadResult;",
-          "after": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n        ...(threadSummary.enabled && threadSummary.summary !== null\n          ? { summary: formatSummaryForAgent(threadSummary.summary) }\n          : {}),\n      } satisfies OrchestratorMcpThreadReadResult;"
+          "after": "        earlierPosition: timeline.hasEarlier || start > 0 ? (items[0]?.position ?? null) : null,\n        ...(threadSummary.enabled && threadSummary.summary !== null\n          ? { summary: formatSummaryForAgent(threadSummary.summary) }\n          : {}),\n        ...(threadCard === null ? {} : { card: threadCard }),\n      } satisfies OrchestratorMcpThreadReadResult;"
         }
       ]
     },
     {
       "upstream": "apps/server/src/server.ts",
       "blob": "491669209f7bf5e4e149f378720a9ab2bb11c64b",
-      "reason": "Keeps each thread's rolling summary up to date when a turn settles",
+      "reason": "Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card",
       "edits": [
         {
           "before": "import * as ThreadSettlementService from \"./orchestration-v2/ThreadSettlementService.ts\";",
-          "after": "import * as ThreadSettlementService from \"./orchestration-v2/ThreadSettlementService.ts\";\nimport * as SlubThreadSummary from \"../../slub/threadSummaryServer.ts\";"
+          "after": "import * as ThreadSettlementService from \"./orchestration-v2/ThreadSettlementService.ts\";\nimport * as SlubThreadSummary from \"../../slub/threadSummaryServer.ts\";\nimport * as SlubAsana from \"../../slub/asanaServer.ts\";"
         },
         {
           "before": "const layerThreadPullRequestWorker = Layer.effectDiscard(",
-          "after": "const layerThreadSummaryWorker = Layer.effectDiscard(\n  SlubThreadSummary.make().pipe(Effect.flatMap((service) => service.start())),\n).pipe(Layer.provide(ProjectionStoreV2.layer));\n\nconst layerThreadPullRequestWorker = Layer.effectDiscard("
+          "after": "const layerThreadSummaryWorker = Layer.effectDiscard(\n  SlubThreadSummary.make().pipe(Effect.flatMap((service) => service.start())),\n).pipe(Layer.provide(ProjectionStoreV2.layer));\n\nconst layerAsanaWorker = Layer.effectDiscard(\n  SlubAsana.make().pipe(Effect.flatMap((service) => service.start())),\n).pipe(Layer.provide(ProjectionStoreV2.layer));\n\nconst layerThreadPullRequestWorker = Layer.effectDiscard("
         },
         {
           "before": "  layerThreadSettlementWorker,\n  layerIdleCompactionWorker,\n",
-          "after": "  layerThreadSettlementWorker,\n  layerIdleCompactionWorker,\n  layerThreadSummaryWorker,\n"
+          "after": "  layerThreadSettlementWorker,\n  layerIdleCompactionWorker,\n  layerThreadSummaryWorker,\n  layerAsanaWorker,\n"
         }
       ]
     },
@@ -1520,7 +1548,7 @@
       "edits": [
         {
           "before": "  | \"find\"\n  | \"new-thread-on-branch\"",
-          "after": "  | \"find\"\n  | \"summary\"\n  | \"new-thread-on-branch\""
+          "after": "  | \"find\"\n  | \"summary\"\n  | \"asana-board\"\n  | \"new-thread-on-branch\""
         },
         {
           "before": "    \"find\",\n    \"new-thread-on-branch\",",
@@ -1528,7 +1556,11 @@
         },
         {
           "before": "      ? [{ id: \"find\" as const, label: resolve(msg(\"Find in thread\")), icon: \"text-search\" }]\n      : []),\n",
-          "after": "      ? [{ id: \"find\" as const, label: resolve(msg(\"Find in thread\")), icon: \"text-search\" }]\n      : []),\n    { id: \"summary\" as const, label: \"Summary\", icon: \"message-square\" },\n"
+          "after": "      ? [{ id: \"find\" as const, label: resolve(msg(\"Find in thread\")), icon: \"text-search\" }]\n      : []),\n    { id: \"summary\" as const, label: \"Summary\", icon: \"message-square\" },\n    ...(state.canOpenAsanaBoard\n      ? [{ id: \"asana-board\" as const, label: \"Open Asana board\", icon: \"folder\" }]\n      : []),\n"
+        },
+        {
+          "before": "  readonly canTurnIntoProject?: boolean;\n}",
+          "after": "  readonly canTurnIntoProject?: boolean;\n  /** Asana is connected and the thread's project has a board. */\n  readonly canOpenAsanaBoard?: boolean;\n}"
         }
       ]
     },
@@ -1539,11 +1571,15 @@
       "edits": [
         {
           "before": "import { useRouter } from \"@tanstack/react-router\";",
-          "after": "import { useRouter } from \"@tanstack/react-router\";\nimport { openThreadSummary } from \"../../../slub/threadSummaryStore\";"
+          "after": "import { useRouter } from \"@tanstack/react-router\";\nimport { openThreadSummary } from \"../../../slub/threadSummaryStore\";\nimport { openAsanaBoardForThread } from \"../../../slub/AsanaBoard\";\nimport { hasAsanaBoard } from \"../../../slub/asanaStore\";"
         },
         {
           "before": "        case \"find\":\n          onFind?.(threadRef);\n          return;",
-          "after": "        case \"summary\":\n          void openThreadSummary(threadRef, thread.title);\n          return;\n        case \"find\":\n          onFind?.(threadRef);\n          return;"
+          "after": "        case \"asana-board\":\n          void openAsanaBoardForThread(threadRef, thread.projectId);\n          return;\n        case \"summary\":\n          void openThreadSummary(threadRef, thread.title);\n          return;\n        case \"find\":\n          onFind?.(threadRef);\n          return;"
+        },
+        {
+          "before": "      canTurnIntoProject: canTurnThreadIntoProject(threadRef),\n    });",
+          "after": "      canTurnIntoProject: canTurnThreadIntoProject(threadRef),\n      canOpenAsanaBoard: hasAsanaBoard(threadRef),\n    });"
         }
       ]
     },
@@ -1554,11 +1590,11 @@
       "edits": [
         {
           "before": "import { ThreadTitleInstructionsSettings } from \"./ThreadTitleInstructionsSettings\";",
-          "after": "import { ThreadTitleInstructionsSettings } from \"./ThreadTitleInstructionsSettings\";\nimport { SlubThreadSummarySetting } from \"../../../../slub/ThreadSummary\";"
+          "after": "import { ThreadTitleInstructionsSettings } from \"./ThreadTitleInstructionsSettings\";\nimport { SlubThreadSummarySetting } from \"../../../../slub/ThreadSummary\";\nimport { SlubAsanaSettings } from \"../../../../slub/AsanaBoard\";"
         },
         {
           "before": "          <ThreadTitleInstructionsSettings />\n",
-          "after": "          <ThreadTitleInstructionsSettings />\n          <SlubThreadSummarySetting />\n"
+          "after": "          <ThreadTitleInstructionsSettings />\n          <SlubThreadSummarySetting />\n          <SlubAsanaSettings />\n"
         }
       ]
     },
@@ -1706,6 +1742,104 @@
         {
           "before": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    const projects = readProjects();",
           "after": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    announceNewThread();\n    const projects = readProjects();"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/shared/src/t3McpToolPresentation.ts",
+      "blob": "860f28c44f0a163cc1433c89f0b71099141ba508",
+      "reason": "The Asana card tool has a name in the activity feed",
+      "edits": [
+        {
+          "before": "  t3_thread_update: tool([\"Update\", \"Updating\", \"Updated\", \"T3 thread metadata\"], \"thread-update\"),",
+          "after": "  t3_thread_update: tool([\"Update\", \"Updating\", \"Updated\", \"T3 thread metadata\"], \"thread-update\"),\n  t3_thread_card: tool([\"Use\", \"Using\", \"Used\", \"a thread's Asana card\"], \"thread-update\"),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ChatHeader.tsx",
+      "blob": "0b11a6c7f1242acb77be369e19f8d10074d4a5cb",
+      "reason": "Asana: board button and card chip, Settings rows, link routing",
+      "edits": [
+        {
+          "before": "import { GuestShareIndicator } from \"./GuestShareControls\";",
+          "after": "import { GuestShareIndicator } from \"./GuestShareControls\";\nimport { AsanaThreadControls } from \"../../../../slub/AsanaBoard\";"
+        },
+        {
+          "before": "      {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}\n",
+          "after": "      {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}\n      {isServerThread && activeProject ? (\n        <AsanaThreadControls threadRef={activeThreadRef} projectId={activeProject.id} />\n      ) : null}\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/settings/ProjectSettingsPanel.tsx",
+      "blob": "d10dfaaa8f45550c50f075fd6159e8aed910e78a",
+      "reason": "Asana: board button and card chip, Settings rows, link routing",
+      "edits": [
+        {
+          "before": "import { ProjectDefaultsSettings } from \"./ProjectDefaultsSettings\";",
+          "after": "import { ProjectDefaultsSettings } from \"./ProjectDefaultsSettings\";\nimport { ProjectAsanaBoardRow } from \"../../../../slub/AsanaBoard\";"
+        },
+        {
+          "before": "        </SettingsSection>\n        <ProjectDefaultsSettings category=\"project\" />",
+          "after": "          <ProjectAsanaBoardRow members={group.memberProjects} />\n        </SettingsSection>\n        <ProjectDefaultsSettings category=\"project\" />"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/desktop/DesktopWebLinkCoordinator.tsx",
+      "blob": "35bbd9482d06513b4574fb55570622e680eeb46c",
+      "reason": "Asana: board button and card chip, Settings rows, link routing",
+      "edits": [
+        {
+          "before": "import { stackedThreadToast, toastManager } from \"../ui/toast\";",
+          "after": "import { stackedThreadToast, toastManager } from \"../ui/toast\";\nimport { routeSlubLink, useSlubLinkRouter } from \"../../../../slub/AsanaBoard\";"
+        },
+        {
+          "before": "  const router = useRouter();\n  const gt = useGT();",
+          "after": "  const router = useRouter();\n  useSlubLinkRouter(router);\n  const gt = useGT();"
+        },
+        {
+          "before": "  const openLink = useEffectEvent(async (url: string) => {\n    const pairingUrl",
+          "after": "  const openLink = useEffectEvent(async (url: string) => {\n    if (await routeSlubLink(url)) return;\n    const pairingUrl"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/browser/ElectronBrowserHost.tsx",
+      "blob": "e818b4b400dc1fb9ae2f615092c70cc2c4609b26",
+      "reason": "Asana: board button and card chip, Settings rows, link routing",
+      "edits": [
+        {
+          "before": "import { useBrowserPointerStore } from \"./browserPointerStore\";",
+          "after": "import { useBrowserPointerStore } from \"./browserPointerStore\";\nimport { routeSlubLink } from \"../../../slub/AsanaBoard\";"
+        },
+        {
+          "before": "  void openUrlInPreview({\n    threadRef: source.threadRef,\n    url,\n    openPreview: (input) => runAtomCommand(appAtomRegistry, previewEnvironment.open, input),\n    profileId: source.snapshot.profileId,\n    background,\n  });",
+          "after": "  // A card's link to a thread or a new thread opens in the app, not as a page in the pane.\n  void routeSlubLink(url).then((handled) =>\n    handled\n      ? undefined\n      : openUrlInPreview({\n          threadRef: source.threadRef,\n          url,\n          openPreview: (input) => runAtomCommand(appAtomRegistry, previewEnvironment.open, input),\n          profileId: source.snapshot.profileId,\n          background,\n        }),\n  );"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/desktop/src/preview/Manager.ts",
+      "blob": "eaa2f51d52af4859f02b4b314f7dfbce98e7b3eb",
+      "reason": "A card's thread link clicked in the side pane opens in the app instead of loading the bounce page",
+      "edits": [
+        {
+          "before": "import { DEFAULT_RECORDING_INPUT_OPTIONS, type RecordingInputOptions } from \"./RecordingInput.ts\";",
+          "after": "import { DEFAULT_RECORDING_INPUT_OPTIONS, type RecordingInputOptions } from \"./RecordingInput.ts\";\nimport { isSlubLink } from \"../../../slub/asanaLinks.ts\";"
+        },
+        {
+          "before": "    yield* Scope.addFinalizer(\n      scope,\n      attempt({ operation: \"detachListeners\", tabId, webContentsId: wc.id }, () => {",
+          "after": "    const slubNavigation = (event: { preventDefault: () => void }, url: string) => {\n      if (!isSlubLink(url)) return;\n      event.preventDefault();\n      runFork(emitOpenLink({ tabId, url, background: false }));\n    };\n    yield* Scope.addFinalizer(\n      scope,\n      attempt({ operation: \"detachListeners\", tabId, webContentsId: wc.id }, () => {"
+        },
+        {
+          "before": "        wc.off(\"before-mouse-event\", beforeMouse);",
+          "after": "        wc.off(\"before-mouse-event\", beforeMouse);\n        wc.off(\"will-navigate\", slubNavigation as never);"
+        },
+        {
+          "before": "        wc.on(\"before-mouse-event\", beforeMouse);",
+          "after": "        wc.on(\"before-mouse-event\", beforeMouse);\n        wc.on(\"will-navigate\", slubNavigation as never);"
         }
       ]
     }

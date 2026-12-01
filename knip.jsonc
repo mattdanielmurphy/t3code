@@ -54,13 +54,15 @@
     },
     "apps/slub": {
       // mobileOverlay.ts copies these into the staged iPhone app, which imports them there.
-      // Settlement*.tsx, SettleNoteField.tsx and useSaveSettlement.ts are imported only by override edits to upstream files.
+      // Settlement*.tsx, SettleNoteField.tsx, useSaveSettlement.ts, AsanaBoard.tsx and asanaStore.ts are imported only by override edits to upstream files.
       "ignore": [
         "mobile/*.tsx",
         "SettlementLines.tsx",
         "SettleWithNoteButton.tsx",
         "SettleNoteField.tsx",
         "useSaveSettlement.ts",
+        "AsanaBoard.tsx",
+        "asanaStore.ts",
       ],
     },
     "apps/server": {

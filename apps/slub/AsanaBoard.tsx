@@ -1,0 +1,537 @@
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { runAtomCommand } from "@t3tools/client-runtime/state/runtime";
+import { type EnvironmentId, ProjectId, type ScopedThreadRef } from "@t3tools/contracts";
+import { ChevronDownIcon, KanbanSquareIcon } from "lucide-react";
+import { useEffect, useState } from "react";
+import { canOpenLinksInApp } from "../web/src/browser/browserLinkTarget";
+import { openUrlInPreview, type OpenPreviewMutation } from "../web/src/browser/openFileInPreview";
+import { SettingsRow } from "../web/src/components/settings/settingsLayout";
+import { Button } from "../web/src/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+} from "../web/src/components/ui/dialog";
+import { Input } from "../web/src/components/ui/input";
+import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuTrigger,
+} from "../web/src/components/ui/menu";
+import { Switch } from "../web/src/components/ui/switch";
+import { stackedThreadToast, toastManager } from "../web/src/components/ui/toast";
+import { createNewThreadHandler } from "../web/src/hooks/useHandleNewThread";
+import { readLocalApi } from "../web/src/localApi";
+import { appAtomRegistry } from "../web/src/rpc/atomRegistry";
+import { readPrimaryEnvironmentId, usePrimaryEnvironmentId } from "../web/src/state/environments";
+import { previewEnvironment } from "../web/src/state/preview";
+import {
+  asanaCall,
+  knownLinkBases,
+  refreshThreadAsana,
+  setThreadAsana,
+  useThreadAsana,
+} from "./asanaStore.ts";
+import { parseSlubLink, type SlubLink } from "./asanaLinks.ts";
+import { promptFromCard } from "./asanaCore.ts";
+import type { SlubAsanaResult } from "./asanaContract.ts";
+
+const notify = (type: "error" | "success", title: string, description?: string): void => {
+  toastManager.add(
+    stackedThreadToast({ type, title, ...(description === undefined ? {} : { description }) }),
+  );
+};
+
+const openPreview: OpenPreviewMutation = (value) =>
+  runAtomCommand(appAtomRegistry, previewEnvironment.open, value, {
+    reportFailure: false,
+    reportDefect: false,
+  });
+
+/**
+ * Opens an Asana page: in the thread's side browser pane on the desktop app, and in a new tab on
+ * the web, because Asana refuses to be framed.
+ */
+export async function openAsanaUrl(threadRef: ScopedThreadRef, url: string): Promise<void> {
+  if (canOpenLinksInApp(threadRef)) {
+    const result = await openUrlInPreview({ threadRef, url, openPreview });
+    if (result._tag === "Success") return;
+  }
+  const api = readLocalApi();
+  if (api) await api.shell.openExternal(url);
+  else window.open(url, "_blank", "noopener,noreferrer");
+}
+
+/** The thread menu's "Open Asana board" item, which also fills the command palette. */
+export async function openAsanaBoardForThread(
+  threadRef: ScopedThreadRef,
+  projectId: string,
+): Promise<void> {
+  const outcome = await asanaCall(threadRef.environmentId, { action: "state", projectId });
+  if (!outcome.ok) return notify("error", "Could not reach Asana", outcome.message);
+  const { boardUrl, connected } = outcome.result;
+  if (!connected) return notify("error", "Asana is not connected", "Add a token in Settings.");
+  if (boardUrl === null) {
+    return notify("error", "No Asana board for this project", "Add one in the project's settings.");
+  }
+  await openAsanaUrl(threadRef, boardUrl);
+}
+
+// ── Opening Slub links ──────────────────────────────────────────────────────────────────────
+
+type LinkHandler = (link: SlubLink) => Promise<void>;
+let linkHandler: LinkHandler | null = null;
+
+/**
+ * Hands a link to the app when it is a Slub thread or new-from-card link. Answers whether it took
+ * the link, so the caller can fall through to its ordinary handling when it did not.
+ */
+export async function routeSlubLink(url: string): Promise<boolean> {
+  const link = parseSlubLink(url, [...knownLinkBases]);
+  if (link === null || linkHandler === null) return false;
+  await linkHandler(link);
+  return true;
+}
+
+type AppRouter = Parameters<typeof createNewThreadHandler>[0];
+
+async function handleSlubLink(router: AppRouter, link: SlubLink): Promise<void> {
+  if (link.kind === "thread") {
+    await router.navigate({
+      to: "/$environmentId/$threadId",
+      params: { environmentId: link.environmentId, threadId: link.threadId },
+    });
+    return;
+  }
+  const environmentId = readPrimaryEnvironmentId();
+  if (environmentId === null) {
+    return notify("error", "Could not open the card", "This computer is not connected yet.");
+  }
+  const outcome = await asanaCall(environmentId, { action: "card", taskGid: link.taskGid });
+  if (!outcome.ok) return notify("error", "Could not open the card", outcome.message);
+  const card = outcome.result.card;
+  if (card === null) return notify("error", "Could not open the card", "Asana did not return it.");
+  if (card.projectId === null) {
+    return notify(
+      "error",
+      "No project uses this card's board",
+      "Add the board's address to a project in its settings, then open the card again.",
+    );
+  }
+  const opened = await createNewThreadHandler(router)(
+    scopeProjectRef(environmentId, ProjectId.make(card.projectId)),
+    { prompt: promptFromCard(card) },
+  );
+  if (opened === null) return notify("error", "Could not start a thread from the card");
+  // The draft's thread id exists already, so the card is linked now rather than on first send.
+  const linked = await asanaCall(environmentId, {
+    action: "link",
+    threadId: opened.threadId,
+    projectId: card.projectId,
+    card: card.gid,
+  });
+  if (linked.ok) setThreadAsana({ environmentId, threadId: opened.threadId }, linked.result);
+  else notify("error", "The thread started, but it is not linked to the card", linked.message);
+}
+
+/** Mounted with the desktop link coordinator. Opens threads and starts drafts from card links. */
+export function useSlubLinkRouter(router: AppRouter) {
+  useEffect(() => {
+    const run: LinkHandler = (link) => handleSlubLink(router, link);
+    linkHandler = run;
+    return () => {
+      if (linkHandler === run) linkHandler = null;
+    };
+  }, [router]);
+}
+
+// ── Thread header ───────────────────────────────────────────────────────────────────────────
+
+/** The Board button and the card chip in a thread's header. Shows nothing until Asana is set up. */
+export function AsanaThreadControls({
+  threadRef,
+  projectId,
+}: {
+  readonly threadRef: ScopedThreadRef;
+  readonly projectId: string;
+}) {
+  const state = useThreadAsana(threadRef);
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const { environmentId, threadId } = threadRef;
+
+  useEffect(() => {
+    void refreshThreadAsana({ environmentId, threadId }, projectId);
+  }, [environmentId, threadId, projectId]);
+
+  if (state.status !== "ready" || !state.result.connected) return null;
+  const { boardUrl, link } = state.result;
+  if (boardUrl === null && link === null) return null;
+
+  const unlink = async () => {
+    setBusy(true);
+    const outcome = await asanaCall(environmentId, { action: "unlink", threadId });
+    setBusy(false);
+    if (outcome.ok) setThreadAsana({ environmentId, threadId }, outcome.result);
+    else notify("error", "Could not unlink the card", outcome.message);
+  };
+
+  return (
+    <div className="flex shrink-0 items-center gap-1">
+      {boardUrl === null ? null : (
+        <Button
+          size="xs"
+          variant="outline"
+          type="button"
+          aria-label="Open the Asana board"
+          onClick={() => void openAsanaUrl(threadRef, boardUrl)}
+        >
+          <KanbanSquareIcon />
+          Board
+        </Button>
+      )}
+      {link === null ? (
+        boardUrl === null ? null : (
+          <Button size="xs" variant="ghost-muted" type="button" onClick={() => setDialogOpen(true)}>
+            Link card
+          </Button>
+        )
+      ) : (
+        <Menu>
+          <MenuTrigger
+            render={
+              <Button
+                size="xs"
+                variant="ghost-muted"
+                type="button"
+                disabled={busy}
+                aria-label={`Asana card: ${link.name}`}
+                className="max-w-48"
+              />
+            }
+          >
+            <span className="truncate">{link.name}</span>
+            <ChevronDownIcon />
+          </MenuTrigger>
+          <MenuPopup align="end">
+            <MenuItem onClick={() => void openAsanaUrl(threadRef, link.url)}>Open card</MenuItem>
+            <MenuItem onClick={() => setDialogOpen(true)}>Change card</MenuItem>
+            <MenuSeparator />
+            <MenuItem onClick={() => void unlink()}>Unlink</MenuItem>
+          </MenuPopup>
+        </Menu>
+      )}
+      {dialogOpen ? (
+        <LinkCardDialog
+          environmentId={environmentId}
+          threadId={threadId}
+          projectId={projectId}
+          onClose={() => setDialogOpen(false)}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function LinkCardDialog({
+  environmentId,
+  threadId,
+  projectId,
+  onClose,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: string;
+  readonly projectId: string;
+  readonly onClose: () => void;
+}) {
+  const [value, setValue] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const submit = async () => {
+    setSaving(true);
+    setError(null);
+    const outcome = await asanaCall(environmentId, {
+      action: "link",
+      threadId,
+      projectId,
+      card: value.trim(),
+    });
+    setSaving(false);
+    if (!outcome.ok) return setError(outcome.message);
+    setThreadAsana({ environmentId, threadId }, outcome.result);
+    onClose();
+  };
+
+  return (
+    <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
+      <DialogPopup className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Link an Asana card</DialogTitle>
+          <DialogDescription>
+            Paste the card's address from Asana. It replaces this thread's current card.
+          </DialogDescription>
+        </DialogHeader>
+        <DialogPanel>
+          <Input
+            autoFocus
+            aria-label="Asana card address"
+            placeholder="https://app.asana.com/0/…"
+            value={value}
+            onChange={(event) => setValue(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+              if (event.key === "Enter" && value.trim() !== "" && !saving) void submit();
+            }}
+          />
+          {error === null ? null : (
+            <p className="mt-2 text-destructive-foreground text-sm" role="alert">
+              {error}
+            </p>
+          )}
+        </DialogPanel>
+        <DialogFooter>
+          <DialogClose render={<Button variant="outline" />}>Cancel</DialogClose>
+          <Button
+            type="button"
+            disabled={saving || value.trim() === ""}
+            onClick={() => void submit()}
+          >
+            {saving ? "Linking…" : "Link card"}
+          </Button>
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
+  );
+}
+
+// ── Settings ────────────────────────────────────────────────────────────────────────────────
+
+type SettingsView =
+  | { readonly status: "loading" }
+  | { readonly status: "unavailable"; readonly message: string }
+  | { readonly status: "ready"; readonly result: SlubAsanaResult };
+
+function useAsanaSettings(environmentId: EnvironmentId | null) {
+  const [view, setView] = useState<SettingsView>({ status: "loading" });
+
+  useEffect(() => {
+    if (environmentId === null) return;
+    let live = true;
+    void asanaCall(environmentId, { action: "state" }).then((outcome) => {
+      if (!live) return;
+      setView(
+        outcome.ok
+          ? { status: "ready", result: outcome.result }
+          : { status: "unavailable", message: outcome.message },
+      );
+    });
+    return () => {
+      live = false;
+    };
+  }, [environmentId]);
+
+  return { view, setResult: (result: SlubAsanaResult) => setView({ status: "ready", result }) };
+}
+
+/** The Asana rows in Settings: token, auto-attach and the address cards use to open threads. */
+export function SlubAsanaSettings() {
+  const environmentId = usePrimaryEnvironmentId();
+  const { view, setResult } = useAsanaSettings(environmentId);
+  const [token, setToken] = useState("");
+  const [linkBase, setLinkBase] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (environmentId === null) return null;
+  const result = view.status === "ready" ? view.result : null;
+
+  const run = async (input: Parameters<typeof asanaCall>[1], then?: () => void) => {
+    setBusy(true);
+    setError(null);
+    const outcome = await asanaCall(environmentId, input);
+    setBusy(false);
+    if (!outcome.ok) return setError(outcome.message);
+    setResult(outcome.result);
+    then?.();
+  };
+
+  const status =
+    view.status === "loading"
+      ? "Checking…"
+      : view.status === "unavailable"
+        ? `Not available on this server. ${view.message}`
+        : result?.tokenRejected
+          ? "Asana rejected the saved token. Paste a new one."
+          : result?.connected
+            ? `Connected as ${result.userName ?? "your Asana account"}`
+            : "Not connected";
+
+  return (
+    <>
+      <SettingsRow
+        title="Asana"
+        description="Paste a personal access token from Asana's developer console. Slub keeps it on the server and never shows it again."
+        status={error ?? status}
+        control={
+          result?.connected ? (
+            <Button
+              size="sm"
+              variant="outline"
+              type="button"
+              disabled={busy}
+              onClick={() => void run({ action: "disconnect" })}
+            >
+              Disconnect
+            </Button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <Input
+                size="sm"
+                type="password"
+                className="w-full sm:w-56"
+                aria-label="Asana personal access token"
+                placeholder="Personal access token"
+                autoComplete="off"
+                value={token}
+                disabled={view.status !== "ready"}
+                onChange={(event) => setToken(event.target.value)}
+              />
+              <Button
+                size="sm"
+                type="button"
+                disabled={busy || token.trim() === "" || view.status !== "ready"}
+                onClick={() =>
+                  void run({ action: "connect", token: token.trim() }, () => setToken(""))
+                }
+              >
+                {busy ? "Connecting…" : "Connect"}
+              </Button>
+            </div>
+          )
+        }
+      />
+      {result?.connected ? (
+        <>
+          <SettingsRow
+            title="Link new threads to cards"
+            description="After three turns, a thread in a project with an Asana board is linked to a card with a matching name, or gets a new card. Unlinking a thread stops this for it."
+            control={
+              <Switch
+                checked={result.autoAttach}
+                disabled={busy}
+                onCheckedChange={(checked) =>
+                  void run({ action: "settings", autoAttach: Boolean(checked) })
+                }
+                aria-label="Link new threads to cards"
+              />
+            }
+          />
+          <SettingsRow
+            title="Link address"
+            description="The page cards use to open a thread in Slub Code. It must be https."
+            control={
+              <Input
+                key={result.linkBase}
+                size="sm"
+                className="w-full sm:w-64"
+                aria-label="Link address"
+                disabled={busy}
+                defaultValue={result.linkBase}
+                onChange={(event) => setLinkBase(event.target.value)}
+                onBlur={() => {
+                  if (linkBase !== null && linkBase.trim() !== result.linkBase) {
+                    void run({ action: "settings", linkBase: linkBase.trim() });
+                  }
+                }}
+                onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+                  if (event.key === "Enter") event.currentTarget.blur();
+                }}
+              />
+            }
+          />
+        </>
+      ) : null}
+    </>
+  );
+}
+
+/** A project's Asana board address, kept on each machine that has the project. */
+export function ProjectAsanaBoardRow({
+  members,
+}: {
+  readonly members: ReadonlyArray<{ readonly environmentId: EnvironmentId; readonly id: string }>;
+}) {
+  const first = members[0];
+  const [view, setView] = useState<SlubAsanaResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const environmentId = first?.environmentId ?? null;
+  const projectId = first?.id ?? null;
+
+  useEffect(() => {
+    if (environmentId === null || projectId === null) return;
+    let live = true;
+    void asanaCall(environmentId, { action: "state", projectId }).then((outcome) => {
+      if (live && outcome.ok) setView(outcome.result);
+    });
+    return () => {
+      live = false;
+    };
+  }, [environmentId, projectId]);
+
+  if (first === undefined || view === null || !view.connected) return null;
+
+  const save = async (url: string) => {
+    if (url.trim() === (view.boardUrl ?? "")) return;
+    setSaving(true);
+    setError(null);
+    let last: SlubAsanaResult | null = null;
+    for (const member of members) {
+      const outcome = await asanaCall(member.environmentId, {
+        action: "setBoard",
+        projectId: member.id,
+        url: url.trim(),
+      });
+      if (!outcome.ok) {
+        setError(outcome.message);
+        break;
+      }
+      last = outcome.result;
+    }
+    setSaving(false);
+    if (last !== null) setView(last);
+  };
+
+  return (
+    <SettingsRow
+      title="Asana board"
+      description="The board's address in Asana. Threads in this project open it and get cards on it. Leave it empty to turn Asana off for the project."
+      status={error ?? undefined}
+      control={
+        <Input
+          key={view.boardUrl ?? ""}
+          size="sm"
+          className="w-full sm:w-72"
+          aria-label="Asana board address"
+          placeholder="https://app.asana.com/0/…/board"
+          disabled={saving}
+          defaultValue={view.boardUrl ?? ""}
+          onBlur={(event) => void save(event.currentTarget.value)}
+          onKeyDown={(event) => {
+            if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+            if (event.key === "Enter") event.currentTarget.blur();
+          }}
+        />
+      }
+    />
+  );
+}

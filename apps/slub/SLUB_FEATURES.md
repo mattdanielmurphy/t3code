@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 26 features covering 102 upstream overrides.
+Pinned to T3 v0.1.13: 27 features covering 108 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -19,7 +19,7 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
   - `apps/web/src/components/sidebar/SidebarUpdatePill.tsx`: 16 exact edits. Slub source updater status takes priority in the existing sidebar update control.
   - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`: 1 exact edit. Share the running-thread count with the Slub restart offer and update pill..
   - `apps/web/src/hooks/useHandleNewThread.ts`: 2 exact edits. Every way to start a thread passes through this handler; Slub offers a ready update from it..
-  - `packages/contracts/src/rpc.ts`: 4 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
+  - `packages/contracts/src/rpc.ts`: 4 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 1 exact edit. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 1 exact edit. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 2 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
@@ -209,7 +209,7 @@ Keeps the app's data in ~/.slub instead of ~/.t3 and opens slubcode:// links the
 - **Overlaps upstream:** Desktop data location and app links
 - **Upstream overrides:**
   - `apps/desktop/src/app/DesktopStatePaths.ts`: 1 exact edit. Slub keeps its data in ~/.slub.
-  - `apps/desktop/src/app/DesktopClerk.ts`: 1 exact edit. slubcode:// links behave like t3code:// links.
+  - `apps/desktop/src/app/DesktopClerk.ts`: 3 exact edits. slubcode:// links behave like t3code:// links.
 - **Keywords the audit matches:** slub home, .slub, T3CODE_HOME, slubcode, url scheme, deep link
 
 ## Sidebar cards with large project icons
@@ -277,7 +277,7 @@ Slub's own defaults.json replaces upstream defaults; the owner can promote a cha
 - **Overlaps upstream:** Settings contract, server RPC and settings service
 - **Slub files:** `defaultsContract.ts`, `defaultsServer.ts`, `settingDefaults.ts`, `settingsChangeLog.ts`, `clientSettingsChangeLog.ts`
 - **Upstream overrides:**
-  - `packages/contracts/src/rpc.ts`: 4 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
+  - `packages/contracts/src/rpc.ts`: 4 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 1 exact edit. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 1 exact edit. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 2 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
@@ -406,8 +406,8 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `apps/server/src/orchestration-v2/ProjectionStore.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 5 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadMessageIntake.ts`: 1 exact edit. Settlements: images and files kept with a settle note are claimed by the thread.
-  - `apps/server/src/mcp/toolkits/thread/tools.ts`: 3 exact edits. Settlements: carry the settle note and outcome through the server.
-  - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 2 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/mcp/toolkits/thread/tools.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 4 exact edits. Settlements: carry the settle note and outcome through the server.
   - `packages/client-runtime/src/operations/commands.ts`: 3 exact edits. Settlements: settle a thread with a note and outcome.
   - `packages/client-runtime/src/state/threadCommands.ts`: 1 exact edit. Settlements: settle a thread with a note and outcome.
   - `packages/client-runtime/src/state/models.ts`: 2 exact edits. Settlements: carry a thread's saved settlements to the clients.
@@ -460,17 +460,17 @@ Each thread keeps a rolling summary, updated with the text-generation model when
 - **Overlaps upstream:** Server reactor and store, websocket method, MCP thread read, thread menu, Settings
 - **Slub files:** `threadSummaryContract.ts`, `threadSummaryServer.ts`, `threadSummaryStore.ts`, `ThreadSummary.tsx`
 - **Upstream overrides:**
-  - `packages/contracts/src/rpc.ts`: 4 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only).
+  - `packages/contracts/src/rpc.ts`: 4 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 1 exact edit. Slub's settings-defaults methods are guarded like other settings methods.
   - `packages/contracts/src/settings.ts`: 10 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets. Hand review on every upgrade.
-  - `packages/contracts/src/orchestratorMcp.ts`: 1 exact edit. Agents read a thread's rolling summary with t3_thread_read.
+  - `packages/contracts/src/orchestratorMcp.ts`: 1 exact edit. Agents read a thread's rolling summary with t3_thread_read; and its Asana card.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 1 exact edit. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 2 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `apps/server/src/server.ts`: 3 exact edits. Keeps each thread's rolling summary up to date when a turn settles.
-  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 3 exact edits. t3_thread_read returns the thread's rolling summary.
+  - `apps/server/src/server.ts`: 3 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card.
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 3 exact edits. t3_thread_read returns the thread's rolling summary and its Asana card.
   - `packages/client-runtime/src/state/server.ts`: 1 exact edit. Slub's settings-defaults commands on the environment server atoms.
-  - `apps/web/src/components/threadActionMenu.logic.ts`: 3 exact edits. A Summary item in the thread menu.
-  - `apps/web/src/hooks/useThreadActionMenu.ts`: 2 exact edits. The Summary menu item opens the summary dialog.
+  - `apps/web/src/components/threadActionMenu.logic.ts`: 4 exact edits. A Summary item in the thread menu.
+  - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog.
   - `apps/web/src/components/Sidebar.tsx`: 10 exact edits. Sidebar rows leave out a machine or provider that every row shares.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 2 exact edits. Thread summaries switch in Settings.
 - **Upstream code it imports:**
@@ -505,6 +505,62 @@ Append changed quota readings to userdata/quota-log.jsonl, preserving fractional
 - **Upstream code it imports:**
   - `packages/contracts/src/index.ts`: `ServerProviderUsageWindow`
 - **Keywords the audit matches:** quota, usage limits, JSONL
+
+## Asana board and thread-to-card links
+
+Connect Asana with a personal access token (kept as a server secret) and give a project its Asana board address. Threads get a Board button that opens the board in the side browser pane (a new tab on the web) and a chip for the linked card (open, change, unlink). After three turns a top-level thread links to a card with a matching name or gets a new card in the In progress section; unlinking stops that for the thread. Cards carry an https link that opens the thread, and a new-from-card link that starts a thread in the project whose board holds the card; the desktop app handles both in the side pane and from slubcode:// links, and the static bounce page in open-slub/ turns the https links into slubcode:// links elsewhere. Agents link, unlink and read a thread's card with MCP tools, and t3_thread_read includes it.
+
+- **ID:** `asana-link`
+- **Overlaps upstream:** Server service and worker, websocket method, MCP thread tools, thread header, thread menu, Settings, desktop link handling
+- **Slub files:** `asanaLinks.ts`, `asanaCore.ts`, `asanaContract.ts`, `asanaApi.ts`, `asanaServer.ts`, `asanaStore.ts`, `AsanaBoard.tsx`
+- **Upstream overrides:**
+  - `apps/desktop/src/app/DesktopClerk.ts`: 3 exact edits. slubcode:// links behave like t3code:// links.
+  - `apps/desktop/src/preview/Manager.ts`: 4 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page.
+  - `packages/contracts/src/rpc.ts`: 4 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
+  - `packages/contracts/src/clientRpcPermissions.ts`: 1 exact edit. Slub's settings-defaults methods are guarded like other settings methods.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 1 exact edit. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 2 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `packages/client-runtime/src/state/server.ts`: 1 exact edit. Slub's settings-defaults commands on the environment server atoms.
+  - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 4 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/mcp/toolkits/thread/tools.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `packages/contracts/src/orchestratorMcp.ts`: 1 exact edit. Agents read a thread's rolling summary with t3_thread_read; and its Asana card.
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 3 exact edits. t3_thread_read returns the thread's rolling summary and its Asana card.
+  - `apps/server/src/server.ts`: 3 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card.
+  - `apps/web/src/components/threadActionMenu.logic.ts`: 4 exact edits. A Summary item in the thread menu.
+  - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog.
+  - `apps/web/src/components/settings/SettingsPanels.tsx`: 2 exact edits. Thread summaries switch in Settings.
+  - `packages/shared/src/t3McpToolPresentation.ts`: 1 exact edit. The Asana card tool has a name in the activity feed.
+  - `apps/web/src/components/chat/ChatHeader.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
+  - `apps/web/src/components/settings/ProjectSettingsPanel.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
+  - `apps/web/src/components/desktop/DesktopWebLinkCoordinator.tsx`: 3 exact edits. Asana: board button and card chip, Settings rows, link routing.
+  - `apps/web/src/browser/ElectronBrowserHost.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
+- **Upstream code it imports:**
+  - `apps/server/src/auth/ServerSecretStore.ts`
+  - `apps/server/src/environment/ServerEnvironment.ts`
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`
+  - `apps/server/src/orchestration-v2/ProjectionStore.ts`
+  - `apps/server/src/serverActivation.ts`: `forkParked`
+  - `apps/web/src/browser/browserLinkTarget.ts`: `canOpenLinksInApp`
+  - `apps/web/src/browser/openFileInPreview.ts`: `openUrlInPreview`, `OpenPreviewMutation`
+  - `apps/web/src/components/settings/settingsLayout.tsx`: `SettingsRow`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogClose`, `DialogDescription`, `DialogFooter`, `DialogHeader`, `DialogPanel`, `DialogPopup`, `DialogTitle`
+  - `apps/web/src/components/ui/input.tsx`: `Input`
+  - `apps/web/src/components/ui/menu.tsx`: `Menu`, `MenuItem`, `MenuPopup`, `MenuSeparator`, `MenuTrigger`
+  - `apps/web/src/components/ui/switch.tsx`: `Switch`
+  - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
+  - `apps/web/src/hooks/useHandleNewThread.ts`: `createNewThreadHandler`
+  - `apps/web/src/localApi.ts`: `readLocalApi`
+  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/state/environments.ts`: `readPrimaryEnvironmentId`, `usePrimaryEnvironmentId`
+  - `apps/web/src/state/preview.ts`: `previewEnvironment`
+  - `apps/web/src/state/query.ts`: `formatEnvironmentQueryError`
+  - `apps/web/src/state/server.ts`: `serverEnvironment`
+  - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`
+  - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `AtomCommand`
+  - `packages/contracts/src/index.ts`: `isDelegatedAppThread`, `ThreadId`, `EnvironmentId`, `ProjectId`, `ScopedThreadRef`
+  - `packages/shared/src/searchRanking.ts`: `normalizeSearchQuery`
+- **Keywords the audit matches:** asana, kanban, board, card, task link, open.slub.cc, slubcode
 
 ## Tooling (not features)
 
