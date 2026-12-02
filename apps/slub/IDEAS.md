@@ -569,3 +569,6 @@ Priority: normal
 Honest take: not written yet (filed from the Feedback button); add one when triaging.
 
 Size: small
+
+- 2026-12-02 · Matt · **Conversation mode as a voice control panel for Slub Code**: ask "what's happening in Slub Code?" and hear "one thread active…", then "for this, do X" and it routes and handles it, all in one continuous conversation, while walking · take: strong, the natural endgame of conversation mode; needs a thread-status summary tool and a "this" pointer to the last-mentioned thread. Start read-only (status), then add actions
+- 2026-12-02 · Matt · **Cotypist-style autocomplete on iPhone** (for when dictating in public feels wrong) · take: worth it but hard: iOS only allows this via a custom keyboard, which can't see other apps well. Cheaper first step: in-app autocomplete in Slub Code's own reply box on mobile
