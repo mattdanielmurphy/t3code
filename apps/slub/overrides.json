@@ -1519,6 +1519,10 @@
         {
           "before": "import { T, useGT, useMessages, Var } from \"gt-react\";",
           "after": "import { useTimelineSessionCapture } from \"../../../../slub/useSessionRestore\";\nimport { T, useGT, useMessages, Var } from \"gt-react\";"
+        },
+        {
+          "before": "      data-message-role={row.kind === \"message\" ? row.message.role : undefined}",
+          "after": "      role={row.kind === \"message\" ? \"article\" : undefined}\n      aria-label={row.kind === \"message\" ? (row.message.role === \"assistant\" ? \"Assistant message\" : row.message.role === \"user\" ? \"Your message\" : \"System message\") : undefined}\n      data-message-role={row.kind === \"message\" ? row.message.role : undefined}"
         }
       ]
     },
@@ -1881,6 +1885,10 @@
         {
           "before": "                          onStart={() => void speechInput.start()}\n                          onStop=",
           "after": "                          onStart={() => void speechInput.start()}\n                          onRetry={() => void speechInput.retry()}\n                          onStop="
+        },
+        {
+          "before": "<form\n      ref={composerFormRef}",
+          "after": "<form\n      id={props.activeThreadId ? `composer-${props.activeThreadId}` : \"composer\"}\n      aria-label=\"Composer\"\n      ref={composerFormRef}"
         }
       ]
     },
@@ -3169,6 +3177,69 @@
         {
           "before": "className=\"flex min-h-0 w-48 flex-col sm:shrink-0 border-l border-border/70 bg-muted/40 max-sm:h-64 max-sm:w-full max-sm:border-t max-sm:border-l-0\"",
           "after": "className=\"flex min-h-0 w-48 flex-col sm:shrink-0 border-l border-border/70 bg-muted/40 max-sm:h-64 max-sm:w-full max-sm:border-t max-sm:border-l-0 empty:hidden\""
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ComposerQuestions.tsx",
+      "blob": "4b4add7e5c19d0634bbf46ebd5961c984c8ec9e8",
+      "reason": "Stable semantic hooks for accessibility and the feedback picker",
+      "edits": [
+        {
+          "before": "<div data-composer-questions>",
+          "after": "<div role=\"group\" aria-label=\"Question card\" data-composer-questions>"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/sidebar/SidebarFolderDrop.tsx",
+      "blob": "6ac65f0f32fa2667bfd95b75e676a26e91420d9a",
+      "reason": "Stable semantic hooks for accessibility and the feedback picker",
+      "edits": [
+        {
+          "before": "    <div\n      className=\"relative flex min-h-0 flex-1 flex-col\"",
+          "after": "    <div\n      id=\"thread-sidebar\"\n      role=\"group\"\n      aria-label=\"Thread sidebar\"\n      className=\"relative flex min-h-0 flex-1 flex-col\""
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/preview/PreviewPanelShell.tsx",
+      "blob": "81d60a4cfd756b9808f1db8671293c330957a25c",
+      "reason": "Stable semantic hooks for accessibility and the feedback picker",
+      "edits": [
+        {
+          "before": "  workspaceArea?: boolean;",
+          "after": "  id?: string;\n  workspaceArea?: boolean;"
+        },
+        {
+          "before": "      ref={attachHost}",
+          "after": "      id={props.id}\n      ref={attachHost}"
+        },
+        {
+          "before": "      {...(props.workspaceArea ? panelArea : {})}",
+          "after": "      {...(props.workspaceArea ? panelArea : {})}\n      {...(props.id === \"right-panel\" ? { \"aria-label\": \"Right panel\" } : {})}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/RightPanelTabs.tsx",
+      "blob": "cfc161fd4aadbcce0e886890d3377c722866233a",
+      "reason": "Stable semantic hooks for accessibility and the feedback picker",
+      "edits": [
+        {
+          "before": "    <PreviewPanelShell\n      workspaceArea",
+          "after": "    <PreviewPanelShell\n      id=\"right-panel\"\n      workspaceArea"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/ChatView.tsx",
+      "blob": "787cfa2703f53c3397fa429b523314a657a6180f",
+      "reason": "Stable semantic hook for the complete chat header toolbar",
+      "edits": [
+        {
+          "before": "            data-chat-header",
+          "after": "            id=\"chat-header\"\n            role=\"group\"\n            aria-label=\"Chat header\"\n            data-chat-header"
         }
       ]
     }

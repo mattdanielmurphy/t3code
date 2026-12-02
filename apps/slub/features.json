@@ -753,6 +753,23 @@
         "send to project",
         "projectless draft"
       ]
+    },
+    {
+      "id": "semantic-feedback-hooks",
+      "name": "Semantic feedback picker hooks",
+      "summary": "Stable region IDs and accessible labels identify the composer, question cards, messages, header, right panel and thread sidebar.",
+      "area": "Chat accessibility",
+      "files": [],
+      "upstream": [
+        "apps/web/src/components/chat/ComposerQuestions.tsx",
+        "apps/web/src/components/chat/ChatComposer.tsx",
+        "apps/web/src/components/ChatView.tsx",
+        "apps/web/src/components/chat/MessagesTimeline.tsx",
+        "apps/web/src/components/sidebar/SidebarFolderDrop.tsx",
+        "apps/web/src/components/preview/PreviewPanelShell.tsx",
+        "apps/web/src/components/RightPanelTabs.tsx"
+      ],
+      "keywords": ["accessibility", "feedback picker"]
     }
   ]
 }

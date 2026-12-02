@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 31 features covering 155 upstream overrides.
+Pinned to T3 v0.1.13: 32 features covering 160 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -399,7 +399,7 @@ Restore the last route, timeline anchor and disclosures, and sidebar scroll from
 - **Slub files:** `timelinePersistence.ts`, `sessionSnapshot.ts`, `useSessionRestore.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/timelineScrollAnchoring.ts`: 1 exact edit. Persist timeline anchors and expanded disclosures across restart and web reload.
-  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 2 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
+  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 3 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/router.ts`: 2 exact edits. Restore the saved route before upstream root-page bootstrap can create or open another thread.
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/timelineScrollAnchoring.ts`: `RememberedTimelinePosition`
@@ -426,7 +426,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `packages/client-runtime/src/state/models.ts`: 2 exact edits. Settlements: carry a thread's saved settlements to the clients.
   - `apps/web/src/components/chat/ThreadStatusLine.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 4 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 3 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 4 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/Sidebar.tsx`: 14 exact edits. Sidebar rows leave out a machine or provider that every row shares.
 - **Also touches:** `apps/web/src/i18n/translations` (outside overrides.json)
 - **Upstream code it imports:**
@@ -811,6 +811,22 @@ Cmd+N now opens a No project draft (what Cmd+Option+N did; Cmd+Shift+O still ope
   - `packages/contracts/src/index.ts`: `SettingsSecretValue`, `ProjectId`, `EnvironmentId`
   - `packages/secret-provider-core/src/server/SecretResolver.ts`
 - **Keywords the audit matches:** new thread shortcut, project guess, guess project, send to project, projectless draft
+
+## Semantic feedback picker hooks
+
+Stable region IDs and accessible labels identify the composer, question cards, messages, header, right panel and thread sidebar.
+
+- **ID:** `semantic-feedback-hooks`
+- **Overlaps upstream:** Chat accessibility
+- **Upstream overrides:**
+  - `apps/web/src/components/chat/ComposerQuestions.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 4 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
+  - `apps/web/src/components/ChatView.tsx`: 1 exact edit. Stable semantic hook for the complete chat header toolbar.
+  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 3 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
+  - `apps/web/src/components/sidebar/SidebarFolderDrop.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
+  - `apps/web/src/components/preview/PreviewPanelShell.tsx`: 3 exact edits. Stable semantic hooks for accessibility and the feedback picker.
+  - `apps/web/src/components/RightPanelTabs.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
+- **Keywords the audit matches:** accessibility, feedback picker
 
 ## Tooling (not features)
 
