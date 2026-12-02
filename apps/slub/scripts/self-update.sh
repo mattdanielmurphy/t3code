@@ -3,6 +3,9 @@
 # newest package ready, so Update and Restart buttons only install. --install-now means "install the
 # newest as soon as it exists".
 set -euo pipefail
+# Started from Slub's own server, this inherits ELECTRON_RUN_AS_NODE=1; `open` passes it on and the
+# relaunched app then runs as plain Node and exits at once, which looked like a failed update.
+unset ELECTRON_RUN_AS_NODE
 SCRIPT="${0:A}"
 SLUB_HOME="$HOME/.slub"
 APP="/Applications/Slub Code.app"

@@ -61,6 +61,7 @@ export const installSelfUpdateEffect = (home: string) =>
             [script, "--home", home, "--install-now"],
             {
               detached: true,
+              env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined },
               stdio: ["ignore", log, log],
             },
           );

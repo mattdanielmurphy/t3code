@@ -3,6 +3,9 @@
 # and the checkout from ~/projects/t3code to ~/projects/slub-code. Safe to run from inside Slub Code: it
 # moves itself to its own session first, so quitting the app (and its terminal) does not stop it.
 set -euo pipefail
+# Started from Slub's own server, this inherits ELECTRON_RUN_AS_NODE=1; `open` passes it on and the
+# relaunched app then runs as plain Node and exits at once, which looked like a failed update.
+unset ELECTRON_RUN_AS_NODE
 
 if [[ "${1:-}" != --detached ]]; then
   LOG=~/.slub/switch-over.log
