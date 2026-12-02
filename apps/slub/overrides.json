@@ -2582,6 +2582,34 @@
         {
           "before": "    const workspaceDefault =\n      draftId && !sendInFlightRef.current ? readPendingWorkspaceDefault(draftId) : null;\n    if (workspaceDefault === null) return sendWithEnvironmentRefresh(...args);\n",
           "after": "    // Slub: a projectless draft goes to the project its guess (or the user's menu pick) chose.\n    const retargeted =\n      draftId && !sendInFlightRef.current ? retargetDraftToChoice(draftId) : false;\n    const pendingDefault =\n      draftId && !sendInFlightRef.current ? readPendingWorkspaceDefault(draftId) : null;\n    // One tick lets the moved draft render, so the send reads the new project, not the old one.\n    const workspaceDefault =\n      retargeted && pendingDefault !== null\n        ? pendingDefault.then(async (value) => {\n            await new Promise((resolve) => setTimeout(resolve, 0));\n            return value;\n          })\n        : pendingDefault;\n    if (workspaceDefault === null) {\n      return retargeted\n        ? sendWithEnvironmentRefreshLatest(...args)\n        : sendWithEnvironmentRefresh(...args);\n    }\n"
+        },
+        {
+          "before": "import { rememberReadAloudSend } from \"../../readAloud\";",
+          "after": "import { rememberReadAloudSend } from \"../../readAloud\";\nimport { planSend, stripProjectTags } from \"../../../../slub/projectTags\";\nimport { useProjectTagSend } from \"../../../../slub/useProjectTagSend\";"
+        },
+        {
+          "before": "  const startThreadTurn = useOrchestrationCommand(threadEnvironment.startTurn, {",
+          "after": "  const dispatchProjectPlan = useProjectTagSend(environmentId, runtimeMode);\n  const startThreadTurn = useOrchestrationCommand(threadEnvironment.startTurn, {"
+        },
+        {
+          "before": "    const outgoingMessageText = formatOutgoingPrompt({",
+          "after": "    const projectSendPlan = planSend({ text: messageTextForSend, projectId: activeProject.id, modelSelection: ctxSelectedModelSelection, thinkingLevel: ctxSelectedPromptEffort ?? null });\n    if (projectSendPlan.length > 1 && multipleModelSelections !== null) {\n      setThreadError(threadIdForSend, m(msg(\"Choose one model before sending project tags.\")));\n      return;\n    }\n    const outgoingMessageText = formatOutgoingPrompt({"
+        },
+        {
+          "before": "        messageTextForSend ||\n        (sendCtx?.questionAnswers?.length ? \"\" : ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),",
+          "after": "        projectSendPlan[0]!.text ||\n        (sendCtx?.questionAnswers?.length ? \"\" : ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),"
+        },
+        {
+          "before": "      const startPromise = startThreadTurn({",
+          "after": "      const startPromise = dispatchProjectPlan({\n        plan: projectSendPlan,\n        draftKey: routeThreadKey,\n        createdAt: messageCreatedAt,\n        current: () => startThreadTurn({"
+        },
+        {
+          "before": "    const title = deriveComposerSendTitle(sendSnapshot);",
+          "after": "    const title = deriveComposerSendTitle({\n      ...sendSnapshot,\n      messageText: stripProjectTags(sendSnapshot.messageText),\n    });"
+        },
+        {
+          "before": "      });\n      if (backgroundThreadRef) {\n        try {",
+          "after": "      }),\n      });\n      if (backgroundThreadRef) {\n        try {"
         }
       ]
     },
@@ -3240,6 +3268,40 @@
         {
           "before": "            data-chat-header",
           "after": "            id=\"chat-header\"\n            role=\"group\"\n            aria-label=\"Chat header\"\n            data-chat-header"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
+      "blob": "e5aee635cc4eaab72c4519fb8744270aa3d92315",
+      "reason": "project-tags: serialize structured routing chips and extend tagged lines in the composer",
+      "edits": [
+        {
+          "before": "import { useNativeFileDrag } from \"../useNativeFileDrag\";",
+          "after": "import { useNativeFileDrag } from \"../useNativeFileDrag\";\nimport { ProjectTagExtension } from \"../../../slub/ProjectTagExtension\";"
+        },
+        {
+          "before": "extensions: richText ? RICH_TEXT_EXTENSIONS : PLAIN_TEXT_EXTENSIONS,",
+          "after": "extensions: [...(richText ? RICH_TEXT_EXTENSIONS : PLAIN_TEXT_EXTENSIONS), ProjectTagExtension.configure({ environmentId: environmentId || null })],"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/composer-rich-text-doc.ts",
+      "blob": "428b6185336d7a7e132ccb639745f97cf38c64ee",
+      "reason": "project-tags: serialize structured routing chips and extend tagged lines in the composer",
+      "edits": [
+        {
+          "before": "import { joinTextblockBackward, joinTextblockForward } from \"@tiptap/pm/commands\";",
+          "after": "import { projectTagDocument } from \"../../slub/projectTagDocument\";\nimport { joinTextblockBackward, joinTextblockForward } from \"@tiptap/pm/commands\";"
+        },
+        {
+          "before": "  return { type: \"doc\", content };",
+          "after": "  return projectTagDocument({ type: \"doc\", content });"
+        },
+        {
+          "before": "    case \"composer-mention\":",
+          "after": "    case \"composer-project-tag\":\n    case \"composer-mention\":"
         }
       ]
     }

@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 32 features covering 160 upstream overrides.
+Pinned to T3 v0.1.13: 33 features covering 162 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -616,7 +616,7 @@ Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-os
   - `apps/server/src/mcp/toolkits/orchestrator/tools.ts`: 4 exact edits. Auto thinking level: the send description says `effort` takes `auto`.
   - `apps/server/src/mcp/toolkits/project/tools.ts`: 2 exact edits. Auto thinking level: t3_thread_launch takes an effort for the first message, `auto` included.
   - `apps/server/src/mcp/toolkits/project/handlers.ts`: 3 exact edits. Auto thinking level: a launch with an effort starts at it (`auto` lets Auto pick).
-  - `apps/web/src/components/chat/useComposerSend.ts`: 4 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
+  - `apps/web/src/components/chat/useComposerSend.ts`: 11 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
   - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 4 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread.
   - `apps/web/src/composerDraftStore.ts`: 3 exact edits. thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 3 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for.
@@ -773,7 +773,7 @@ Cmd+N now opens a No project draft (what Cmd+Option+N did; Cmd+Shift+O still ope
   - `packages/shared/src/keybindings.ts`: 3 exact edits. Dictation on mod+d, diff on mod+shift+d; terminal shortcuts preserved; mod+n starts a projectless draft that guesses its project.
   - `apps/web/src/hooks/useScratchProject.ts`: 2 exact edits. Slub: the new projectless draft's id is available, so the project guess can note where it started.
   - `apps/web/src/shortcuts/chatRouteCommands.ts`: 2 exact edits. Slub: a new projectless draft (cmd+N) remembers the project it was started from, so its project guess leans toward it.
-  - `apps/web/src/components/chat/useComposerSend.ts`: 4 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
+  - `apps/web/src/components/chat/useComposerSend.ts`: 11 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 3 exact edits. Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red.
   - `packages/contracts/src/rpc.ts`: 16 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 4 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
@@ -827,6 +827,33 @@ Stable region IDs and accessible labels identify the composer, question cards, m
   - `apps/web/src/components/preview/PreviewPanelShell.tsx`: 3 exact edits. Stable semantic hooks for accessibility and the feedback picker.
   - `apps/web/src/components/RightPanelTabs.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
 - **Keywords the audit matches:** accessibility, feedback picker
+
+## #project tags route part of a message to a new thread in another project
+
+Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one makes a chip. A tag covers its own line; Enter inside a tagged block extends it to the new line and Enter on the empty line ends it. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan.
+
+- **ID:** `project-tags`
+- **Overlaps upstream:** Composer editor, composer send path, new-thread bootstrap
+- **Slub files:** `ProjectTagExtension.tsx`, `projectTagDocument.ts`, `projectTags.ts`, `useProjectTagSend.ts`
+- **Upstream overrides:**
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 2 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer.
+  - `apps/web/src/composer-rich-text-doc.ts`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer.
+  - `apps/web/src/components/chat/useComposerSend.ts`: 11 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
+- **Upstream code it imports:**
+  - `apps/web/src/components/chat/chatViewSend.ts`: `startFanoutThread`
+  - `apps/web/src/components/ProjectFavicon.tsx`: `ProjectFavicon`
+  - `apps/web/src/i18n/messages.ts`: `m`
+  - `apps/web/src/lib/utils.ts`: `randomUUID`, `newMessageId`
+  - `apps/web/src/state/entities.ts`: `readProjects`, `readThreadShells`, `useProjects`
+  - `apps/web/src/state/threads.ts`: `threadEnvironment`
+  - `apps/web/src/state/use-orchestration-command.ts`: `useOrchestrationCommand`
+  - `apps/web/src/threadRoutes.ts`: `buildThreadRouteParams`
+  - `apps/web/src/types.ts`: `DEFAULT_INTERACTION_MODE`
+  - `packages/client-runtime/src/environment/index.ts`: `scopeThreadRef`
+  - `packages/client-runtime/src/state/runtime.ts`: `settlePromise`, `squashAtomCommandFailure`, `AtomCommandResult`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`, `ModelSelection`, `ProjectId`, `ThreadId`, `RuntimeMode`
+  - `packages/shared/src/paletteSearch.ts`: `foldSearchQuery`, `scoreSearchTerms`
+- **Keywords the audit matches:** hashtag, project tag, route message, split message
 
 ## Tooling (not features)
 

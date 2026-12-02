@@ -82,7 +82,12 @@
         "projectGuessServer.ts",
         "projectGuessStore.ts",
         "SlubSendTarget.tsx",
+        // The #project tags: imported only by override edits to upstream files.
+        "ProjectTagExtension.tsx",
+        "projectTagDocument.ts",
+        "useProjectTagSend.ts",
       ],
+      "ignoreDependencies": ["@tiptap/core", "@tiptap/pm", "@tiptap/react"],
     },
     "apps/server": {
       // Vite+ pack entries and the launcher used by installed background services.

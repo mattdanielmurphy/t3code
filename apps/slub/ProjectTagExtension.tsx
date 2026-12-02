@@ -1,0 +1,279 @@
+import { Node } from "@tiptap/core";
+import { splitBlock } from "@tiptap/pm/commands";
+import { Plugin, TextSelection } from "@tiptap/pm/state";
+import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
+import {
+  NodeViewWrapper,
+  ReactNodeViewRenderer,
+  ReactRenderer,
+  type NodeViewProps,
+} from "@tiptap/react";
+import type { EnvironmentId } from "@t3tools/contracts";
+import { useGT } from "gt-react";
+import { ProjectFavicon } from "../web/src/components/ProjectFavicon";
+import { readProjects, readThreadShells, useProjects } from "../web/src/state/entities";
+import { randomUUID } from "../web/src/lib/utils";
+import { projectTagQuery, projectTagSource, searchTagProjects } from "./projectTags";
+
+const NODE = "composer-project-tag";
+
+function ProjectTagChip({ node, extension }: NodeViewProps) {
+  const projects = useProjects();
+  const project = projects.find(
+    (entry) =>
+      entry.id === node.attrs.projectId && entry.environmentId === extension.options.environmentId,
+  );
+  return (
+    <NodeViewWrapper
+      as="span"
+      className="inline-flex select-none align-baseline"
+      contentEditable={false}
+    >
+      <span
+        data-project-tag-chip=""
+        className="mx-0.5 inline-flex max-w-full items-center gap-1 rounded border border-border bg-muted px-1 text-sm text-foreground"
+      >
+        {project ? <ProjectFavicon project={project} className="size-3.5" /> : null}#
+        {String(node.attrs.name)}
+      </span>
+    </NodeViewWrapper>
+  );
+}
+
+type TagProject = ReturnType<typeof readProjects>[number];
+function ProjectTagMenu({
+  projects,
+  selected,
+  choose,
+}: {
+  projects: ReadonlyArray<TagProject>;
+  selected: number;
+  choose: (project: TagProject) => void;
+}) {
+  const gt = useGT();
+  return (
+    <div
+      role="listbox"
+      aria-label={gt("Projects")}
+      className="max-h-64 min-w-52 overflow-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md"
+    >
+      {projects.map((project, index) => (
+        <div
+          key={project.id}
+          role="option"
+          aria-selected={index === selected}
+          className={`flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm ${index === selected ? "bg-accent text-accent-foreground" : ""}`}
+          onMouseDown={(event) => {
+            event.preventDefault();
+            choose(project);
+          }}
+        >
+          <ProjectFavicon project={project} className="size-4" />
+          <span className="truncate">{project.title}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function lineTag(view: EditorView) {
+  const { $from } = view.state.selection;
+  if ($from.parent.type.name !== "paragraph") return null;
+  let offset = 0;
+  for (let index = 0; index < $from.parent.childCount; index++) {
+    const node = $from.parent.child(index);
+    if (node.type.name === NODE)
+      return {
+        tag: {
+          blockId: String(node.attrs.blockId),
+          projectId: String(node.attrs.projectId),
+          name: String(node.attrs.name),
+        },
+        offset,
+      };
+    offset += node.nodeSize;
+  }
+  return null;
+}
+
+export const ProjectTagExtension = Node.create<{ environmentId: EnvironmentId | null }>({
+  name: NODE,
+  group: "inline",
+  inline: true,
+  atom: true,
+  selectable: true,
+  addOptions: () => ({ environmentId: null }),
+  addAttributes: () => ({
+    blockId: { default: "" },
+    projectId: { default: "" },
+    name: { default: "" },
+    source: { default: "" },
+  }),
+  parseHTML: () => [{ tag: "span[data-project-tag]" }],
+  renderHTML: ({ node }) => ["span", { "data-project-tag": "" }, `#${String(node.attrs.name)}`],
+  renderText: ({ node }) => String(node.attrs.source),
+  addNodeView: () => ReactNodeViewRenderer(ProjectTagChip),
+  addProseMirrorPlugins() {
+    const editor = this.editor;
+    const environmentId = this.options.environmentId;
+    let renderer: ReactRenderer | null = null;
+    let projects: TagProject[] = [];
+    let selected = 0;
+    let dismissed = "";
+    let activeQuery = "";
+    const close = () => {
+      renderer?.element.remove();
+      renderer?.destroy();
+      renderer = null;
+      projects = [];
+    };
+    const choose = (view: EditorView, project: TagProject) => {
+      const { $from } = view.state.selection;
+      const query = projectTagQuery($from.parent.textBetween(0, $from.parentOffset, "", "\ufffc"));
+      if (!query) return;
+      const tag = { blockId: randomUUID(), projectId: project.id, name: project.title };
+      const node = view.state.schema.nodes[NODE]!.create({ ...tag, source: projectTagSource(tag) });
+      const start = $from.start();
+      const tr = view.state.tr.delete($from.pos - query.length, $from.pos).insert(start, node);
+      tr.setSelection(
+        TextSelection.create(tr.doc, Math.max(start + 1, $from.pos - query.length + 1)),
+      );
+      close();
+      view.dispatch(tr);
+      view.focus();
+    };
+    return [
+      new Plugin({
+        props: {
+          decorations: (state) => {
+            const decorations: Decoration[] = [];
+            state.doc.descendants((node, position) => {
+              if (
+                node.type.name !== "paragraph" ||
+                !Array.from({ length: node.childCount }, (_, index) => node.child(index)).some(
+                  (child) => child.type.name === NODE,
+                )
+              )
+                return;
+              decorations.push(
+                Decoration.node(position, position + node.nodeSize, {
+                  class: "border-l-2 border-border pl-2",
+                  "data-project-tag-block": "",
+                }),
+              );
+            });
+            return DecorationSet.create(state.doc, decorations);
+          },
+          handleDOMEvents: {
+            keydown: (view, event) => {
+              if (event.isComposing) return false;
+              if (renderer && projects.length) {
+                if (event.key === "Escape") {
+                  dismissed = activeQuery;
+                  close();
+                  event.preventDefault();
+                  return true;
+                }
+                if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+                  selected =
+                    (selected + (event.key === "ArrowDown" ? 1 : -1) + projects.length) %
+                    projects.length;
+                  renderer.updateProps({ selected });
+                  renderer.element
+                    .querySelector('[aria-selected="true"]')
+                    ?.scrollIntoView({ block: "nearest" });
+                  event.preventDefault();
+                  return true;
+                }
+                if (event.key === "Enter" || event.key === "Tab") {
+                  event.preventDefault();
+                  choose(view, projects[selected]!);
+                  return true;
+                }
+              }
+              const tag = lineTag(view);
+              if (!tag || event.key !== "Enter" || event.metaKey || event.ctrlKey || event.altKey)
+                return false;
+              event.preventDefault();
+              const { $from } = view.state.selection;
+              if ($from.parent.textContent.trim() === "" && $from.parent.childCount === 1) {
+                view.dispatch(
+                  view.state.tr.delete($from.start() + tag.offset, $from.start() + tag.offset + 1),
+                );
+                return true;
+              }
+              splitBlock(view.state, (tr) => {
+                const start = tr.selection.$from.start();
+                tr.insert(
+                  start,
+                  tr.doc.type.schema.nodes[NODE]!.create({
+                    ...tag.tag,
+                    source: projectTagSource(tag.tag),
+                  }),
+                );
+                tr.setSelection(TextSelection.create(tr.doc, start + 1));
+                view.dispatch(tr);
+              });
+              return true;
+            },
+          },
+        },
+        view: () => ({
+          update: (view) => {
+            const { $from, empty } = view.state.selection;
+            const query =
+              empty && $from.parent.type.name === "paragraph" && !lineTag(view)
+                ? projectTagQuery($from.parent.textBetween(0, $from.parentOffset, "", "\ufffc"))
+                : null;
+            if (!query || !view.hasFocus()) {
+              close();
+              activeQuery = "";
+              dismissed = "";
+              return;
+            }
+            if (query.query === dismissed) return;
+            if (query.query !== activeQuery) selected = 0;
+            activeQuery = query.query;
+            const recency = new Map<string, string>();
+            for (const thread of readThreadShells()) {
+              if (thread.environmentId !== environmentId) continue;
+              recency.set(
+                thread.projectId,
+                [recency.get(thread.projectId) ?? "", String(thread.updatedAt)].sort().at(-1)!,
+              );
+            }
+            projects = searchTagProjects(
+              readProjects()
+                .filter(
+                  (project) =>
+                    project.environmentId === environmentId && project.archivedAt == null,
+                )
+                .map((project) => ({ ...project, lastUsed: recency.get(project.id) ?? "" })),
+              query.query,
+            );
+            if (!projects.length) {
+              close();
+              return;
+            }
+            selected = Math.min(selected, projects.length - 1);
+            const props = {
+              projects,
+              selected,
+              choose: (project: TagProject) => choose(view, project),
+            };
+            if (renderer) renderer.updateProps(props);
+            else {
+              renderer = new ReactRenderer(ProjectTagMenu, { editor, props });
+              renderer.element.className = "fixed z-50";
+              document.body.append(renderer.element);
+            }
+            const coords = view.coordsAtPos($from.pos);
+            renderer.element.style.left = `${Math.max(8, Math.min(coords.left, window.innerWidth - renderer.element.offsetWidth - 8))}px`;
+            renderer.element.style.top = `${Math.max(8, coords.top - renderer.element.offsetHeight - 8)}px`;
+          },
+          destroy: close,
+        }),
+      }),
+    ];
+  },
+});

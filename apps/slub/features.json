@@ -770,6 +770,24 @@
         "apps/web/src/components/RightPanelTabs.tsx"
       ],
       "keywords": ["accessibility", "feedback picker"]
+    },
+    {
+      "id": "project-tags",
+      "name": "#project tags route part of a message to a new thread in another project",
+      "summary": "Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one makes a chip. A tag covers its own line; Enter inside a tagged block extends it to the new line and Enter on the empty line ends it. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan.",
+      "area": "Composer editor, composer send path, new-thread bootstrap",
+      "files": [
+        "ProjectTagExtension.tsx",
+        "projectTagDocument.ts",
+        "projectTags.ts",
+        "useProjectTagSend.ts"
+      ],
+      "upstream": [
+        "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
+        "apps/web/src/composer-rich-text-doc.ts",
+        "apps/web/src/components/chat/useComposerSend.ts"
+      ],
+      "keywords": ["hashtag", "project tag", "route message", "split message"]
     }
   ]
 }
