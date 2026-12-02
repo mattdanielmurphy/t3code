@@ -5,7 +5,7 @@
 /** The knobs to tweak: which models answer. */
 export const CLASSIFIER_MODELS = {
   groqUrl: "https://api.groq.com/openai/v1/chat/completions",
-  groqModel: "openai/gpt-oss-20b",
+  groqModel: "openai/gpt-oss-120b",
   openRouterUrl: "https://openrouter.ai/api/v1/chat/completions",
   openRouterModel: "google/gemini-2.5-flash-lite",
 } as const;

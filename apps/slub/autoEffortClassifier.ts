@@ -17,7 +17,7 @@ import { scoreAutoEffort, TOP_PHRASES, type AutoEffortTier } from "./thinkingEff
 export const AUTO_EFFORT_CLASSIFIER = {
   ...CLASSIFIER_MODELS,
   /** The whole decision, every provider tried and key reads included, fits in this. */
-  timeoutMs: 2500,
+  timeoutMs: 4000,
   /** gpt-oss reasons before it answers, and those tokens count here. */
   maxTokens: 400,
   /** The new prompt: its start and end are sent, the middle of a very long one is cut. */
