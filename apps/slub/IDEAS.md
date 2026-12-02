@@ -585,3 +585,17 @@ Size: small
 - **Open questions:** does Auto-settling ever ping you? (Proposed: never.) Does reopening an auto-settled thread drop it into Quick look?
 
 **Take:** strong; it directly cuts the load of judging every thread equally, and it builds on Settle/Settlement. The risk is agents over-rating their own work, so start strict: only docs/ideas/rule edits may auto-settle.
+
+## 2026-12-02 · Reply box on iPhone is broken; replies should be interactive
+
+**Bug (Matt):** on iPhone, agent questions show as a clunky read-only web view above the text area; scrolling up, its text draws over the thread with no background, which looks broken. Wants real separate text fields per question.
+
+**Idea (Matt, repeated):** the reply body itself is interactive: comment on any part of it fast (tap a line → dictate or type), plus obvious quick-reaction buttons. Mac and iPhone.
+
+**Take:** the bug is a must-fix; native fields per question on mobile. The interactive body is the bigger, better version and should replace the reply-box form, not sit beside it.
+
+## 2026-12-02 · Native Swift front end, starting with Slub Chat
+
+**Idea (Matt):** move off Electron to SwiftUI so Mac, iPhone and iPad share one native codebase; start with Slub Chat (minimal by design), maybe later Slub Code. Thought the iOS app was already native and could just be built for Mac.
+
+**Take:** the iOS app is React Native (Expo) with a few Swift modules, not SwiftUI, so it can't simply be compiled as a native Mac app. Cheapest test: run the existing iPhone app on the Mac ("Designed for iPad" on Apple Silicon) to feel a remote-view Mac client for free. The real path: build Slub Chat fresh in SwiftUI as a thin client of the existing server; keep Slub Code on Electron until Slub Chat proves the native client. Don't rewrite Slub Code's front end now.
