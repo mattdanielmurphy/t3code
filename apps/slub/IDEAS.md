@@ -550,3 +550,20 @@ Mattinee feels instant because it's a small Swift app; Slub's full build is seve
 > When I send a message, I want to see it broken into components if it's long and should be split and sent to multiple agents (especially if I explicitly do `#mattinee` style project assignments)… it'll basically have like a 3 second… countdown thing that just auto accepts the model's choices. you can mouse over or hit a key to stop that countdown instantly and you can change anything you want.
 
 **Take:** Strong, and it is the one screen the earlier pieces were missing: project guess (built), Auto thinking level (built), `#project` tags and prompt triage (2026-11-30) and the drafts batch-start "quickly ask whether you agree" (above) all become this one confirm step. Watch-outs: show the preview only when there is something to confirm (a split, a tag, a different project or model); a plain message to the current thread should send at once, or every send gets 3 s slower. Splitting is the hard, costly-when-wrong part: use a strong model for it (speed is fine per Matt), and keep "send as one" one tap away. The countdown must pause on hover/focus and on any key, and never count down while the window is in the background. Size: large; build in steps (preview for tagged messages first, then automatic splitting).
+
+## I’d like the buttons to be improved upon… (queued 2026-12-02)
+
+Matt: I’d like the buttons to be improved upon…
+each button should have primary function, which is most of the button, which is send this as the entire response. And then the secondary option is just select this and include this in the response, but then let me type and include another message if I want to, and then I'll hit send on my own. So the primary function is enter and send, and the other one doesn't send it. And then another thing I want is sometimes it's not in this case. In this case it's a clear binary, but sometimes it's not a binary and I would like to be able to select multiple choices.
+
+Element: toggle button “👍 Make it” in Slub Code, window “Conversation Mode / Conversation Mode · changes”
+Details: app ca.mattmurphy.slub
+Screenshot: /Users/matt/Library/Application Support/Slub Feedback/shots/20261202-125717.png
+
+Source: Feedback button, while Slub Code was in front (2026-12-02 12:59)
+
+Priority: normal
+
+Honest take: not written yet (filed from the Feedback button); add one when triaging.
+
+Size: small

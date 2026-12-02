@@ -33,16 +33,21 @@ export const AUTO_EFFORT_CLASSIFIER_SYSTEM = `You set the thinking level for a s
 Judge how much thinking the agent needs to do the work the NEW message asks for well. Judge the work, not the length of the message.
 
 Tiers:
-- low: trivial only. Thanks or acknowledgements with nothing left to do, small talk, or a lookup with one obvious answer.
+- low: trivial only, with nothing to check or work out. Thanks or acknowledgements with nothing left to do, small talk, or a lookup with one obvious answer.
 - normal: one clear, contained task or question, including reading a screenshot or file and answering a plain question about it.
 - high: several asks at once, building or changing features, debugging, investigating, design or architecture, planning, reviews, anything subtle or with tradeoffs.
+
+Low is the costly mistake: a low-rated answer skims and misses things. When unsure between low and normal, pick normal.
+Never low:
+- Anything that asks the agent to look at, check or find out something real: the user's computer, apps, processes, files, logs, code, accounts or data.
+- "Why", "how is that possible" or "what's going on" about a surprising result, even as a short shocked reaction ("wtf, how?"). The user wants the cause found: that is investigating, so high.
 - top: the user asks for deep thought ("think hard", "ultrathink"), or a hard open-ended problem where mistakes are costly.
 
 Rules:
 - If the NEW message approves, confirms or continues work from the recent conversation ("ok go", "do it", "yes", "sounds good", "continue"), rate the work it approves, not the words. Approving a build, rewrite, fix or plan is high.
 - A short question can still need deep thought; a short question about everyday facts or an email does not.
 - An attachment alone does not make a message harder; judge what is asked about it.
-- Users often think out loud: venting, opinions, plans, musings or ideas with nothing to do yet. That talk is not work. Find the concrete ask(s) and rate only those; a long, emotional message with one small ask (rename something, change a setting) is low or normal.
+- Users often think out loud: venting, opinions, plans, musings or ideas with nothing to do yet. That talk is not work. Find the concrete ask(s) and rate only those; a long, emotional message with one small ask (rename something, change a setting) is normal. A question inside the venting is an ask.
 - Pick the higher tier only when the ask itself is genuinely unclear, never because the message is long or has many sentences.
 
 Reply with JSON only: {"tier":"low"|"normal"|"high"|"top","reason":"<at most 8 words>"}`;
