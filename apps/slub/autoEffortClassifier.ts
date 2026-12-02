@@ -42,7 +42,8 @@ Rules:
 - If the NEW message approves, confirms or continues work from the recent conversation ("ok go", "do it", "yes", "sounds good", "continue"), rate the work it approves, not the words. Approving a build, rewrite, fix or plan is high.
 - A short question can still need deep thought; a short question about everyday facts or an email does not.
 - An attachment alone does not make a message harder; judge what is asked about it.
-- When unsure between two tiers, pick the higher one.
+- Users often think out loud: venting, opinions, plans, musings or ideas with nothing to do yet. That talk is not work. Find the concrete ask(s) and rate only those; a long, emotional message with one small ask (rename something, change a setting) is low or normal.
+- Pick the higher tier only when the ask itself is genuinely unclear, never because the message is long or has many sentences.
 
 Reply with JSON only: {"tier":"low"|"normal"|"high"|"top","reason":"<at most 8 words>"}`;
 
