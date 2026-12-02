@@ -572,3 +572,16 @@ Size: small
 
 - 2026-12-02 · Matt · **Conversation mode as a voice control panel for Slub Code**: ask "what's happening in Slub Code?" and hear "one thread active…", then "for this, do X" and it routes and handles it, all in one continuous conversation, while walking · take: strong, the natural endgame of conversation mode; needs a thread-status summary tool and a "this" pointer to the last-mentioned thread. Start read-only (status), then add actions
 - 2026-12-02 · Matt · **Cotypist-style autocomplete in Slub Code's reply box on mobile** (inline sentence completion while typing to Claude; for when dictating in public feels wrong) · take: very doable since it's our own text field, no iOS keyboard extension needed. Use a small fast model with the thread as context, ghost text, tap or swipe to accept
+
+## 2026-12-02 · Sidebar grouped by how much attention a thread needs
+
+**Idea (Matt):** Group threads by the review they need: ones you can settle after a quick once-over because the agent almost certainly did it well; ones that need in-depth testing (and on which platforms); and ones that settle themselves as a one-line "done" note, moving to Settled (own section) after 24 hours.
+
+**Fleshed out (Claude, first draft for Matt to react to):**
+
+- **Lanes:** Needs you (a decision or question is open) · Test it (chips for Mac / iPhone / web / device, plus the one command or link that opens it) · Quick look (a 2-line summary of what changed; one tap settles) · Auto-settling (one line of text, a 24h countdown, then Settled → "Auto-settled" section).
+- **Who picks the lane:** the agent, at the end of its turn, with a one-line reason ("pure docs edit", "UI change, untested on iPhone"). Matt can drag a thread to another lane; each override is logged so agents learn where they over-trust themselves.
+- **Auto-settle only for safe work:** no UI changes, nothing deployed, sent or published, nothing failed or untested. Anything else is at least Quick look.
+- **Open questions:** does Auto-settling ever ping you? (Proposed: never.) Does reopening an auto-settled thread drop it into Quick look?
+
+**Take:** strong; it directly cuts the load of judging every thread equally, and it builds on Settle/Settlement. The risk is agents over-rating their own work, so start strict: only docs/ideas/rule edits may auto-settle.
