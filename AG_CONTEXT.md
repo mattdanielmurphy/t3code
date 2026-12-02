@@ -1,0 +1,1 @@
+- Slub Code is a fork of T3 Code; fork-specific changes live in `apps/slub` and upstream patches are applied by `apps/slub/overrides.json`.

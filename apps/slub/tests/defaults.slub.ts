@@ -200,6 +200,7 @@ it("adds the dictation warnings and Settlements copy to every locale without cha
     "604263177f28c892",
     // Thinking level: hover text naming why Auto picked the level.
     "694258dc75f5135d",
+    "73242ceaac5bfee7",
   ];
   const locales = manifest.overrides.filter((entry) =>
     entry.upstream.startsWith("apps/web/src/i18n/translations/"),

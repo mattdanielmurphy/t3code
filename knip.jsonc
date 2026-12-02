@@ -53,6 +53,7 @@
       "ignore": ["npm-launcher/**", ".knip-test-*/**"],
     },
     "apps/slub": {
+      "entry": ["vite.browser.config.ts", "tests/**/*.browser.slub.tsx"],
       // mobileOverlay.ts copies these into the staged iPhone app, which imports them there.
       // Settlement*.tsx, SettleNoteField.tsx, useSaveSettlement.ts, AsanaBoard.tsx and asanaStore.ts are imported only by override edits to upstream files.
       // So are ChainRotation.tsx, chainRotationStore.ts, chainRotationServer.ts, ThinkingLock.tsx,

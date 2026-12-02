@@ -368,6 +368,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"ba66d22c2646c308\": \"Aufnahme\",\n  \"ac1a3f94891b603c\": \"Transkription läuft\",\n  \"fb743920d901975e\": \"Transkribiert\",\n  \"f54f7052ff673cb9\": \"Diese Aufnahme konnte nicht wiederhergestellt werden\",\n  \"05464bd50e3b2039\": \"Gespeichertes Audio ist nicht verfügbar.\",\n  \"4ff0aa48acc16c75\": \"Letzte Aufnahmen\",\n  \"4dcff4e83cae49f0\": \"Audio bleibt 7 Tage auf diesem Gerät, bis zu 200 MB. Erneute Versuche nutzen dein aktuelles Transkriptionsziel und behalten fertige Abschnitte.\",\n  \"063bcdf157b3a351\": \"Der Aufnahmespeicher ist nicht verfügbar. Lass dieses Fenster offen und lade dein Audio herunter.\",\n  \"a4dde93e9ce17382\": \"Keine letzten Aufnahmen\",\n  \"b26b743e28a69b75\": \"Transkript kopiert\",\n  \"7f13215ce3a6acf6\": \"Transkript kopieren\",\n  \"fb89c2ea2bea2af7\": \"Audio herunterladen\",\n  \"db52038693d15112\": \"Löschen\",\n  \"f4495a783c3c7d79\": \"Aufnahmespeicher nicht verfügbar\",\n  \"50520cc191185a66\": \"Lass dieses Fenster offen und lade dein Audio unter „Letzte Aufnahmen“ herunter.\",\n  \"82e5d5c72c8ba311\": \"Aufnahmen öffnen\",\n  \"d9daf545560831b4\": \"Unterbrochene Sprachaufnahmen wurden gespeichert\",\n  \"6f7a1d41476ee640\": \"Transkriptionsziel fehlgeschlagen\",\n  \"bab458906dd0ae45\": \"Für diese Aufnahme wurde {destination} verwendet\",\n  \"edbffbe101909c2d\": \"Die Transkriptionsumgebung ist nicht verfügbar.\",\n  \"104086575387dd96\": \"Dein Audio ist gespeichert. Du kannst weiter aufnehmen, während die Transkription aufholt.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"73242ceaac5bfee7\": \"Denkstufe. Auto wählt sie für jede Nachricht; lege eine Stufe fest, um sie beizubehalten.\"\n}"
         }
       ]
     },
@@ -387,6 +391,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"ba66d22c2646c308\": \"Recording\",\n  \"ac1a3f94891b603c\": \"Transcribing\",\n  \"fb743920d901975e\": \"Transcribed\",\n  \"f54f7052ff673cb9\": \"Could not recover this recording\",\n  \"05464bd50e3b2039\": \"Saved audio is unavailable.\",\n  \"4ff0aa48acc16c75\": \"Recent recordings\",\n  \"4dcff4e83cae49f0\": \"Audio stays on this device for 7 days, up to 200 MB. Retry uses your current voice destination and keeps completed segments.\",\n  \"063bcdf157b3a351\": \"Recording storage is unavailable. Keep this window open and download your audio.\",\n  \"a4dde93e9ce17382\": \"No recent recordings\",\n  \"b26b743e28a69b75\": \"Transcript copied\",\n  \"7f13215ce3a6acf6\": \"Copy transcript\",\n  \"fb89c2ea2bea2af7\": \"Download audio\",\n  \"db52038693d15112\": \"Delete\",\n  \"f4495a783c3c7d79\": \"Recording storage is unavailable\",\n  \"50520cc191185a66\": \"Keep this window open and download your audio from Recent recordings.\",\n  \"82e5d5c72c8ba311\": \"Open recordings\",\n  \"d9daf545560831b4\": \"Interrupted voice recordings were saved\",\n  \"6f7a1d41476ee640\": \"Destination failed\",\n  \"bab458906dd0ae45\": \"Used {destination} for this recording\",\n  \"edbffbe101909c2d\": \"The transcription environment is unavailable.\",\n  \"104086575387dd96\": \"Your audio is saved. You can keep recording while transcription catches up.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"73242ceaac5bfee7\": \"Thinking level. Auto picks one per message; lock to keep one.\"\n}"
         }
       ]
     },
@@ -406,6 +414,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"ba66d22c2646c308\": \"Grabando\",\n  \"ac1a3f94891b603c\": \"Transcribiendo\",\n  \"fb743920d901975e\": \"Transcrito\",\n  \"f54f7052ff673cb9\": \"No se pudo recuperar esta grabación\",\n  \"05464bd50e3b2039\": \"El audio guardado no está disponible.\",\n  \"4ff0aa48acc16c75\": \"Grabaciones recientes\",\n  \"4dcff4e83cae49f0\": \"El audio permanece en este dispositivo durante 7 días, hasta 200 MB. Los reintentos usan el destino de voz actual y conservan los segmentos completados.\",\n  \"063bcdf157b3a351\": \"El almacenamiento de grabaciones no está disponible. Mantén esta ventana abierta y descarga el audio.\",\n  \"a4dde93e9ce17382\": \"No hay grabaciones recientes\",\n  \"b26b743e28a69b75\": \"Transcripción copiada\",\n  \"7f13215ce3a6acf6\": \"Copiar transcripción\",\n  \"fb89c2ea2bea2af7\": \"Descargar audio\",\n  \"db52038693d15112\": \"Eliminar\",\n  \"f4495a783c3c7d79\": \"El almacenamiento de grabaciones no está disponible\",\n  \"50520cc191185a66\": \"Mantén esta ventana abierta y descarga el audio desde Grabaciones recientes.\",\n  \"82e5d5c72c8ba311\": \"Abrir grabaciones\",\n  \"d9daf545560831b4\": \"Se guardaron las grabaciones de voz interrumpidas\",\n  \"6f7a1d41476ee640\": \"El destino falló\",\n  \"bab458906dd0ae45\": \"Se usó {destination} para esta grabación\",\n  \"edbffbe101909c2d\": \"El entorno de transcripción no está disponible.\",\n  \"104086575387dd96\": \"Tu audio está guardado. Puedes seguir grabando mientras la transcripción se pone al día.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"73242ceaac5bfee7\": \"Nivel de razonamiento. Auto elige uno por mensaje; bloquéalo para mantenerlo.\"\n}"
         }
       ]
     },
@@ -425,6 +437,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"ba66d22c2646c308\": \"Enregistrement\",\n  \"ac1a3f94891b603c\": \"Transcription en cours\",\n  \"fb743920d901975e\": \"Transcrit\",\n  \"f54f7052ff673cb9\": \"Impossible de récupérer cet enregistrement\",\n  \"05464bd50e3b2039\": \"L’audio enregistré n’est pas disponible.\",\n  \"4ff0aa48acc16c75\": \"Enregistrements récents\",\n  \"4dcff4e83cae49f0\": \"L’audio reste sur cet appareil pendant 7 jours, jusqu’à 200 Mo. Les nouvelles tentatives utilisent votre destination vocale actuelle et conservent les segments terminés.\",\n  \"063bcdf157b3a351\": \"Le stockage des enregistrements n’est pas disponible. Gardez cette fenêtre ouverte et téléchargez votre audio.\",\n  \"a4dde93e9ce17382\": \"Aucun enregistrement récent\",\n  \"b26b743e28a69b75\": \"Transcription copiée\",\n  \"7f13215ce3a6acf6\": \"Copier la transcription\",\n  \"fb89c2ea2bea2af7\": \"Télécharger l’audio\",\n  \"db52038693d15112\": \"Supprimer\",\n  \"f4495a783c3c7d79\": \"Stockage des enregistrements indisponible\",\n  \"50520cc191185a66\": \"Gardez cette fenêtre ouverte et téléchargez votre audio depuis Enregistrements récents.\",\n  \"82e5d5c72c8ba311\": \"Ouvrir les enregistrements\",\n  \"d9daf545560831b4\": \"Les enregistrements vocaux interrompus ont été sauvegardés\",\n  \"6f7a1d41476ee640\": \"La destination a échoué\",\n  \"bab458906dd0ae45\": \"{destination} a été utilisé pour cet enregistrement\",\n  \"edbffbe101909c2d\": \"L’environnement de transcription n’est pas disponible.\",\n  \"104086575387dd96\": \"Votre audio est sauvegardé. Vous pouvez continuer à enregistrer pendant que la transcription rattrape son retard.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"73242ceaac5bfee7\": \"Niveau de réflexion. Auto en choisit un par message ; verrouillez-le pour le conserver.\"\n}"
         }
       ]
     },
@@ -444,6 +460,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"ba66d22c2646c308\": \"録音中\",\n  \"ac1a3f94891b603c\": \"文字起こし中\",\n  \"fb743920d901975e\": \"文字起こし済み\",\n  \"f54f7052ff673cb9\": \"この録音を復元できませんでした\",\n  \"05464bd50e3b2039\": \"保存された音声を利用できません。\",\n  \"4ff0aa48acc16c75\": \"最近の録音\",\n  \"4dcff4e83cae49f0\": \"音声はこのデバイスに7日間、最大200 MB保存されます。再試行では現在の音声送信先を使用し、完了したセグメントを保持します。\",\n  \"063bcdf157b3a351\": \"録音ストレージを利用できません。このウィンドウを開いたまま音声をダウンロードしてください。\",\n  \"a4dde93e9ce17382\": \"最近の録音はありません\",\n  \"b26b743e28a69b75\": \"文字起こしをコピーしました\",\n  \"7f13215ce3a6acf6\": \"文字起こしをコピー\",\n  \"fb89c2ea2bea2af7\": \"音声をダウンロード\",\n  \"db52038693d15112\": \"削除\",\n  \"f4495a783c3c7d79\": \"録音ストレージを利用できません\",\n  \"50520cc191185a66\": \"このウィンドウを開いたまま「最近の録音」から音声をダウンロードしてください。\",\n  \"82e5d5c72c8ba311\": \"録音を開く\",\n  \"d9daf545560831b4\": \"中断された音声録音を保存しました\",\n  \"6f7a1d41476ee640\": \"送信先でエラーが発生しました\",\n  \"bab458906dd0ae45\": \"この録音には{destination}を使用しました\",\n  \"edbffbe101909c2d\": \"文字起こし環境を利用できません。\",\n  \"104086575387dd96\": \"音声は保存されています。文字起こしが追いつくまで録音を続けられます。\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"73242ceaac5bfee7\": \"思考レベル。自動ではメッセージごとに選びます。固定すると同じレベルを維持します。\"\n}"
         }
       ]
     },
@@ -463,6 +483,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"ba66d22c2646c308\": \"녹음 중\",\n  \"ac1a3f94891b603c\": \"텍스트 변환 중\",\n  \"fb743920d901975e\": \"텍스트 변환 완료\",\n  \"f54f7052ff673cb9\": \"이 녹음을 복구할 수 없습니다\",\n  \"05464bd50e3b2039\": \"저장된 오디오를 사용할 수 없습니다.\",\n  \"4ff0aa48acc16c75\": \"최근 녹음\",\n  \"4dcff4e83cae49f0\": \"오디오는 이 기기에 7일 동안 최대 200 MB까지 저장됩니다. 재시도 시 현재 음성 대상을 사용하며 완료된 구간은 유지됩니다.\",\n  \"063bcdf157b3a351\": \"녹음 저장소를 사용할 수 없습니다. 이 창을 열어 둔 채 오디오를 다운로드하세요.\",\n  \"a4dde93e9ce17382\": \"최근 녹음이 없습니다\",\n  \"b26b743e28a69b75\": \"변환된 텍스트를 복사했습니다\",\n  \"7f13215ce3a6acf6\": \"텍스트 복사\",\n  \"fb89c2ea2bea2af7\": \"오디오 다운로드\",\n  \"db52038693d15112\": \"삭제\",\n  \"f4495a783c3c7d79\": \"녹음 저장소를 사용할 수 없습니다\",\n  \"50520cc191185a66\": \"이 창을 열어 둔 채 최근 녹음에서 오디오를 다운로드하세요.\",\n  \"82e5d5c72c8ba311\": \"녹음 열기\",\n  \"d9daf545560831b4\": \"중단된 음성 녹음이 저장되었습니다\",\n  \"6f7a1d41476ee640\": \"대상에서 오류가 발생했습니다\",\n  \"bab458906dd0ae45\": \"이 녹음에 {destination}을 사용했습니다\",\n  \"edbffbe101909c2d\": \"음성 변환 환경을 사용할 수 없습니다.\",\n  \"104086575387dd96\": \"오디오가 저장되었습니다. 텍스트 변환이 따라잡는 동안 계속 녹음할 수 있습니다.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"73242ceaac5bfee7\": \"사고 수준. 자동은 메시지마다 수준을 선택합니다. 고정하면 같은 수준을 유지합니다.\"\n}"
         }
       ]
     },
@@ -482,6 +506,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"ba66d22c2646c308\": \"Gravando\",\n  \"ac1a3f94891b603c\": \"Transcrevendo\",\n  \"fb743920d901975e\": \"Transcrito\",\n  \"f54f7052ff673cb9\": \"Não foi possível recuperar esta gravação\",\n  \"05464bd50e3b2039\": \"O áudio salvo não está disponível.\",\n  \"4ff0aa48acc16c75\": \"Gravações recentes\",\n  \"4dcff4e83cae49f0\": \"O áudio fica neste dispositivo por 7 dias, até 200 MB. Novas tentativas usam seu destino de voz atual e mantêm os segmentos concluídos.\",\n  \"063bcdf157b3a351\": \"O armazenamento de gravações não está disponível. Mantenha esta janela aberta e baixe seu áudio.\",\n  \"a4dde93e9ce17382\": \"Nenhuma gravação recente\",\n  \"b26b743e28a69b75\": \"Transcrição copiada\",\n  \"7f13215ce3a6acf6\": \"Copiar transcrição\",\n  \"fb89c2ea2bea2af7\": \"Baixar áudio\",\n  \"db52038693d15112\": \"Excluir\",\n  \"f4495a783c3c7d79\": \"Armazenamento de gravações indisponível\",\n  \"50520cc191185a66\": \"Mantenha esta janela aberta e baixe seu áudio em Gravações recentes.\",\n  \"82e5d5c72c8ba311\": \"Abrir gravações\",\n  \"d9daf545560831b4\": \"As gravações de voz interrompidas foram salvas\",\n  \"6f7a1d41476ee640\": \"O destino falhou\",\n  \"bab458906dd0ae45\": \"{destination} foi usado para esta gravação\",\n  \"edbffbe101909c2d\": \"O ambiente de transcrição não está disponível.\",\n  \"104086575387dd96\": \"Seu áudio está salvo. Você pode continuar gravando enquanto a transcrição avança.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"73242ceaac5bfee7\": \"Nível de raciocínio. Auto escolhe um por mensagem; bloqueie para mantê-lo.\"\n}"
         }
       ]
     },
@@ -501,6 +529,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"ba66d22c2646c308\": \"Идёт запись\",\n  \"ac1a3f94891b603c\": \"Распознавание\",\n  \"fb743920d901975e\": \"Распознано\",\n  \"f54f7052ff673cb9\": \"Не удалось восстановить эту запись\",\n  \"05464bd50e3b2039\": \"Сохранённое аудио недоступно.\",\n  \"4ff0aa48acc16c75\": \"Недавние записи\",\n  \"4dcff4e83cae49f0\": \"Аудио хранится на этом устройстве 7 дней, до 200 МБ. Повторные попытки используют текущий сервис распознавания и сохраняют готовые фрагменты.\",\n  \"063bcdf157b3a351\": \"Хранилище записей недоступно. Не закрывайте это окно и скачайте аудио.\",\n  \"a4dde93e9ce17382\": \"Нет недавних записей\",\n  \"b26b743e28a69b75\": \"Текст скопирован\",\n  \"7f13215ce3a6acf6\": \"Копировать текст\",\n  \"fb89c2ea2bea2af7\": \"Скачать аудио\",\n  \"db52038693d15112\": \"Удалить\",\n  \"f4495a783c3c7d79\": \"Хранилище записей недоступно\",\n  \"50520cc191185a66\": \"Не закрывайте это окно и скачайте аудио из раздела «Недавние записи».\",\n  \"82e5d5c72c8ba311\": \"Открыть записи\",\n  \"d9daf545560831b4\": \"Прерванные голосовые записи сохранены\",\n  \"6f7a1d41476ee640\": \"Ошибка сервиса распознавания\",\n  \"bab458906dd0ae45\": \"Для этой записи использован {destination}\",\n  \"edbffbe101909c2d\": \"Среда распознавания недоступна.\",\n  \"104086575387dd96\": \"Ваше аудио сохранено. Можно продолжать запись, пока распознавание догоняет.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"73242ceaac5bfee7\": \"Уровень размышления. Авто выбирает его для каждого сообщения; закрепите, чтобы сохранить.\"\n}"
         }
       ]
     },
@@ -520,6 +552,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"ba66d22c2646c308\": \"Spelar in\",\n  \"ac1a3f94891b603c\": \"Transkriberar\",\n  \"fb743920d901975e\": \"Transkriberad\",\n  \"f54f7052ff673cb9\": \"Det gick inte att återställa inspelningen\",\n  \"05464bd50e3b2039\": \"Sparat ljud är inte tillgängligt.\",\n  \"4ff0aa48acc16c75\": \"Senaste inspelningar\",\n  \"4dcff4e83cae49f0\": \"Ljudet sparas på enheten i 7 dagar, upp till 200 MB. Nya försök använder din aktuella röstdestination och behåller färdiga segment.\",\n  \"063bcdf157b3a351\": \"Lagring av inspelningar är inte tillgänglig. Håll fönstret öppet och ladda ner ljudet.\",\n  \"a4dde93e9ce17382\": \"Inga senaste inspelningar\",\n  \"b26b743e28a69b75\": \"Transkriptionen kopierad\",\n  \"7f13215ce3a6acf6\": \"Kopiera transkription\",\n  \"fb89c2ea2bea2af7\": \"Ladda ner ljud\",\n  \"db52038693d15112\": \"Ta bort\",\n  \"f4495a783c3c7d79\": \"Lagring av inspelningar är inte tillgänglig\",\n  \"50520cc191185a66\": \"Håll fönstret öppet och ladda ner ljudet från Senaste inspelningar.\",\n  \"82e5d5c72c8ba311\": \"Öppna inspelningar\",\n  \"d9daf545560831b4\": \"Avbrutna röstinspelningar har sparats\",\n  \"6f7a1d41476ee640\": \"Destinationen misslyckades\",\n  \"bab458906dd0ae45\": \"{destination} användes för inspelningen\",\n  \"edbffbe101909c2d\": \"Transkriptionsmiljön är inte tillgänglig.\",\n  \"104086575387dd96\": \"Ditt ljud är sparat. Du kan fortsätta spela in medan transkriptionen kommer ikapp.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"73242ceaac5bfee7\": \"Tankenivå. Auto väljer en för varje meddelande; lås för att behålla den.\"\n}"
         }
       ]
     },
@@ -539,6 +575,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"ba66d22c2646c308\": \"录音中\",\n  \"ac1a3f94891b603c\": \"转录中\",\n  \"fb743920d901975e\": \"已转录\",\n  \"f54f7052ff673cb9\": \"无法恢复此录音\",\n  \"05464bd50e3b2039\": \"已保存的音频不可用。\",\n  \"4ff0aa48acc16c75\": \"最近的录音\",\n  \"4dcff4e83cae49f0\": \"音频在此设备上保留7天，最多200 MB。重试使用当前的语音目标，并保留已完成的片段。\",\n  \"063bcdf157b3a351\": \"录音存储不可用。请保持此窗口打开并下载音频。\",\n  \"a4dde93e9ce17382\": \"没有最近的录音\",\n  \"b26b743e28a69b75\": \"已复制转录文本\",\n  \"7f13215ce3a6acf6\": \"复制转录文本\",\n  \"fb89c2ea2bea2af7\": \"下载音频\",\n  \"db52038693d15112\": \"删除\",\n  \"f4495a783c3c7d79\": \"录音存储不可用\",\n  \"50520cc191185a66\": \"请保持此窗口打开，并从“最近的录音”下载音频。\",\n  \"82e5d5c72c8ba311\": \"打开录音\",\n  \"d9daf545560831b4\": \"已保存中断的语音录音\",\n  \"6f7a1d41476ee640\": \"目标服务失败\",\n  \"bab458906dd0ae45\": \"此录音已使用{destination}\",\n  \"edbffbe101909c2d\": \"转录环境不可用。\",\n  \"104086575387dd96\": \"音频已保存。转录处理赶上进度之前，您可以继续录音。\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"73242ceaac5bfee7\": \"思考级别。自动模式会为每条消息选择级别；锁定可保持同一级别。\"\n}"
         }
       ]
     },
@@ -2552,7 +2592,11 @@
         },
         {
           "before": "      {composerModelPicker}\n\n      <>",
-          "after": "      {composerModelPicker}\n      {supportsAutoEffort(selectedProvider) ? (\n        <ThinkingLock\n          environmentId={environmentId}\n          routeKind={routeKind}\n          routeThreadRef={routeThreadRef}\n          draftId={draftId}\n          driver={selectedProvider}\n          model={selectedModel}\n          models={selectedProviderModels}\n          selection={selectedModelSelection}\n          threadSelection={activeThreadModelSelection}\n          size={controlSize}\n        />\n      ) : null}\n\n      <>"
+          "after": "      {composerModelPicker}\n      {supportsAutoEffort(selectedProvider) && traitsInput ? (\n        <ThinkingLock\n          traits={traitsInput}\n          environmentId={environmentId}\n          routeKind={routeKind}\n          routeThreadRef={routeThreadRef}\n          draftId={draftId}\n          driver={selectedProvider}\n          model={selectedModel}\n          models={selectedProviderModels}\n          selection={selectedModelSelection}\n          threadSelection={activeThreadModelSelection}\n          size={controlSize}\n        />\n      ) : null}\n\n      <>"
+        },
+        {
+          "before": "        pickerOwnsModeShortcut ? \"composer.effort composer.mode\" : \"composer.effort\"",
+          "after": "        supportsAutoEffort(selectedProvider)\n          ? pickerOwnsModeShortcut ? \"composer.mode\" : undefined\n          : pickerOwnsModeShortcut ? \"composer.effort composer.mode\" : \"composer.effort\""
         }
       ]
     },
@@ -3079,6 +3123,52 @@
         {
           "before": "        claim(event);\n        void scratch.startScratchThread(environmentId);\n",
           "after": "        claim(event);\n        const origin = originForNewDraft(\n          activeThread ?? activeDraftThread,\n          scratch.scratchWorkspaceRootFor,\n        );\n        void scratch.startScratchDraft(environmentId).then((started) => {\n          if (started && origin !== null) recordDraftOrigin(started.draftId, origin);\n        });\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ComposerModelEffort.tsx",
+      "blob": "76da3cbbe4ccb93d19037d58411b7f809f55e20e",
+      "reason": "thinking-effort: Auto-capable drivers use the dedicated thinking chip for their label and levels",
+      "edits": [
+        {
+          "before": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";",
+          "after": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";\nimport { supportsAutoEffort } from \"../../../../slub/thinkingEffort.ts\";"
+        },
+        {
+          "before": "  if (!traits) return { suffix: null, detail: null };",
+          "after": "  if (!traits || supportsAutoEffort(traits.provider)) return { suffix: null, detail: null };"
+        },
+        {
+          "before": "  const { effort, others } = columnControls(traits.selectDescriptors, traits.booleanDescriptors);",
+          "after": "  const controls = columnControls(traits.selectDescriptors, traits.booleanDescriptors);\n  const effort = supportsAutoEffort(props.traits.provider) ? null : controls.effort;\n  const { others } = controls;"
+        },
+        {
+          "before": "  if (!effort && others.length === 0) return <NoEffortRow />;",
+          "after": "  if (!effort && others.length === 0)\n    return supportsAutoEffort(props.traits.provider) ? null : <NoEffortRow />;"
+        },
+        {
+          "before": "  return (\n    <>\n      {/* Matches the search row",
+          "after": "  if (props.traits && supportsAutoEffort(props.traits.provider) && !controls?.others.length)\n    return null;\n  return (\n    <>\n      {/* Matches the search row"
+        },
+        {
+          "before": "            {controls?.effort?.descriptor.label ??",
+          "after": "            {(props.traits && supportsAutoEffort(props.traits.provider)\n              ? null\n              : controls?.effort?.descriptor.label) ??"
+        },
+        {
+          "before": "        {traits.descriptors.map((descriptor) => {",
+          "after": "        {traits.descriptors.filter((descriptor) =>\n          !supportsAutoEffort(props.traits.provider) || !isReasoningControl(descriptor)\n        ).map((descriptor) => {"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ProviderModelPicker.tsx",
+      "blob": "d136a54fc606626c4a64bdbece509ef8cb0cc82f",
+      "reason": "thinking-effort: hide the empty options column when the thinking chip owns all levels",
+      "edits": [
+        {
+          "before": "className=\"flex min-h-0 w-48 flex-col sm:shrink-0 border-l border-border/70 bg-muted/40 max-sm:h-64 max-sm:w-full max-sm:border-t max-sm:border-l-0\"",
+          "after": "className=\"flex min-h-0 w-48 flex-col sm:shrink-0 border-l border-border/70 bg-muted/40 max-sm:h-64 max-sm:w-full max-sm:border-t max-sm:border-l-0 empty:hidden\""
         }
       ]
     }

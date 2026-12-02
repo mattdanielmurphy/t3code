@@ -1,11 +1,15 @@
 import type { EnvironmentId, ModelSelection, ProjectId, ScopedThreadRef } from "@t3tools/contracts";
 import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
-import { FolderLockIcon, GlobeLockIcon, LockIcon, LockOpenIcon } from "lucide-react";
+import { FolderLockIcon, GlobeLockIcon, LockIcon } from "lucide-react";
 import { useGT } from "gt-react";
 import { useEffect, useRef, useState } from "react";
 
 import { ComposerControl, ComposerControlIcon } from "../web/src/components/chat/ComposerControl";
 import { useComposerMenuProps } from "../web/src/components/chat/composerEventScope";
+import {
+  type TraitsSelectionInput,
+  useTraitsSelection,
+} from "../web/src/components/chat/TraitsPicker";
 import { SettingsScopeProvider } from "../web/src/components/settings/SettingsScopeContext";
 import { useSettingsProjectGroups } from "../web/src/components/settings/useSettingsProjectGroups";
 import { useUpdateScopedSettings } from "../web/src/components/settings/useScopedSettings";
@@ -13,6 +17,9 @@ import {
   Menu,
   MenuItem,
   MenuPopup,
+  MenuRadioGroup,
+  MenuRadioItem,
+  MenuRadioItemIndicator,
   MenuSeparator,
   MenuTrigger,
 } from "../web/src/components/ui/menu";
@@ -28,6 +35,7 @@ import { threadEnvironment } from "../web/src/state/threads";
 import { useOrchestrationCommand } from "../web/src/state/use-orchestration-command";
 import {
   AUTO_EFFORT,
+  AUTO_EFFORT_OPTION_ID,
   type EffortLockLayer,
   effortLockLayer,
   effortOptionValue,
@@ -52,21 +60,18 @@ function DefaultWriter(props: { selection: ModelSelection | null; onDone: () => 
   return null;
 }
 
-function LockIconFor(props: { layer: Layer | null; size: "sm" | "xs" }) {
+function LockIconFor(props: { layer: Layer; size: "sm" | "xs" }) {
   const icon =
     props.layer === "thread"
       ? LockIcon
       : props.layer === "project"
         ? FolderLockIcon
-        : props.layer === "global"
-          ? GlobeLockIcon
-          : LockOpenIcon;
+        : GlobeLockIcon;
   return <ComposerControlIcon icon={icon} size={props.size} />;
 }
 
 /**
- * Sits beside the effort picker: previews what Auto will pick for the prompt being typed, and
- * locks or unlocks the thinking level for this thread, this project or all projects.
+ * Picks the next message's thinking level and locks defaults at each settings scope.
  */
 export function ThinkingLock(props: {
   environmentId: EnvironmentId;
@@ -79,10 +84,12 @@ export function ThinkingLock(props: {
   selection: ModelSelection;
   threadSelection: ModelSelection | null | undefined;
   size: "sm" | "xs";
+  traits: TraitsSelectionInput;
 }) {
   const { driver, size } = props;
   const gt = useGT();
   const menuProps = useComposerMenuProps();
+  const traits = useTraitsSelection(props.traits);
   const settings = useEnvironmentSettings(props.environmentId);
   const groups = useSettingsProjectGroups();
   const isServer = props.routeKind === "server";
@@ -122,9 +129,7 @@ export function ThinkingLock(props: {
   });
   const picked = effortOptionValue(props.selection, driver);
   const manual =
-    typeof picked === "string" &&
-    picked !== effortOptionValue(modeSelection, driver) &&
-    picked !== AUTO_EFFORT;
+    draft.modelSelectionExplicit && typeof picked === "string" && picked !== AUTO_EFFORT;
   const choices = modelEffortChoicesFor(props.models, props.model, driver);
   const autoLevel = resolveAutoEffort({
     driver,
@@ -133,8 +138,12 @@ export function ThinkingLock(props: {
     available: choices.available,
     defaultLevel: choices.defaultLevel,
   });
-  const showAuto = lock === null && !manual;
-  const levelToLock = lock?.level ?? (manual ? picked : autoLevel?.level) ?? null;
+  const showAuto = picked === AUTO_EFFORT || (lock === null && !manual);
+  const shownLock = manual || showAuto ? null : lock;
+  const levelToLock = (showAuto ? autoLevel?.level : picked) ?? lock?.level ?? null;
+  const effortDescriptor = traits.selectDescriptors.find(
+    (descriptor) => descriptor.id === AUTO_EFFORT_OPTION_ID[driver],
+  );
 
   const project_ = projectId !== null && project !== null;
   const base = (existing: ModelSelection | null) =>
@@ -160,14 +169,7 @@ export function ThinkingLock(props: {
       ),
     });
 
-  const tooltip =
-    lock === null
-      ? gt("Thinking level follows Auto. Lock a level for a thread, project or all projects.")
-      : lock.layer === "thread"
-        ? gt("Thinking level locked to {level} for this thread.", { level: lock.level })
-        : lock.layer === "project"
-          ? gt("Thinking level locked to {level} for this project.", { level: lock.level })
-          : gt("Thinking level locked to {level} for all projects.", { level: lock.level });
+  const tooltip = gt("Thinking level. Auto picks one per message; lock to keep one.");
   const projectGroup =
     projectId === null
       ? undefined
@@ -190,6 +192,7 @@ export function ThinkingLock(props: {
                 render={
                   <ComposerControl
                     size={size}
+                    data-composer-shortcut="composer.effort"
                     aria-label={gt("Thinking level lock")}
                     className="px-1.5"
                   />
@@ -197,17 +200,41 @@ export function ThinkingLock(props: {
               />
             }
           >
-            <LockIconFor layer={lock?.layer ?? null} size={size} />
-            {showAuto && autoLevel && size === "sm" ? (
+            {shownLock ? <LockIconFor layer={shownLock.layer} size={size} /> : null}
+            {typeof levelToLock === "string" ? (
               <span data-composer-control-label className="text-muted-foreground">
-                {gt("Auto · {level}", { level: autoLevel.level })}
+                {showAuto ? gt("Auto · {level}", { level: levelToLock }) : levelToLock}
               </span>
             ) : null}
           </TooltipTrigger>
           <TooltipPopup side="top">{tooltip}</TooltipPopup>
         </Tooltip>
         <MenuPopup align="start" {...menuProps}>
-          {levelToLock !== null ? (
+          {effortDescriptor ? (
+            <>
+              <MenuRadioGroup
+                value={typeof picked === "string" ? picked : AUTO_EFFORT}
+                onValueChange={(value) => traits.changeSelect(effortDescriptor, value)}
+                aria-label={effortDescriptor.label}
+              >
+                {[AUTO_EFFORT, ...choices.available].map((level) => (
+                  <MenuRadioItem
+                    key={level}
+                    value={level}
+                    closeOnClick
+                    disabled={traits.modelIsUnavailable}
+                  >
+                    <span className="flex items-center gap-2">
+                      <span className="flex-1">{level === AUTO_EFFORT ? gt("Auto") : level}</span>
+                      <MenuRadioItemIndicator />
+                    </span>
+                  </MenuRadioItem>
+                ))}
+              </MenuRadioGroup>
+              <MenuSeparator />
+            </>
+          ) : null}
+          {typeof levelToLock === "string" ? (
             <>
               {isServer ? (
                 <MenuItem onClick={() => lockThread(levelToLock)}>

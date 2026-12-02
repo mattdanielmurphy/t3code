@@ -49,6 +49,7 @@ export const TOOLING = [
   "scripts/upgrade.ts",
   "scripts/update.sh",
   "vite.config.ts",
+  "vite.browser.config.ts",
 ];
 
 /** Overlay files that ship behaviour: each must belong to a feature or be listed as tooling. */

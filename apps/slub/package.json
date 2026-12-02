@@ -27,6 +27,7 @@
     "feedback:deploy": "bun scripts/feedback.ts deploy",
     "typecheck": "bun scripts/typecheck.ts",
     "test": "vp test run --config vite.config.ts",
+    "test:browser": "vp test run --config vite.browser.config.ts",
     "start": "bun scripts/start.ts",
     "package": "bun scripts/package.ts",
     "ship-web": "bun scripts/ship-web.ts",
