@@ -43,7 +43,7 @@ REPO="${SLUB_DIR:h:h}"
 # macOS keys privacy grants (Screen Recording, Accessibility, Full Disk Access) to the signing identity.
 # A build signed differently (ad-hoc when the certificate isn't found) silently loses all of them.
 if [[ -d "$APP" && -z "${SLUB_ALLOW_IDENTITY_CHANGE:-}" ]]; then
-  OLD_REQ=$(codesign -d -r- "$APP" 2>/dev/null | sed -n 's/^designated => //p')
+  OLD_REQ=$(codesign -d -r- "$APP" 2>/dev/null | sed -n 's/^designated => //p' || true)
   if [[ -n "$OLD_REQ" && "$OLD_REQ" != cdhash* ]] && ! codesign --verify -R="$OLD_REQ" "$NEW_APP" 2>/dev/null; then
     echo "Refusing to install: $NEW_APP is not signed like the installed Slub Code, so macOS would drop its permissions. Rebuild with the Developer ID certificate, or set SLUB_ALLOW_IDENTITY_CHANGE=1."
     exit 1

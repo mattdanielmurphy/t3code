@@ -76,7 +76,16 @@ let installing = false;
 async function install(environmentId: EnvironmentId) {
   const status = snapshot?.environmentId === environmentId ? snapshot.status : null;
   if (installing || (status?.state !== "waiting" && status?.state !== "building")) return;
-  if (status.installQueued) return;
+  if (status.installQueued) {
+    toastManager.add(
+      stackedThreadToast({
+        type: "info",
+        title: m(msg("Slub Code is already restarting to update")),
+        description: m(msg("It reopens by itself in a moment.")),
+      }),
+    );
+    return;
+  }
   installing = true;
   try {
     const running = appAtomRegistry.get(runningThreadCountAtom(environmentId));
@@ -122,7 +131,8 @@ let offerFor: EnvironmentId | null = null;
 let lastOfferAt = 0;
 function offerRestart() {
   const environmentId = offerFor;
-  if (!environmentId || snapshot?.status?.state !== "waiting") return;
+  const status = snapshot?.status;
+  if (!environmentId || status?.state !== "waiting" || status.installQueued) return;
   if (Date.now() - lastOfferAt < OFFER_COOLDOWN_MS) return;
   lastOfferAt = Date.now();
   toastManager.add(

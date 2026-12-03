@@ -79,9 +79,12 @@ if [[ "$ACTION" == install-now ]]; then
   put install-when-ready yes
 fi
 : >> "$SLUB_HOME/self-update.lock"
-# A tick already running sees the flag after its build and installs; never wait for it.
-zsystem flock -t 0 -f update_fd "$SLUB_HOME/self-update.lock" || {
-  notify "Building the newest Slub Code update; it restarts when ready"
+# A quick tick may have checked the flag just before it was set, so an install click waits briefly
+# for it to finish; a tick that is building sees the flag afterwards and installs.
+LOCK_WAIT=0
+$INSTALL_NOW && LOCK_WAIT=15
+zsystem flock -t $LOCK_WAIT -f update_fd "$SLUB_HOME/self-update.lock" || {
+  notify "Slub Code restarts as soon as the update finishes building"
   exit 0
 }
 : >> "$SLUB_HOME/rebuild.lock"
