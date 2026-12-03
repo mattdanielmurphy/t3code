@@ -30,5 +30,6 @@
     "automations": false,
     "lineage": false,
     "environment": false
-  }
+  },
+  "htmlPreviewWidth": "full"
 }
