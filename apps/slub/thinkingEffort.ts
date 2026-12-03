@@ -9,6 +9,24 @@ export const AUTO_EFFORT = "auto";
 export const AUTO_EFFORT_MARKER = "effortAuto";
 /** Set next to the marker: the classifier's short reason for the level, for the message label. */
 export const AUTO_EFFORT_REASON = "effortAutoReason";
+/**
+ * Set on a send's selection when its level was chosen on purpose for that one message (a person's
+ * pick in the composer, or an agent's `effort`). A level without it is stale state and counts as
+ * Auto, so copied or leftover levels can never pin a send.
+ */
+export const EFFORT_PICK_MARKER = "effortPick";
+/**
+ * Set on a thread's selection when a person locked its level. A thread level without it is not a
+ * lock: threads only ever keep Auto or a lock, never a level copied from a run, default or agent.
+ */
+export const EFFORT_LOCK_MARKER = "effortLock";
+/** Every option id this file adds; none of them belongs to a provider. */
+const SLUB_EFFORT_MARKERS = new Set([
+  AUTO_EFFORT_MARKER,
+  AUTO_EFFORT_REASON,
+  EFFORT_PICK_MARKER,
+  EFFORT_LOCK_MARKER,
+]);
 
 type SelectionOption = { readonly id: string; readonly value: string | boolean };
 type SelectionLike = {
@@ -252,45 +270,206 @@ export const isAutoRun = (selection: SelectionLike) =>
   selection.options?.some((option) => option.id === AUTO_EFFORT_MARKER && option.value === true) ??
   false;
 
+/** The selection without any of Slub's effort markers (Auto, reason, pick, lock). */
 export const withoutAutoMarker = <S extends SelectionLike>(selection: S): S =>
-  selection.options?.some(
-    (option) => option.id === AUTO_EFFORT_MARKER || option.id === AUTO_EFFORT_REASON,
-  )
+  withoutSlubMarkers(selection);
+
+const hasFlag = (selection: SelectionLike | null | undefined, id: string) =>
+  selection?.options?.some((option) => option.id === id && option.value === true) ?? false;
+
+/** The effort level a selection holds under any Auto driver's option id. */
+const anyEffortLevel = (selection: SelectionLike | null | undefined): string | undefined => {
+  const value = selection?.options?.find((option) => EFFORT_OPTION_IDS.has(option.id))?.value;
+  return typeof value === "string" ? value : undefined;
+};
+
+const withoutSlubMarkers = <S extends SelectionLike>(selection: S): S =>
+  selection.options?.some((option) => SLUB_EFFORT_MARKERS.has(option.id))
     ? ({
         ...selection,
-        options: (selection.options ?? []).filter(
-          (option) => option.id !== AUTO_EFFORT_MARKER && option.id !== AUTO_EFFORT_REASON,
-        ),
+        options: (selection.options ?? []).filter((option) => !SLUB_EFFORT_MARKERS.has(option.id)),
       } as S)
     : selection;
 
+/** The level a person locked this thread to, or null when the thread follows Auto. */
+export function threadLockLevel(selection: SelectionLike | null | undefined): string | null {
+  if (!hasFlag(selection, EFFORT_LOCK_MARKER)) return null;
+  const level = anyEffortLevel(selection);
+  return level === undefined || level === AUTO_EFFORT ? null : level;
+}
+
+export const isEffortPick = (selection: SelectionLike | null | undefined) =>
+  hasFlag(selection, EFFORT_PICK_MARKER);
+
+/** A selection for one send at `level` (Auto included), chosen on purpose. */
+export function withEffortPick<S extends SelectionLike>(
+  selection: S,
+  driver: string,
+  level: string,
+): S {
+  const id = AUTO_EFFORT_OPTION_ID[driver];
+  if (id === undefined) return selection;
+  return withOption(withOption(withoutSlubMarkers(selection), id, level), EFFORT_PICK_MARKER, true);
+}
+
+/** The thread selection locked to `level`, or back on Auto for null. */
+export function withThreadLock<S extends SelectionLike>(
+  selection: S,
+  driver: string,
+  level: string | null,
+): S {
+  const id = AUTO_EFFORT_OPTION_ID[driver];
+  if (id === undefined) return withoutSlubMarkers(selection);
+  const bare = withoutSlubMarkers(selection);
+  return level === null || level === AUTO_EFFORT
+    ? withOption(bare, id, AUTO_EFFORT)
+    : withOption(withOption(bare, id, level), EFFORT_LOCK_MARKER, true);
+}
+
 /**
- * What a send leaves on the thread. The thread's effort is its mode (Auto or a lock) and a
- * different effort on one send is a one-shot, so the thread keeps its own effort option while
- * the model, instance and other options follow the send.
+ * A person's "back to Auto" for the thread: Auto with the lock marker set to false, so the server
+ * can tell an unlock from a selection that simply carries no lock information.
+ */
+export function withThreadUnlock<S extends SelectionLike>(selection: S, driver: string): S {
+  return AUTO_EFFORT_OPTION_ID[driver] === undefined
+    ? withoutSlubMarkers(selection)
+    : withOption(withThreadLock(selection, driver, null), EFFORT_LOCK_MARKER, false);
+}
+
+/**
+ * What a thread keeps when its selection is rewritten (a model change, a run starting, a resend):
+ * a marked lock sets the lock, a marked unlock goes back to Auto, and anything else (a run's
+ * resolved level, a pick, an agent's effort, a default's level) keeps the thread's current mode.
+ */
+export function threadModeAfterSet<S extends SelectionLike>(
+  next: S,
+  previous: SelectionLike | null | undefined,
+  driver: string | undefined,
+): S {
+  if (driver === undefined || !supportsAutoEffort(driver)) return withoutSlubMarkers(next);
+  if (hasFlag(next, EFFORT_LOCK_MARKER)) return threadModeOf(next, driver);
+  const unlock = next.options?.some(
+    (option) => option.id === EFFORT_LOCK_MARKER && option.value === false,
+  );
+  return withThreadLock(next, driver, unlock ? null : threadLockLevel(previous));
+}
+
+/** An agent's selection: an effort in it is a one-message pick, and it can never lock. */
+export function agentSelection<S extends SelectionLike>(selection: S, driver: string): S {
+  return markEffortPick(withoutSlubMarkers(selection), driver);
+}
+
+/** A child thread's selection: an effort the agent asked for is a pick for its first message. */
+export function markRequestedEffortPick<S extends SelectionLike>(
+  selection: S,
+  driver: string,
+  requested: ReadonlyArray<{ readonly id: string }> | undefined,
+): S {
+  const id = AUTO_EFFORT_OPTION_ID[driver];
+  const bare = withoutSlubMarkers(selection);
+  return id !== undefined && requested?.some((option) => option.id === id)
+    ? markEffortPick(bare, driver)
+    : bare;
+}
+
+/**
+ * The composer rebuilds options from the model's descriptors, which drops Slub's markers. This
+ * puts the pick and lock markers from the stored options back on the rebuilt ones.
+ */
+export function keepEffortMarkers<O extends { readonly id: string; readonly value: unknown }>(
+  built: ReadonlyArray<O> | undefined,
+  source: ReadonlyArray<O> | null | undefined,
+): ReadonlyArray<O> | undefined {
+  const markers = (source ?? []).filter(
+    (option) => option.id === EFFORT_PICK_MARKER || option.id === EFFORT_LOCK_MARKER,
+  );
+  if (markers.length === 0) return built;
+  return [...(built ?? []).filter((option) => !SLUB_EFFORT_MARKERS.has(option.id)), ...markers];
+}
+
+/**
+ * What a thread may keep: Auto, or a person's lock. Every write of a thread's selection goes through
+ * this, so a run's resolved level, a default's level or an agent's per-message effort can never
+ * become a lock. Other drivers only lose Slub's markers.
+ */
+export function threadModeOf<S extends SelectionLike>(selection: S, driver: string | undefined): S {
+  if (driver === undefined || !supportsAutoEffort(driver)) return withoutSlubMarkers(selection);
+  return withThreadLock(selection, driver, threadLockLevel(selection));
+}
+
+/** An agent's explicit options: an effort among them is a pick for that one message. */
+export function markEffortPick<S extends SelectionLike>(selection: S, driver: string): S {
+  const level = effortOptionValue(selection, driver);
+  return typeof level === "string" ? withEffortPick(selection, driver, level) : selection;
+}
+
+/** A project lock from the saved map; "auto" and "" mean unlocked. */
+export function projectLockLevel(
+  locks: Readonly<Record<string, string>> | null | undefined,
+  projectId: string | null | undefined,
+): string | null {
+  if (!locks || !projectId) return null;
+  const level = locks[projectId];
+  return level === undefined || level === "" || level === AUTO_EFFORT ? null : level;
+}
+
+/**
+ * What a send leaves on the thread: the model, instance and other options follow the send, the
+ * thread keeps its own mode (its lock, else Auto). A pick on one send is never kept.
  */
 export function threadSelectionAfterSend<S extends SelectionLike>(
   sent: S,
   thread: SelectionLike,
   driver: string,
 ): S {
-  const id = AUTO_EFFORT_OPTION_ID[driver];
-  if (id === undefined) return sent;
-  if (sent.instanceId !== thread.instanceId) return sent;
-  const mode = thread.options?.find((option) => option.id === id)?.value;
-  return withOption(sent, id, typeof mode === "string" ? mode : undefined);
+  if (!supportsAutoEffort(driver)) return withoutSlubMarkers(sent);
+  return withThreadLock(sent, driver, threadLockLevel(thread));
 }
 
 /**
- * Whether Auto picks this send's level: a driver with Auto and an effort of Auto or none. No
- * effort at all counts as Auto too, so threads from before Auto and MCP sends behave the same as
- * the composer's default. The server asks the classifier only when this holds.
+ * The effort mode a send runs at, highest first: the message's own pick, the thread's lock, the
+ * project's lock, then Auto. A level with no pick marker is stale and does not count.
+ */
+export function sendEffortMode(input: {
+  readonly driver: string;
+  readonly sent: SelectionLike;
+  readonly thread: SelectionLike | null | undefined;
+  readonly projectLock?: string | null | undefined;
+}): string {
+  if (isEffortPick(input.sent)) {
+    const picked = effortOptionValue(input.sent, input.driver) ?? anyEffortLevel(input.sent);
+    if (typeof picked === "string") return picked;
+  }
+  return threadLockLevel(input.thread) ?? input.projectLock ?? AUTO_EFFORT;
+}
+
+/** Whether Auto picks this send's level. The server asks the classifier only when this holds. */
+export function autoPicksSend(input: Parameters<typeof sendEffortMode>[0]): boolean {
+  return supportsAutoEffort(input.driver) && sendEffortMode(input) === AUTO_EFFORT;
+}
+
+/**
+ * Whether a selection alone asks for Auto: an effort of Auto or none. Kept for callers that have
+ * no thread; sends use `autoPicksSend`.
  */
 export function needsAutoEffort(driver: string, sent: SelectionLike): boolean {
   if (!supportsAutoEffort(driver)) return false;
   const asked = effortOptionValue(sent, driver);
   return asked === undefined || asked === AUTO_EFFORT;
 }
+
+const clampLevel = (level: string, available: ReadonlyArray<string> | undefined) => {
+  const levels = available?.filter((id) => rankOf(id) !== null);
+  if (!levels || levels.length === 0 || levels.includes(level) || rankOf(level) === null)
+    return level;
+  const wanted = rankOf(level) ?? 0;
+  return (
+    [...levels].toSorted(
+      (left, right) =>
+        Math.abs((rankOf(left) ?? 0) - wanted) - Math.abs((rankOf(right) ?? 0) - wanted),
+    )[0] ?? level
+  );
+};
 
 /**
  * Resolves a send. `selection` is what the run uses; `threadSelection` is what the thread keeps.
@@ -301,6 +480,7 @@ export function resolveSendSelection<S extends SelectionLike>(input: {
   readonly sent: S;
   readonly thread: SelectionLike;
   readonly text: string;
+  readonly projectLock?: string | null | undefined;
   readonly tier?: AutoEffortTier | undefined;
   readonly reason?: string | undefined;
   readonly choices?: ModelEffortChoices | undefined;
@@ -308,9 +488,16 @@ export function resolveSendSelection<S extends SelectionLike>(input: {
 }): { readonly selection: S; readonly threadSelection: S } {
   const { driver, sent } = input;
   const threadSelection = threadSelectionAfterSend(sent, input.thread, driver);
-  if (!supportsAutoEffort(driver)) return { selection: sent, threadSelection: sent };
-  // The run never keeps a stray "auto".
-  if (!needsAutoEffort(driver, sent)) return { selection: sent, threadSelection };
+  if (!supportsAutoEffort(driver)) return { selection: sent, threadSelection };
+  const mode = sendEffortMode(input);
+  const bare = withoutSlubMarkers(sent);
+  // A pick, thread lock or project lock runs at its level (the nearest one this model offers).
+  if (mode !== AUTO_EFFORT) {
+    return {
+      selection: withEffortMode(bare, driver, clampLevel(mode, input.choices?.available)),
+      threadSelection,
+    };
+  }
   const picked = resolveAutoEffort({
     driver,
     text: input.text,
@@ -318,58 +505,80 @@ export function resolveSendSelection<S extends SelectionLike>(input: {
     available: input.choices?.available,
     defaultLevel: input.choices?.defaultLevel,
   });
-  const turnSelection = sideChatAutoModel(input);
+  const turnSelection = sideChatAutoModel({ ...input, sent: bare, auto: true });
   const reason =
     turnSelection.model === sent.model
       ? input.reason
       : `Sonnet · ${input.tier}: ${input.reason ?? ""}`.trim();
   return {
     selection:
-      picked === null ? turnSelection : withAutoLevel(turnSelection, driver, picked.level, reason),
+      picked === null
+        ? withEffortMode(turnSelection, driver, AUTO_EFFORT)
+        : withAutoLevel(turnSelection, driver, picked.level, reason),
     threadSelection,
   };
 }
 
+/**
+ * Opus side chats run low and normal Auto turns on Sonnet. `auto` says Auto picks this send; when
+ * left out, a classifier tier (which only Auto sends get) stands for it.
+ */
 export function sideChatAutoModel<S extends SelectionLike>(input: {
   readonly driver: string;
   readonly sent: S;
   readonly sideChat?: boolean | undefined;
   readonly tier?: AutoEffortTier | undefined;
+  readonly auto?: boolean | undefined;
 }): S {
   return input.sideChat === true &&
     input.driver === "claudeAgent" &&
     /^claude-opus(?:-|$)/u.test(input.sent.model) &&
-    needsAutoEffort(input.driver, input.sent) &&
+    (input.auto ?? input.tier !== undefined) &&
     (input.tier === "low" || input.tier === "normal")
     ? { ...input.sent, model: "claude-sonnet-5-5" }
     : input.sent;
 }
 
-/**
- * Which layer holds a locked thread's level, for the lock icon and tooltip. A thread starts from
- * the project's default, then the global one, so a thread level that matches a default was
- * locked there; otherwise the lock belongs to the thread alone. Auto is never a lock.
- */
-export type EffortLockLayer = "thread" | "project" | "global";
+/** Where a thread's level comes from, for the chip's icon and tooltip. Thread beats project. */
+export type EffortLockLayer = "thread" | "project";
 
-export function effortLockLayer(input: {
-  readonly driver: string;
+export function effortLockState(input: {
   readonly thread: SelectionLike | null | undefined;
-  readonly project: SelectionLike | null | undefined;
-  readonly global: SelectionLike | null | undefined;
+  readonly projectLock: string | null | undefined;
 }): { readonly layer: EffortLockLayer; readonly level: string } | null {
-  const value = (selection: SelectionLike | null | undefined) => {
-    const level = selection ? effortOptionValue(selection, input.driver) : undefined;
-    return typeof level === "string" && level !== AUTO_EFFORT ? level : null;
-  };
-  const level = value(input.thread);
-  if (level === null) return null;
-  if (value(input.project) === level) return { layer: "project", level };
-  if (value(input.global) === level) return { layer: "global", level };
-  return { layer: "thread", level };
+  const thread = threadLockLevel(input.thread);
+  if (thread !== null) return { layer: "thread", level: thread };
+  if (input.projectLock) return { layer: "project", level: input.projectLock };
+  return null;
 }
 
-/** The selection with its effort set to Auto (unlock) or a level (lock). */
+/** One lock button press on a level row: off → this thread → this project → off. */
+export type LockCycleStep =
+  | { readonly thread: string | null; readonly project?: undefined }
+  | { readonly thread?: undefined; readonly project: string | null }
+  | { readonly thread: null; readonly project: string };
+
+export function lockRowState(
+  level: string,
+  lock: { readonly thread: string | null; readonly project: string | null },
+): "off" | "thread" | "project" {
+  if (lock.thread === level) return "thread";
+  if (lock.project === level) return "project";
+  return "off";
+}
+
+export function nextLockStep(
+  level: string,
+  lock: { readonly thread: string | null; readonly project: string | null },
+  hasProject: boolean,
+): LockCycleStep {
+  const state = lockRowState(level, lock);
+  if (state === "off") return { thread: level };
+  if (state === "thread") return hasProject ? { thread: null, project: level } : { thread: null };
+  return { project: null };
+}
+
+/** The selection with its effort set to `mode` (Auto or a level), markers untouched. */
 export function withEffortMode<S extends SelectionLike>(
   selection: S,
   driver: string,

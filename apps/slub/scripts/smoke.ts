@@ -70,6 +70,9 @@ try {
       choice: localStorage.getItem("t3code:voice-audio-grant:v1"),
     })),
   );
+  // The Slub account sign-in prompt sits over first-run setup until skipped.
+  const skipAccount = page.getByRole("button", { name: "Skip for now", exact: true });
+  if (await skipAccount.isVisible().catch(() => false)) await skipAccount.click();
   await page.getByRole("button", { name: "Start without an agent", exact: true }).click();
   await page
     .getByRole("button", { name: /settings/i })

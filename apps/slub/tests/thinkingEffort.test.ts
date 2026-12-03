@@ -2,7 +2,7 @@ import { expect, it } from "vite-plus/test";
 import {
   AUTO_EFFORT,
   AUTO_EFFORT_MARKER,
-  effortLockLayer,
+  effortLockState,
   effortOptionValue,
   isAutoRun,
   modelEffortChoicesFor,
@@ -65,7 +65,7 @@ it.each(["high", "top"] as const)("keeps Opus for a %s side chat", (tier) => {
 it("does not switch regular threads, manually selected effort, or another provider", () => {
   for (const [driver, sent, sideChat] of [
     ["claudeAgent", claude("auto"), false],
-    ["claudeAgent", claude("low"), true],
+    ["claudeAgent", withEffortPick(claude(), "claudeAgent", "low"), true],
     ["codex", codex("auto"), true],
   ] as const) {
     expect(
@@ -131,32 +131,99 @@ it("resolves an Auto send to a level and marks the run, leaving the thread on Au
   expect(result.selection.options?.some((o) => o.id === AUTO_EFFORT_MARKER)).toBe(true);
 });
 
-it("leaves a manual pick unchanged on the run and on the thread's mode", () => {
+const pick = (
+  selection: ReturnType<typeof claude> | ReturnType<typeof codex>,
+  driver: string,
+  level: string,
+) => withEffortPick(selection, driver, level);
+const locked = (
+  selection: ReturnType<typeof claude> | ReturnType<typeof codex>,
+  driver: string,
+  level: string,
+) => withThreadLock(selection, driver, level);
+
+it("runs a one-message pick at its level and leaves the thread on Auto", () => {
   const result = resolveSendSelection({
     driver: "claudeAgent",
-    sent: claude("low"),
+    sent: pick(claude(), "claudeAgent", "low"),
     thread: claude(AUTO_EFFORT),
     text: "anything at all",
   });
   expect(effortOptionValue(result.selection, "claudeAgent")).toBe("low");
   expect(isAutoRun(result.selection)).toBe(false);
+  expect(result.selection.options?.some((o) => o.id === EFFORT_PICK_MARKER)).toBe(false);
   // One-shot: the thread keeps Auto, so the next prompt returns to it.
+  expect(result.threadSelection.options).toEqual([{ id: "effort", value: AUTO_EFFORT }]);
+});
+
+it("treats a level with no pick marker as stale, so Auto picks", () => {
+  const result = resolveSendSelection({
+    driver: "claudeAgent",
+    sent: claude("low"),
+    thread: claude("low"),
+    text: "Why does this fail? Please debug it",
+  });
+  expect(isAutoRun(result.selection)).toBe(true);
+  expect(effortOptionValue(result.selection, "claudeAgent")).toBe("high");
   expect(effortOptionValue(result.threadSelection, "claudeAgent")).toBe(AUTO_EFFORT);
 });
 
-it("keeps a locked thread's level after a one-shot pick", () => {
+it("keeps a locked thread's lock after a one-shot pick", () => {
   const result = resolveSendSelection({
     driver: "codex",
-    sent: codex("low"),
-    thread: codex("high"),
+    sent: pick(codex(), "codex", "low"),
+    thread: locked(codex(), "codex", "high"),
     text: "x",
   });
   expect(effortOptionValue(result.selection, "codex")).toBe("low");
-  expect(effortOptionValue(result.threadSelection, "codex")).toBe("high");
+  expect(threadLockLevel(result.threadSelection)).toBe("high");
 });
 
-it("lets a model change carry the thread's effort mode and an instance change replace it", () => {
-  const sameInstance = { ...claude("high"), model: "claude-sonnet-5-5" };
+it("runs at the thread lock, then the project lock, then Auto", () => {
+  const base = { driver: "codex", text: "Why does this fail? Please debug it" } as const;
+  const threadLocked = resolveSendSelection({
+    ...base,
+    sent: codex(),
+    thread: locked(codex(), "codex", "low"),
+    projectLock: "xhigh",
+  });
+  expect(effortOptionValue(threadLocked.selection, "codex")).toBe("low");
+  expect(isAutoRun(threadLocked.selection)).toBe(false);
+  const projectLocked = resolveSendSelection({
+    ...base,
+    sent: codex("auto"),
+    thread: codex("auto"),
+    projectLock: "medium",
+  });
+  expect(effortOptionValue(projectLocked.selection, "codex")).toBe("medium");
+  expect(threadLockLevel(projectLocked.threadSelection)).toBeNull();
+  // A one-time Auto pick beats a project lock.
+  const autoPick = resolveSendSelection({
+    ...base,
+    sent: pick(codex(), "codex", AUTO_EFFORT),
+    thread: codex("auto"),
+    projectLock: "medium",
+  });
+  expect(isAutoRun(autoPick.selection)).toBe(true);
+  expect(
+    autoPicksSend({ driver: "codex", sent: codex(), thread: codex(), projectLock: "medium" }),
+  ).toBe(false);
+  expect(autoPicksSend({ driver: "codex", sent: codex("high"), thread: codex("high") })).toBe(true);
+});
+
+it("clamps a lock to the nearest level the model offers", () => {
+  const result = resolveSendSelection({
+    driver: "codex",
+    sent: codex(),
+    thread: locked(codex(), "codex", "xhigh"),
+    text: "x",
+    choices: { available: ["low", "medium", "high"], defaultLevel: "medium" },
+  });
+  expect(effortOptionValue(result.selection, "codex")).toBe("high");
+});
+
+it("carries the thread's lock across a model or instance change, never the sent level", () => {
+  const sameInstance = { ...pick(claude(), "claudeAgent", "high"), model: "claude-sonnet-5-5" };
   expect(
     effortOptionValue(
       threadSelectionAfterSend(sameInstance, claude(AUTO_EFFORT), "claudeAgent"),
@@ -168,7 +235,14 @@ it("lets a model change carry the thread's effort mode and an instance change re
     model: "m",
     options: [{ id: "effort", value: "low" }],
   };
-  expect(threadSelectionAfterSend(other, claude(AUTO_EFFORT), "claudeAgent")).toBe(other);
+  expect(threadSelectionAfterSend(other, claude(AUTO_EFFORT), "claudeAgent").options).toEqual([
+    { id: "effort", value: AUTO_EFFORT },
+  ]);
+  expect(
+    threadLockLevel(
+      threadSelectionAfterSend(other, locked(claude(), "claudeAgent", "max"), "claudeAgent"),
+    ),
+  ).toBe("max");
 });
 
 it("leaves other providers untouched", () => {
@@ -183,34 +257,119 @@ it("leaves other providers untouched", () => {
   expect(result.threadSelection).toBe(sent);
 });
 
-it("names the layer that holds a lock and treats Auto as unlocked", () => {
-  const args = { driver: "claudeAgent" };
+it("names the layer that holds a lock: the thread beats the project", () => {
+  expect(effortLockState({ thread: claude("high"), projectLock: null })).toBeNull();
   expect(
-    effortLockLayer({ ...args, thread: claude("high"), project: claude("high"), global: null }),
-  ).toEqual({ layer: "project", level: "high" });
-  expect(
-    effortLockLayer({ ...args, thread: claude("high"), project: null, global: claude("high") }),
-  ).toEqual({ layer: "global", level: "high" });
-  expect(
-    effortLockLayer({ ...args, thread: claude("low"), project: claude("high"), global: null }),
+    effortLockState({ thread: locked(claude(), "claudeAgent", "low"), projectLock: "high" }),
   ).toEqual({ layer: "thread", level: "low" });
+  expect(effortLockState({ thread: claude(AUTO_EFFORT), projectLock: "high" })).toEqual({
+    layer: "project",
+    level: "high",
+  });
+  expect(projectLockLevel({ p: "auto", q: "high" }, "p")).toBeNull();
+  expect(projectLockLevel({ p: "auto", q: "high" }, "q")).toBe("high");
+  expect(projectLockLevel(undefined, "q")).toBeNull();
+});
+
+it("cycles a row's lock: off, this thread, this project, off", () => {
+  const none = { thread: null, project: null };
+  expect(nextLockStep("high", none, true)).toEqual({ thread: "high" });
+  expect(nextLockStep("high", { thread: "high", project: null }, true)).toEqual({
+    thread: null,
+    project: "high",
+  });
+  expect(nextLockStep("high", { thread: null, project: "high" }, true)).toEqual({ project: null });
+  // Without a project the second press unlocks.
+  expect(nextLockStep("high", { thread: "high", project: null }, false)).toEqual({ thread: null });
+  // Locking another level replaces the thread lock.
+  expect(nextLockStep("low", { thread: "high", project: null }, true)).toEqual({ thread: "low" });
+  expect(lockRowState("low", { thread: "high", project: "low" })).toBe("project");
+});
+
+it("lets only a marked lock lock a thread; runs, picks and agents keep its mode", () => {
+  const driver = "claudeAgent";
+  // A run's resolved level written onto an Auto thread stays Auto.
+  const run = withAutoLevel(claude(AUTO_EFFORT), driver, "low", "small");
+  expect(threadModeAfterSet(run, claude(AUTO_EFFORT), driver).options).toEqual([
+    { id: "effort", value: AUTO_EFFORT },
+  ]);
+  // The same write onto a locked thread keeps the lock.
+  expect(threadLockLevel(threadModeAfterSet(run, locked(claude(), driver, "high"), driver))).toBe(
+    "high",
+  );
+  // An agent's effort or a pick never locks.
+  expect(threadLockLevel(threadModeAfterSet(claude("max"), claude(), driver))).toBeNull();
   expect(
-    effortLockLayer({
-      ...args,
-      thread: claude(AUTO_EFFORT),
-      project: claude("high"),
-      global: null,
-    }),
+    threadLockLevel(threadModeAfterSet(agentSelection(claude("max"), driver), claude(), driver)),
   ).toBeNull();
+  expect(threadLockLevel(agentSelection(locked(claude(), driver, "max"), driver))).toBeNull();
+  // A person's lock and unlock.
+  expect(
+    threadLockLevel(threadModeAfterSet(locked(claude(), driver, "low"), claude(), driver)),
+  ).toBe("low");
+  expect(
+    threadModeAfterSet(withThreadUnlock(claude(), driver), locked(claude(), driver, "low"), driver)
+      .options,
+  ).toEqual([{ id: "effort", value: AUTO_EFFORT }]);
+  // A new thread keeps only a marked lock.
+  expect(threadModeOf(claude("medium"), driver).options).toEqual([
+    { id: "effort", value: AUTO_EFFORT },
+  ]);
+  expect(threadModeOf(locked(claude(), driver, "medium"), driver)).toEqual(
+    locked(claude(), driver, "medium"),
+  );
+  // Other drivers only lose the markers.
+  const cursor = { instanceId: "cursor", model: "m", options: [{ id: "effortLock", value: true }] };
+  expect(threadModeOf(cursor, "cursor").options).toEqual([]);
+});
+
+it("marks an agent's requested effort as a one-message pick", () => {
+  const driver = "codex";
+  expect(
+    isEffortPick(markRequestedEffortPick(codex("high"), driver, [{ id: "reasoningEffort" }])),
+  ).toBe(true);
+  expect(isEffortPick(markRequestedEffortPick(codex("high"), driver, [{ id: "fastMode" }]))).toBe(
+    false,
+  );
+  expect(isEffortPick(markRequestedEffortPick(codex("high"), driver, undefined))).toBe(false);
+});
+
+it("puts the pick and lock markers back on options rebuilt from descriptors", () => {
+  const built = [{ id: "effort", value: "high" }];
+  expect(
+    keepEffortMarkers(built, [
+      { id: "effort", value: "high" },
+      { id: EFFORT_PICK_MARKER, value: true },
+    ]),
+  ).toEqual([...built, { id: EFFORT_PICK_MARKER, value: true }]);
+  expect(keepEffortMarkers(built, [{ id: "effort", value: "high" }])).toBe(built);
 });
 
 it("locks and unlocks by rewriting the effort option", () => {
-  const locked = withEffortMode(claude(AUTO_EFFORT), "claudeAgent", "medium");
-  expect(effortOptionValue(locked, "claudeAgent")).toBe("medium");
-  expect(effortOptionValue(withEffortMode(locked, "claudeAgent", AUTO_EFFORT), "claudeAgent")).toBe(
-    AUTO_EFFORT,
-  );
+  const lockedMode = withEffortMode(claude(AUTO_EFFORT), "claudeAgent", "medium");
+  expect(effortOptionValue(lockedMode, "claudeAgent")).toBe("medium");
+  expect(
+    effortOptionValue(withEffortMode(lockedMode, "claudeAgent", AUTO_EFFORT), "claudeAgent"),
+  ).toBe(AUTO_EFFORT);
 });
+
+import {
+  EFFORT_PICK_MARKER,
+  agentSelection,
+  autoPicksSend,
+  isEffortPick,
+  keepEffortMarkers,
+  lockRowState,
+  markRequestedEffortPick,
+  nextLockStep,
+  projectLockLevel,
+  threadLockLevel,
+  threadModeAfterSet,
+  threadModeOf,
+  withEffortPick,
+  withThreadLock,
+  withThreadUnlock,
+} from "../thinkingEffort.ts";
 
 import {
   AUTO_EFFORT_REASON,
