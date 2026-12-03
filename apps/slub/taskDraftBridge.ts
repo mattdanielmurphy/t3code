@@ -53,6 +53,7 @@ export class TaskDraftBridge {
   private remote = new Map<string, TaskDraft>();
   private observed = new Map<string, string>();
   private serialPersistence: Promise<void> = Promise.resolve();
+  private failures = 0;
 
   constructor(
     readonly state: TaskDraftSyncState,
@@ -275,6 +276,7 @@ export class TaskDraftBridge {
   }
 
   private async flushPending() {
+    let failed = false;
     for (const queued of this.state.outbox ?? []) {
       try {
         if ("content" in queued.input) await this.adapter.save(queued.environmentId, queued.input);
@@ -282,6 +284,7 @@ export class TaskDraftBridge {
         this.state.outbox = this.state.outbox?.filter((item) => item !== queued) ?? [];
         await this.persist();
       } catch {
+        failed = true;
         break;
       }
     }
@@ -388,14 +391,20 @@ export class TaskDraftBridge {
         await this.persist();
       } catch {
         // Local content and the exact operation stay durable until this server reconnects.
+        failed = true;
       }
     }
+    // Back off while saves keep failing (offline, or a draft whose project is gone).
+    this.failures = failed ? Math.min(this.failures + 1, 6) : 0;
     if (!this.disposed && this.hasPendingWork()) {
       if (this.timer) clearTimeout(this.timer);
-      this.timer = setTimeout(() => {
-        this.timer = undefined;
-        void this.flush();
-      }, 1_000);
+      this.timer = setTimeout(
+        () => {
+          this.timer = undefined;
+          void this.flush();
+        },
+        1_000 * 2 ** this.failures,
+      );
     }
   }
 

@@ -252,7 +252,7 @@ it("queues offline edits against their original revision and uploads them on rec
     id: input.id,
     content: input.content,
   }));
-  await vi.advanceTimersByTimeAsync(2_000);
+  await vi.advanceTimersByTimeAsync(70_000);
   const uploads = h.saved.mock.calls
     .map((call) => call[1])
     .filter((input) => input.baseRevision > 0);
