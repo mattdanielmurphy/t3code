@@ -379,7 +379,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"Von {title} entfernt\",\n  \"10d0e3d2664fdabd\": \"Entwurf verworfen\",\n  \"2d89a111606441c9\": \"Rückgängig\",\n  \"9a512234fda8ccc6\": \"Schließen\",\n  \"3d3c8585c18149b2\": \"{title} · von {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Von {title} entfernt\",\n  \"10d0e3d2664fdabd\": \"Entwurf verworfen\",\n  \"2d89a111606441c9\": \"Rückgängig\",\n  \"9a512234fda8ccc6\": \"Schließen\",\n  \"9d992cedd9897cee\": \"{title} · von {device}\"\n}"
         }
       ]
     },
@@ -410,7 +410,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"Cleared by {title}\",\n  \"10d0e3d2664fdabd\": \"Draft discarded\",\n  \"2d89a111606441c9\": \"Undo\",\n  \"9a512234fda8ccc6\": \"Dismiss\",\n  \"3d3c8585c18149b2\": \"{title} · from {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Cleared by {title}\",\n  \"10d0e3d2664fdabd\": \"Draft discarded\",\n  \"2d89a111606441c9\": \"Undo\",\n  \"9a512234fda8ccc6\": \"Dismiss\",\n  \"9d992cedd9897cee\": \"{title} · from {device}\"\n}"
         }
       ]
     },
@@ -441,7 +441,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"Eliminado por {title}\",\n  \"10d0e3d2664fdabd\": \"Borrador descartado\",\n  \"2d89a111606441c9\": \"Deshacer\",\n  \"9a512234fda8ccc6\": \"Cerrar\",\n  \"3d3c8585c18149b2\": \"{title} · desde {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Eliminado por {title}\",\n  \"10d0e3d2664fdabd\": \"Borrador descartado\",\n  \"2d89a111606441c9\": \"Deshacer\",\n  \"9a512234fda8ccc6\": \"Cerrar\",\n  \"9d992cedd9897cee\": \"{title} · desde {device}\"\n}"
         }
       ]
     },
@@ -472,7 +472,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"Effacé par {title}\",\n  \"10d0e3d2664fdabd\": \"Brouillon supprimé\",\n  \"2d89a111606441c9\": \"Annuler\",\n  \"9a512234fda8ccc6\": \"Fermer\",\n  \"3d3c8585c18149b2\": \"{title} · depuis {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Effacé par {title}\",\n  \"10d0e3d2664fdabd\": \"Brouillon supprimé\",\n  \"2d89a111606441c9\": \"Annuler\",\n  \"9a512234fda8ccc6\": \"Fermer\",\n  \"9d992cedd9897cee\": \"{title} · depuis {device}\"\n}"
         }
       ]
     },
@@ -503,7 +503,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"{title} が削除\",\n  \"10d0e3d2664fdabd\": \"下書きを破棄しました\",\n  \"2d89a111606441c9\": \"元に戻す\",\n  \"9a512234fda8ccc6\": \"閉じる\",\n  \"3d3c8585c18149b2\": \"{title} · {device} から\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"{title} が削除\",\n  \"10d0e3d2664fdabd\": \"下書きを破棄しました\",\n  \"2d89a111606441c9\": \"元に戻す\",\n  \"9a512234fda8ccc6\": \"閉じる\",\n  \"9d992cedd9897cee\": \"{title} · {device} から\"\n}"
         }
       ]
     },
@@ -534,7 +534,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"{title}에서 삭제함\",\n  \"10d0e3d2664fdabd\": \"초안을 삭제했습니다\",\n  \"2d89a111606441c9\": \"실행 취소\",\n  \"9a512234fda8ccc6\": \"닫기\",\n  \"3d3c8585c18149b2\": \"{title} · {device}에서\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"{title}에서 삭제함\",\n  \"10d0e3d2664fdabd\": \"초안을 삭제했습니다\",\n  \"2d89a111606441c9\": \"실행 취소\",\n  \"9a512234fda8ccc6\": \"닫기\",\n  \"9d992cedd9897cee\": \"{title} · {device}에서\"\n}"
         }
       ]
     },
@@ -565,7 +565,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"Removido por {title}\",\n  \"10d0e3d2664fdabd\": \"Rascunho descartado\",\n  \"2d89a111606441c9\": \"Desfazer\",\n  \"9a512234fda8ccc6\": \"Fechar\",\n  \"3d3c8585c18149b2\": \"{title} · de {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Removido por {title}\",\n  \"10d0e3d2664fdabd\": \"Rascunho descartado\",\n  \"2d89a111606441c9\": \"Desfazer\",\n  \"9a512234fda8ccc6\": \"Fechar\",\n  \"9d992cedd9897cee\": \"{title} · de {device}\"\n}"
         }
       ]
     },
@@ -596,7 +596,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"Удалено: {title}\",\n  \"10d0e3d2664fdabd\": \"Черновик удалён\",\n  \"2d89a111606441c9\": \"Отменить\",\n  \"9a512234fda8ccc6\": \"Закрыть\",\n  \"3d3c8585c18149b2\": \"{title} · с {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Удалено: {title}\",\n  \"10d0e3d2664fdabd\": \"Черновик удалён\",\n  \"2d89a111606441c9\": \"Отменить\",\n  \"9a512234fda8ccc6\": \"Закрыть\",\n  \"9d992cedd9897cee\": \"{title} · с {device}\"\n}"
         }
       ]
     },
@@ -627,7 +627,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"Rensat av {title}\",\n  \"10d0e3d2664fdabd\": \"Utkast borttaget\",\n  \"2d89a111606441c9\": \"Ångra\",\n  \"9a512234fda8ccc6\": \"Stäng\",\n  \"3d3c8585c18149b2\": \"{title} · från {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Rensat av {title}\",\n  \"10d0e3d2664fdabd\": \"Utkast borttaget\",\n  \"2d89a111606441c9\": \"Ångra\",\n  \"9a512234fda8ccc6\": \"Stäng\",\n  \"9d992cedd9897cee\": \"{title} · från {device}\"\n}"
         }
       ]
     },
@@ -658,7 +658,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"由 {title} 清除\",\n  \"10d0e3d2664fdabd\": \"草稿已丢弃\",\n  \"2d89a111606441c9\": \"撤销\",\n  \"9a512234fda8ccc6\": \"关闭\",\n  \"3d3c8585c18149b2\": \"{title} · 来自 {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"由 {title} 清除\",\n  \"10d0e3d2664fdabd\": \"草稿已丢弃\",\n  \"2d89a111606441c9\": \"撤销\",\n  \"9a512234fda8ccc6\": \"关闭\",\n  \"9d992cedd9897cee\": \"{title} · 来自 {device}\"\n}"
         }
       ]
     },
@@ -2413,7 +2413,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"Cleared by {title}\",\n  \"10d0e3d2664fdabd\": \"Draft discarded\",\n  \"2d89a111606441c9\": \"Undo\",\n  \"3d3c8585c18149b2\": \"{title} · from {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Cleared by {title}\",\n  \"10d0e3d2664fdabd\": \"Draft discarded\",\n  \"2d89a111606441c9\": \"Undo\",\n  \"9d992cedd9897cee\": \"{title} · from {device}\"\n}"
         }
       ]
     },
@@ -2432,7 +2432,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"Von {title} entfernt\",\n  \"10d0e3d2664fdabd\": \"Entwurf verworfen\",\n  \"2d89a111606441c9\": \"Rückgängig\",\n  \"3d3c8585c18149b2\": \"{title} · von {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Von {title} entfernt\",\n  \"10d0e3d2664fdabd\": \"Entwurf verworfen\",\n  \"2d89a111606441c9\": \"Rückgängig\",\n  \"9d992cedd9897cee\": \"{title} · von {device}\"\n}"
         }
       ]
     },
@@ -2451,7 +2451,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"Eliminado por {title}\",\n  \"10d0e3d2664fdabd\": \"Borrador descartado\",\n  \"2d89a111606441c9\": \"Deshacer\",\n  \"3d3c8585c18149b2\": \"{title} · desde {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Eliminado por {title}\",\n  \"10d0e3d2664fdabd\": \"Borrador descartado\",\n  \"2d89a111606441c9\": \"Deshacer\",\n  \"9d992cedd9897cee\": \"{title} · desde {device}\"\n}"
         }
       ]
     },
@@ -2470,7 +2470,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"Effacé par {title}\",\n  \"10d0e3d2664fdabd\": \"Brouillon supprimé\",\n  \"2d89a111606441c9\": \"Annuler\",\n  \"3d3c8585c18149b2\": \"{title} · depuis {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Effacé par {title}\",\n  \"10d0e3d2664fdabd\": \"Brouillon supprimé\",\n  \"2d89a111606441c9\": \"Annuler\",\n  \"9d992cedd9897cee\": \"{title} · depuis {device}\"\n}"
         }
       ]
     },
@@ -2489,7 +2489,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"{title} が削除\",\n  \"10d0e3d2664fdabd\": \"下書きを破棄しました\",\n  \"2d89a111606441c9\": \"元に戻す\",\n  \"3d3c8585c18149b2\": \"{title} · {device} から\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"{title} が削除\",\n  \"10d0e3d2664fdabd\": \"下書きを破棄しました\",\n  \"2d89a111606441c9\": \"元に戻す\",\n  \"9d992cedd9897cee\": \"{title} · {device} から\"\n}"
         }
       ]
     },
@@ -2508,7 +2508,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"{title}에서 삭제함\",\n  \"10d0e3d2664fdabd\": \"초안을 삭제했습니다\",\n  \"2d89a111606441c9\": \"실행 취소\",\n  \"3d3c8585c18149b2\": \"{title} · {device}에서\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"{title}에서 삭제함\",\n  \"10d0e3d2664fdabd\": \"초안을 삭제했습니다\",\n  \"2d89a111606441c9\": \"실행 취소\",\n  \"9d992cedd9897cee\": \"{title} · {device}에서\"\n}"
         }
       ]
     },
@@ -2527,7 +2527,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"Removido por {title}\",\n  \"10d0e3d2664fdabd\": \"Rascunho descartado\",\n  \"2d89a111606441c9\": \"Desfazer\",\n  \"3d3c8585c18149b2\": \"{title} · de {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Removido por {title}\",\n  \"10d0e3d2664fdabd\": \"Rascunho descartado\",\n  \"2d89a111606441c9\": \"Desfazer\",\n  \"9d992cedd9897cee\": \"{title} · de {device}\"\n}"
         }
       ]
     },
@@ -2546,7 +2546,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"Удалено: {title}\",\n  \"10d0e3d2664fdabd\": \"Черновик удалён\",\n  \"2d89a111606441c9\": \"Отменить\",\n  \"3d3c8585c18149b2\": \"{title} · с {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Удалено: {title}\",\n  \"10d0e3d2664fdabd\": \"Черновик удалён\",\n  \"2d89a111606441c9\": \"Отменить\",\n  \"9d992cedd9897cee\": \"{title} · с {device}\"\n}"
         }
       ]
     },
@@ -2565,7 +2565,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"Rensat av {title}\",\n  \"10d0e3d2664fdabd\": \"Utkast borttaget\",\n  \"2d89a111606441c9\": \"Ångra\",\n  \"3d3c8585c18149b2\": \"{title} · från {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Rensat av {title}\",\n  \"10d0e3d2664fdabd\": \"Utkast borttaget\",\n  \"2d89a111606441c9\": \"Ångra\",\n  \"9d992cedd9897cee\": \"{title} · från {device}\"\n}"
         }
       ]
     },
@@ -2584,7 +2584,7 @@
         },
         {
           "before": "\n}",
-          "after": ",\n  \"6e4c31ff9afbd439\": \"由 {title} 清除\",\n  \"10d0e3d2664fdabd\": \"草稿已丢弃\",\n  \"2d89a111606441c9\": \"撤销\",\n  \"3d3c8585c18149b2\": \"{title} · 来自 {device}\"\n}"
+          "after": ",\n  \"6e4c31ff9afbd439\": \"由 {title} 清除\",\n  \"10d0e3d2664fdabd\": \"草稿已丢弃\",\n  \"2d89a111606441c9\": \"撤销\",\n  \"9d992cedd9897cee\": \"{title} · 来自 {device}\"\n}"
         }
       ]
     },

@@ -40,6 +40,9 @@ it("fails closed when protection is temporarily unreadable", () => {
   NodeFS.mkdirSync(root, { recursive: true });
   const directory = NodeFS.mkdtempSync(NodePath.join(root, "draft-protection-"));
   expect(draftAttachmentProtected(directory, "pending-upload")).toBe(false);
-  NodeFS.writeFileSync(NodePath.join(directory, ".slub-draft-attachments.json"), "interrupted write");
+  NodeFS.writeFileSync(
+    NodePath.join(directory, ".slub-draft-attachments.json"),
+    "interrupted write",
+  );
   expect(draftAttachmentProtected(directory, "pending-upload")).toBe(true);
 });

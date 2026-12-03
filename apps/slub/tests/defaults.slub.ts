@@ -139,7 +139,7 @@ it("adds the dictation warnings and Settlements copy to every locale without cha
     "10d0e3d2664fdabd",
     "2d89a111606441c9",
     "9a512234fda8ccc6",
-    "3d3c8585c18149b2",
+    "9d992cedd9897cee",
     // Dictation backlog warnings.
     "966de4ab5b265f73",
     "afaa52a782a04417",
@@ -259,7 +259,7 @@ it("adds the fresh-session divider label to every mobile locale without changing
       "6e4c31ff9afbd439",
       "10d0e3d2664fdabd",
       "2d89a111606441c9",
-      "3d3c8585c18149b2",
+      "9d992cedd9897cee",
     ]) {
       expect(translated[draftCopyId], entry.upstream).toBeTruthy();
       delete translated[draftCopyId];

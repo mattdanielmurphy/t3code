@@ -68,6 +68,7 @@ function setup(state: TaskDraftSyncState = { deviceId: "client", entries: {} }) 
     return true;
   });
   let sequence = 0;
+  const cleared = vi.fn();
   const bridge = new TaskDraftBridge(state, {
     device: "iPhone",
     uuid: () => `op-${++sequence}`,
@@ -82,9 +83,10 @@ function setup(state: TaskDraftSyncState = { deviceId: "client", entries: {} }) 
     remove: (id) => {
       locals.delete(id);
     },
+    cleared,
   });
   bridges.push(bridge);
-  return { bridge, locals, saved, changed, persisted, state, apply };
+  return { bridge, locals, saved, changed, persisted, state, apply, cleared };
 }
 
 it("updates a clean open draft, while preserving typing and the old base revision", async () => {
@@ -231,4 +233,77 @@ it("uses the same mutation identity for a merged edit in two browser tabs", asyn
     await h.bridge.flush();
   }
   expect(a.saved.mock.calls[0]?.[1].operationId).toBe(b.saved.mock.calls[0]?.[1].operationId);
+});
+
+it("queues offline edits against their original revision and uploads them on reconnect", async () => {
+  const h = setup();
+  await h.bridge.receive("server", { snapshot: true, drafts: [remote()] });
+  h.saved.mockRejectedValue(new Error("offline"));
+  h.locals.set("draft", local("first offline edit"));
+  h.bridge.localChanged();
+  await vi.advanceTimersByTimeAsync(1_000);
+  h.locals.set("draft", local("second offline edit"));
+  h.bridge.localChanged();
+  await vi.advanceTimersByTimeAsync(3_000);
+  expect(h.saved.mock.calls.length).toBeGreaterThan(0);
+  expect(h.locals.get("draft")?.content.text).toBe("second offline edit");
+  h.saved.mockImplementation(async (_env, input) => ({
+    ...remote(input.content.text, input.baseRevision + 1),
+    id: input.id,
+    content: input.content,
+  }));
+  await vi.advanceTimersByTimeAsync(2_000);
+  const uploads = h.saved.mock.calls
+    .map((call) => call[1])
+    .filter((input) => input.baseRevision > 0);
+  // The queued operation keeps its original revision; the later typing follows as its own save.
+  expect(uploads.find((input) => input.content.text === "first offline edit")?.baseRevision).toBe(
+    1,
+  );
+  expect(uploads.at(-1)).toMatchObject({
+    baseRevision: 2,
+    content: { text: "second offline edit" },
+  });
+  expect(h.state.entries.draft).toMatchObject({ revision: 3, signature: "second offline edit" });
+  expect(h.state.entries.draft?.pending).toBeUndefined();
+});
+
+it("shows who cleared an open draft and restores it from Undo", async () => {
+  const h = setup();
+  await h.bridge.receive("server", { snapshot: true, drafts: [remote()] });
+  const discarded: TaskDraft = {
+    ...remote("words", 2),
+    deletedAt: "2026-12-01T00:00:01.000Z",
+    deletion: "discarded",
+    clearedByThreadId: "thread",
+    clearedByTitle: "Tidy-up agent",
+  };
+  await h.bridge.receive("server", { snapshot: false, drafts: [discarded] });
+  expect(h.locals.has("draft")).toBe(false);
+  expect(h.cleared).toHaveBeenCalledTimes(1);
+  const [draft, undo] = h.cleared.mock.calls[0]!;
+  expect(draft.clearedByTitle).toBe("Tidy-up agent");
+  await undo();
+  expect(h.changed.mock.calls.at(-1)?.[1]).toMatchObject({ id: "draft", action: "restore" });
+  expect(h.locals.get("draft")?.content.text).toBe("words");
+});
+
+it("never removes unsaved typing when another device discards the draft", async () => {
+  const h = setup();
+  await h.bridge.receive("server", { snapshot: true, drafts: [remote()] });
+  h.locals.set("draft", local("typing right now"));
+  h.bridge.localChanged();
+  await h.bridge.receive("server", {
+    snapshot: false,
+    drafts: [
+      { ...remote("words", 2), deletedAt: "2026-12-01T00:00:01.000Z", deletion: "discarded" },
+    ],
+  });
+  expect(h.locals.get("draft")?.content.text).toBe("typing right now");
+  expect(h.cleared).not.toHaveBeenCalled();
+  await h.bridge.flush();
+  expect(h.saved.mock.calls[0]?.[1]).toMatchObject({
+    baseRevision: 1,
+    content: { text: "typing right now" },
+  });
 });

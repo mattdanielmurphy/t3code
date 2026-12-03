@@ -7,10 +7,9 @@ const manifestName = ".slub-draft-attachments.json";
 
 export function draftAttachmentProtected(directory: string, id: string, now = Date.now()): boolean {
   try {
-    const saved = JSON.parse(NodeFS.readFileSync(NodePath.join(directory, manifestName), "utf8")) as Record<
-      string,
-      number
-    >;
+    const saved = JSON.parse(
+      NodeFS.readFileSync(NodePath.join(directory, manifestName), "utf8"),
+    ) as Record<string, number>;
     return (saved[id] ?? 0) > now;
   } catch (error) {
     // An unreadable manifest must not turn a temporary filesystem error into lost draft files.
