@@ -77,7 +77,18 @@ const handlers = {
           return {
             key: step.key,
             revision: NodeCrypto.createHash("sha256")
-              .update(JSON.stringify(step))
+              .update(
+                [
+                  step.question,
+                  step.why ?? "",
+                  step.X.title,
+                  step.X.description,
+                  step.X.html,
+                  step.Y.title,
+                  step.Y.description,
+                  step.Y.html,
+                ].join("\0"),
+              )
               .digest("hex")
               .slice(0, 16),
             question: step.question,
