@@ -120,7 +120,10 @@ export class TaskDraftBridge {
 
   markSent(id: string, threadId: string) {
     const entry = this.state.entries[id];
-    if (entry && entry.sentThreadId !== threadId) {
+    // The composer keeps sent drafts' redirects for good and calls this on every store change.
+    // Once the server has the draft as gone, marking it again would re-send "sent" on every
+    // keystroke and skip the save debounce (2026-12-03: ~10k revisions on three old drafts).
+    if (entry && !entry.deleted && entry.sentThreadId !== threadId) {
       entry.sentThreadId = threadId;
       this.localChanged();
       void this.flush();
@@ -303,6 +306,7 @@ export class TaskDraftBridge {
                   operationId: `import:${this.state.deviceId}:${id}`,
                   baseRevision: 0,
                   device: this.adapter.device,
+                  writer: this.state.deviceId,
                   content,
                 },
                 signature: entry.lastLocal.signature,
@@ -334,6 +338,7 @@ export class TaskDraftBridge {
                 operationId: this.operationId(id, entry.revision, content),
                 baseRevision: entry.revision,
                 device: this.adapter.device,
+                writer: this.state.deviceId,
                 content,
               },
               signature: local.signature,

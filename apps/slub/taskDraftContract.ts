@@ -38,6 +38,8 @@ export const TaskDraft = Schema.Struct({
   updatedAt: Schema.String,
   device: Schema.String,
   copiedFrom: Schema.NullOr(Schema.String),
+  /** The device install that wrote the latest content. Saves from the same install never fork. */
+  writer: Schema.optionalKey(Schema.String),
   deletedAt: Schema.NullOr(Schema.String),
   deletion: Schema.NullOr(Schema.Literals(["discarded", "sent"])),
   clearedByThreadId: Schema.NullOr(Schema.String),
@@ -56,6 +58,8 @@ export const TaskDraftSave = Schema.Struct({
   operationId: Schema.String,
   baseRevision: Schema.Number,
   device: Schema.String,
+  /** Stable id of this device install; its composer is the truth for drafts it last wrote. */
+  writer: Schema.optionalKey(Schema.String),
   content: TaskDraftContent,
 });
 export type TaskDraftSave = typeof TaskDraftSave.Type;

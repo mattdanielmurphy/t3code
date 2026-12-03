@@ -119,8 +119,15 @@ export const make = Effect.fn("TaskDraftStore.make")(function* (
         if (previousReceipt) return previousReceipt;
         yield* options.validateProject?.(input.content.projectId) ?? Effect.void;
         const previous = yield* read(input.id);
+        // A stale base revision only forks when someone else wrote in between. The same install
+        // racing itself (a late echo, an overlapping flush, a second window) just moves forward.
+        const sameWriter =
+          previous !== null &&
+          previous.deletedAt === null &&
+          input.writer !== undefined &&
+          previous.writer === input.writer;
         const conflict = previous
-          ? previous.deletedAt !== null || previous.revision !== input.baseRevision
+          ? previous.deletedAt !== null || (previous.revision !== input.baseRevision && !sameWriter)
           : input.baseRevision !== 0;
         const now = DateTime.formatIso(yield* DateTime.now);
         const draft: TaskDraft = {
@@ -131,6 +138,7 @@ export const make = Effect.fn("TaskDraftStore.make")(function* (
           updatedAt: now,
           device: input.device.slice(0, 100),
           copiedFrom: conflict ? input.id : (previous?.copiedFrom ?? null),
+          ...(input.writer !== undefined ? { writer: input.writer } : {}),
           deletedAt: null,
           deletion: null,
           clearedByThreadId: null,

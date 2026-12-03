@@ -103,6 +103,51 @@ it.effect("keeps stale revisions as a device-labelled copy and retries idempoten
   }).pipe(Effect.provide(layer)),
 );
 
+it.effect("lets one install move past its own stale revision without a copy", () =>
+  Effect.gen(function* () {
+    const store = yield* make();
+    const first = yield* store.save({
+      id: "a",
+      operationId: "w1",
+      baseRevision: 0,
+      device: "Mac",
+      writer: "install-1",
+      content,
+    });
+    yield* store.save({
+      id: "a",
+      operationId: "w2",
+      baseRevision: first.revision,
+      device: "Mac",
+      writer: "install-1",
+      content: { ...content, text: "Create the first" },
+    });
+    // The same install, still on the first revision: a race with itself, not a conflict.
+    const late = yield* store.save({
+      id: "a",
+      operationId: "w3",
+      baseRevision: first.revision,
+      device: "Mac",
+      writer: "install-1",
+      content: { ...content, text: "Create the first versio" },
+    });
+    expect(late.id).toBe("a");
+    expect(late.revision).toBe(3);
+    expect(yield* store.list()).toHaveLength(1);
+    // Another install on a stale revision still gets its own copy.
+    const other = yield* store.save({
+      id: "a",
+      operationId: "w4",
+      baseRevision: first.revision,
+      device: "iPhone",
+      writer: "install-2",
+      content: { ...content, text: "phone words" },
+    });
+    expect(other.id).not.toBe("a");
+    expect(other.copiedFrom).toBe("a");
+  }).pipe(Effect.provide(layer)),
+);
+
 it.effect("soft deletes, restores for seven days, and preserves late edits as a copy", () =>
   Effect.gen(function* () {
     const store = yield* make();
