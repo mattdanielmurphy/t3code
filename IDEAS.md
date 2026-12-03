@@ -6,9 +6,9 @@ Matt: > From thread: Optimize Lag on M5 Pro
 
 > > It may have started at Auto effort instead of high. The thread's settings showed "auto" even though I asked for high. If its effort picker doesn't say high, switch it there.
 
-Honest take: (not yet reviewed, queued with no agent)
+Honest take: real bug, now fixed (2026-12-03, commit 54e86cf5ad). An agent's launch effort was a one-message pick, so the thread showed Auto and later messages ran on Auto. Now t3_thread_launch and delegated children lock the thread at the agent's level.
 
-Size: big
+Size: small
 
 ## `/new` in a thread = new thread with a context handoff, in the chain (2026-12-03)
 
