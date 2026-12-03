@@ -136,14 +136,20 @@ export function threadHtmlRenderAttachmentIds(
   const segment = toSafeThreadAttachmentSegment(threadId);
   if (segment === null) return [];
   return Array.from(items).flatMap((item) => {
+    const render = htmlRenderFromToolItem(item);
     const attachmentId =
-      htmlRenderFromToolItem(item)?.attachmentId ??
+      render?.attachmentId ??
       mcpAppFromToolItem(item)?.attachmentId ??
       previewRecordingIdFromToolItem(item);
-    return attachmentId !== undefined &&
-      parseThreadSegmentFromAttachmentId(attachmentId) === segment
-      ? [attachmentId]
-      : [];
+    const ids = render?.designRound
+      ? render.designRound.steps.flatMap((step) => [
+          step.X.page.attachmentId,
+          step.Y.page.attachmentId,
+        ])
+      : attachmentId
+        ? [attachmentId]
+        : [];
+    return ids.filter((id) => parseThreadSegmentFromAttachmentId(id) === segment);
   });
 }
 

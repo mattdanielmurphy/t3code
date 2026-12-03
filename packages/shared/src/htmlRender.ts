@@ -1,3 +1,5 @@
+import { DesignRound } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
 import {
   T3_CODE_DARK_THEME_COLORS,
   T3_CODE_LIGHT_THEME_COLORS,
@@ -5,6 +7,8 @@ import {
   type ThemeColors,
 } from "./themePalettes.ts";
 import { EVENT_CODE_SHORTCUT_KEYS } from "./keybindings.ts";
+
+const isDesignRound = Schema.is(DesignRound);
 
 export const HTML_RENDER_TOOL_NAME = "html_render";
 export const HTML_RENDER_MIN_HEIGHT = 80;
@@ -15,10 +19,11 @@ export const HTML_RENDER_MAX_FIT_HEIGHT = 20_000;
 export const HTML_RENDER_MAX_TITLE_LENGTH = 200;
 
 export interface HtmlRenderReference {
+  readonly designRound?: DesignRound;
   readonly attachmentId: string;
   readonly title: string;
   readonly height: number;
-  readonly heights?: ReadonlyArray<readonly [width: number, height: number]>;
+  readonly heights?: ReadonlyArray<readonly [width: number, height: number]> | undefined;
 }
 
 export const HTML_RENDER_MEASURE_WIDTHS = [320, 375, 430, 520, 640, 728, 860, 1000, 1144] as const;
@@ -49,7 +54,7 @@ function readMeasuredHeights(value: unknown) {
 
 export function readHtmlRenderReference(value: unknown): HtmlRenderReference | undefined {
   if (typeof value !== "object" || value === null) return undefined;
-  const { attachmentId, title, height, heights } = value as Record<string, unknown>;
+  const { attachmentId, title, height, heights, designRound } = value as Record<string, unknown>;
   if (
     typeof attachmentId !== "string" ||
     attachmentId.length === 0 ||
@@ -62,6 +67,7 @@ export function readHtmlRenderReference(value: unknown): HtmlRenderReference | u
   }
   const measured = readMeasuredHeights(heights);
   return {
+    ...(isDesignRound(designRound) ? { designRound } : {}),
     attachmentId,
     title: title.trim().slice(0, HTML_RENDER_MAX_TITLE_LENGTH) || "HTML",
     height: clampHtmlRenderHeight(height),
@@ -71,6 +77,7 @@ export function readHtmlRenderReference(value: unknown): HtmlRenderReference | u
 
 export function htmlRenderReferencesEqual(left: HtmlRenderReference, right: HtmlRenderReference) {
   return (
+    JSON.stringify(left.designRound) === JSON.stringify(right.designRound) &&
     left.attachmentId === right.attachmentId &&
     left.title === right.title &&
     left.height === right.height &&

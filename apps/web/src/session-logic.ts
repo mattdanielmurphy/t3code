@@ -698,6 +698,18 @@ export function deriveTimelineEntriesFromVisibleTurnItems(
         ? htmlRenderFromToolItem(item)
         : undefined;
     if (htmlRender !== undefined) {
+      const round = htmlRender.designRound;
+      const previousIndex = round
+        ? entries.findIndex(
+            (entry) =>
+              entry.kind === "html-render" && entry.htmlRender.designRound?.title === round.title,
+          )
+        : -1;
+      const previous = entries[previousIndex];
+      if (previous?.kind === "html-render") {
+        entries[previousIndex] = { ...previous, htmlRender };
+        continue;
+      }
       entries.push({
         id: item.id,
         kind: "html-render",

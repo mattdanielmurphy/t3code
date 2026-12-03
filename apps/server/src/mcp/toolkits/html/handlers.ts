@@ -1,3 +1,5 @@
+// @effect-diagnostics-next-line nodeBuiltinImport:off -- A synchronous digest for step revision ids.
+import * as NodeCrypto from "node:crypto";
 import { OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
@@ -48,6 +50,46 @@ const pageSource = Effect.fn("HtmlToolkit.pageSource")(function* (input: {
 });
 
 const handlers = {
+  design_round: McpToolAccess.actsAsCaller((input) =>
+    Effect.gen(function* () {
+      const scope = yield* McpInvocationContext.McpInvocationContext;
+      const { thread } = yield* McpInvocationContext.requireThreadScope(scope, "design_round");
+      if (new Set(input.steps.map((step) => step.key)).size !== input.steps.length) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: "Step keys must be unique.",
+        });
+      }
+      const renderer = yield* HtmlRender.HtmlRender;
+      const publish = Effect.fn("DesignRound.publishOption")(function* (
+        option: (typeof input.steps)[number]["X"],
+      ) {
+        const source = yield* pageSource(
+          option.html.trimStart().startsWith("<") ? { html: option.html } : { path: option.html },
+        );
+        const page = yield* renderer
+          .publish({ ...source, threadId: thread.threadId, title: option.title, height: 400 })
+          .pipe(Effect.mapError(toFailure));
+        return { title: option.title, description: option.description, page };
+      });
+      const steps = yield* Effect.forEach(input.steps, (step) =>
+        Effect.gen(function* () {
+          return {
+            key: step.key,
+            revision: NodeCrypto.createHash("sha256")
+              .update(JSON.stringify(step))
+              .digest("hex")
+              .slice(0, 16),
+            question: step.question,
+            ...(step.why ? { why: step.why } : {}),
+            X: yield* publish(step.X),
+            Y: yield* publish(step.Y),
+          };
+        }),
+      );
+      return { htmlRender: { ...steps[0]!.X.page, designRound: { title: input.title, steps } } };
+    }),
+  ),
   // Local-file access limits this host browser to T3-launched agents.
   html_preview: McpToolAccess.readsAsCaller((input) =>
     Effect.gen(function* () {
@@ -91,4 +133,5 @@ export const layerPreview = McpToolAccess.toLayer(HtmlPreviewToolkit, {
 
 export const layerRender = McpToolAccess.toLayer(HtmlRenderToolkit, {
   html_render: handlers.html_render,
+  design_round: handlers.design_round,
 });
