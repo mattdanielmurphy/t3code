@@ -19,5 +19,16 @@
       "minutes": 10080
     }
   ],
-  "notificationMode": "notifications"
+  "notificationMode": "notifications",
+  "threadDetailsItems": {
+    "usage": true,
+    "context": true,
+    "gitActions": false,
+    "branch": false,
+    "changes": false,
+    "servers": false,
+    "automations": false,
+    "lineage": false,
+    "environment": false
+  }
 }
