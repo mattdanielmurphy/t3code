@@ -1,4 +1,11 @@
 import { ChildThreadApprovals } from "./ChildThreadApprovals";
+import { ThreadQuestionsCard } from "./ThreadQuestionsCard";
+import { questionHasAnswer, type ThreadQuestionAnswer } from "@t3tools/contracts";
+import {
+  resolveQuestionSend,
+  skippedQuestionAnswer,
+  type ThreadQuestionSubmission,
+} from "@t3tools/client-runtime/composer-question-hold";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { useOpenThreadInspector } from "./thread-inspector-navigation";
 import { useSidebarWorkspaceTabs } from "../layout/workspace/useSystemWorkspaceTabBar";
@@ -312,6 +319,7 @@ export interface ThreadDetailScreenProps {
       hasAttachmentsOrContext: boolean,
     ) => Promise<boolean | "responded">,
     onWillEnqueue?: () => void,
+    questionReply?: ThreadQuestionSubmission,
   ) => Promise<MessageId | null>;
   /** Queues a standalone text command, such as `/goal clear`, without touching the draft. */
   readonly onSendCommand: (text: string) => Promise<MessageId | null>;
@@ -416,6 +424,23 @@ function ThreadDetailBody(
   },
 ) {
   const gt = useGT();
+  const openQuestions = props.selectedThread.openQuestions ?? [];
+  const openQuestionsKey = JSON.stringify(openQuestions);
+  const [questionDraft, setQuestionDraft] = useState<{
+    key: string;
+    answers: Record<string, ThreadQuestionAnswer>;
+    held: boolean;
+  }>({ key: openQuestionsKey, answers: {}, held: false });
+  const [sendingAnswers, setSendingAnswers] = useState(false);
+  if (questionDraft.key !== openQuestionsKey) {
+    setQuestionDraft({ key: openQuestionsKey, answers: {}, held: false });
+  }
+  const changeQuestionAnswer = (answer: ThreadQuestionAnswer) => {
+    setQuestionDraft((current) => ({
+      ...current,
+      answers: { ...current.answers, [answer.questionId]: answer },
+    }));
+  };
   const messages = useMessages();
   const usesNativeWorkspaceColumns = useNativeWorkspaceColumnsSupported();
   const deviceType = useDeviceType();
@@ -1305,7 +1330,28 @@ function ThreadDetailBody(
   const handleSendMessage = async (
     followUp?: ActiveTurnComposerAction,
     stillSendable?: () => boolean,
+    answersOnly = false,
   ) => {
+    if (sendingAnswers || (openQuestions.length > 0 && !props.canOperateThread)) return null;
+    const questionSend = resolveQuestionSend({
+      questions: props.queuedRunEdit ? [] : openQuestions,
+      answers: questionDraft.answers,
+      held: questionDraft.held,
+    });
+    if (questionSend.kind === "hold") {
+      setQuestionDraft((current) => ({ ...current, held: true }));
+      void scrollMessageToEnd({ animated: !reduceMotion, closeKeyboard: false }).catch(() => {
+        freeze.set(false);
+      });
+      return null;
+    }
+    const skipped = questionSend.kind === "skip-and-send" ? questionSend.skip : [];
+    const answers = { ...questionDraft.answers };
+    for (const question of skipped) answers[question.id] = skippedQuestionAnswer(question);
+    if (skipped.length) setQuestionDraft((current) => ({ ...current, answers }));
+    const questionAnswers = (props.queuedRunEdit ? [] : openQuestions)
+      .map((question) => answers[question.id])
+      .filter((answer): answer is ThreadQuestionAnswer => questionHasAnswer(answer));
     const scope = threadScope.current.signal;
     const targetThreadKey = selectedThreadKey;
     const hasUserMessage = selectedThreadFeed.some(
@@ -1348,17 +1394,34 @@ function ThreadDetailBody(
           }
         : undefined;
     let dismissingKeyboard = false;
-    const messageId = await props.onSendMessage(followUp, declineBeforeDispatch, () => {
-      if (
-        scope.aborted ||
-        Platform.OS !== "ios" ||
-        !hasUserMessage ||
-        !KeyboardController.isVisible()
-      )
-        return;
-      setSendingWithKeyboard(true);
-      dismissingKeyboard = true;
-    });
+    const send = () =>
+      props.onSendMessage(
+        followUp,
+        declineBeforeDispatch,
+        () => {
+          if (
+            scope.aborted ||
+            Platform.OS !== "ios" ||
+            !hasUserMessage ||
+            !KeyboardController.isVisible()
+          )
+            return;
+          setSendingWithKeyboard(true);
+          dismissingKeyboard = true;
+        },
+        { questionAnswers, answersOnly },
+      );
+    setSendingAnswers(true);
+    const result = await settlePromise(send);
+    setSendingAnswers(false);
+    if (AsyncResult.isFailure(result)) {
+      Dialog.alert(
+        gt("Could not send message"),
+        errorDisplayMessage(squashAtomCommandFailure(result), m) ?? gt("Please try again."),
+      );
+      return null;
+    }
+    const messageId = result.value;
     if (messageId === null || scope.aborted) {
       return messageId;
     }
@@ -1547,6 +1610,20 @@ function ThreadDetailBody(
                   detailRef={props.selectedThreadDetailRef}
                   workspaceRoot={props.threadCwd}
                   feed={props.selectedThreadFeed}
+                  questionsCard={
+                    openQuestions.length ? (
+                      <ThreadQuestionsCard
+                        questions={openQuestions}
+                        answers={questionDraft.answers}
+                        held={questionDraft.held}
+                        canOperateThread={props.canOperateThread && props.queuedRunEdit === null}
+                        sending={sendingAnswers}
+                        onInputFocusChange={handleOwnedInputFocusChange}
+                        onChange={changeQuestionAnswer}
+                        onSend={() => void handleSendMessage(undefined, undefined, true)}
+                      />
+                    ) : null
+                  }
                   pendingHandoff={props.pendingHandoff}
                   statusLines={statusLines}
                   worktreeSetup={props.worktreeSetup}
@@ -2006,6 +2083,9 @@ function ThreadDetailBody(
                         onStopThread={props.onStopThread}
                         onResumeQueue={props.onResumeQueue}
                         onSendMessage={handleSendMessage}
+                        hasQuestionAnswers={openQuestions.some((question) =>
+                          questionHasAnswer(questionDraft.answers[question.id]),
+                        )}
                         onShowUsageLimits={showUsageLimits}
                         canSwitchProvider={props.canSwitchThreadProvider}
                         onHeightChange={handleComposerHeightChange}

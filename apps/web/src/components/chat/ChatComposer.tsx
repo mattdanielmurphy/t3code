@@ -3,7 +3,10 @@ import { ReadAloudPausedIndicator } from "./ReadAloudPausedIndicator";
 import { copySnapshot } from "./copySnapshot";
 import { questionHasAnswer, type ThreadQuestionAnswer } from "@t3tools/contracts";
 import { ComposerQuestions } from "./ComposerQuestions";
-import { resolveQuestionSend, skippedQuestionAnswer } from "./composerQuestionHold";
+import {
+  resolveQuestionSend,
+  skippedQuestionAnswer,
+} from "@t3tools/client-runtime/composer-question-hold";
 import { VoiceInputSetup } from "./VoiceInputSetup";
 import { useComposerTypingGuard } from "./useComposerTypingGuard";
 import { insertAttachmentReferencesForDraft } from "./composerAttachmentReferences";

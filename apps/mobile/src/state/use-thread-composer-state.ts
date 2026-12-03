@@ -50,6 +50,7 @@ import { resolveThreadWorkingStartedAt } from "@t3tools/client-runtime/state/mod
 import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
 import { upgradeLegacyContextMessage } from "@t3tools/shared/composerContextLegacy";
 import { restoreAttachmentOnlyBootstrapPrompt } from "@t3tools/shared/composerContextReferences";
+import type { ThreadQuestionSubmission } from "@t3tools/client-runtime/composer-question-hold";
 import {
   composerContextSendBlockReason,
   reidentifyComposerContext,
@@ -626,6 +627,7 @@ export function useThreadComposerState(input: {
       hasAttachmentsOrContext: boolean,
     ) => Promise<boolean | "responded">,
     onWillEnqueue?: () => void,
+    questionReply?: ThreadQuestionSubmission,
   ) => {
     if (
       selectedThreadShell &&
@@ -651,10 +653,21 @@ export function useThreadComposerState(input: {
     if (startingSideChatRef.current) return null;
     const threadKey = scopedThreadKey(selectedThreadShell.environmentId, selectedThreadShell.id);
     const draft = getComposerDraftSnapshot(threadKey);
-    if (appAtomRegistry.get(composerContextImportsAtom)[threadKey]) return null;
+    if (!questionReply?.answersOnly && appAtomRegistry.get(composerContextImportsAtom)[threadKey])
+      return null;
     const thread = selectedThreadShell;
-    const text = draft.text.trim();
-    const attachments = draft.attachments;
+    const text = questionReply?.answersOnly ? "" : draft.text.trim();
+    const attachments = questionReply?.answersOnly ? [] : draft.attachments;
+    const questionAnswers = questionReply?.questionAnswers ?? [];
+    const draftContext = questionReply?.answersOnly ? undefined : draft.context;
+    const context = questionAnswers.length
+      ? {
+          ...draftContext,
+          version: 1 as const,
+          records: draftContext?.records ?? [],
+          questionAnswers,
+        }
+      : draftContext;
     if (
       composerAttachmentUploadBlockReason({
         environmentId: selectedThreadShell.environmentId,
@@ -665,7 +678,7 @@ export function useThreadComposerState(input: {
       }) !== null
     )
       return null;
-    if (text.length === 0 && attachments.length === 0) {
+    if (text.length === 0 && attachments.length === 0 && questionAnswers.length === 0) {
       return null;
     }
     const modelSelection = draft.modelSelection ?? thread.modelSelection;
@@ -694,14 +707,17 @@ export function useThreadComposerState(input: {
       return null;
     }
 
-    const contextBlockReason = composerContextSendBlockReason(draft.context);
+    const contextBlockReason = composerContextSendBlockReason(context);
     if (contextBlockReason) {
       Dialog.alert(m(msg("Too much context")), contextBlockReason);
       return null;
     }
 
     // A redirect's text answers its approval, so `/side` there is that text, not the command.
-    const sideChatCommand = beforeDispatch === undefined ? parseSideChatCommand(text) : null;
+    const sideChatCommand =
+      beforeDispatch === undefined && questionAnswers.length === 0
+        ? parseSideChatCommand(text)
+        : null;
     if (sideChatCommand) {
       if (sideChatUnavailableReason !== null) {
         Dialog.alert(m(msg("Side chat not started")), sideChatUnavailableReason);
@@ -846,23 +862,22 @@ export function useThreadComposerState(input: {
     }
 
     if (beforeDispatch !== undefined) {
-      const response = await beforeDispatch(
-        text,
-        attachments.length > 0 || draft.context !== undefined,
-      );
+      const response = await beforeDispatch(text, attachments.length > 0 || context !== undefined);
       if (!response) return null;
       // A context paste still landing, or any draft or settings change while approvals were
       // declined, means this snapshot is no longer what the user sent.
-      if (appAtomRegistry.get(composerContextImportsAtom)[threadKey]) return null;
+      if (!questionReply?.answersOnly && appAtomRegistry.get(composerContextImportsAtom)[threadKey])
+        return null;
       const current = getComposerDraftSnapshot(threadKey);
       if (
-        current.text !== draft.text ||
-        JSON.stringify(current.context) !== JSON.stringify(draft.context) ||
-        JSON.stringify(current.modelSelection) !== JSON.stringify(draft.modelSelection) ||
-        current.runtimeMode !== draft.runtimeMode ||
-        current.interactionMode !== draft.interactionMode ||
-        current.attachments.length !== attachments.length ||
-        current.attachments.some((attachment, index) => attachment.id !== attachments[index]?.id)
+        !questionReply?.answersOnly &&
+        (current.text !== draft.text ||
+          JSON.stringify(current.context) !== JSON.stringify(draft.context) ||
+          JSON.stringify(current.modelSelection) !== JSON.stringify(draft.modelSelection) ||
+          current.runtimeMode !== draft.runtimeMode ||
+          current.interactionMode !== draft.interactionMode ||
+          current.attachments.length !== attachments.length ||
+          current.attachments.some((attachment, index) => attachment.id !== attachments[index]?.id))
       )
         return null;
       if (response === "responded") {
@@ -909,7 +924,7 @@ export function useThreadComposerState(input: {
       commandId: CommandId.make(metadata.commandId),
       text,
       attachments,
-      context: draft.context,
+      context,
       modelSelection,
       runtimeMode: draft.runtimeMode ?? thread.runtimeMode,
       interactionMode: DEFAULT_PROVIDER_INTERACTION_MODE,
@@ -921,7 +936,9 @@ export function useThreadComposerState(input: {
       ...(freshContext ? { freshContext: true } : {}),
       createdAt: metadata.createdAt,
     });
-    clearComposerDraftContent(threadKey, { deferAttachmentCleanup: true });
+    if (!questionReply?.answersOnly) {
+      clearComposerDraftContent(threadKey, { deferAttachmentCleanup: true });
+    }
     if (freshContext) setFreshSessionPending(threadKey, false);
     enqueuePromise.then(
       () => {
@@ -930,12 +947,14 @@ export function useThreadComposerState(input: {
       },
       (error: unknown) => {
         // Restore with uncapped append; capped merge could drop attachments added during the failed write.
-        void mergeComposerDraftContent(threadKey, {
-          text,
-          context: draft.context,
-          attachments: [],
-        });
-        appendComposerDraftAttachments(threadKey, attachments, { restore: true });
+        if (!questionReply?.answersOnly) {
+          void mergeComposerDraftContent(threadKey, {
+            text,
+            context: draft.context,
+            attachments: [],
+          });
+          appendComposerDraftAttachments(threadKey, attachments, { restore: true });
+        }
         if (freshContext) setFreshSessionPending(threadKey, true);
         setThreadComposerError(
           threadKey,

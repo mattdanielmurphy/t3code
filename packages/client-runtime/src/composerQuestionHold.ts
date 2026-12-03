@@ -4,6 +4,11 @@ import {
   type ThreadQuestionAnswer,
 } from "@t3tools/contracts";
 
+export interface ThreadQuestionSubmission {
+  readonly questionAnswers: readonly ThreadQuestionAnswer[];
+  readonly answersOnly?: boolean;
+}
+
 /**
  * The first send past unanswered questions is held so the user sees them; once held, the next send
  * skips the optional ones, exactly like "Send anyway". Required questions always keep holding.
