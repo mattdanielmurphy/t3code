@@ -3304,6 +3304,70 @@
           "after": "    case \"composer-project-tag\":\n    case \"composer-mention\":"
         }
       ]
+    },
+    {
+      "upstream": "apps/web/src/components/ChatMarkdown.tsx",
+      "blob": "dced0ba85ed51ed0bc15b47c1b517fa984ce70ad",
+      "reason": "Inline code copy and runnable commands; preserve code selections and project tag triggers",
+      "edits": [
+        {
+          "before": "import { m } from \"../i18n/messages\";",
+          "after": "import { InlineCode, isStandaloneInlineCommand } from \"../../../slub/InlineCode\";\nimport { m } from \"../i18n/messages\";"
+        },
+        {
+          "before": "p: function MarkdownParagraph({ node: _node, children, ...props }) {\n    const { skills, threadRef, environmentId } = use(ChatMarkdownRendererContext);",
+          "after": "p: function MarkdownParagraph({ node, children, ...props }) {\n    const { skills, threadRef, environmentId, resolvedTheme, isStreaming, onRunShellCommand } = use(ChatMarkdownRendererContext);\n    const codeBlock = extractCodeBlock(children);\n    const onlyNode = node?.children.length === 1 ? node.children[0] : undefined;\n    if (onlyNode?.type === \"element\" && onlyNode.tagName === \"code\" &&\n        onlyNode.properties.dataInlineCode != null && codeBlock &&\n        !codeBlock.code.includes(\"\\n\") && isStandaloneInlineCommand(codeBlock.code.trim())) {\n      return <MarkdownCodeBlock code={`${codeBlock.code}\\n`} language=\"text\" theme={resolvedTheme}\n        isStreaming={isStreaming} onRunShellCommand={onRunShellCommand}>\n        <pre><code>{codeBlock.code}</code></pre>\n      </MarkdownCodeBlock>;\n    }"
+        },
+        {
+          "before": "      return (\n        <code {...props} className={className}>\n          {children}\n        </code>\n      );",
+          "after": "      return (\n        <InlineCode {...props} className={className} text={codeText}>\n          {children}\n        </InlineCode>\n      );"
+        },
+        {
+          "before": "          const codeText = hastPlainTextDeep(node);\n          return (\n            (inlineCodeFileLinkMetaByText.get(codeText.trim()) ??\n              resolveInlineCodeFileLinkMeta(codeText, cwd, imageBaseDir ?? cwd)) != null\n          );",
+          "after": "          return true;"
+        },
+        {
+          "before": "        case \"p\":\n        case \"li\":\n          return hastTextHasChip(node, skills);",
+          "after": "        case \"p\": {\n          const onlyChild = node.children.length === 1 ? node.children[0] : undefined;\n          if (onlyChild?.type === \"element\" && onlyChild.tagName === \"code\" &&\n              onlyChild.properties.dataInlineCode != null &&\n              isStandaloneInlineCommand(hastPlainTextDeep(onlyChild).trim())) return true;\n          return hastTextHasChip(node, skills);\n        }\n        case \"li\":\n          return hastTextHasChip(node, skills);"
+        },
+        {
+          "before": "  const {\n    cwd,\n    headingLevelOffset,\n    imageBaseDir,\n    inlineCodeFileLinkMetaByText,\n    onTaskListChange,\n    skills,\n  } = state;",
+          "after": "  const { headingLevelOffset, onTaskListChange, skills } = state;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/markdown-clipboard.ts",
+      "blob": "846bb8dddb5d5329389ddc76fc4d397bd5b2d984",
+      "reason": "Inline code copy and runnable commands; preserve code selections and project tag triggers",
+      "edits": [
+        {
+          "before": "  const codeBlock = soleCodeBlock(container);",
+          "after": "  const codes = container instanceof Element ? container.querySelectorAll(\"code\") : [];\n  if (codes.length === 1 && !(container as Element).querySelector(\"pre\")) {\n    const rest = container.cloneNode(true) as Element;\n    rest.querySelector(\"code\")?.remove();\n    const hasOtherContent = rest.querySelector(\"img, hr, [data-markdown-copy]:not([data-markdown-copy=''])\");\n    for (const skipped of rest.querySelectorAll(SANITIZED_HTML_SELECTOR)) skipped.remove();\n    if (!rest.textContent?.trim() && !hasOtherContent)\n      return codes[0]!.textContent ?? \"\";\n  }\n  const codeBlock = soleCodeBlock(container);"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/shared/src/composerTrigger.ts",
+      "blob": "3dc7e4cbf19829968216f24dd9bad411ff412723",
+      "reason": "Inline code copy and runnable commands; preserve code selections and project tag triggers",
+      "edits": [
+        {
+          "before": "export function detectComposerPullRequestTrigger(token: string, cursor: number) {\n  if (/^[@\\p{Sc}]/u.test(token)) return null;\n  const match = /(?:^|\\p{Ps})#([\\p{L}\\p{N}][\\p{L}\\p{N}_-]*)?$/u.exec(token);\n  if (!match) return null;\n  const query = match[1] ?? \"\";\n  return {\n    kind: \"pull-request\" as const,\n    query,\n    rangeStart: cursor - query.length - 1,\n    rangeEnd: cursor,\n  };\n}\n",
+          "after": "export function detectComposerPullRequestTrigger(_token: string, _cursor: number): {\n  kind: \"pull-request\"; query: string; rangeStart: number; rangeEnd: number;\n} | null {\n  return null;\n}\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/index.css",
+      "blob": "7b7f83e80b2a701e7a3afa10f7b847a447967278",
+      "reason": "Include the inline code copy overlay in Tailwind utility generation",
+      "edits": [
+        {
+          "before": "@import \"tailwindcss\";",
+          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";"
+        }
+      ]
     }
   ]
 }
