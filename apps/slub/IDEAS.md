@@ -606,6 +606,7 @@ Chat pieces are built as hud-kit components first (Mac + iPhone + iPad), the `~/
 
 - **Step 1, one tap on a reply → picks the whole paragraph (Matt, 2026-12-02).** It outlines and the reaction bar opens right under it. Picking exact words can come later as a long-press inside the paragraph.
 - **Step 2, reactions collect, you send once (Matt, 2026-12-02).** Each reaction pins to its paragraph and shows in a tray above the composer; one Send delivers them as one message, each paragraph quoted. The tray is saved like a draft so nothing gets lost.
+- **Step 3, the reaction bar has both, in two columns (Matt, 2026-12-02).** Left: the same buttons every time (👍 👎 Why? Shorter More Skip, mic, keyboard). Right: phrases suggested for that paragraph by a quick model. Big is fine, since you're tapping it anyway. Take: right; write the suggestions while the reply streams in so they're ready on tap, and show skeleton chips if they aren't.
 
 ## 2026-12-02 · Side chats in the sidebar, searchable, detachable
 
