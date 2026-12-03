@@ -5,6 +5,7 @@
   "description": "Unofficial personal fork based on T3 Code",
   "type": "module",
   "exports": {
+    "./SelectionSendTarget": "./SelectionSendTarget.tsx",
     "./SlubAccount": "./SlubAccount.tsx",
     "./Bootstrap": "./Bootstrap.tsx",
     "./RecentVoiceRecordings": "./RecentVoiceRecordings.tsx",

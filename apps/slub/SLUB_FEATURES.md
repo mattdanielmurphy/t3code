@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 33 features covering 162 upstream overrides.
+Pinned to T3 v0.1.13: 34 features covering 166 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -49,16 +49,16 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/pcmWorklet.ts`: replaced by `overrides/pcmWorklet.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/voiceInputSession.ts`: replaced by `overrides/voiceInputSession.ts`. Bounded background transcription without a five-minute capture stop.
-  - `apps/web/src/i18n/translations/de.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/en.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/es.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/fr.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/ja.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/ko.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/pt-BR.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/ru.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/sv.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/zh.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/de.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/en.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/es.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/fr.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/ja.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/ko.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/pt-BR.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/ru.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/sv.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/zh.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `packages/client-runtime/src/voice-input/controller.ts`: 19 exact edits. Durable voice recording recovery without losing audio.
   - `packages/client-runtime/src/voice-input/transcription.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
   - `packages/client-runtime/src/voice-input/environment.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
@@ -399,7 +399,7 @@ Restore the last route, timeline anchor and disclosures, and sidebar scroll from
 - **Slub files:** `timelinePersistence.ts`, `sessionSnapshot.ts`, `useSessionRestore.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/timelineScrollAnchoring.ts`: 1 exact edit. Persist timeline anchors and expanded disclosures across restart and web reload.
-  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 3 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
+  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/router.ts`: 2 exact edits. Restore the saved route before upstream root-page bootstrap can create or open another thread.
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/timelineScrollAnchoring.ts`: `RememberedTimelinePosition`
@@ -529,16 +529,16 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 3 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 4 exact edits. Thread summaries switch in Settings.
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 2 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for.
-  - `apps/web/src/i18n/translations/de.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/en.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/es.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/fr.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/ja.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/ko.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/pt-BR.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/ru.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/sv.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/zh.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/de.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/en.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/es.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/fr.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/ja.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/ko.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/pt-BR.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/ru.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/sv.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/zh.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/mobile/src/i18n/translations/de.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/en.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/es.json`: 2 exact edits. chain-rotation divider label; thinking-effort strings.
@@ -586,22 +586,22 @@ Append changed quota readings to userdata/quota-log.jsonl, preserving fractional
 
 ## Auto thinking level per prompt, with a lock
 
-Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-oss-120b with the dictation Groq key, else OpenRouter) reads the prompt, its attachments and the last two exchanges and picks a tier (low for trivial acks only; normal is the model's own default level; several asks, building, debugging or design high; 'think hard' the top, with no call). If the call fails or takes over 2.5 s, text rules pick normal or high, never low. The composer previews the rules' guess as 'Auto · high'; the sent message is labelled 'auto · high' and its hover gives the classifier's reason. A manual pick applies to the next prompt only; one thinking chip picks the next message's level or locks a level for this thread, this project or all projects (project and global use the existing default model selection). MCP t3_thread_send and t3_thread_launch accept effort/auto. Auto never changes the model and never adds a model-switch divider.
+Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-oss-120b with the dictation Groq key, else OpenRouter) reads the prompt, its attachments and the last two exchanges and picks a tier (low for trivial acks only; normal is the model's own default level; several asks, building, debugging or design high; 'think hard' the top, with no call). If the call fails or takes over 2.5 s, text rules pick normal or high, never low. The composer previews the rules' guess as 'Auto · high'; the sent message is labelled 'auto · high' and its hover gives the classifier's reason. A manual pick applies to the next prompt only; one thinking chip picks the next message's level or locks a level for this thread, this project or all projects (project and global use the existing default model selection). MCP t3_thread_send and t3_thread_launch accept effort/auto. For Opus side chats only, low and normal Auto turns use Sonnet; high and top stay on Opus. The thread keeps Opus Auto and the hover reason names Sonnet when used.
 
 - **ID:** `thinking-effort`
 - **Overlaps upstream:** Server send path (Orchestrator), provider option descriptors, composer, Settings default pickers, message rows (web, mobile), MCP send and launch
 - **Slub files:** `thinkingEffort.ts`, `thinkingEffortDraft.ts`, `ThinkingLock.tsx`, `AutoEffortLabel.tsx`, `autoEffortClassifier.ts`, `autoEffortClassifierServer.ts`
 - **Upstream overrides:**
-  - `apps/web/src/i18n/translations/de.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/en.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/es.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/fr.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/ja.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/ko.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/pt-BR.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/ru.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/sv.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `apps/web/src/i18n/translations/zh.json`: 4 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/de.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/en.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/es.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/fr.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/ja.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/ko.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/pt-BR.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/ru.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/sv.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
+  - `apps/web/src/i18n/translations/zh.json`: 5 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `packages/contracts/src/orchestrationV2.ts`: 9 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: 21 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode.
   - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
@@ -821,8 +821,8 @@ Stable region IDs and accessible labels identify the composer, question cards, m
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ComposerQuestions.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 4 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
-  - `apps/web/src/components/ChatView.tsx`: 1 exact edit. Stable semantic hook for the complete chat header toolbar.
-  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 3 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
+  - `apps/web/src/components/ChatView.tsx`: 2 exact edits. Stable semantic hook for the complete chat header toolbar.
+  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/components/sidebar/SidebarFolderDrop.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
   - `apps/web/src/components/preview/PreviewPanelShell.tsx`: 3 exact edits. Stable semantic hooks for accessibility and the feedback picker.
   - `apps/web/src/components/RightPanelTabs.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
@@ -842,6 +842,7 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/chatViewSend.ts`: `startFanoutThread`
   - `apps/web/src/components/ProjectFavicon.tsx`: `ProjectFavicon`
+  - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
   - `apps/web/src/i18n/messages.ts`: `m`
   - `apps/web/src/lib/utils.ts`: `randomUUID`, `newMessageId`
   - `apps/web/src/state/entities.ts`: `readProjects`, `readThreadShells`, `useProjects`
@@ -854,6 +855,35 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
   - `packages/contracts/src/index.ts`: `EnvironmentId`, `ModelSelection`, `ProjectId`, `ThreadId`, `RuntimeMode`
   - `packages/shared/src/paletteSearch.ts`: `foldSearchQuery`, `scoreSearchTerms`
 - **Keywords the audit matches:** hashtag, project tag, route message, split message
+
+## Send an assistant selection to a side agent or project
+
+The floating selection toolbar keeps Cite first, adds Side agent with a citation and immediate instruction, and reuses the composer project picker for triage queue/do-now, projects and New project. Project sends carry the source title and quote, start through the project-tag dispatcher, and show a linked toast without leaving the source. Web and desktop only; mobile is outside this feature.
+
+- **ID:** `selection-destinations`
+- **Overlaps upstream:** Assistant selection toolbar, side-chat fork/send, project picker and project-tag send dispatch
+- **Slub files:** `SelectionSendTarget.tsx`
+- **Upstream overrides:**
+  - `apps/web/src/components/chat/AssistantSelectionToolbar.tsx`: 12 exact edits. Selection toolbar destinations reuse side chats and project sending.
+  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
+  - `apps/web/src/components/ChatView.tsx`: 2 exact edits. Stable semantic hook for the complete chat header toolbar.
+  - `apps/web/src/commandPaletteBus.ts`: 2 exact edits. Selection toolbar destinations reuse side chats and project sending.
+  - `apps/web/src/components/CommandPalette.logic.ts`: 4 exact edits. Selection toolbar destinations reuse side chats and project sending.
+  - `apps/web/src/components/CommandPalette.tsx`: 2 exact edits. Selection toolbar destinations reuse side chats and project sending.
+- **Upstream code it imports:**
+  - `apps/web/src/commandPaletteBus.ts`: `openCommandPalette`
+  - `apps/web/src/components/chat/useSideChat.ts`: `SideChatMessage`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/command.tsx`: `CommandDialog`
+  - `apps/web/src/components/ui/toast.tsx`: `toastManager`
+  - `apps/web/src/hooks/useScratchProject.ts`: `useScratchProject`
+  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/state/entities.ts`: `useQuietThreadShell`
+  - `apps/web/src/state/server.ts`: `serverEnvironment`
+  - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `squashAtomCommandFailure`, `AtomCommand`
+  - `packages/contracts/src/index.ts`: `AssistantCitation`, `ScopedThreadRef`, `ScopedProjectRef`
+  - `packages/shared/src/assistantCitations.ts`: `serializeAssistantCitation`
+- **Keywords the audit matches:** selection, cite, side agent, triage, send to
 
 ## Tooling (not features)
 

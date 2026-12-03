@@ -372,6 +372,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"73242ceaac5bfee7\": \"Denkstufe. Auto wählt sie für jede Nachricht; lege eine Stufe fest, um sie beizubehalten.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a3f488b311b42bbf\": \"Auswahlaktionen\",\n  \"359e30922346ea0f\": \"Auswahl konnte nicht gesendet werden\",\n  \"32dc877c8feb9f50\": \"Seitenchats sind nicht verfügbar.\",\n  \"1175571036d44290\": \"Einen Nebenagenten mit dieser Auswahl starten\",\n  \"6014ba7870cd7258\": \"Nebenagent\",\n  \"e8c638a4a33a9656\": \"Senden an\",\n  \"fa5f23af0a202041\": \"Sichten: vormerken\",\n  \"6f8021a26e958bcd\": \"Sichten: jetzt erledigen\",\n  \"779eaa201979a6c0\": \"Thread gestartet\"\n}"
         }
       ]
     },
@@ -395,6 +399,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"73242ceaac5bfee7\": \"Thinking level. Auto picks one per message; lock to keep one.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a3f488b311b42bbf\": \"Selection actions\",\n  \"359e30922346ea0f\": \"Could not send selection\",\n  \"32dc877c8feb9f50\": \"Side chats are unavailable.\",\n  \"1175571036d44290\": \"Start a side agent with this selection\",\n  \"6014ba7870cd7258\": \"Side agent\",\n  \"e8c638a4a33a9656\": \"Send to\",\n  \"fa5f23af0a202041\": \"Triage: queue it\",\n  \"6f8021a26e958bcd\": \"Triage: do it now\",\n  \"779eaa201979a6c0\": \"Thread started\"\n}"
         }
       ]
     },
@@ -418,6 +426,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"73242ceaac5bfee7\": \"Nivel de razonamiento. Auto elige uno por mensaje; bloquéalo para mantenerlo.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a3f488b311b42bbf\": \"Acciones de selección\",\n  \"359e30922346ea0f\": \"No se pudo enviar la selección\",\n  \"32dc877c8feb9f50\": \"Los chats laterales no están disponibles.\",\n  \"1175571036d44290\": \"Iniciar un agente auxiliar con esta selección\",\n  \"6014ba7870cd7258\": \"Agente auxiliar\",\n  \"e8c638a4a33a9656\": \"Enviar a\",\n  \"fa5f23af0a202041\": \"Clasificar: dejar en cola\",\n  \"6f8021a26e958bcd\": \"Clasificar: hacerlo ahora\",\n  \"779eaa201979a6c0\": \"Hilo iniciado\"\n}"
         }
       ]
     },
@@ -441,6 +453,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"73242ceaac5bfee7\": \"Niveau de réflexion. Auto en choisit un par message ; verrouillez-le pour le conserver.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a3f488b311b42bbf\": \"Actions de sélection\",\n  \"359e30922346ea0f\": \"Impossible d’envoyer la sélection\",\n  \"32dc877c8feb9f50\": \"Les discussions annexes sont indisponibles.\",\n  \"1175571036d44290\": \"Démarrer un agent annexe avec cette sélection\",\n  \"6014ba7870cd7258\": \"Agent annexe\",\n  \"e8c638a4a33a9656\": \"Envoyer vers\",\n  \"fa5f23af0a202041\": \"Trier : mettre en attente\",\n  \"6f8021a26e958bcd\": \"Trier : faire maintenant\",\n  \"779eaa201979a6c0\": \"Discussion démarrée\"\n}"
         }
       ]
     },
@@ -464,6 +480,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"73242ceaac5bfee7\": \"思考レベル。自動ではメッセージごとに選びます。固定すると同じレベルを維持します。\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a3f488b311b42bbf\": \"選択範囲の操作\",\n  \"359e30922346ea0f\": \"選択範囲を送信できませんでした\",\n  \"32dc877c8feb9f50\": \"サイドチャットは利用できません。\",\n  \"1175571036d44290\": \"この選択範囲でサイドエージェントを開始\",\n  \"6014ba7870cd7258\": \"サイドエージェント\",\n  \"e8c638a4a33a9656\": \"送信先\",\n  \"fa5f23af0a202041\": \"振り分け：後で実行\",\n  \"6f8021a26e958bcd\": \"振り分け：今すぐ実行\",\n  \"779eaa201979a6c0\": \"スレッドを開始しました\"\n}"
         }
       ]
     },
@@ -487,6 +507,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"73242ceaac5bfee7\": \"사고 수준. 자동은 메시지마다 수준을 선택합니다. 고정하면 같은 수준을 유지합니다.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a3f488b311b42bbf\": \"선택 작업\",\n  \"359e30922346ea0f\": \"선택한 내용을 보내지 못했습니다\",\n  \"32dc877c8feb9f50\": \"사이드 채팅을 사용할 수 없습니다.\",\n  \"1175571036d44290\": \"선택한 내용으로 보조 에이전트 시작\",\n  \"6014ba7870cd7258\": \"보조 에이전트\",\n  \"e8c638a4a33a9656\": \"보낼 대상\",\n  \"fa5f23af0a202041\": \"분류: 대기열에 추가\",\n  \"6f8021a26e958bcd\": \"분류: 지금 실행\",\n  \"779eaa201979a6c0\": \"스레드가 시작되었습니다\"\n}"
         }
       ]
     },
@@ -510,6 +534,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"73242ceaac5bfee7\": \"Nível de raciocínio. Auto escolhe um por mensagem; bloqueie para mantê-lo.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a3f488b311b42bbf\": \"Ações da seleção\",\n  \"359e30922346ea0f\": \"Não foi possível enviar a seleção\",\n  \"32dc877c8feb9f50\": \"Os chats laterais não estão disponíveis.\",\n  \"1175571036d44290\": \"Iniciar um agente auxiliar com esta seleção\",\n  \"6014ba7870cd7258\": \"Agente auxiliar\",\n  \"e8c638a4a33a9656\": \"Enviar para\",\n  \"fa5f23af0a202041\": \"Triagem: colocar na fila\",\n  \"6f8021a26e958bcd\": \"Triagem: fazer agora\",\n  \"779eaa201979a6c0\": \"Conversa iniciada\"\n}"
         }
       ]
     },
@@ -533,6 +561,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"73242ceaac5bfee7\": \"Уровень размышления. Авто выбирает его для каждого сообщения; закрепите, чтобы сохранить.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a3f488b311b42bbf\": \"Действия с выделением\",\n  \"359e30922346ea0f\": \"Не удалось отправить выделение\",\n  \"32dc877c8feb9f50\": \"Боковые чаты недоступны.\",\n  \"1175571036d44290\": \"Запустить бокового агента с этим выделением\",\n  \"6014ba7870cd7258\": \"Боковой агент\",\n  \"e8c638a4a33a9656\": \"Отправить в\",\n  \"fa5f23af0a202041\": \"Разбор: в очередь\",\n  \"6f8021a26e958bcd\": \"Разбор: сделать сейчас\",\n  \"779eaa201979a6c0\": \"Ветка запущена\"\n}"
         }
       ]
     },
@@ -556,6 +588,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"73242ceaac5bfee7\": \"Tankenivå. Auto väljer en för varje meddelande; lås för att behålla den.\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a3f488b311b42bbf\": \"Åtgärder för markering\",\n  \"359e30922346ea0f\": \"Det gick inte att skicka markeringen\",\n  \"32dc877c8feb9f50\": \"Sidokonversationer är inte tillgängliga.\",\n  \"1175571036d44290\": \"Starta en sidoagent med den här markeringen\",\n  \"6014ba7870cd7258\": \"Sidoagent\",\n  \"e8c638a4a33a9656\": \"Skicka till\",\n  \"fa5f23af0a202041\": \"Sortera: lägg i kö\",\n  \"6f8021a26e958bcd\": \"Sortera: gör det nu\",\n  \"779eaa201979a6c0\": \"Tråd startad\"\n}"
         }
       ]
     },
@@ -579,6 +615,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"73242ceaac5bfee7\": \"思考级别。自动模式会为每条消息选择级别；锁定可保持同一级别。\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"a3f488b311b42bbf\": \"选中文本操作\",\n  \"359e30922346ea0f\": \"无法发送选中文本\",\n  \"32dc877c8feb9f50\": \"侧边聊天不可用。\",\n  \"1175571036d44290\": \"使用选中文本启动侧边代理\",\n  \"6014ba7870cd7258\": \"侧边代理\",\n  \"e8c638a4a33a9656\": \"发送到\",\n  \"fa5f23af0a202041\": \"分流：加入队列\",\n  \"6f8021a26e958bcd\": \"分流：立即执行\",\n  \"779eaa201979a6c0\": \"对话已启动\"\n}"
         }
       ]
     },
@@ -1523,6 +1563,18 @@
         {
           "before": "      data-message-role={row.kind === \"message\" ? row.message.role : undefined}",
           "after": "      role={row.kind === \"message\" ? \"article\" : undefined}\n      aria-label={row.kind === \"message\" ? (row.message.role === \"assistant\" ? \"Assistant message\" : row.message.role === \"user\" ? \"Your message\" : \"System message\") : undefined}\n      data-message-role={row.kind === \"message\" ? row.message.role : undefined}"
+        },
+        {
+          "before": "  onCiteAssistantText?: (",
+          "after": "  onSideChatSelection?: React.ComponentProps<typeof AssistantSelectionToolbar>[\"onSideChatSelection\"];\n  sideChatDisabledReason?: string | null | undefined;\n  onCiteAssistantText?: ("
+        },
+        {
+          "before": "  onCiteAssistantText,",
+          "after": "  onCiteAssistantText,\n  onSideChatSelection,\n  sideChatDisabledReason,"
+        },
+        {
+          "before": "                onCite={onCiteAssistantText}",
+          "after": "                onCite={onCiteAssistantText}\n                onSideChatSelection={onSideChatSelection}\n                sideChatDisabledReason={sideChatDisabledReason}"
         }
       ]
     },
@@ -1639,11 +1691,11 @@
         },
         {
           "before": "import { modelSwitchSince } from \"./modelSwitch.ts\";",
-          "after": "import { modelSwitchSince } from \"./modelSwitch.ts\";\nimport {\n  autoEffortOf,\n  modelEffortChoicesFor,\n  needsAutoEffort,\n  resolveSendSelection,\n  threadSelectionAfterSend,\n  withoutAutoMarker,\n} from \"../../../slub/thinkingEffort.ts\";\nimport { makeSlubAutoEffortClassifier } from \"../../../slub/autoEffortClassifierServer.ts\";"
+          "after": "import { modelSwitchSince } from \"./modelSwitch.ts\";\nimport {\n  autoEffortOf,\n  modelEffortChoicesFor,\n  needsAutoEffort,\n  resolveSendSelection,\n  sideChatAutoModel,\n  threadSelectionAfterSend,\n  withoutAutoMarker,\n} from \"../../../slub/thinkingEffort.ts\";\nimport { makeSlubAutoEffortClassifier } from \"../../../slub/autoEffortClassifierServer.ts\";"
         },
         {
           "before": "    let modelSelection = command.modelSelection ?? projection.thread.modelSelection;\n",
-          "after": "    let modelSelection = command.modelSelection ?? projection.thread.modelSelection;\n    // Auto thinking level: the run gets a resolved level; the thread keeps Auto or its lock.\n    const sendDriver = yield* providerAdapters.get(modelSelection.instanceId).pipe(\n      Effect.map((adapter) => adapter.driver as string | undefined),\n      Effect.orElseSucceed(() => undefined),\n    );\n    const effortChoices = modelEffortChoicesFor(\n      sendDriver === undefined || providerAdapters.getSnapshot === undefined\n        ? undefined\n        : (yield* providerAdapters\n            .getSnapshot(modelSelection.instanceId)\n            .pipe(Effect.orElseSucceed(() => undefined)))?.models,\n      modelSelection.model,\n      sendDriver ?? \"\",\n    );\n    // A small fast model picks the tier from the prompt and a little of the thread.\n    const autoDecision =\n      sendDriver !== undefined && needsAutoEffort(sendDriver, modelSelection)\n        ? yield* slubAutoEffort({\n            text: command.text,\n            attachments: command.attachments,\n            history: projection.messages.filter((message) => message.id !== command.messageId),\n          })\n        : undefined;\n    const autoSelection =\n      sendDriver === undefined\n        ? { selection: modelSelection, threadSelection: modelSelection }\n        : resolveSendSelection({\n            driver: sendDriver,\n            sent: modelSelection,\n            thread: projection.thread.modelSelection,\n            text: command.text,\n            choices: effortChoices,\n            tier: autoDecision?.tier,\n            reason: autoDecision?.reason,\n          });\n    modelSelection = autoSelection.selection;\n    let threadModelSelection = autoSelection.threadSelection;\n"
+          "after": "    let modelSelection = command.modelSelection ?? projection.thread.modelSelection;\n    // Auto thinking level: the run gets a resolved level; the thread keeps Auto or its lock.\n    const sendDriver = yield* providerAdapters.get(modelSelection.instanceId).pipe(\n      Effect.map((adapter) => adapter.driver as string | undefined),\n      Effect.orElseSucceed(() => undefined),\n    );\n    // A small fast model picks the tier from the prompt and a little of the thread.\n    const autoDecision =\n      sendDriver !== undefined && needsAutoEffort(sendDriver, modelSelection)\n        ? yield* slubAutoEffort({\n            text: command.text,\n            attachments: command.attachments,\n            history: projection.messages.filter((message) => message.id !== command.messageId),\n          })\n        : undefined;\n    const effortChoices = modelEffortChoicesFor(\n      sendDriver === undefined || providerAdapters.getSnapshot === undefined\n        ? undefined\n        : (yield* providerAdapters\n            .getSnapshot(modelSelection.instanceId)\n            .pipe(Effect.orElseSucceed(() => undefined)))?.models,\n      sideChatAutoModel({ driver: sendDriver ?? \"\", sent: modelSelection, sideChat: projection.thread.lineage.sideChat, tier: autoDecision?.tier }).model,\n      sendDriver ?? \"\",\n    );\n    const autoSelection =\n      sendDriver === undefined\n        ? { selection: modelSelection, threadSelection: modelSelection }\n        : resolveSendSelection({\n            driver: sendDriver,\n            sent: modelSelection,\n            thread: projection.thread.modelSelection,\n            text: command.text,\n            choices: effortChoices,\n            sideChat: projection.thread.lineage.sideChat,\n            tier: autoDecision?.tier,\n            reason: autoDecision?.reason,\n          });\n    modelSelection = autoSelection.selection;\n    let threadModelSelection = autoSelection.threadSelection;\n"
         },
         {
           "before": "      modelSelection = queueTailModelSelection(projection);\n",
@@ -3268,6 +3320,10 @@
         {
           "before": "            data-chat-header",
           "after": "            id=\"chat-header\"\n            role=\"group\"\n            aria-label=\"Chat header\"\n            data-chat-header"
+        },
+        {
+          "before": "                  onCiteAssistantText={citeAssistantTextStable}",
+          "after": "                  onCiteAssistantText={citeAssistantTextStable}\n                  onSideChatSelection={sideChat.available ? sendSideChatStable : undefined}\n                  sideChatDisabledReason={sideChatDisabledReason}"
         }
       ]
     },
@@ -3302,6 +3358,114 @@
         {
           "before": "    case \"composer-mention\":",
           "after": "    case \"composer-project-tag\":\n    case \"composer-mention\":"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/commandPaletteBus.ts",
+      "blob": "4e2ab439313802311891d1e43c64e6a5027151d4",
+      "reason": "Selection toolbar destinations reuse side chats and project sending",
+      "edits": [
+        {
+          "before": "  readonly draftId?: DraftId | null;",
+          "after": "  readonly draftId?: DraftId | null;\n  readonly onProjectPicked?: (project: import(\"@t3tools/contracts\").ScopedProjectRef) => Promise<void>;"
+        },
+        {
+          "before": "      ...(detail.draftId ? { draftId: detail.draftId } : {}),",
+          "after": "      ...(detail.draftId ? { draftId: detail.draftId } : {}),\n      ...(detail.onProjectPicked ? { onProjectPicked: detail.onProjectPicked } : {}),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/CommandPalette.logic.ts",
+      "blob": "964a8557dd4d626354e7b4d8f75519cca4742f79",
+      "reason": "Selection toolbar destinations reuse side chats and project sending",
+      "edits": [
+        {
+          "before": "      readonly draftId?: DraftId;",
+          "after": "      readonly draftId?: DraftId;\n      readonly onProjectPicked?: CommandPaletteLinkedProjectCallback;"
+        },
+        {
+          "before": "  | { readonly _tag: \"OpenAddProject\"; readonly draftId?: DraftId }",
+          "after": "  | { readonly _tag: \"OpenAddProject\"; readonly draftId?: DraftId; readonly onProjectPicked?: CommandPaletteLinkedProjectCallback }"
+        },
+        {
+          "before": "export type SearchOverlayMode =",
+          "after": "type CommandPaletteLinkedProjectCallback = (project: import(\"@t3tools/contracts\").ScopedProjectRef) => Promise<void>;\n\nexport type SearchOverlayMode ="
+        },
+        {
+          "before": "        ...(action.draftId ? { draftId: action.draftId } : {}),",
+          "after": "        ...(action.draftId ? { draftId: action.draftId } : {}),\n        ...(action.onProjectPicked ? { onProjectPicked: action.onProjectPicked } : {}),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/CommandPalette.tsx",
+      "blob": "b0b042f3a6cbbcb9c4dd7259fe121682a9f758c4",
+      "reason": "Selection toolbar destinations reuse side chats and project sending",
+      "edits": [
+        {
+          "before": "  const openAddedProject = async (projectRef: ScopedProjectRef): Promise<void> => {",
+          "after": "  const openAddedProject = async (projectRef: ScopedProjectRef): Promise<void> => {\n    if (props.openIntent?.kind === \"add-project\" && props.openIntent.onProjectPicked) {\n      await props.openIntent.onProjectPicked(projectRef);\n      return;\n    }"
+        },
+        {
+          "before": "  const moveDraftToAddedProject = async (project: EnvironmentProject): Promise<boolean> => {",
+          "after": "  const moveDraftToAddedProject = async (project: EnvironmentProject): Promise<boolean> => {\n    if (props.openIntent?.kind === \"add-project\" && props.openIntent.onProjectPicked) {\n      await props.openIntent.onProjectPicked(scopeProjectRef(project.environmentId, project.id));\n      return true;\n    }"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/AssistantSelectionToolbar.tsx",
+      "blob": "afb51240b625e98c455a1c1b4971c614ce144889",
+      "reason": "Selection toolbar destinations reuse side chats and project sending",
+      "edits": [
+        {
+          "before": "import { Button } from \"../ui/button\";",
+          "after": "import { Button } from \"../ui/button\";\nimport { SelectionSendTarget } from \"../../../../slub/SelectionSendTarget\";\nimport type { SideChatMessage } from \"./useSideChat\";"
+        },
+        {
+          "before": "  onCite,\n}: {",
+          "after": "  onCite,\n  onSideChatSelection,\n  sideChatDisabledReason,\n}: {"
+        },
+        {
+          "before": "  viewport: HTMLElement | null;",
+          "after": "  onSideChatSelection?: ((message: SideChatMessage) => Promise<boolean>) | undefined;\n  sideChatDisabledReason?: string | null | undefined;\n  viewport: HTMLElement | null;"
+        },
+        {
+          "before": "  const toolbarRef = useRef<HTMLButtonElement>(null);",
+          "after": "  const toolbarRef = useRef<HTMLDivElement>(null);\n  const menuOpenRef = useRef(false);"
+        },
+        {
+          "before": "    const clear = () => setSelection(null);",
+          "after": "    const clear = () => { if (!menuOpenRef.current) setSelection(null); };"
+        },
+        {
+          "before": "    const update = (pointer: SelectionActionPoint | null) => {",
+          "after": "    const update = (pointer: SelectionActionPoint | null) => {\n      if (menuOpenRef.current) return;"
+        },
+        {
+          "before": "      if (toolbar.disabled) return;\n      event.preventDefault();\n      event.stopPropagation();\n      toolbar.focus({ preventScroll: true });",
+          "after": "      const citeButton = toolbar.querySelector(\"button\");\n      if (!citeButton || citeButton.disabled) return;\n      event.preventDefault();\n      event.stopPropagation();\n      citeButton.focus({ preventScroll: true });"
+        },
+        {
+          "before": "    <Button\n      ref={toolbarRef}",
+          "after": "    <div\n      ref={toolbarRef}\n      role=\"toolbar\"\n      aria-label={gt(\"Selection actions\")}\n      className=\"surface-glass fixed z-50 flex max-w-[calc(100vw-1rem)] items-center rounded-full border border-border/60 p-0.5 text-foreground shadow-sm\"\n      style={{ left: selection.position.x, top: selection.position.y }}\n      onKeyDown={(event) => {\n        event.stopPropagation();\n        if (event.key === \"Escape\" && !event.nativeEvent.isComposing) {\n          event.preventDefault();\n          dismiss();\n        }\n      }}\n    >\n    <Button"
+        },
+        {
+          "before": "      variant=\"glass\"",
+          "after": "      variant=\"ghost\""
+        },
+        {
+          "before": "      className=\"fixed z-50 max-w-[calc(100vw-1rem)]\"\n      style={{ left: selection.position.x, top: selection.position.y }}\n",
+          "after": ""
+        },
+        {
+          "before": "    </Button>,",
+          "after": "    </Button>\n    <SelectionSendTarget citation={selection.citation} threadRef={threadRef} disabled={tooLong}\n      onSideChat={onSideChatSelection} sideChatDisabledReason={sideChatDisabledReason}\n      onOpenChange={(open) => { menuOpenRef.current = open; }}\n      onSent={() => { window.getSelection()?.removeAllRanges(); dismiss(); }} />\n    </div>,"
+        },
+        {
+          "before": "        event.key !== \"Tab\" ||",
+          "after": "        menuOpenRef.current ||\n        event.key !== \"Tab\" ||"
         }
       ]
     }
