@@ -599,3 +599,11 @@ Size: small
 **Idea (Matt):** move off Electron to SwiftUI so Mac, iPhone and iPad share one native codebase; start with Slub Chat (minimal by design), maybe later Slub Code. Thought the iOS app was already native and could just be built for Mac.
 
 **Take:** the iOS app is React Native (Expo) with a few Swift modules, not SwiftUI, so it can't simply be compiled as a native Mac app. Cheapest test: run the existing iPhone app on the Mac ("Designed for iPad" on Apple Silicon) to feel a remote-view Mac client for free. The real path: build Slub Chat fresh in SwiftUI as a thin client of the existing server; keep Slub Code on Electron until Slub Chat proves the native client. Don't rewrite Slub Code's front end now.
+
+## 2026-12-02 · Side chats in the sidebar, searchable, detachable
+
+**Idea (Matt):** side chats show by default as a thin strip attached under their parent thread's sidebar row, with a button to open each; thread search finds them; one action detaches a side chat into its own proper thread.
+
+**Today:** a side chat is a fork flagged `lineage.sideChat`; it's hidden from every thread list and from search (`isListedThreadLineage`, `ThreadSearch.ts`), lives only as a tab in the parent's right panel, and has no detach.
+
+**Take:** strong and small-ish. The strip is a sidebar render change; search is dropping one SQL filter and labelling results "side chat of X"; detach is clearing the flag (keep `parentThreadId` for history), which needs a reverse (re-attach) per the one-way-door rule. Risk: sidebar clutter on threads with many side chats, so collapse to a "3 side chats" count past two.

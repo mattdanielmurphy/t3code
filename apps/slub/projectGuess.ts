@@ -34,6 +34,7 @@ The message may be text, pasted text, or a screenshot or photo. Match it to the 
 
 Rules:
 - Pick a project only when the message is clearly about that project's subject.
+- The written words outweigh any screenshot. Screenshots are often of Slub Code itself, the chat app the user is typing in (a sidebar of threads, chat replies, a composer, buttons like Cite or Read aloud); the chat shown inside can be about any project. When the words ask to change how the app's buttons, chats, threads, sidebar, composer or code blocks work, pick the Slub Code project, not the project the screenshot's chat is about.
 - Generic messages, small talk, and things that fit no listed project get projectId null.
 - The user may have just been working in one project (named below). When the message could reasonably go either way, choose that one. A clearly different topic still goes to the project it fits.
 - confidence is 0 to 1: how sure you are that this project is right.
