@@ -1819,7 +1819,7 @@
         },
         {
           "before": "  const makeEvent =\n",
-          "after": "  // Slub: a thread keeps only Auto or a person's lock. A run's resolved level, a default's level or\n  // an agent's per-message effort written onto a thread never locks it, and never clears a lock.\n  const slubThreadModeEvents = new Set([\n    \"thread.created\",\n    \"thread.model-selection-updated\",\n    \"thread.provider-switched\",\n    \"thread.metadata-updated\",\n    \"thread.runtime-mode-updated\",\n    \"thread.interaction-mode-updated\",\n  ]);\n  const slubThreadModeEvent = <Event extends { readonly type: string; readonly threadId: ThreadId }>(\n    event: Event,\n  ) =>\n    Effect.gen(function* () {\n      const thread = (event as { readonly payload?: unknown }).payload as\n        | { readonly modelSelection?: ModelSelection }\n        | undefined;\n      const selection = thread?.modelSelection;\n      if (!slubThreadModeEvents.has(event.type) || selection === undefined) return event;\n      const driver = yield* providerAdapters.get(selection.instanceId).pipe(\n        Effect.map((adapter) => adapter.driver as string | undefined),\n        Effect.orElseSucceed(() => undefined),\n      );\n      const changes =\n        event.type === \"thread.model-selection-updated\" || event.type === \"thread.provider-switched\";\n      const modelSelection = changes\n        ? threadModeAfterSet(\n            selection,\n            yield* projectionStore.getThreadShell(event.threadId).pipe(\n              Effect.map((shell) => shell?.modelSelection),\n              Effect.orElseSucceed(() => undefined),\n            ),\n            driver,\n          )\n        : threadModeOf(selection, driver);\n      return { ...event, payload: { ...thread, modelSelection } } as Event;\n    });\n\n  const makeEvent =\n"
+          "after": "  // Slub: a thread keeps only Auto or a marked lock (a person's, or an agent's launch effort). A run's\n  // resolved level, a default's level or a per-message effort never locks it, nor clears a lock.\n  const slubThreadModeEvents = new Set([\n    \"thread.created\",\n    \"thread.model-selection-updated\",\n    \"thread.provider-switched\",\n    \"thread.metadata-updated\",\n    \"thread.runtime-mode-updated\",\n    \"thread.interaction-mode-updated\",\n  ]);\n  const slubThreadModeEvent = <Event extends { readonly type: string; readonly threadId: ThreadId }>(\n    event: Event,\n  ) =>\n    Effect.gen(function* () {\n      const thread = (event as { readonly payload?: unknown }).payload as\n        | { readonly modelSelection?: ModelSelection }\n        | undefined;\n      const selection = thread?.modelSelection;\n      if (!slubThreadModeEvents.has(event.type) || selection === undefined) return event;\n      const driver = yield* providerAdapters.get(selection.instanceId).pipe(\n        Effect.map((adapter) => adapter.driver as string | undefined),\n        Effect.orElseSucceed(() => undefined),\n      );\n      const changes =\n        event.type === \"thread.model-selection-updated\" || event.type === \"thread.provider-switched\";\n      const modelSelection = changes\n        ? threadModeAfterSet(\n            selection,\n            yield* projectionStore.getThreadShell(event.threadId).pipe(\n              Effect.map((shell) => shell?.modelSelection),\n              Effect.orElseSucceed(() => undefined),\n            ),\n            driver,\n          )\n        : threadModeOf(selection, driver);\n      return { ...event, payload: { ...thread, modelSelection } } as Event;\n    });\n\n  const makeEvent =\n"
         },
         {
           "before": "      return {\n        ...event,\n        id: eventId,\n      } as Event;\n    });\n\n  const emit =",
@@ -2066,7 +2066,7 @@
     {
       "upstream": "apps/server/src/mcp/OrchestratorMcpService.ts",
       "blob": "5c80c95805dea2ca0b72d942a7daf8e45cfd3a9b",
-      "reason": "t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; agent efforts (t3_thread_send, delegated children) are one-message picks that never lock the thread",
+      "reason": "t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child",
       "edits": [
         {
           "before": "import { formatThreadLink } from \"@t3tools/shared/threadLinks\";",
@@ -2082,7 +2082,7 @@
         },
         {
           "before": "import * as ProviderRegistry from \"../provider/ProviderRegistry.ts\";",
-          "after": "import * as ProviderRegistry from \"../provider/ProviderRegistry.ts\";\nimport { markRequestedEffortPick, withEffortPick } from \"../../../slub/thinkingEffort.ts\";"
+          "after": "import * as ProviderRegistry from \"../provider/ProviderRegistry.ts\";\nimport { requestedEffortLock, withEffortPick } from \"../../../slub/thinkingEffort.ts\";"
         },
         {
           "before": "      const mode = input.mode ?? \"auto\";\n      const key = yield* requestKey(input.clientRequestId);\n      const messageId = stableOperationMessageId({\n        scope,\n        requestKey: key,\n        operation: \"thread-send\",\n      });",
@@ -2094,7 +2094,7 @@
         },
         {
           "before": "      modelSelection: { instanceId, model, ...(options === undefined ? {} : { options }) },\n      supportedRuntimeModes: provider.supportedRuntimeModes,",
-          "after": "      // An effort the agent asked for runs the child's first message only; the child starts on Auto.\n      modelSelection: markRequestedEffortPick(\n        { instanceId, model, ...(options === undefined ? {} : { options }) },\n        provider.driver,\n        requestedOptions,\n      ),\n      supportedRuntimeModes: provider.supportedRuntimeModes,"
+          "after": "      // An effort the agent asked for locks the child at that level; without one it starts on Auto.\n      modelSelection: requestedEffortLock(\n        { instanceId, model, ...(options === undefined ? {} : { options }) },\n        provider.driver,\n        requestedOptions,\n      ),\n      supportedRuntimeModes: provider.supportedRuntimeModes,"
         }
       ]
     },
@@ -2747,7 +2747,7 @@
     {
       "upstream": "apps/server/src/mcp/toolkits/project/tools.ts",
       "blob": "4aff1e4385c8d45fee62745dae8e660bd97c40e8",
-      "reason": "Auto thinking level: t3_thread_launch takes an effort for the first message, `auto` included",
+      "reason": "Auto thinking level: t3_thread_launch takes an effort that the new thread keeps, `auto` included",
       "edits": [
         {
           "before": "Omit `projectId`, model and modes to inherit yours (outside a thread, pass `projectId` or `scratch`); modes cannot exceed yours.",
@@ -2762,11 +2762,11 @@
     {
       "upstream": "apps/server/src/mcp/toolkits/project/handlers.ts",
       "blob": "75d11f46d066bfc07134ad60a7229cccc0dfaf0c",
-      "reason": "Auto thinking level: a launch with an effort starts at it (`auto` lets Auto pick)",
+      "reason": "Auto thinking level: a launch with an effort locks the new thread at it (`auto` leaves it on Auto)",
       "edits": [
         {
           "before": "import * as ProviderRegistry from \"../../../provider/ProviderRegistry.ts\";",
-          "after": "import * as ProviderRegistry from \"../../../provider/ProviderRegistry.ts\";\nimport {\n  agentSelection,\n  withEffortMode,\n  withoutAutoMarker,\n} from \"../../../../../slub/thinkingEffort.ts\";"
+          "after": "import * as ProviderRegistry from \"../../../provider/ProviderRegistry.ts\";\nimport {\n  agentThreadLock,\n  withEffortMode,\n  withoutAutoMarker,\n} from \"../../../../../slub/thinkingEffort.ts\";"
         },
         {
           "before": "        const modelSelection =\n          validatedModelSelection ??\n          launchedModel ??",
@@ -2774,7 +2774,7 @@
         },
         {
           "before": "        if (modelSelection === undefined)\n          return yield* new OrchestratorMcpFailure({\n            code: \"invalid_request\",\n            message:\n              \"Pass modelSelection: the project has no default model.",
-          "after": "        const effortDriver =\n          launchModelSelection === undefined\n            ? undefined\n            : (yield* (yield* ProviderRegistry.ProviderRegistry).getProviders).find(\n                (provider) => provider.instanceId === launchModelSelection.instanceId,\n              )?.driver;\n        // An agent's effort (or explicit options) is a pick for the first message only; the new\n        // thread itself starts on Auto. An inherited or default selection never carries a lock.\n        const modelSelection =\n          launchModelSelection === undefined || effortDriver === undefined\n            ? launchModelSelection\n            : input.effort !== undefined || validatedModelSelection !== undefined\n              ? agentSelection(\n                  input.effort !== undefined\n                    ? withEffortMode(launchModelSelection, effortDriver, input.effort)\n                    : launchModelSelection,\n                  effortDriver,\n                )\n              : withoutAutoMarker(launchModelSelection);\n        if (modelSelection === undefined)\n          return yield* new OrchestratorMcpFailure({\n            code: \"invalid_request\",\n            message:\n              \"Pass modelSelection: the project has no default model."
+          "after": "        const effortDriver =\n          launchModelSelection === undefined\n            ? undefined\n            : (yield* (yield* ProviderRegistry.ProviderRegistry).getProviders).find(\n                (provider) => provider.instanceId === launchModelSelection.instanceId,\n              )?.driver;\n        // An agent's effort (or explicit options) locks the new thread at that level, so Auto never\n        // overrides it; `auto` leaves it on Auto. An inherited or default selection never locks.\n        const modelSelection =\n          launchModelSelection === undefined || effortDriver === undefined\n            ? launchModelSelection\n            : input.effort !== undefined || validatedModelSelection !== undefined\n              ? agentThreadLock(\n                  input.effort !== undefined\n                    ? withEffortMode(launchModelSelection, effortDriver, input.effort)\n                    : launchModelSelection,\n                  effortDriver,\n                )\n              : withoutAutoMarker(launchModelSelection);\n        if (modelSelection === undefined)\n          return yield* new OrchestratorMcpFailure({\n            code: \"invalid_request\",\n            message:\n              \"Pass modelSelection: the project has no default model."
         }
       ]
     },

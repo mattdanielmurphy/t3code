@@ -297,12 +297,17 @@ it("lets only a marked lock lock a thread; runs, picks and agents keep its mode"
   expect(threadLockLevel(threadModeAfterSet(run, locked(claude(), driver, "high"), driver))).toBe(
     "high",
   );
-  // An agent's effort or a pick never locks.
+  // A plain level or a pick never locks.
   expect(threadLockLevel(threadModeAfterSet(claude("max"), claude(), driver))).toBeNull();
+  // An agent's launch effort locks the thread it makes, through every later thread write.
+  expect(threadLockLevel(threadModeOf(agentThreadLock(claude("max"), driver), driver))).toBe("max");
   expect(
-    threadLockLevel(threadModeAfterSet(agentSelection(claude("max"), driver), claude(), driver)),
-  ).toBeNull();
-  expect(threadLockLevel(agentSelection(locked(claude(), driver, "max"), driver))).toBeNull();
+    threadLockLevel(
+      threadModeAfterSet(claude("high"), agentThreadLock(claude("max"), driver), driver),
+    ),
+  ).toBe("max");
+  expect(threadLockLevel(agentThreadLock(claude(AUTO_EFFORT), driver))).toBeNull();
+  expect(threadLockLevel(agentThreadLock(claude(), driver))).toBeNull();
   // A person's lock and unlock.
   expect(
     threadLockLevel(threadModeAfterSet(locked(claude(), driver, "low"), claude(), driver)),
@@ -323,15 +328,22 @@ it("lets only a marked lock lock a thread; runs, picks and agents keep its mode"
   expect(threadModeOf(cursor, "cursor").options).toEqual([]);
 });
 
-it("marks an agent's requested effort as a one-message pick", () => {
+it("locks a delegated child at the effort the agent asked for", () => {
   const driver = "codex";
   expect(
-    isEffortPick(markRequestedEffortPick(codex("high"), driver, [{ id: "reasoningEffort" }])),
-  ).toBe(true);
-  expect(isEffortPick(markRequestedEffortPick(codex("high"), driver, [{ id: "fastMode" }]))).toBe(
-    false,
+    threadLockLevel(requestedEffortLock(codex("high"), driver, [{ id: "reasoningEffort" }])),
+  ).toBe("high");
+  expect(threadLockLevel(requestedEffortLock(codex("high"), driver, [{ id: "fastMode" }]))).toBe(
+    null,
   );
-  expect(isEffortPick(markRequestedEffortPick(codex("high"), driver, undefined))).toBe(false);
+  expect(threadLockLevel(requestedEffortLock(codex("high"), driver, undefined))).toBeNull();
+});
+
+it("runs every send in a thread an agent launched at its level, not Auto", () => {
+  const driver = "claudeAgent";
+  const thread = threadModeOf(agentThreadLock(claude("high"), driver), driver);
+  expect(autoPicksSend({ driver, sent: claude(), thread })).toBe(false);
+  expect(sendEffortMode({ driver, sent: claude(), thread })).toBe("high");
 });
 
 it("puts the pick and lock markers back on options rebuilt from descriptors", () => {
@@ -355,12 +367,13 @@ it("locks and unlocks by rewriting the effort option", () => {
 
 import {
   EFFORT_PICK_MARKER,
-  agentSelection,
+  agentThreadLock,
   autoPicksSend,
   isEffortPick,
   keepEffortMarkers,
   lockRowState,
-  markRequestedEffortPick,
+  requestedEffortLock,
+  sendEffortMode,
   nextLockStep,
   projectLockLevel,
   threadLockLevel,

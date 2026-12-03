@@ -354,22 +354,26 @@ export function threadModeAfterSet<S extends SelectionLike>(
   return withThreadLock(next, driver, unlock ? null : threadLockLevel(previous));
 }
 
-/** An agent's selection: an effort in it is a one-message pick, and it can never lock. */
-export function agentSelection<S extends SelectionLike>(selection: S, driver: string): S {
-  return markEffortPick(withoutSlubMarkers(selection), driver);
+/**
+ * The selection for a thread an agent makes (t3_thread_launch, a delegated child): an effort the
+ * agent set becomes the thread's lock, so the thread shows that level and Auto never overrides it.
+ * No effort, or `auto`, leaves the thread on Auto.
+ */
+export function agentThreadLock<S extends SelectionLike>(selection: S, driver: string): S {
+  const level = effortOptionValue(selection, driver);
+  return withThreadLock(selection, driver, typeof level === "string" ? level : null);
 }
 
-/** A child thread's selection: an effort the agent asked for is a pick for its first message. */
-export function markRequestedEffortPick<S extends SelectionLike>(
+/** A delegated child's selection: the agent's requested effort locks it; an inherited one never does. */
+export function requestedEffortLock<S extends SelectionLike>(
   selection: S,
   driver: string,
   requested: ReadonlyArray<{ readonly id: string }> | undefined,
 ): S {
   const id = AUTO_EFFORT_OPTION_ID[driver];
-  const bare = withoutSlubMarkers(selection);
   return id !== undefined && requested?.some((option) => option.id === id)
-    ? markEffortPick(bare, driver)
-    : bare;
+    ? agentThreadLock(selection, driver)
+    : withoutSlubMarkers(selection);
 }
 
 /**
@@ -388,19 +392,13 @@ export function keepEffortMarkers<O extends { readonly id: string; readonly valu
 }
 
 /**
- * What a thread may keep: Auto, or a person's lock. Every write of a thread's selection goes through
- * this, so a run's resolved level, a default's level or an agent's per-message effort can never
- * become a lock. Other drivers only lose Slub's markers.
+ * What a thread may keep: Auto, or a lock (a person's, or the level an agent made the thread at).
+ * Every write of a thread's selection goes through this, so a run's resolved level, a default's
+ * level or an agent's per-message effort can never become a lock. Other drivers only lose Slub's markers.
  */
 export function threadModeOf<S extends SelectionLike>(selection: S, driver: string | undefined): S {
   if (driver === undefined || !supportsAutoEffort(driver)) return withoutSlubMarkers(selection);
   return withThreadLock(selection, driver, threadLockLevel(selection));
-}
-
-/** An agent's explicit options: an effort among them is a pick for that one message. */
-export function markEffortPick<S extends SelectionLike>(selection: S, driver: string): S {
-  const level = effortOptionValue(selection, driver);
-  return typeof level === "string" ? withEffortPick(selection, driver, level) : selection;
 }
 
 /** A project lock from the saved map; "auto" and "" mean unlocked. */
