@@ -146,3 +146,81 @@ it("focuses a reasoning level by its first letter without selecting it", async (
     .element(screen.getByRole("radio", { name: "High" }))
     .toHaveAttribute("aria-checked", "true");
 });
+
+const claudeModels: ReadonlyArray<ServerProviderModel> = [
+  {
+    slug: "claude-opus-5-5",
+    name: "Claude Opus 5.5",
+    isCustom: false,
+    capabilities: createModelCapabilities({
+      optionDescriptors: [
+        {
+          id: "effort",
+          label: "Reasoning",
+          type: "select",
+          options: [
+            { id: "low", label: "Low" },
+            { id: "high", label: "High", isDefault: true },
+            { id: "xhigh", label: "Extra High" },
+            { id: "max", label: "Max" },
+          ],
+        },
+        { id: "ultracode", label: "Ultracode", type: "boolean" },
+      ],
+    }),
+  },
+];
+
+function ClaudeColumn(props: { initial: ReadonlyArray<ProviderOptionSelection> }) {
+  const [options, setOptions] = useState(props.initial);
+  return (
+    <>
+      <div data-model-picker-effort>
+        <ComposerEffortColumn
+          traits={{
+            provider: ProviderDriverKind.make("claudeAgent"),
+            instanceId: ProviderInstanceId.make("claudeAgent"),
+            models: claudeModels,
+            model: "claude-opus-5-5",
+            modelOptions: options,
+            onModelOptionsChange: (next) => setOptions(next ?? []),
+          }}
+        />
+      </div>
+      <p role="status">{JSON.stringify(options)}</p>
+    </>
+  );
+}
+
+it("hides Max and Ultracode until picked, and leaving Ultracode turns it off", async () => {
+  await using screen = await render(<ClaudeColumn initial={[]} />, { router: false }); // no routes involved
+  const levels = screen.getByRole("radiogroup", { name: "Reasoning" });
+  await expect.element(levels.getByRole("radio")).toHaveLength(3);
+  await expect.element(screen.getByRole("radio", { name: "Max" })).not.toBeInTheDocument();
+  await expect.element(screen.getByRole("radio", { name: "Ultracode" })).not.toBeInTheDocument();
+});
+
+it("lists a picked Ultracode with the levels, and a level pick turns it off", async () => {
+  await using screen = await render(
+    <ClaudeColumn
+      initial={[
+        { id: "effort", value: "xhigh" },
+        { id: "ultracode", value: true },
+      ]}
+    />,
+    { router: false }, // no routes involved
+  );
+  const ultracode = screen.getByRole("radio", { name: "Ultracode" });
+  await expect.element(ultracode).toHaveAttribute("aria-checked", "true");
+  await expect
+    .element(screen.getByRole("radio", { name: "Extra High" }))
+    .toHaveAttribute("aria-checked", "false");
+
+  // The default level's name carries its "Default" mark.
+  await userEvent.click(screen.getByRole("radio", { name: /^High/ }));
+  const status = screen.getByRole("status");
+  await expect
+    .element(status)
+    .toHaveTextContent('[{"id":"effort","value":"high"},{"id":"ultracode","value":false}]');
+  await expect.element(ultracode).not.toBeInTheDocument();
+});

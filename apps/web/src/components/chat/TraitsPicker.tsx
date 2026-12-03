@@ -362,15 +362,27 @@ export function useTraitsSelection({
         : (getDescriptorStringValue(descriptor, modelSelection, reportedModelSelection) ?? ""),
     currentLabel: (descriptor: ProviderOptionDescriptor) =>
       getProviderOptionCurrentLabel(descriptor, modelSelection, reportedModelSelection),
+    /** `alsoSet` flips a toggle in the same write, as picking Ultracode does with its level. */
     changeSelect: (
       descriptor: Extract<ProviderOptionDescriptor, { type: "select" }>,
       value: string,
+      alsoSet?: { readonly id: string; readonly value: boolean },
     ) => {
+      const base = alsoSet
+        ? {
+            ...selected,
+            descriptors: replaceDescriptorCurrentValue(
+              selected.descriptors,
+              alsoSet.id,
+              alsoSet.value,
+            ),
+          }
+        : selected;
       // Whether a pick applies, and the options it writes, do not depend on the prompt text.
-      const change = getTraitSelectChange(selected, descriptor, "", value);
+      const change = getTraitSelectChange(base, descriptor, "", value);
       if (!change) return;
       onPromptEdit?.(
-        (prompt) => getTraitSelectChange(selected, descriptor, prompt, value)?.prompt ?? prompt,
+        (prompt) => getTraitSelectChange(base, descriptor, prompt, value)?.prompt ?? prompt,
       );
       updateModelOptions(change.modelOptions);
     },

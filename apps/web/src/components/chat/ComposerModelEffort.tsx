@@ -5,12 +5,13 @@ import {
   selectableProviderOptionChoices,
 } from "@t3tools/client-runtime/model-traits";
 import type { ProviderOptionDescriptor, RuntimeMode } from "@t3tools/contracts";
-import type { EffortDisplay } from "@t3tools/contracts/settings";
+import type { ClientSettings, EffortDisplay } from "@t3tools/contracts/settings";
 import { getProviderOptionCurrentLabel } from "@t3tools/shared/model";
 import { msg, T, useGT, useMessages } from "gt-react";
 import { CheckIcon, ChevronRightIcon, ChevronUpIcon, WorkflowIcon } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, use, useRef, useState } from "react";
 
+import { useClientSettings } from "~/hooks/useSettings";
 import { m, type MessageResolver } from "~/i18n/messages";
 import { cn } from "~/lib/utils";
 import {
@@ -35,10 +36,12 @@ import {
 } from "./TraitsPicker";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
+const selectShowTopEffortLevels = (settings: ClientSettings) => settings.showTopEffortLevels;
+
 type SelectDescriptor = Extract<ProviderOptionDescriptor, { type: "select" }>;
 type BooleanDescriptor = Extract<ProviderOptionDescriptor, { type: "boolean" }>;
 
-/** Service tiers, Claude's Fast mode, and Ultracode sit in the footer, not the column. */
+/** Service tiers and Claude's Fast mode sit in the footer; Ultracode closes the effort levels. */
 function splitSpeed(
   selects: ReadonlyArray<SelectDescriptor>,
   toggles: ReadonlyArray<BooleanDescriptor>,
@@ -277,6 +280,7 @@ function moveBetweenRows(event: KeyboardEvent<HTMLElement>) {
 
 function EffortLevels(props: { traits: TraitsSelectionInput }) {
   const traits = useTraitsSelection(props.traits);
+  const showTopLevels = useClientSettings(selectShowTopEffortLevels);
   const { effort, others } = columnControls(traits.selectDescriptors, traits.booleanDescriptors);
   if (traits.modelIsUnavailable) {
     return (
@@ -299,7 +303,14 @@ function EffortLevels(props: { traits: TraitsSelectionInput }) {
     effort?.descriptor.id === traits.primarySelectDescriptor?.id && traits.ultrathinkInBodyText;
   return (
     <>
-      {effort ? <EffortRows control={effort} traits={traits} locked={locked} /> : null}
+      {effort ? (
+        <EffortRows
+          control={effort}
+          traits={traits}
+          locked={locked}
+          showTopLevels={showTopLevels}
+        />
+      ) : null}
       {others.length > 0 ? (
         <div
           className={cn("flex flex-col gap-0.5", effort && "mt-1 border-t border-border/70 pt-1")}
@@ -329,7 +340,12 @@ function EffortLevels(props: { traits: TraitsSelectionInput }) {
 
 type TraitsSelection = ReturnType<typeof useTraitsSelection>;
 
-function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; locked: boolean }) {
+function EffortRows(props: {
+  control: ColumnControl;
+  traits: TraitsSelection;
+  locked: boolean;
+  showTopLevels: boolean;
+}) {
   const gt = useGT();
   const messages = useMessages();
   const { control, traits } = props;
@@ -354,10 +370,22 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
     );
   }
   const { locked } = props;
-  const value = traits.selectValue(control.descriptor);
-  const choices = selectableProviderOptionChoices(control.descriptor);
+  const ultracode = splitSpeed(traits.selectDescriptors, traits.booleanDescriptors).ultracodeToggle;
+  const ultracodeOn = ultracode?.currentValue === true;
+  const value = ultracodeOn ? "" : traits.selectValue(control.descriptor);
+  // The top levels spend far more usage for a small gain, so they hide unless asked for or picked.
+  const choices = selectableProviderOptionChoices(control.descriptor).filter(
+    (option) => props.showTopLevels || option.id !== "max" || option.id === value,
+  );
+  const showUltracode = ultracode !== null && (props.showTopLevels || ultracodeOn);
   // An "Ultrathink:" prefix selects a level the column does not offer.
-  const shown = choices.some((option) => option.id === value);
+  const shown = ultracodeOn || choices.some((option) => option.id === value);
+  const pick = (id: string) =>
+    traits.changeSelect(
+      control.descriptor,
+      id,
+      ultracode ? { id: ultracode.id, value: false } : undefined,
+    );
   return (
     <div role="radiogroup" aria-label={descriptor.label} className="flex flex-col gap-0.5">
       {locked ? (
@@ -374,9 +402,29 @@ function EffortRows(props: { control: ColumnControl; traits: TraitsSelection; lo
           description={option.description}
           isDefault={option.isDefault}
           disabled={locked}
-          onPick={() => traits.changeSelect(control.descriptor, option.id)}
+          onPick={() => pick(option.id)}
         />
       ))}
+      {showUltracode && ultracode ? (
+        <ColumnRow
+          label={ultracode.label}
+          selected={ultracodeOn}
+          tabStop={ultracodeOn}
+          description={gt(
+            "Runs work as a multi-agent workflow at Extra High effort. Uses far more of your plan.",
+          )}
+          disabled={locked}
+          onPick={() =>
+            traits.changeSelect(
+              control.descriptor,
+              choices.some((option) => option.id === "xhigh")
+                ? "xhigh"
+                : traits.selectValue(control.descriptor),
+              { id: ultracode.id, value: true },
+            )
+          }
+        />
+      ) : null}
     </div>
   );
 }
@@ -655,27 +703,6 @@ function SpeedControl(props: { traits: TraitsSelectionInput }) {
   );
 }
 
-function UltracodeControl(props: { traits: TraitsSelectionInput }) {
-  const traits = useTraitsSelection(props.traits);
-  const { ultracodeToggle } = splitSpeed(traits.selectDescriptors, traits.booleanDescriptors);
-  if (traits.modelIsUnavailable || !ultracodeToggle) return null;
-  const on = ultracodeToggle.currentValue === true;
-  return (
-    <div className="flex rounded-lg bg-input/40 p-0.5">
-      <button
-        type="button"
-        aria-pressed={on}
-        data-checked={on || undefined}
-        className={FOOTER_SEGMENT}
-        onClick={() => traits.changeBoolean(ultracodeToggle.id, !on)}
-      >
-        <WorkflowIcon aria-hidden="true" className="size-3" />
-        {ultracodeToggle.label}
-      </button>
-    </div>
-  );
-}
-
 /** Permissions change rarely, so the footer names the mode and nests the choice in a menu. */
 function PermissionsMenu(props: {
   runtimeMode: RuntimeMode;
@@ -729,7 +756,6 @@ export function ComposerPickerFooter(props: {
   return (
     <div className="flex flex-wrap items-center gap-2 border-t border-border/70 bg-muted/40 px-3 py-2">
       {props.traits ? <SpeedControl traits={props.traits} /> : null}
-      {props.traits ? <UltracodeControl traits={props.traits} /> : null}
       <PermissionsMenu
         runtimeMode={props.runtimeMode}
         options={props.runtimeModeOptions}

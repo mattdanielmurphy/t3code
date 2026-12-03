@@ -108,6 +108,28 @@ export function withUltracodeToggle(
   };
 }
 
+/**
+ * Fast mode bills a subscription's extra usage, so with extra usage off (for example an
+ * organization that turned it off) every Fast request would run at standard speed.
+ */
+export function withoutClaudeFastMode(
+  models: ReadonlyArray<ServerProviderModel>,
+): ReadonlyArray<ServerProviderModel> {
+  return models.map((model) => {
+    const descriptors = model.capabilities?.optionDescriptors ?? [];
+    if (!model.capabilities || !descriptors.some((descriptor) => descriptor.id === "fastMode")) {
+      return model;
+    }
+    return {
+      ...model,
+      capabilities: {
+        ...model.capabilities,
+        optionDescriptors: descriptors.filter((descriptor) => descriptor.id !== "fastMode"),
+      },
+    };
+  });
+}
+
 /** Resolve the fallback on each read so its new-model badges can expire. */
 export function resolveClaudeModelCatalog(
   catalog: ModelCatalog.ProviderCatalog | undefined,

@@ -36,6 +36,7 @@ import {
   ServerSettings,
   ServerSettingsError,
   ServerProvider,
+  type ServerProviderModel,
   type ServerProviderSlashCommand,
   type ServerProviderUpdateState,
   type ServerProviderVersionAdvisoryStatus,
@@ -55,7 +56,7 @@ import {
   type CodexAppServerProviderSnapshot,
 } from "./CodexProvider.ts";
 import { BUNDLED_CLAUDE_MODEL_CATALOG } from "./ClaudeModelCatalog.ts";
-import { checkClaudeProviderStatus } from "./ClaudeProvider.ts";
+import { type ClaudeCapabilitiesProbe, checkClaudeProviderStatus } from "./ClaudeProvider.ts";
 import * as BackgroundPolicy from "../background/BackgroundPolicy.ts";
 import * as AntigravityInstallation from "./AntigravityInstallation.ts";
 import * as ModelManifest from "./ModelManifest.ts";
@@ -328,6 +329,7 @@ type TestClaudeCapabilities = {
   readonly apiProvider: string | undefined;
   readonly slashCommands: ReadonlyArray<ServerProviderSlashCommand>;
   readonly models?: ReadonlyArray<ModelInfo>;
+  readonly usage?: ClaudeCapabilitiesProbe["usage"];
 };
 
 function claudeCapabilities(overrides: Partial<TestClaudeCapabilities> = {}) {
@@ -4848,6 +4850,50 @@ it.layer(
         ),
       ),
     );
+
+    it.effect("hides Fast mode while the subscription's extra usage is off", () => {
+      const hasFastMode = (status: { readonly models: ReadonlyArray<ServerProviderModel> }) =>
+        status.models.some((model) =>
+          model.capabilities?.optionDescriptors.some((descriptor) => descriptor.id === "fastMode"),
+        );
+      const usage = (isEnabled: boolean) => ({
+        rate_limits_available: true,
+        rate_limits: {
+          extra_usage: {
+            is_enabled: isEnabled,
+            monthly_limit: null,
+            used_credits: null,
+            utilization: null,
+          },
+        },
+      });
+      return Effect.gen(function* () {
+        const off = yield* checkClaudeProviderStatus(
+          defaultClaudeSettings,
+          claudeCapabilities({ subscriptionType: "team", usage: usage(false) }),
+        );
+        const on = yield* checkClaudeProviderStatus(
+          defaultClaudeSettings,
+          claudeCapabilities({ subscriptionType: "team", usage: usage(true) }),
+        );
+        const apiKey = yield* checkClaudeProviderStatus(
+          defaultClaudeSettings,
+          claudeCapabilities({ apiKeySource: "ANTHROPIC_API_KEY" }),
+        );
+        assert.deepStrictEqual(
+          [hasFastMode(off), hasFastMode(on), hasFastMode(apiKey)],
+          [false, true, true],
+        );
+      }).pipe(
+        Effect.provide(
+          layerMockSpawner((args) => {
+            const joined = args.join(" ");
+            if (joined === "--version") return { stdout: "1.0.0\n", stderr: "", code: 0 };
+            throw new Error(`Unexpected args: ${joined}`);
+          }),
+        ),
+      );
+    });
 
     it.effect("does not let a lazy mise shim install Claude during a status check (#33415)", () =>
       Effect.gen(function* () {

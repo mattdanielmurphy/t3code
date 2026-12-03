@@ -69,6 +69,7 @@ import {
   BUNDLED_CLAUDE_MODEL_CATALOG,
   CLAUDE_EFFORT_LEVELS,
   capClaudeCatalogEffort,
+  withoutClaudeFastMode,
   type ClaudeEffortCapSource,
   type ClaudeEffortLevel,
   type ClaudeModelCatalog,
@@ -888,11 +889,15 @@ export const checkClaudeProviderStatus = Effect.fn("checkClaudeProviderStatus")(
     parsedVersion
       ? yield* resolveResetCredits(parsedVersion)
       : undefined;
+  const fastModeUnavailable =
+    Boolean(capabilities.subscriptionType) &&
+    capabilities.usage?.rate_limits != null &&
+    capabilities.usage.rate_limits.extra_usage?.is_enabled !== true;
   const provider = buildServerProvider({
     presentation: CLAUDE_PRESENTATION,
     enabled: claudeSettings.enabled,
     checkedAt,
-    models,
+    models: fastModeUnavailable ? withoutClaudeFastMode(models) : models,
     updateRequiredModels,
     slashCommands: dedupedSlashCommands,
     skills,

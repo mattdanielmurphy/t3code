@@ -5,6 +5,7 @@
   "html-preview-width": ["htmlPreviewWidth"],
   "thread-details-items": ["threadDetailsItems"],
   "effort-display": ["effortDisplay"],
+  "top-effort-levels": ["showTopEffortLevels"],
   "math-rendering": ["mathRenderingEnabled"],
   "panel-animations": ["panelAnimationDurationMs"],
   "environment-identification": ["environmentIdentificationMode"],

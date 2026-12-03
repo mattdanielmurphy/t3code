@@ -409,6 +409,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     searchTerms: [msg("reasoning effort thinking bars graph word label level composer")],
   },
   {
+    id: "top-effort-levels",
+    title: msg("Show Max and Ultracode"),
+    to: "/settings/appearance",
+    searchTerms: [msg("reasoning effort thinking max ultracode workflow level hide usage quota")],
+  },
+  {
     id: "math-rendering",
     title: msg("Render math"),
     to: "/settings/appearance",

@@ -384,6 +384,33 @@ export function AppearanceSettingsPanel() {
           }
         />
         <SettingsRow
+          {...searchableSetting("top-effort-levels")}
+          description={gt(
+            "List the Max and Ultracode effort levels. They use far more of your plan's usage for a small gain, so they stay hidden unless one is already picked.",
+          )}
+          resetAction={
+            settings.showTopEffortLevels !== DEFAULT_UNIFIED_SETTINGS.showTopEffortLevels ? (
+              <SettingResetButton
+                ariaLabel={gt("Reset Max and Ultracode visibility to default")}
+                onClick={() =>
+                  updateSettings({
+                    showTopEffortLevels: DEFAULT_UNIFIED_SETTINGS.showTopEffortLevels,
+                  })
+                }
+              />
+            ) : null
+          }
+          control={
+            <Switch
+              checked={settings.showTopEffortLevels}
+              onCheckedChange={(checked) =>
+                updateSettings({ showTopEffortLevels: Boolean(checked) })
+              }
+              aria-label={gt("Show Max and Ultracode")}
+            />
+          }
+        />
+        <SettingsRow
           {...searchableSetting("math-rendering")}
           description={gt(
             "Typeset LaTeX math, such as $x^2$ or \\[x^2\\], in messages and Markdown previews. The composer keeps TeX source editable.",
