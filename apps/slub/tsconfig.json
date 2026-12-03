@@ -23,6 +23,10 @@
     "../web/src/router.ts"
   ],
   "exclude": [
+    "taskDraftServer.ts",
+    "taskDraftMcp.ts",
+    "tests/taskDraftServer.slub.ts",
+    "tests/taskDraftMcp.slub.ts",
     "tmp",
     "dist",
     "node_modules",

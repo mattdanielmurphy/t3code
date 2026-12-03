@@ -2,6 +2,11 @@
   "extends": "../server/tsconfig.json",
   "compilerOptions": { "composite": false, "rootDir": "../..", "types": ["node"] },
   "include": [
+    "taskDraftServer.ts",
+    "taskDraftMcp.ts",
+    "taskDraftContract.ts",
+    "tests/taskDraftServer.slub.ts",
+    "tests/taskDraftMcp.slub.ts",
     "threadSummaryServer.ts",
     "autoEffortClassifierServer.ts",
     "classifierKeysServer.ts",

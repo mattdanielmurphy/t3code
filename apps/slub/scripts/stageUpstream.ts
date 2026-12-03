@@ -56,6 +56,26 @@ export function stageUpstream(kind: "mobile" | "relay") {
   }
   const stagedPackages = NodePath.join(destination, "packages");
   NodeFS.mkdirSync(stagedPackages);
+  const linkDependencies = (sourceModules: string, outputModules: string) => {
+    NodeFS.mkdirSync(outputModules);
+    for (const dependency of NodeFS.readdirSync(sourceModules)) {
+      const source = NodePath.join(sourceModules, dependency);
+      const output = NodePath.join(outputModules, dependency);
+      if (dependency !== "@t3tools") {
+        NodeFS.symlinkSync(source, output);
+        continue;
+      }
+      NodeFS.mkdirSync(output);
+      for (const name of NodeFS.readdirSync(source)) {
+        NodeFS.symlinkSync(
+          name === "contracts" || (kind === "mobile" && name === "client-runtime")
+            ? NodePath.join(stagedPackages, name)
+            : NodePath.join(source, name),
+          NodePath.join(output, name),
+        );
+      }
+    }
+  };
   for (const entry of NodeFS.readdirSync(NodePath.join(repo, "packages"))) {
     const source = NodePath.join(repo, "packages", entry);
     const output = NodePath.join(stagedPackages, entry);
@@ -67,15 +87,18 @@ export function stageUpstream(kind: "mobile" | "relay") {
       recursive: true,
       filter: (path) => !path.includes("/node_modules"),
     });
-    NodeFS.symlinkSync(
-      NodePath.join(source, "node_modules"),
-      NodePath.join(output, "node_modules"),
-    );
+    linkDependencies(NodePath.join(source, "node_modules"), NodePath.join(output, "node_modules"));
     for (const override of manifest.overrides.filter((item) =>
       entry === "client-runtime"
-        ? item.upstream.startsWith("packages/client-runtime/src/voice-input/")
-        : item.upstream === "packages/contracts/src/relay.ts" ||
-          (kind === "mobile" && item.upstream === "packages/contracts/src/speech.ts"),
+        ? item.upstream.startsWith("packages/client-runtime/src/voice-input/") ||
+          (kind === "mobile" &&
+            [
+              "packages/client-runtime/src/state/server.ts",
+              "packages/client-runtime/src/rpc/client.ts",
+            ].includes(item.upstream))
+        : kind === "mobile"
+          ? item.upstream.startsWith("packages/contracts/src/")
+          : item.upstream === "packages/contracts/src/relay.ts",
     )) {
       NodeFS.writeFileSync(
         NodePath.join(destination, override.upstream),
@@ -83,25 +106,10 @@ export function stageUpstream(kind: "mobile" | "relay") {
       );
     }
   }
-  const modules = NodePath.join(target, "node_modules");
-  NodeFS.mkdirSync(modules);
-  for (const entry of NodeFS.readdirSync(NodePath.join(repo, upstream, "node_modules"))) {
-    const source = NodePath.join(repo, upstream, "node_modules", entry);
-    const output = NodePath.join(modules, entry);
-    if (entry !== "@t3tools") {
-      NodeFS.symlinkSync(source, output);
-      continue;
-    }
-    NodeFS.mkdirSync(output);
-    for (const name of NodeFS.readdirSync(source)) {
-      NodeFS.symlinkSync(
-        name === "contracts" || (kind === "mobile" && name === "client-runtime")
-          ? NodePath.join(stagedPackages, name)
-          : NodePath.join(source, name),
-        NodePath.join(output, name),
-      );
-    }
-  }
+  linkDependencies(
+    NodePath.join(repo, upstream, "node_modules"),
+    NodePath.join(target, "node_modules"),
+  );
   if (kind === "relay")
     NodeFS.copyFileSync(
       NodePath.join(slub, "phoneSignIn.ts"),
@@ -109,6 +117,26 @@ export function stageUpstream(kind: "mobile" | "relay") {
     );
   NodeFS.mkdirSync(NodePath.join(destination, "apps"), { recursive: true });
   NodeFS.mkdirSync(NodePath.join(destination, "apps/slub"), { recursive: true });
+  if (kind === "mobile") {
+    for (const name of NodeFS.readdirSync(slub)) {
+      if (
+        name.endsWith("Contract.ts") ||
+        [
+          "taskDraftBridge.ts",
+          "taskDraftTransport.ts",
+          "taskDraftNotice.ts",
+          "taskDraftLabels.ts",
+          "settlement.ts",
+          "defaults.json",
+        ].includes(name)
+      ) {
+        NodeFS.copyFileSync(
+          NodePath.join(slub, name),
+          NodePath.join(destination, "apps/slub", name),
+        );
+      }
+    }
+  }
   NodeFS.symlinkSync(NodePath.join(slub, "assets"), NodePath.join(destination, "apps/slub/assets"));
   for (const name of [
     "package.json",

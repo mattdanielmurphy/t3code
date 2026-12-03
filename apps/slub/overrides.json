@@ -184,7 +184,7 @@
     },
     {
       "upstream": "packages/contracts/src/speech.ts",
-      "blob": "0784c92be4ab64fbd497e34528adc02ebbd1183e",
+      "blob": "91362cee85d89f56c44bec105865bce29e2631e4",
       "reason": "Groq cloud speech provider; cleanup prompt keeps profanity verbatim",
       "loud": true,
       "edits": [
@@ -212,7 +212,7 @@
     },
     {
       "upstream": "packages/contracts/src/settings.ts",
-      "blob": "630527f75690b8c2859c4d9db4c9107a7dc18b67",
+      "blob": "ee913881e5a6ff0c0ac5e176e2aab5e525d86743",
       "reason": "Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets",
       "loud": true,
       "edits": [
@@ -376,6 +376,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"a3f488b311b42bbf\": \"Auswahlaktionen\",\n  \"359e30922346ea0f\": \"Auswahl konnte nicht gesendet werden\",\n  \"32dc877c8feb9f50\": \"Seitenchats sind nicht verfügbar.\",\n  \"1175571036d44290\": \"Einen Nebenagenten mit dieser Auswahl starten\",\n  \"6014ba7870cd7258\": \"Nebenagent\",\n  \"e8c638a4a33a9656\": \"Senden an\",\n  \"fa5f23af0a202041\": \"Sichten: vormerken\",\n  \"6f8021a26e958bcd\": \"Sichten: jetzt erledigen\",\n  \"779eaa201979a6c0\": \"Thread gestartet\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Von {title} entfernt\",\n  \"10d0e3d2664fdabd\": \"Entwurf verworfen\",\n  \"2d89a111606441c9\": \"Rückgängig\",\n  \"9a512234fda8ccc6\": \"Schließen\",\n  \"9d992cedd9897cee\": \"{title} · von {device}\"\n}"
         }
       ]
     },
@@ -403,6 +407,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"a3f488b311b42bbf\": \"Selection actions\",\n  \"359e30922346ea0f\": \"Could not send selection\",\n  \"32dc877c8feb9f50\": \"Side chats are unavailable.\",\n  \"1175571036d44290\": \"Start a side agent with this selection\",\n  \"6014ba7870cd7258\": \"Side agent\",\n  \"e8c638a4a33a9656\": \"Send to\",\n  \"fa5f23af0a202041\": \"Triage: queue it\",\n  \"6f8021a26e958bcd\": \"Triage: do it now\",\n  \"779eaa201979a6c0\": \"Thread started\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Cleared by {title}\",\n  \"10d0e3d2664fdabd\": \"Draft discarded\",\n  \"2d89a111606441c9\": \"Undo\",\n  \"9a512234fda8ccc6\": \"Dismiss\",\n  \"9d992cedd9897cee\": \"{title} · from {device}\"\n}"
         }
       ]
     },
@@ -430,6 +438,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"a3f488b311b42bbf\": \"Acciones de selección\",\n  \"359e30922346ea0f\": \"No se pudo enviar la selección\",\n  \"32dc877c8feb9f50\": \"Los chats laterales no están disponibles.\",\n  \"1175571036d44290\": \"Iniciar un agente auxiliar con esta selección\",\n  \"6014ba7870cd7258\": \"Agente auxiliar\",\n  \"e8c638a4a33a9656\": \"Enviar a\",\n  \"fa5f23af0a202041\": \"Clasificar: dejar en cola\",\n  \"6f8021a26e958bcd\": \"Clasificar: hacerlo ahora\",\n  \"779eaa201979a6c0\": \"Hilo iniciado\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Eliminado por {title}\",\n  \"10d0e3d2664fdabd\": \"Borrador descartado\",\n  \"2d89a111606441c9\": \"Deshacer\",\n  \"9a512234fda8ccc6\": \"Cerrar\",\n  \"9d992cedd9897cee\": \"{title} · desde {device}\"\n}"
         }
       ]
     },
@@ -457,6 +469,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"a3f488b311b42bbf\": \"Actions de sélection\",\n  \"359e30922346ea0f\": \"Impossible d’envoyer la sélection\",\n  \"32dc877c8feb9f50\": \"Les discussions annexes sont indisponibles.\",\n  \"1175571036d44290\": \"Démarrer un agent annexe avec cette sélection\",\n  \"6014ba7870cd7258\": \"Agent annexe\",\n  \"e8c638a4a33a9656\": \"Envoyer vers\",\n  \"fa5f23af0a202041\": \"Trier : mettre en attente\",\n  \"6f8021a26e958bcd\": \"Trier : faire maintenant\",\n  \"779eaa201979a6c0\": \"Discussion démarrée\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Effacé par {title}\",\n  \"10d0e3d2664fdabd\": \"Brouillon supprimé\",\n  \"2d89a111606441c9\": \"Annuler\",\n  \"9a512234fda8ccc6\": \"Fermer\",\n  \"9d992cedd9897cee\": \"{title} · depuis {device}\"\n}"
         }
       ]
     },
@@ -484,6 +500,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"a3f488b311b42bbf\": \"選択範囲の操作\",\n  \"359e30922346ea0f\": \"選択範囲を送信できませんでした\",\n  \"32dc877c8feb9f50\": \"サイドチャットは利用できません。\",\n  \"1175571036d44290\": \"この選択範囲でサイドエージェントを開始\",\n  \"6014ba7870cd7258\": \"サイドエージェント\",\n  \"e8c638a4a33a9656\": \"送信先\",\n  \"fa5f23af0a202041\": \"振り分け：後で実行\",\n  \"6f8021a26e958bcd\": \"振り分け：今すぐ実行\",\n  \"779eaa201979a6c0\": \"スレッドを開始しました\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"{title} が削除\",\n  \"10d0e3d2664fdabd\": \"下書きを破棄しました\",\n  \"2d89a111606441c9\": \"元に戻す\",\n  \"9a512234fda8ccc6\": \"閉じる\",\n  \"9d992cedd9897cee\": \"{title} · {device} から\"\n}"
         }
       ]
     },
@@ -511,6 +531,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"a3f488b311b42bbf\": \"선택 작업\",\n  \"359e30922346ea0f\": \"선택한 내용을 보내지 못했습니다\",\n  \"32dc877c8feb9f50\": \"사이드 채팅을 사용할 수 없습니다.\",\n  \"1175571036d44290\": \"선택한 내용으로 보조 에이전트 시작\",\n  \"6014ba7870cd7258\": \"보조 에이전트\",\n  \"e8c638a4a33a9656\": \"보낼 대상\",\n  \"fa5f23af0a202041\": \"분류: 대기열에 추가\",\n  \"6f8021a26e958bcd\": \"분류: 지금 실행\",\n  \"779eaa201979a6c0\": \"스레드가 시작되었습니다\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"{title}에서 삭제함\",\n  \"10d0e3d2664fdabd\": \"초안을 삭제했습니다\",\n  \"2d89a111606441c9\": \"실행 취소\",\n  \"9a512234fda8ccc6\": \"닫기\",\n  \"9d992cedd9897cee\": \"{title} · {device}에서\"\n}"
         }
       ]
     },
@@ -538,6 +562,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"a3f488b311b42bbf\": \"Ações da seleção\",\n  \"359e30922346ea0f\": \"Não foi possível enviar a seleção\",\n  \"32dc877c8feb9f50\": \"Os chats laterais não estão disponíveis.\",\n  \"1175571036d44290\": \"Iniciar um agente auxiliar com esta seleção\",\n  \"6014ba7870cd7258\": \"Agente auxiliar\",\n  \"e8c638a4a33a9656\": \"Enviar para\",\n  \"fa5f23af0a202041\": \"Triagem: colocar na fila\",\n  \"6f8021a26e958bcd\": \"Triagem: fazer agora\",\n  \"779eaa201979a6c0\": \"Conversa iniciada\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Removido por {title}\",\n  \"10d0e3d2664fdabd\": \"Rascunho descartado\",\n  \"2d89a111606441c9\": \"Desfazer\",\n  \"9a512234fda8ccc6\": \"Fechar\",\n  \"9d992cedd9897cee\": \"{title} · de {device}\"\n}"
         }
       ]
     },
@@ -565,6 +593,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"a3f488b311b42bbf\": \"Действия с выделением\",\n  \"359e30922346ea0f\": \"Не удалось отправить выделение\",\n  \"32dc877c8feb9f50\": \"Боковые чаты недоступны.\",\n  \"1175571036d44290\": \"Запустить бокового агента с этим выделением\",\n  \"6014ba7870cd7258\": \"Боковой агент\",\n  \"e8c638a4a33a9656\": \"Отправить в\",\n  \"fa5f23af0a202041\": \"Разбор: в очередь\",\n  \"6f8021a26e958bcd\": \"Разбор: сделать сейчас\",\n  \"779eaa201979a6c0\": \"Ветка запущена\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Удалено: {title}\",\n  \"10d0e3d2664fdabd\": \"Черновик удалён\",\n  \"2d89a111606441c9\": \"Отменить\",\n  \"9a512234fda8ccc6\": \"Закрыть\",\n  \"9d992cedd9897cee\": \"{title} · с {device}\"\n}"
         }
       ]
     },
@@ -592,6 +624,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"a3f488b311b42bbf\": \"Åtgärder för markering\",\n  \"359e30922346ea0f\": \"Det gick inte att skicka markeringen\",\n  \"32dc877c8feb9f50\": \"Sidokonversationer är inte tillgängliga.\",\n  \"1175571036d44290\": \"Starta en sidoagent med den här markeringen\",\n  \"6014ba7870cd7258\": \"Sidoagent\",\n  \"e8c638a4a33a9656\": \"Skicka till\",\n  \"fa5f23af0a202041\": \"Sortera: lägg i kö\",\n  \"6f8021a26e958bcd\": \"Sortera: gör det nu\",\n  \"779eaa201979a6c0\": \"Tråd startad\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Rensat av {title}\",\n  \"10d0e3d2664fdabd\": \"Utkast borttaget\",\n  \"2d89a111606441c9\": \"Ångra\",\n  \"9a512234fda8ccc6\": \"Stäng\",\n  \"9d992cedd9897cee\": \"{title} · från {device}\"\n}"
         }
       ]
     },
@@ -619,6 +655,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"a3f488b311b42bbf\": \"选中文本操作\",\n  \"359e30922346ea0f\": \"无法发送选中文本\",\n  \"32dc877c8feb9f50\": \"侧边聊天不可用。\",\n  \"1175571036d44290\": \"使用选中文本启动侧边代理\",\n  \"6014ba7870cd7258\": \"侧边代理\",\n  \"e8c638a4a33a9656\": \"发送到\",\n  \"fa5f23af0a202041\": \"分流：加入队列\",\n  \"6f8021a26e958bcd\": \"分流：立即执行\",\n  \"779eaa201979a6c0\": \"对话已启动\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"由 {title} 清除\",\n  \"10d0e3d2664fdabd\": \"草稿已丢弃\",\n  \"2d89a111606441c9\": \"撤销\",\n  \"9a512234fda8ccc6\": \"关闭\",\n  \"9d992cedd9897cee\": \"{title} · 来自 {device}\"\n}"
         }
       ]
     },
@@ -975,12 +1015,28 @@
         {
           "before": "  WsServerSlubThreadMoveRpc,\n",
           "after": "  WsServerSlubThreadMoveRpc,\n  WsServerSlubProjectGuessRpc,\n"
+        },
+        {
+          "before": "import { SecretReference } from \"./secretReference.ts\";",
+          "after": "import { TaskDraft, TaskDraftEvent, TaskDraftSave, TaskDraftChange, TaskDraftError } from \"../../../apps/slub/taskDraftContract.ts\";\nimport { SecretReference } from \"./secretReference.ts\";"
+        },
+        {
+          "before": "  serverCheckSecretSource: \"server.checkSecretSource\",",
+          "after": "  serverCheckSecretSource: \"server.checkSecretSource\",\n  serverSlubTaskDraftSubscribe: \"server.slubTaskDraftSubscribe\",\n  serverSlubTaskDraftSave: \"server.slubTaskDraftSave\",\n  serverSlubTaskDraftChange: \"server.slubTaskDraftChange\",\n"
+        },
+        {
+          "before": "const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {",
+          "after": "const WsSlubTaskDraftSubscribeRpc = Rpc.make(WS_METHODS.serverSlubTaskDraftSubscribe, { payload: Schema.Struct({}), success: TaskDraftEvent, error: Schema.Union([TaskDraftError, EnvironmentAuthorizationError]), stream: true });\nconst WsSlubTaskDraftSaveRpc = Rpc.make(WS_METHODS.serverSlubTaskDraftSave, { payload: TaskDraftSave, success: TaskDraft, error: Schema.Union([TaskDraftError, EnvironmentAuthorizationError]) });\nconst WsSlubTaskDraftChangeRpc = Rpc.make(WS_METHODS.serverSlubTaskDraftChange, { payload: TaskDraftChange, success: TaskDraft, error: Schema.Union([TaskDraftError, EnvironmentAuthorizationError]) });\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
+        },
+        {
+          "before": "  WsServerCheckSecretSourceRpc,\n",
+          "after": "  WsServerCheckSecretSourceRpc,\n  WsSlubTaskDraftSubscribeRpc,\n  WsSlubTaskDraftSaveRpc,\n  WsSlubTaskDraftChangeRpc,\n"
         }
       ]
     },
     {
       "upstream": "packages/contracts/src/clientRpcPermissions.ts",
-      "blob": "7d68cb5114c068035d8a83efbb55feff552ebc0a",
+      "blob": "ed401f2112b8eb8846b4d481e3cd577e8a7b4d37",
       "reason": "Slub's settings-defaults methods are guarded like other settings methods",
       "edits": [
         {
@@ -998,6 +1054,10 @@
         {
           "before": "  [WS_METHODS.serverSlubThreadMove]: AuthOrchestrationOperateScope,\n",
           "after": "  [WS_METHODS.serverSlubThreadMove]: AuthOrchestrationOperateScope,\n  // A guess sends the draft to a model service, so it needs the same scope as writing a message.\n  [WS_METHODS.serverSlubProjectGuess]: AuthOrchestrationOperateScope,\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,",
+          "after": "  [WS_METHODS.serverCheckSecretSource]: AuthSettingsWriteScope,\n  [WS_METHODS.serverSlubTaskDraftSubscribe]: AuthEnvironmentMaintainScope,\n  [WS_METHODS.serverSlubTaskDraftSave]: AuthEnvironmentMaintainScope,\n  [WS_METHODS.serverSlubTaskDraftChange]: AuthEnvironmentMaintainScope,\n"
         }
       ]
     },
@@ -1021,6 +1081,10 @@
         {
           "before": "  [WS_METHODS.serverSlubThreadMove]: \"server\",\n",
           "after": "  [WS_METHODS.serverSlubThreadMove]: \"server\",\n  [WS_METHODS.serverSlubProjectGuess]: \"server\",\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverGetConfig]: \"server\",",
+          "after": "  [WS_METHODS.serverGetConfig]: \"server\",\n  [WS_METHODS.serverSlubTaskDraftSubscribe]: \"server\",\n  [WS_METHODS.serverSlubTaskDraftSave]: \"server\",\n  [WS_METHODS.serverSlubTaskDraftChange]: \"server\",\n"
         }
       ]
     },
@@ -1072,6 +1136,18 @@
         {
           "before": "        [WS_METHODS.serverSlubThreadMove]: (input) => slubThreadMoveEffect(input),\n",
           "after": "        [WS_METHODS.serverSlubThreadMove]: (input) => slubThreadMoveEffect(input),\n        [WS_METHODS.serverSlubProjectGuess]: (input) => slubProjectGuessEffect(input),\n"
+        },
+        {
+          "before": "import * as ServerConfig from \"./config.ts\";",
+          "after": "import * as SlubTaskDrafts from \"../../slub/taskDraftServer.ts\";\nimport * as ServerConfig from \"./config.ts\";"
+        },
+        {
+          "before": "      const config = yield* ServerConfig.ServerConfig;",
+          "after": "      const config = yield* ServerConfig.ServerConfig;\n      const slubTaskDrafts = yield* SlubTaskDrafts.TaskDraftStore;"
+        },
+        {
+          "before": "        [WS_METHODS.attachmentsDelete]: (input) => deletePendingAttachment(input.attachmentId),",
+          "after": "        [WS_METHODS.attachmentsDelete]: (input) => deletePendingAttachment(input.attachmentId),\n        [WS_METHODS.serverSlubTaskDraftSubscribe]: () => slubTaskDrafts.subscribe(),\n        [WS_METHODS.serverSlubTaskDraftSave]: (input) => slubTaskDrafts.save(input),\n        [WS_METHODS.serverSlubTaskDraftChange]: (input) => slubTaskDrafts.change(input),"
         }
       ]
     },
@@ -1095,6 +1171,10 @@
         {
           "before": "    slubThreadMove: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-move\",\n      tag: WS_METHODS.serverSlubThreadMove,\n    }),\n",
           "after": "    slubThreadMove: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-thread-move\",\n      tag: WS_METHODS.serverSlubThreadMove,\n    }),\n    slubProjectGuess: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-project-guess\",\n      tag: WS_METHODS.serverSlubProjectGuess,\n    }),\n"
+        },
+        {
+          "before": "    scheduledTasksLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {",
+          "after": "    slubTaskDraftsLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {\n      label: \"environment-data:server:task-drafts:live\",\n      tag: WS_METHODS.serverSlubTaskDraftSubscribe,\n    }),\n    slubTaskDraftSave: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:task-draft:save\", tag: WS_METHODS.serverSlubTaskDraftSave,\n    }),\n    slubTaskDraftChange: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:task-draft:change\", tag: WS_METHODS.serverSlubTaskDraftChange,\n    }),\n    scheduledTasksLive: createEnvironmentRpcSubscriptionAtomFamily(runtime, {"
         }
       ]
     },
@@ -1352,6 +1432,18 @@
         {
           "before": "      <QuickActionsLanguage />",
           "after": "      <QuickActionsLanguage />\n      <RelayAutoConnect />"
+        },
+        {
+          "before": "import { installComposerAttachmentUploads } from \"./state/composer-attachment-uploads\";",
+          "after": "import { installComposerAttachmentUploads } from \"./state/composer-attachment-uploads\";\nimport { installMobileTaskDraftSync, TaskDraftSyncNotice } from \"./slub/TaskDraftSync\";"
+        },
+        {
+          "before": "  installComposerAttachmentUploads(),",
+          "after": "  installComposerAttachmentUploads(),\n  installMobileTaskDraftSync(),"
+        },
+        {
+          "before": "                <ThreadArrangementHost />",
+          "after": "                <ThreadArrangementHost />\n                <TaskDraftSyncNotice />"
         }
       ]
     },
@@ -1595,7 +1687,7 @@
     },
     {
       "upstream": "packages/contracts/src/orchestrationV2.ts",
-      "blob": "8255a1383f89e7339fc042177e62a79359b52814",
+      "blob": "fdd711ad6457b8e4fbab1fe7c8e865128340774f",
       "reason": "Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too",
       "edits": [
         {
@@ -2018,6 +2110,14 @@
         {
           "before": "    Ws.layer,\n    speechStreamRouteLayer,",
           "after": "    Ws.layer.pipe(Layer.provide(layerSlubChainRotationServices)),\n    speechStreamRouteLayer,"
+        },
+        {
+          "before": "import * as McpHttpServer from \"./mcp/McpHttpServer.ts\";",
+          "after": "import * as SlubTaskDrafts from \"../../slub/taskDraftServer.ts\";\nimport * as McpHttpServer from \"./mcp/McpHttpServer.ts\";"
+        },
+        {
+          "before": "  Layer.provide(PeerLinkRequests.layer),",
+          "after": "  Layer.provide(PeerLinkRequests.layer),\n  Layer.provide(SlubTaskDrafts.layer),"
         }
       ]
     },
@@ -2310,6 +2410,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Cleared by {title}\",\n  \"10d0e3d2664fdabd\": \"Draft discarded\",\n  \"2d89a111606441c9\": \"Undo\",\n  \"9d992cedd9897cee\": \"{title} · from {device}\"\n}"
         }
       ]
     },
@@ -2325,6 +2429,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Von {title} entfernt\",\n  \"10d0e3d2664fdabd\": \"Entwurf verworfen\",\n  \"2d89a111606441c9\": \"Rückgängig\",\n  \"9d992cedd9897cee\": \"{title} · von {device}\"\n}"
         }
       ]
     },
@@ -2340,6 +2448,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Eliminado por {title}\",\n  \"10d0e3d2664fdabd\": \"Borrador descartado\",\n  \"2d89a111606441c9\": \"Deshacer\",\n  \"9d992cedd9897cee\": \"{title} · desde {device}\"\n}"
         }
       ]
     },
@@ -2355,6 +2467,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Effacé par {title}\",\n  \"10d0e3d2664fdabd\": \"Brouillon supprimé\",\n  \"2d89a111606441c9\": \"Annuler\",\n  \"9d992cedd9897cee\": \"{title} · depuis {device}\"\n}"
         }
       ]
     },
@@ -2370,6 +2486,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"4b31ba2c57b7f5ee\": \"自動 · {level}\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"{title} が削除\",\n  \"10d0e3d2664fdabd\": \"下書きを破棄しました\",\n  \"2d89a111606441c9\": \"元に戻す\",\n  \"9d992cedd9897cee\": \"{title} · {device} から\"\n}"
         }
       ]
     },
@@ -2385,6 +2505,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"4b31ba2c57b7f5ee\": \"자동 · {level}\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"{title}에서 삭제함\",\n  \"10d0e3d2664fdabd\": \"초안을 삭제했습니다\",\n  \"2d89a111606441c9\": \"실행 취소\",\n  \"9d992cedd9897cee\": \"{title} · {device}에서\"\n}"
         }
       ]
     },
@@ -2400,6 +2524,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Removido por {title}\",\n  \"10d0e3d2664fdabd\": \"Rascunho descartado\",\n  \"2d89a111606441c9\": \"Desfazer\",\n  \"9d992cedd9897cee\": \"{title} · de {device}\"\n}"
         }
       ]
     },
@@ -2415,6 +2543,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"4b31ba2c57b7f5ee\": \"авто · {level}\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Удалено: {title}\",\n  \"10d0e3d2664fdabd\": \"Черновик удалён\",\n  \"2d89a111606441c9\": \"Отменить\",\n  \"9d992cedd9897cee\": \"{title} · с {device}\"\n}"
         }
       ]
     },
@@ -2430,6 +2562,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"4b31ba2c57b7f5ee\": \"auto · {level}\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"Rensat av {title}\",\n  \"10d0e3d2664fdabd\": \"Utkast borttaget\",\n  \"2d89a111606441c9\": \"Ångra\",\n  \"9d992cedd9897cee\": \"{title} · från {device}\"\n}"
         }
       ]
     },
@@ -2445,6 +2581,10 @@
         {
           "before": "\n}",
           "after": ",\n  \"4b31ba2c57b7f5ee\": \"自动 · {level}\"\n}"
+        },
+        {
+          "before": "\n}",
+          "after": ",\n  \"6e4c31ff9afbd439\": \"由 {title} 清除\",\n  \"10d0e3d2664fdabd\": \"草稿已丢弃\",\n  \"2d89a111606441c9\": \"撤销\",\n  \"9d992cedd9897cee\": \"{title} · 来自 {device}\"\n}"
         }
       ]
     },
@@ -2954,7 +3094,7 @@
     },
     {
       "upstream": "packages/client-runtime/src/voice-input/environment.ts",
-      "blob": "2aa18a7beb5a59f781a946f3eb7ae9854c900b3b",
+      "blob": "6b5d6cb0792ab49d7d27e8143bd351fb7ef4cd10",
       "reason": "Durable voice recording recovery without losing audio",
       "edits": [
         {
@@ -3530,6 +3670,171 @@
         {
           "before": "        event.key !== \"Tab\" ||",
           "after": "        menuOpenRef.current ||\n        event.key !== \"Tab\" ||"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/auth/RpcAuthorization.ts",
+      "blob": "3c05f45c8fd5d365aaca6e57b28fbfd67fe3d6ad",
+      "reason": "Server-synced new-task drafts",
+      "edits": [
+        {
+          "before": "  [WS_METHODS.serverGetConfig]: AuthOrchestrationReadScope,",
+          "after": "  [WS_METHODS.serverGetConfig]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubTaskDraftSubscribe]: AuthEnvironmentMaintainScope,\n  [WS_METHODS.serverSlubTaskDraftSave]: AuthEnvironmentMaintainScope,\n  [WS_METHODS.serverSlubTaskDraftChange]: AuthEnvironmentMaintainScope,\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/attachmentStore.ts",
+      "blob": "a2b531e3fa5b02b5d0a9e05c86431111dcb3f763",
+      "reason": "Server-synced new-task drafts",
+      "edits": [
+        {
+          "before": "export const PENDING_ATTACHMENT_THREAD_SEGMENT = \"pending\";",
+          "after": "import { draftAttachmentProtected } from \"../../slub/taskDraftAttachmentProtection.ts\";\n\nexport const PENDING_ATTACHMENT_THREAD_SEGMENT = \"pending\";"
+        },
+        {
+          "before": "    const resolved = resolveAttachmentRelativePath({\n      attachmentsDir: input.attachmentsDir,\n      relativePath: entry,\n    });",
+          "after": "    if (!isPartial) {\n      const id = parseAttachmentIdFromRelativePath(entry.endsWith(\".txt\") && entry.slice(0, -4).includes(\".\") ? entry.slice(0, -4) : entry);\n      if (id && draftAttachmentProtected(input.attachmentsDir, id, input.nowMs)) continue;\n    }\n    const resolved = resolveAttachmentRelativePath({\n      attachmentsDir: input.attachmentsDir,\n      relativePath: entry,\n    });"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/assets/AttachmentUpload.ts",
+      "blob": "d2ea0aea145baab2cfeb52bd6a098ac85e24db10",
+      "reason": "Server-synced new-task drafts",
+      "edits": [
+        {
+          "before": "export const deletePendingAttachment = Effect.fn(\"AttachmentUpload.deletePending\")(function* (",
+          "after": "import { draftAttachmentProtected } from \"../../../slub/taskDraftAttachmentProtection.ts\";\n\nexport const deletePendingAttachment = Effect.fn(\"AttachmentUpload.deletePending\")(function* ("
+        },
+        {
+          "before": "  const config = yield* ServerConfig.ServerConfig;\n  const attachmentPath = resolveAttachmentPathById({",
+          "after": "  const config = yield* ServerConfig.ServerConfig;\n  if (draftAttachmentProtected(config.attachmentsDir, attachmentId)) return;\n  const attachmentPath = resolveAttachmentPathById({"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/state/use-composer-drafts.ts",
+      "blob": "8bf91eaf923d001cf2d8f3a931217170200aae6a",
+      "reason": "Server-synced new-task drafts",
+      "edits": [
+        {
+          "before": "function updateComposerDrafts(",
+          "after": "export function updateComposerDrafts("
+        },
+        {
+          "before": "function markComposerDraftReset(draftKey: string): void {",
+          "after": "export function markComposerDraftReset(draftKey: string): void {"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/NewTaskDraftScreen.tsx",
+      "blob": "88f377790bcf339e7e196f6b643787cde5c07eb5",
+      "reason": "Server-synced new-task drafts",
+      "edits": [
+        {
+          "before": "export function NewTaskDraftScreen(props: {",
+          "after": "import { markMobileTaskDraftSent, flushMobileTaskDraftSync } from \"../../slub/TaskDraftSync\";\n\nexport function NewTaskDraftScreen(props: {"
+        },
+        {
+          "before": "  const flow = useNewTaskFlow();",
+          "after": "  const flow = useNewTaskFlow();\n  useEffect(() => () => { void flushMobileTaskDraftSync(); }, [flow.draftKey]);"
+        },
+        {
+          "before": "    const draftSnapshot = getComposerDraftSnapshot(draftKey);",
+          "after": "    markMobileTaskDraftSent(draftKey, String(message.threadId));\n    const draftSnapshot = getComposerDraftSnapshot(draftKey);"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/home/usePendingTaskListActions.ts",
+      "blob": "8e282ff752f3e1cca5247133d692fd4f000c3604",
+      "reason": "Server-synced new-task drafts",
+      "edits": [
+        {
+          "before": "import { clearComposerDraftContent } from \"../../state/use-composer-drafts\";",
+          "after": "import { discardMobileTaskDraft } from \"../../slub/TaskDraftSync\";"
+        },
+        {
+          "before": "                  clearComposerDraftContent(pendingTask.draftKey, {\n                    clearModelSelection: true,\n                    clearWorkspaceSelection: true,\n                  }),",
+          "after": "                  discardMobileTaskDraft(pendingTask.draftKey),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/mcp/McpHttpServer.ts",
+      "blob": "51de7cbd4ada80c3eb4ba823b789a71e1996c0ef",
+      "reason": "Server-synced new-task drafts",
+      "edits": [
+        {
+          "before": "export const layerTools = Layer.mergeAll(",
+          "after": "import * as SlubTaskDraftMcp from \"../../../slub/taskDraftMcp.ts\";\n\nexport const layerSlubTaskDraftToolkit = toolkitRegistration(SlubTaskDraftMcp.TaskDraftToolkit, SlubTaskDraftMcp.layer);\n\nexport const layerTools = Layer.mergeAll(\n  layerSlubTaskDraftToolkit,"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/sidebar/SidebarDraftBlock.tsx",
+      "blob": "f8874809c7d1638857d718c69047b8d16c3f3132",
+      "reason": "Server-synced new-task drafts",
+      "edits": [
+        {
+          "before": "  memo,\n  useState,",
+          "after": "  memo,\n  useState,\n  useSyncExternalStore,"
+        },
+        {
+          "before": "import { discardComposerDraft } from \"../../lib/discardComposerDraft\";",
+          "after": "import { discardComposerDraft } from \"../../lib/discardComposerDraft\";\nimport { draftCopyDevice, subscribeDraftCopyDevice } from \"../../../../slub/taskDraftLabels.ts\";"
+        },
+        {
+          "before": "  const preview =\n    promptPreview.length > 0",
+          "after": "  const copyDevice = useSyncExternalStore(subscribeDraftCopyDevice, () => draftCopyDevice(draftId), () => null);\n  const basePreview =\n    promptPreview.length > 0"
+        },
+        {
+          "before": "  const accessibility = resolveSidebarRowAccessibility({",
+          "after": "  const preview = copyDevice ? gt(\"{title} · from {device}\", { title: basePreview, device: copyDevice }) : basePreview;\n  const accessibility = resolveSidebarRowAccessibility({"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/state/pending-new-tasks-model.ts",
+      "blob": "bbcfa94346967b6de9c3c0b3785151a013c2c7ad",
+      "reason": "Server-synced new-task drafts",
+      "edits": [
+        {
+          "before": "function draftTitle(draft: ComposerDraft, resolve: MessageResolver): string {",
+          "after": "import { draftCopyDevice } from \"../../../slub/taskDraftLabels.ts\";\n\nfunction draftTitle(draft: ComposerDraft, resolve: MessageResolver): string {"
+        },
+        {
+          "before": "      title: draftTitle(draft, resolve),",
+          "after": "      title: draftCopyDevice(draftKey.slice(9)) ? resolve(msg(\"{title} · from {device}\", { title: draftTitle(draft, resolve), device: draftCopyDevice(draftKey.slice(9))! })) : draftTitle(draft, resolve),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/mcp/toolkits/core.test.ts",
+      "blob": "c4c67c02b7cbbb79252ca9ca2f54b8a04e2b06a4",
+      "reason": "Server-synced new-task drafts",
+      "edits": [
+        {
+          "before": "import * as McpHttpServer from \"../McpHttpServer.ts\";",
+          "after": "import * as McpHttpServer from \"../McpHttpServer.ts\";\nimport { TaskDraftToolkit } from \"../../../../slub/taskDraftMcp.ts\";"
+        },
+        {
+          "before": "const threadId = ThreadId.make(\"mcp-core-thread\");",
+          "after": "it(\"advertises the synced new-task draft tools\", () => {\n  expect(Object.keys(TaskDraftToolkit.tools)).toEqual([\"t3_drafts_list\", \"t3_draft_read\", \"t3_draft_discard\", \"t3_draft_restore\"]);\n});\n\nconst threadId = ThreadId.make(\"mcp-core-thread\");"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/client-runtime/src/rpc/client.ts",
+      "blob": "d86da6082dc2961126f9be672f0fb32d9034b053",
+      "reason": "Server-synced new-task drafts",
+      "edits": [
+        {
+          "before": "  | typeof WS_METHODS.scheduledTasksSubscribe",
+          "after": "  | typeof WS_METHODS.scheduledTasksSubscribe\n  | typeof WS_METHODS.serverSlubTaskDraftSubscribe"
         }
       ]
     }
