@@ -188,6 +188,7 @@ function ProjectlessSendTarget(
         {menuOpen ? (
           <SendTargetPicker
             draftId={draftId}
+            onPick={(choice) => chooseProjectForDraft(draftId, choice)}
             environmentId={environmentId}
             chosenProjectId={chosen?.id ?? null}
             onClose={() => setMenuOpen(false)}
@@ -198,8 +199,11 @@ function ProjectlessSendTarget(
   );
 }
 
-function SendTargetPicker(props: {
-  readonly draftId: DraftId;
+export function SendTargetPicker(props: {
+  readonly draftId?: DraftId;
+  readonly onPick: (choice: NonNullable<Parameters<typeof chooseProjectForDraft>[1]>) => void;
+  readonly leadingItems?: CommandPaletteActionItem[];
+  readonly onNewProject?: () => void;
   readonly environmentId: string;
   readonly chosenProjectId: string | null;
   readonly onClose: () => void;
@@ -224,25 +228,27 @@ function SendTargetPicker(props: {
       !isScratchProject(targetProject, scratchWorkspaceRootFor(targetProject.environmentId)),
   );
 
-  const pick = (choice: Parameters<typeof chooseProjectForDraft>[1]) => {
-    chooseProjectForDraft(props.draftId, choice);
+  const pick = (choice: NonNullable<Parameters<typeof chooseProjectForDraft>[1]>) => {
+    props.onPick(choice);
     props.onClose();
   };
   const items: CommandPaletteActionItem[] = [
-    {
-      kind: "action",
-      value: NO_PROJECT_VALUE,
-      searchTerms: ["no project", "none", "scratch", "without a project"],
-      title: gt("No project"),
-      description: gt("Send from a scratch folder"),
-      icon:
-        props.chosenProjectId === null ? (
-          <CheckIcon className={ITEM_ICON_CLASS} />
-        ) : (
-          <FolderXIcon className={ITEM_ICON_CLASS} />
-        ),
-      run: async () => pick({ kind: "none" }),
-    },
+    ...(props.leadingItems ?? [
+      {
+        kind: "action",
+        value: NO_PROJECT_VALUE,
+        searchTerms: ["no project", "none", "scratch", "without a project"],
+        title: gt("No project"),
+        description: gt("Send from a scratch folder"),
+        icon:
+          props.chosenProjectId === null ? (
+            <CheckIcon className={ITEM_ICON_CLASS} />
+          ) : (
+            <FolderXIcon className={ITEM_ICON_CLASS} />
+          ),
+        run: async () => pick({ kind: "none" }),
+      } satisfies CommandPaletteActionItem,
+    ]),
     ...entries.map(({ group, targetProject }) => ({
       kind: "action" as const,
       value: `send-target:${targetProject.id}`,
@@ -270,8 +276,15 @@ function SendTargetPicker(props: {
       icon: <FolderPlusIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         props.onClose();
+        if (props.onNewProject) {
+          props.onNewProject();
+          return;
+        }
         // The existing add-project flow moves this draft into the project it adds.
-        openCommandPalette({ open: "add-project", draftId: props.draftId });
+        openCommandPalette({
+          open: "add-project",
+          ...(props.draftId ? { draftId: props.draftId } : {}),
+        });
       },
     },
   ];

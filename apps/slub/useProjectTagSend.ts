@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ProjectId, ThreadId, type EnvironmentId, type RuntimeMode } from "@t3tools/contracts";
+import { stackedThreadToast, toastManager } from "../web/src/components/ui/toast";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
   settlePromise,
@@ -18,7 +19,7 @@ import { DEFAULT_INTERACTION_MODE } from "../web/src/types";
 import { startFanoutThread } from "../web/src/components/chat/chatViewSend";
 import { dispatchSendPlan, type SendComponent } from "./projectTags";
 
-export function useProjectTagSend(environmentId: EnvironmentId, runtimeMode: RuntimeMode) {
+export function useProjectTagSend(defaultEnvironmentId: EnvironmentId, runtimeMode: RuntimeMode) {
   const startTurn = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: false });
   const navigate = useNavigate();
   const progress = useRef(new Map<string, Set<string>>());
@@ -29,7 +30,10 @@ export function useProjectTagSend(environmentId: EnvironmentId, runtimeMode: Run
     readonly draftKey: string;
     readonly current: () => Promise<AtomCommandResult<unknown, unknown>>;
     readonly createdAt: string;
+    readonly environmentId?: EnvironmentId;
+    readonly notifyStarted?: boolean;
   }) => {
+    const environmentId = input.environmentId ?? defaultEnvironmentId;
     if (input.plan.length === 1 && input.plan[0]?.target === "current") return input.current();
     const key = input.draftKey;
     let receipts = progress.current.get(key);
@@ -98,6 +102,12 @@ export function useProjectTagSend(environmentId: EnvironmentId, runtimeMode: Run
                   : {}),
               },
             });
+          const openThread = (threadId: ThreadId) => {
+            void navigate({
+              to: "/$environmentId/$threadId",
+              params: buildThreadRouteParams(scopeThreadRef(environmentId, threadId)),
+            });
+          };
           if (component.target !== "new") {
             const sent = await start(ThreadId.make(component.target.threadId));
             if (sent._tag === "Failure") throw squashAtomCommandFailure(sent);
@@ -107,13 +117,24 @@ export function useProjectTagSend(environmentId: EnvironmentId, runtimeMode: Run
             retryKey: JSON.stringify([key, component]),
             model: component.modelSelection.model,
             uncertainSubmissions: uncertain.current,
-            start,
-            openThread: (threadId) => {
-              void navigate({
-                to: "/$environmentId/$threadId",
-                params: buildThreadRouteParams(scopeThreadRef(environmentId, threadId)),
-              });
+            start: async (threadId) => {
+              const result = await start(threadId);
+              if (result._tag === "Success" && input.notifyStarted) {
+                toastManager.add(
+                  stackedThreadToast({
+                    type: "success",
+                    title: m(msg("Thread started")),
+                    description: title,
+                    actionProps: {
+                      children: m(msg("Open thread")),
+                      onClick: () => openThread(threadId),
+                    },
+                  }),
+                );
+              }
+              return result;
             },
+            openThread,
           });
           if (!started)
             throw new Error(

@@ -304,6 +304,7 @@ export function resolveSendSelection<S extends SelectionLike>(input: {
   readonly tier?: AutoEffortTier | undefined;
   readonly reason?: string | undefined;
   readonly choices?: ModelEffortChoices | undefined;
+  readonly sideChat?: boolean | undefined;
 }): { readonly selection: S; readonly threadSelection: S } {
   const { driver, sent } = input;
   const threadSelection = threadSelectionAfterSend(sent, input.thread, driver);
@@ -317,10 +318,31 @@ export function resolveSendSelection<S extends SelectionLike>(input: {
     available: input.choices?.available,
     defaultLevel: input.choices?.defaultLevel,
   });
+  const turnSelection = sideChatAutoModel(input);
+  const reason =
+    turnSelection.model === sent.model
+      ? input.reason
+      : `Sonnet · ${input.tier}: ${input.reason ?? ""}`.trim();
   return {
-    selection: picked === null ? sent : withAutoLevel(sent, driver, picked.level, input.reason),
+    selection:
+      picked === null ? turnSelection : withAutoLevel(turnSelection, driver, picked.level, reason),
     threadSelection,
   };
+}
+
+export function sideChatAutoModel<S extends SelectionLike>(input: {
+  readonly driver: string;
+  readonly sent: S;
+  readonly sideChat?: boolean | undefined;
+  readonly tier?: AutoEffortTier | undefined;
+}): S {
+  return input.sideChat === true &&
+    input.driver === "claudeAgent" &&
+    /^claude-opus(?:-|$)/u.test(input.sent.model) &&
+    needsAutoEffort(input.driver, input.sent) &&
+    (input.tier === "low" || input.tier === "normal")
+    ? { ...input.sent, model: "claude-sonnet-5-5" }
+    : input.sent;
 }
 
 /**

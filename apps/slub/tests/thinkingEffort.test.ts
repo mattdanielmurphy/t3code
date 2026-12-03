@@ -26,6 +26,55 @@ const codex = (effort?: string) => ({
 
 const tier = (text: string) => scoreAutoEffort({ text }).tier;
 
+it.each(["low", "normal"] as const)(
+  "uses Sonnet for an Auto Opus side chat at %s, preserving the thread's Opus selection",
+  (tier) => {
+    const sent = claude("auto");
+    const result = resolveSendSelection({
+      driver: "claudeAgent",
+      sent,
+      thread: sent,
+      text: "help",
+      tier,
+      reason: "A small ask",
+      sideChat: true,
+    });
+    expect(result.selection.model).toBe("claude-sonnet-5-5");
+    expect(result.selection.options).toContainEqual({
+      id: "effortAutoReason",
+      value: `Sonnet · ${tier}: A small ask`,
+    });
+    expect(result.threadSelection).toEqual(sent);
+  },
+);
+
+it.each(["high", "top"] as const)("keeps Opus for a %s side chat", (tier) => {
+  const sent = claude("auto");
+  expect(
+    resolveSendSelection({
+      driver: "claudeAgent",
+      sent,
+      thread: sent,
+      text: "help",
+      tier,
+      sideChat: true,
+    }).selection.model,
+  ).toBe(sent.model);
+});
+
+it("does not switch regular threads, manually selected effort, or another provider", () => {
+  for (const [driver, sent, sideChat] of [
+    ["claudeAgent", claude("auto"), false],
+    ["claudeAgent", claude("low"), true],
+    ["codex", codex("auto"), true],
+  ] as const) {
+    expect(
+      resolveSendSelection({ driver, sent, thread: sent, text: "help", tier: "low", sideChat })
+        .selection.model,
+    ).toBe(sent.model);
+  }
+});
+
 it("never picks low from text rules: short follow-ups and quick questions stay normal", () => {
   expect(tier("ok do it")).toBe("normal");
   expect(tier("need to be completed? for real?")).toBe("normal");

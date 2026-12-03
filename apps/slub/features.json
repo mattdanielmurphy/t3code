@@ -582,7 +582,7 @@
     {
       "id": "thinking-effort",
       "name": "Auto thinking level per prompt, with a lock",
-      "summary": "Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-oss-120b with the dictation Groq key, else OpenRouter) reads the prompt, its attachments and the last two exchanges and picks a tier (low for trivial acks only; normal is the model's own default level; several asks, building, debugging or design high; 'think hard' the top, with no call). If the call fails or takes over 2.5 s, text rules pick normal or high, never low. The composer previews the rules' guess as 'Auto · high'; the sent message is labelled 'auto · high' and its hover gives the classifier's reason. A manual pick applies to the next prompt only; one thinking chip picks the next message's level or locks a level for this thread, this project or all projects (project and global use the existing default model selection). MCP t3_thread_send and t3_thread_launch accept effort/auto. Auto never changes the model and never adds a model-switch divider.",
+      "summary": "Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-oss-120b with the dictation Groq key, else OpenRouter) reads the prompt, its attachments and the last two exchanges and picks a tier (low for trivial acks only; normal is the model's own default level; several asks, building, debugging or design high; 'think hard' the top, with no call). If the call fails or takes over 2.5 s, text rules pick normal or high, never low. The composer previews the rules' guess as 'Auto · high'; the sent message is labelled 'auto · high' and its hover gives the classifier's reason. A manual pick applies to the next prompt only; one thinking chip picks the next message's level or locks a level for this thread, this project or all projects (project and global use the existing default model selection). MCP t3_thread_send and t3_thread_launch accept effort/auto. For Opus side chats only, low and normal Auto turns use Sonnet; high and top stay on Opus. The thread keeps Opus Auto and the hover reason names Sonnet when used.",
       "area": "Server send path (Orchestrator), provider option descriptors, composer, Settings default pickers, message rows (web, mobile), MCP send and launch",
       "files": [
         "thinkingEffort.ts",
@@ -794,21 +794,30 @@
       "name": "Chat code actions",
       "summary": "Copy inline code on hover or keyboard focus, run standalone command spans with the existing compact command block, and copy code-only selections without Markdown markers. Project tags own the composer hash trigger.",
       "area": "Chat Markdown and composer project tags",
-      "files": [
-        "InlineCode.tsx"
-      ],
+      "files": ["InlineCode.tsx"],
       "upstream": [
         "apps/web/src/components/ChatMarkdown.tsx",
         "apps/web/src/index.css",
         "apps/web/src/markdown-clipboard.ts",
         "packages/shared/src/composerTrigger.ts"
       ],
-      "keywords": [
-        "inline code",
-        "copy",
-        "run",
-        "project tags"
-      ]
+      "keywords": ["inline code", "copy", "run", "project tags"]
+    },
+    {
+      "id": "selection-destinations",
+      "name": "Send an assistant selection to a side agent or project",
+      "summary": "The floating selection toolbar keeps Cite first, adds Side agent with a citation and immediate instruction, and reuses the composer project picker for triage queue/do-now, projects and New project. Project sends carry the source title and quote, start through the project-tag dispatcher, and show a linked toast without leaving the source. Web and desktop only; mobile is outside this feature.",
+      "area": "Assistant selection toolbar, side-chat fork/send, project picker and project-tag send dispatch",
+      "files": ["SelectionSendTarget.tsx"],
+      "upstream": [
+        "apps/web/src/components/chat/AssistantSelectionToolbar.tsx",
+        "apps/web/src/components/chat/MessagesTimeline.tsx",
+        "apps/web/src/components/ChatView.tsx",
+        "apps/web/src/commandPaletteBus.ts",
+        "apps/web/src/components/CommandPalette.logic.ts",
+        "apps/web/src/components/CommandPalette.tsx"
+      ],
+      "keywords": ["selection", "cite", "side agent", "triage", "send to"]
     }
   ]
 }
