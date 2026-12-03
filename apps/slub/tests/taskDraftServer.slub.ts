@@ -10,7 +10,7 @@ import * as TestClock from "effect/testing/TestClock";
 import * as NodeSqliteClient from "@t3tools/shared/nodeSqliteClient";
 import { it } from "@effect/vitest";
 import { expect } from "vite-plus/test";
-import { AuthEnvironmentMaintainScope, WS_METHODS } from "@t3tools/contracts";
+import { AuthEnvironmentMaintainScope } from "@t3tools/contracts";
 import { CLIENT_GUARDED_RPC_SCOPES } from "../../../packages/contracts/src/clientRpcPermissions.ts";
 import { requiredScopeForRpcMethod } from "../../server/src/auth/RpcAuthorization.ts";
 import { make } from "../taskDraftServer.ts";
@@ -235,13 +235,15 @@ it.effect("protects live and restorable attachments, then releases them on perma
 );
 
 it("keeps draft RPCs behind maintenance scope, which guest links never hold", () => {
+  // The overlay adds these methods to upstream's tables, which the type checker sees unmodified.
   const methods = [
-    WS_METHODS.serverSlubTaskDraftSubscribe,
-    WS_METHODS.serverSlubTaskDraftSave,
-    WS_METHODS.serverSlubTaskDraftChange,
+    "server.slubTaskDraftSubscribe",
+    "server.slubTaskDraftSave",
+    "server.slubTaskDraftChange",
   ];
+  const guarded: Record<string, string> = CLIENT_GUARDED_RPC_SCOPES;
   for (const method of methods) {
     expect(requiredScopeForRpcMethod(method)).toBe(AuthEnvironmentMaintainScope);
-    expect(CLIENT_GUARDED_RPC_SCOPES[method]).toBe(AuthEnvironmentMaintainScope);
+    expect(guarded[method]).toBe(AuthEnvironmentMaintainScope);
   }
 });
