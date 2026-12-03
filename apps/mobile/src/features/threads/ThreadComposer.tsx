@@ -28,7 +28,7 @@ import { StackActions, useFocusEffect, useNavigation } from "@react-navigation/n
 import { msg, T, useGT, useMessages } from "gt-react-native";
 import type { ReactNode } from "react";
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
-import { Keyboard, Platform, ScrollView, View } from "react-native";
+import { Keyboard, Platform, View } from "react-native";
 import { composerImageGallery } from "../../lib/composerImageGallery";
 import { filePreviewGallery } from "../../lib/filePreviewGallery";
 import { FilePreviewModal, type FilePreviewSource } from "../../components/ui/FilePreviewModal";
@@ -184,6 +184,7 @@ export interface ThreadComposerProps {
   readonly onStopThread: () => void;
   /** Present while the thread's queue is held. */
   readonly onResumeQueue: (() => Promise<void>) | null;
+  readonly hasQuestionAnswers?: boolean;
   /** `stillSendable` reports whether the draft is unchanged after any wait before sending. */
   readonly onSendMessage: (
     followUp?: ActiveTurnComposerAction,
@@ -307,6 +308,7 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
   } = useComposerDraft(composerDraftKey);
   const queuedEdit = props.queuedEdit ?? null;
   const hasContent =
+    props.hasQuestionAnswers ||
     draftMessage.trim().length > 0 ||
     draftAttachments.length > 0 ||
     (queuedEdit?.existingAttachments.length ?? 0) > 0;
@@ -797,31 +799,6 @@ export const ThreadComposer = function ThreadComposer(props: ThreadComposerProps
           />
         ) : null}
 
-        {props.selectedThread.openQuestions?.length ? (
-          <ScrollView className="max-h-48" nestedScrollEnabled keyboardShouldPersistTaps="handled">
-            <View className="gap-2 px-4 py-2">
-              <Text className="text-xs text-muted-foreground">
-                {gt("Open questions. Answer from web or desktop.")}
-              </Text>
-              {props.selectedThread.openQuestions.map((question) => (
-                <View key={question.id} className="gap-1">
-                  <Text className="text-sm text-foreground">{question.text}</Text>
-                  {question.required ? (
-                    <Text className="text-xs text-warning-foreground">
-                      {gt("Required before sending")}
-                    </Text>
-                  ) : null}
-                  {question.options?.map((option) => (
-                    <Text key={option.label} className="text-xs text-muted-foreground">
-                      {option.label}
-                      {option.description ? `: ${option.description}` : ""}
-                    </Text>
-                  ))}
-                </View>
-              ))}
-            </View>
-          </ScrollView>
-        ) : null}
         <ComposerSurface
           animateLayout={false}
           style={{

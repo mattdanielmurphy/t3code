@@ -118,6 +118,7 @@ describe("thread outbox", () => {
       text: "[Build](t3-context://v1/terminal/build-output)",
       context: {
         version: 1,
+        questionAnswers: [{ questionId: "format", selections: ["JSON"], text: "", skipped: false }],
         records: [
           {
             version: 1,
@@ -133,9 +134,14 @@ describe("thread outbox", () => {
         ],
       },
     };
-    expect(
-      decodeQueuedThreadMessage(JSON.parse(JSON.stringify(encodeQueuedThreadMessage(message)))),
-    ).toEqual(message);
+    for (const reply of [
+      message,
+      { ...message, text: "", context: { ...message.context!, records: [] } },
+    ]) {
+      expect(
+        decodeQueuedThreadMessage(JSON.parse(JSON.stringify(encodeQueuedThreadMessage(reply)))),
+      ).toEqual(reply);
+    }
   });
   it.each(["read", "json", "schema"] as const)(
     "recovers usable messages without permitting cleanup after a record %s failure",

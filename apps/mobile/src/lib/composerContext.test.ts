@@ -337,12 +337,16 @@ describe("mobile composer context", () => {
   });
 
   it("binds uploaded files to their wire ids and preserves terminal payloads for every provider", () => {
+    const questionAnswers = [
+      { questionId: "format", selections: ["JSON"], text: "", skipped: false },
+    ];
     const context = uploadedComposerContext(
-      { version: 1, records: [terminal, image] },
+      { version: 1, records: [terminal, image], questionAnswers },
       [{ id: "local-image" }],
       [{ id: "uploaded-image" }],
     );
     expect(context?.records).toEqual([terminal, { ...image, attachmentId: "uploaded-image" }]);
+    expect(context?.questionAnswers).toEqual(questionAnswers);
     const prompt = projectComposerContextForProvider({
       text: formatComposerContextReference(terminal),
       records: context!.records,
@@ -353,6 +357,18 @@ describe("mobile composer context", () => {
 });
 
 describe("host context compatibility", () => {
+  it("sends answers without text and preserves them through attachment preparation", () => {
+    const questionAnswers = [
+      { questionId: "format", selections: ["JSON"], text: "", skipped: false },
+    ];
+    const context: OrchestrationMessageContext = { version: 1, records: [], questionAnswers };
+    expect(serializeComposerMessageForServer("", uploadedComposerContext(context, [], []))).toEqual(
+      {
+        text: "",
+        context,
+      },
+    );
+  });
   it("sends an image-only prompt as the attachment-only prompt and keeps the image", () => {
     const context: OrchestrationMessageContext = { version: 1, records: [image] };
     const reference = formatComposerContextReference(image);
