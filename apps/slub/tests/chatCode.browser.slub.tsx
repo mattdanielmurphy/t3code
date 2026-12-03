@@ -1,0 +1,85 @@
+import { expect, it, vi } from "vite-plus/test";
+import { userEvent } from "vite-plus/test/browser";
+import { render } from "../../web/test/render";
+import ChatMarkdown from "../../web/src/components/ChatMarkdown";
+import "../../web/src/index.css";
+
+it("copies inline code with a keyboard reachable overlay without changing its width", async () => {
+  await using screen = await render(
+    <ChatMarkdown cwd="/project" text={"Use `hello world` here."} />,
+  );
+  using write = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+  const code = screen.container.querySelector("code")!;
+  const button = screen.getByRole("button", { name: "Copy code" });
+  const width = code.getBoundingClientRect().width;
+  expect(getComputedStyle(button.element().parentElement!).opacity).toBe("0");
+  await userEvent.hover(code);
+  expect(code.getBoundingClientRect().width).toBe(width);
+  await userEvent.unhover(code);
+  (button.element() as HTMLElement).focus();
+  expect(getComputedStyle(button.element().parentElement!).opacity).toBe("1");
+  await userEvent.keyboard("{Enter}");
+  expect(write).toHaveBeenCalledWith("hello world");
+});
+
+it("runs a standalone inline command through the compact block but leaves sentences inline", async () => {
+  const run = vi.fn();
+  await using screen = await render(
+    <ChatMarkdown
+      cwd="/project"
+      text={"`git status`\n\nUse `git diff` here.\n\n`a value`"}
+      onRunShellCommand={run}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Run in terminal" }));
+  expect(run).toHaveBeenCalledExactlyOnceWith("git status");
+  expect(screen.container.querySelectorAll("[data-codeblock-line]")).toHaveLength(1);
+  expect(screen.container.querySelectorAll("p code")).toHaveLength(2);
+});
+
+it.each(["inline", "block", "partial", "mixed"])(
+  "copies %s selections with the right code markers",
+  async (kind) => {
+    await using screen = await render(
+      <ChatMarkdown
+        cwd="/project"
+        text={"Before `hello world` after.\n\n```js\nconst a = 1;\nconst b = 2;\n```"}
+      />,
+    );
+    await vi.waitFor(() =>
+      expect(
+        screen.container.querySelector(".chat-markdown-shiki pre code")?.textContent,
+      ).toContain("const b = 2;"),
+    );
+    const inline = screen.container.querySelector("p code")!;
+    const block = screen.container.querySelector(".chat-markdown-shiki pre code")!;
+    const range = document.createRange();
+    if (kind === "inline") range.selectNode(inline);
+    else if (kind === "block") range.selectNode(block.closest("pre")!);
+    else if (kind === "partial") {
+      range.setStart(inline.firstChild!, 1);
+      range.setEnd(inline.firstChild!, 5);
+    } else range.selectNodeContents(screen.container.querySelector("p")!);
+    const selection = window.getSelection()!;
+    selection.removeAllRanges();
+    selection.addRange(range);
+    try {
+      expect(selection.toString()).not.toBe("");
+      const clipboardData = new DataTransfer();
+      (kind === "block" ? block : inline).dispatchEvent(
+        new ClipboardEvent("copy", { bubbles: true, cancelable: true, clipboardData }),
+      );
+      const expected =
+        kind === "inline"
+          ? "hello world"
+          : kind === "partial"
+            ? "ello"
+            : kind === "mixed"
+              ? "Before `hello world` after."
+              : "const a = 1;\nconst b = 2;";
+      expect(clipboardData.getData("text/plain")).toBe(expected);
+    } finally {
+      selection.removeAllRanges();
+    }
+  },
+);

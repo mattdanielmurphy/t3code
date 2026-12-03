@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 33 features covering 162 upstream overrides.
+Pinned to T3 v0.1.13: 34 features covering 166 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -854,6 +854,24 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
   - `packages/contracts/src/index.ts`: `EnvironmentId`, `ModelSelection`, `ProjectId`, `ThreadId`, `RuntimeMode`
   - `packages/shared/src/paletteSearch.ts`: `foldSearchQuery`, `scoreSearchTerms`
 - **Keywords the audit matches:** hashtag, project tag, route message, split message
+
+## Chat code actions
+
+Copy inline code on hover or keyboard focus, run standalone command spans with the existing compact command block, and copy code-only selections without Markdown markers. Project tags own the composer hash trigger.
+
+- **ID:** `chat-code-actions`
+- **Overlaps upstream:** Chat Markdown and composer project tags
+- **Slub files:** `InlineCode.tsx`
+- **Upstream overrides:**
+  - `apps/web/src/components/ChatMarkdown.tsx`: 6 exact edits. Inline code copy and runnable commands; preserve code selections and project tag triggers.
+  - `apps/web/src/index.css`: 1 exact edit. Include the inline code copy overlay in Tailwind utility generation.
+  - `apps/web/src/markdown-clipboard.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
+  - `packages/shared/src/composerTrigger.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
+- **Upstream code it imports:**
+  - `apps/web/src/components/chat/markdownActionFailure.ts`: `reportMarkdownActionFailure`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/hooks/useCopyToClipboard.ts`: `useCopyToClipboard`
+- **Keywords the audit matches:** inline code, copy, run, project tags
 
 ## Tooling (not features)
 
