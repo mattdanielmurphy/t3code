@@ -605,6 +605,7 @@ Size: small
 Chat pieces are built as hud-kit components first (Mac + iPhone + iPad), the `~/projects/slub-chat` app is a thin shell plus the server client. Pairing reuses the phone app's QR (`host#token=…`) flow, so the server needs no changes. The 12-01 web picks carry over except "a mode of the web app".
 
 - **Step 1, one tap on a reply → picks the whole paragraph (Matt, 2026-12-02).** It outlines and the reaction bar opens right under it. Picking exact words can come later as a long-press inside the paragraph.
+- **Step 2, reactions collect, you send once (Matt, 2026-12-02).** Each reaction pins to its paragraph and shows in a tray above the composer; one Send delivers them as one message, each paragraph quoted. The tray is saved like a draft so nothing gets lost.
 
 ## 2026-12-02 · Side chats in the sidebar, searchable, detachable
 
