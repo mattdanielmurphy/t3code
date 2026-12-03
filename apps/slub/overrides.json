@@ -3312,11 +3312,11 @@
       "edits": [
         {
           "before": "import { m } from \"../i18n/messages\";",
-          "after": "import { InlineCode } from \"../../../slub/InlineCode\";\nimport { isRunnableCommandLanguage } from \"./chat/MarkdownCodeBlock.logic\";\nimport { m } from \"../i18n/messages\";"
+          "after": "import { InlineCode, isStandaloneInlineCommand } from \"../../../slub/InlineCode\";\nimport { m } from \"../i18n/messages\";"
         },
         {
           "before": "p: function MarkdownParagraph({ node: _node, children, ...props }) {\n    const { skills, threadRef, environmentId } = use(ChatMarkdownRendererContext);",
-          "after": "p: function MarkdownParagraph({ node, children, ...props }) {\n    const { skills, threadRef, environmentId, resolvedTheme, isStreaming, onRunShellCommand } = use(ChatMarkdownRendererContext);\n    const codeBlock = extractCodeBlock(children);\n    const onlyNode = node?.children.length === 1 ? node.children[0] : undefined;\n    if (onlyNode?.type === \"element\" && onlyNode.tagName === \"code\" &&\n        onlyNode.properties.dataInlineCode != null && codeBlock &&\n        !codeBlock.code.includes(\"\\n\") && isRunnableCommandLanguage(\"text\", codeBlock.code.trim())) {\n      return <MarkdownCodeBlock code={`${codeBlock.code}\\n`} language=\"text\" theme={resolvedTheme}\n        isStreaming={isStreaming} onRunShellCommand={onRunShellCommand}>\n        <pre><code>{codeBlock.code}</code></pre>\n      </MarkdownCodeBlock>;\n    }"
+          "after": "p: function MarkdownParagraph({ node, children, ...props }) {\n    const { skills, threadRef, environmentId, resolvedTheme, isStreaming, onRunShellCommand } = use(ChatMarkdownRendererContext);\n    const codeBlock = extractCodeBlock(children);\n    const onlyNode = node?.children.length === 1 ? node.children[0] : undefined;\n    if (onlyNode?.type === \"element\" && onlyNode.tagName === \"code\" &&\n        onlyNode.properties.dataInlineCode != null && codeBlock &&\n        !codeBlock.code.includes(\"\\n\") && isStandaloneInlineCommand(codeBlock.code.trim())) {\n      return <MarkdownCodeBlock code={`${codeBlock.code}\\n`} language=\"text\" theme={resolvedTheme}\n        isStreaming={isStreaming} onRunShellCommand={onRunShellCommand}>\n        <pre><code>{codeBlock.code}</code></pre>\n      </MarkdownCodeBlock>;\n    }"
         },
         {
           "before": "      return (\n        <code {...props} className={className}>\n          {children}\n        </code>\n      );",
@@ -3328,7 +3328,7 @@
         },
         {
           "before": "        case \"p\":\n        case \"li\":\n          return hastTextHasChip(node, skills);",
-          "after": "        case \"p\": {\n          const onlyChild = node.children.length === 1 ? node.children[0] : undefined;\n          if (onlyChild?.type === \"element\" && onlyChild.tagName === \"code\" &&\n              onlyChild.properties.dataInlineCode != null &&\n              isRunnableCommandLanguage(\"text\", hastPlainTextDeep(onlyChild).trim())) return true;\n          return hastTextHasChip(node, skills);\n        }\n        case \"li\":\n          return hastTextHasChip(node, skills);"
+          "after": "        case \"p\": {\n          const onlyChild = node.children.length === 1 ? node.children[0] : undefined;\n          if (onlyChild?.type === \"element\" && onlyChild.tagName === \"code\" &&\n              onlyChild.properties.dataInlineCode != null &&\n              isStandaloneInlineCommand(hastPlainTextDeep(onlyChild).trim())) return true;\n          return hastTextHasChip(node, skills);\n        }\n        case \"li\":\n          return hastTextHasChip(node, skills);"
         },
         {
           "before": "  const {\n    cwd,\n    headingLevelOffset,\n    imageBaseDir,\n    inlineCodeFileLinkMetaByText,\n    onTaskListChange,\n    skills,\n  } = state;",
