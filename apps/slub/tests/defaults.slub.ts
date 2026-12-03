@@ -135,6 +135,11 @@ it("every surgical override still applies exactly once to the pinned source", ()
 
 it("adds the dictation warnings and Settlements copy to every locale without changing existing translations", () => {
   const ids = [
+    "6e4c31ff9afbd439",
+    "10d0e3d2664fdabd",
+    "2d89a111606441c9",
+    "9a512234fda8ccc6",
+    "3d3c8585c18149b2",
     // Dictation backlog warnings.
     "966de4ab5b265f73",
     "afaa52a782a04417",
@@ -250,6 +255,15 @@ it("adds the fresh-session divider label to every mobile locale without changing
     delete translated[id];
     // The thinking-effort feature adds its "auto · {level}" label to the same catalogs.
     delete translated["4b31ba2c57b7f5ee"];
+    for (const draftCopyId of [
+      "6e4c31ff9afbd439",
+      "10d0e3d2664fdabd",
+      "2d89a111606441c9",
+      "3d3c8585c18149b2",
+    ]) {
+      expect(translated[draftCopyId], entry.upstream).toBeTruthy();
+      delete translated[draftCopyId];
+    }
     expect(translated).toEqual(original);
   }
 });
