@@ -600,6 +600,12 @@ Size: small
 
 **Take:** the iOS app is React Native (Expo) with a few Swift modules, not SwiftUI, so it can't simply be compiled as a native Mac app. Cheapest test: run the existing iPhone app on the Mac ("Designed for iPad" on Apple Silicon) to feel a remote-view Mac client for free. The real path: build Slub Chat fresh in SwiftUI as a thin client of the existing server; keep Slub Code on Electron until Slub Chat proves the native client. Don't rewrite Slub Code's front end now.
 
+### Native app design decisions (thread: Slub Chat · native Swift, built from hud-kit)
+
+Chat pieces are built as hud-kit components first (Mac + iPhone + iPad), the `~/projects/slub-chat` app is a thin shell plus the server client. Pairing reuses the phone app's QR (`host#token=…`) flow, so the server needs no changes. The 12-01 web picks carry over except "a mode of the web app".
+
+- **Step 1, one tap on a reply → picks the whole paragraph (Matt, 2026-12-02).** It outlines and the reaction bar opens right under it. Picking exact words can come later as a long-press inside the paragraph.
+
 ## 2026-12-02 · Side chats in the sidebar, searchable, detachable
 
 **Idea (Matt):** side chats show by default as a thin strip attached under their parent thread's sidebar row, with a button to open each; thread search finds them; one action detaches a side chat into its own proper thread.
