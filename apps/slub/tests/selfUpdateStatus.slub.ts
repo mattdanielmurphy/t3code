@@ -10,7 +10,7 @@ describe("Slub Code self-update presentation", () => {
     ["building", "checking", false],
     ["waiting", "downloaded", false],
     ["updating", "checking", true],
-    ["failed", "idle", true],
+    ["failed", "idle", false],
   ] as const)("maps %s to existing %s state", (state, icon, disabled) => {
     expect(selfUpdatePresentation({ state, logPath: "log", installQueued: false })).toEqual({
       icon,

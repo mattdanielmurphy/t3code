@@ -95,6 +95,7 @@ export const asanaCardUrl = (projectGid: string | null, taskGid: string) =>
   `https://app.asana.com/0/${projectGid ?? "0"}/${taskGid}`;
 
 export type SlubLink =
+  | { readonly kind: "update-failure" }
   | { readonly kind: "thread"; readonly environmentId: string; readonly threadId: string }
   | { readonly kind: "new"; readonly taskGid: string };
 
@@ -112,6 +113,7 @@ export function newFromCardLink(base: string, taskGid: string): string {
 
 /** The scheme URL the bounce page and the desktop app both understand. */
 export function schemeLink(link: SlubLink): string {
+  if (link.kind === "update-failure") return `${SLUB_SCHEME}://update-failure`;
   return link.kind === "thread"
     ? `${SLUB_SCHEME}://t/${encodeURIComponent(link.environmentId)}/${encodeURIComponent(link.threadId)}`
     : `${SLUB_SCHEME}://new?card=${encodeURIComponent(link.taskGid)}`;
@@ -149,6 +151,12 @@ export function parseSlubLink(
   const found = slubSegments(url, bases);
   if (found === null) return null;
   const [head, first, second] = found.parts;
+  if (
+    head === "update-failure" &&
+    found.parts.length === 1 &&
+    (url.protocol === "slubcode:" || url.protocol === "t3code:")
+  )
+    return { kind: "update-failure" };
   if (head === "t" && first !== undefined && second !== undefined && found.parts.length === 3) {
     const environmentId = decode(first);
     const threadId = decode(second);

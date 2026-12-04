@@ -52,6 +52,7 @@ import {
 import { parseSlubLink, type SlubLink } from "./asanaLinks.ts";
 import { promptFromCard } from "./asanaCore.ts";
 import { createFirstSendLinks, mergeCardPrompt } from "./asanaPending.ts";
+import { requestSelfUpdateFailure } from "./useSelfUpdate.ts";
 import type { SlubAsanaResult } from "./asanaContract.ts";
 
 const notify = (type: "error" | "success", title: string, description?: string): void => {
@@ -172,6 +173,10 @@ const firstSendLinks = createFirstSendLinks({
 });
 
 async function handleSlubLink(router: AppRouter, link: SlubLink): Promise<void> {
+  if (link.kind === "update-failure") {
+    requestSelfUpdateFailure();
+    return;
+  }
   if (link.kind === "thread") {
     await router.navigate({
       to: "/$environmentId/$threadId",

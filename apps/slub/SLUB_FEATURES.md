@@ -10,11 +10,11 @@ Pinned to T3 v0.1.13: 37 features covering 186 upstream overrides.
 
 ## Automatic local branch updates
 
-An opt-in launch agent (a branch change or every five minutes) builds each new commit on the local slub branch in a dedicated detached worktree once the branch has been still for a minute, replacing a stale or older package. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer. The existing sidebar update pill shows progress and errors and installs the prebuilt package (or queues the install while building), confirming only when threads are running. When nothing is running, a one-tap Restart now offer appears on returning to the window or starting a thread.
+An opt-in launch agent (a branch change or every five minutes) builds each new commit on the local slub branch in a dedicated detached worktree once the branch has been still for a minute, replacing a stale or older package. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer. The existing sidebar update pill shows progress and errors and installs the prebuilt package (or queues the install while building), confirming only when threads are running. When nothing is running, a one-tap Restart now offer appears on returning to the window or starting a thread. Failed updates open a dialog from the sidebar or slubcode://update-failure, with a bounded log excerpt, copy and dismiss actions, and a remembered fix thread in the owner checkout.
 
 - **ID:** `local-self-update`
 - **Overlaps upstream:** Local macOS build and install workflow
-- **Slub files:** `scripts/self-update.sh`, `scripts/switch-over.sh`, `selfUpdateContract.ts`, `selfUpdateServer.ts`, `newThreadSignal.ts`, `useSelfUpdate.ts`
+- **Slub files:** `scripts/self-update.sh`, `scripts/switch-over.sh`, `selfUpdateContract.ts`, `selfUpdateServer.ts`, `newThreadSignal.ts`, `useSelfUpdate.ts`, `SelfUpdateFailureDialog.tsx`
 - **Upstream overrides:**
   - `apps/web/src/components/sidebar/SidebarUpdatePill.tsx`: 16 exact edits. Slub source updater status takes priority in the existing sidebar update control.
   - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`: 1 exact edit. Share the running-thread count with the Slub restart offer and update pill..
@@ -24,17 +24,26 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
   - `apps/server/src/observability/RpcInstrumentation.ts`: 6 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 16 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `packages/client-runtime/src/state/server.ts`: 6 exact edits. Slub's settings-defaults commands on the environment server atoms.
+  - `apps/desktop/src/app/DesktopClerk.ts`: 3 exact edits. slubcode:// links behave like t3code:// links.
 - **Upstream code it imports:**
   - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogDescription`, `DialogFooter`, `DialogHeader`, `DialogPanel`, `DialogPopup`, `DialogTitle`
   - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
+  - `apps/web/src/composerDraftStore.ts`: `useComposerDraftStore`, `DraftId`
   - `apps/web/src/env.ts`: `isElectron`
+  - `apps/web/src/hooks/useHandleNewThread.ts`: `createNewThreadHandler`
   - `apps/web/src/i18n/messages.ts`: `m`
+  - `apps/web/src/lib/utils.ts`: `newProjectId`
   - `apps/web/src/localApi.ts`: `ensureLocalApi`
   - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/state/entities.ts`: `readProjects`, `readThreadShell`, `waitForProject`
   - `apps/web/src/state/environments.ts`: `usePrimaryEnvironmentId`
+  - `apps/web/src/state/projects.ts`: `projectEnvironment`
   - `apps/web/src/state/server.ts`: `serverEnvironment`
+  - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`
   - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `AtomCommand`
-  - `packages/contracts/src/index.ts`: `EnvironmentId`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`, `ThreadId`
 - **Keywords the audit matches:** self-update, launchd, rollback, local update
 
 ## Recoverable voice dictation

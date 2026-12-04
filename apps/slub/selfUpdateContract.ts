@@ -8,6 +8,27 @@ export const SelfUpdateStatus = Schema.Struct({
 });
 export type SelfUpdateStatus = typeof SelfUpdateStatus.Type;
 export const SelfUpdateStatusResult = Schema.NullOr(SelfUpdateStatus);
+export const SelfUpdateFixThread = Schema.Struct({
+  threadId: Schema.String,
+  draftId: Schema.String,
+});
+export const SelfUpdateFailure = Schema.Struct({
+  message: Schema.String,
+  since: Schema.Number,
+  commit: Schema.NullOr(Schema.String),
+  excerpt: Schema.String,
+  error: Schema.String,
+  logPath: Schema.String,
+  repo: Schema.String,
+  fixThread: Schema.NullOr(SelfUpdateFixThread),
+});
+export type SelfUpdateFailure = typeof SelfUpdateFailure.Type;
+export const SelfUpdateFailureInput = Schema.Struct({ since: Schema.Number });
+export const SelfUpdateFixThreadInput = Schema.Struct({
+  since: Schema.Number,
+  threadId: Schema.String,
+  draftId: Schema.String,
+});
 export class SelfUpdateError extends Schema.TaggedError<SelfUpdateError>()("SelfUpdateError", {
   message: Schema.String,
 }) {}
@@ -21,7 +42,7 @@ export function selfUpdatePresentation(status: SelfUpdateStatus | null) {
     case "updating":
       return { icon: "checking", disabled: true } as const;
     case "failed":
-      return { icon: "idle", disabled: true } as const;
+      return { icon: "idle", disabled: false } as const;
     default:
       return null;
   }

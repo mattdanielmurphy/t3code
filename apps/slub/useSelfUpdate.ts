@@ -49,9 +49,7 @@ export function selfUpdateTooltip(status: SelfUpdateStatus | null): string | nul
     case "updating":
       return m(msg("Restarting Slub Code to update…"));
     case "failed":
-      return m(
-        msg("Slub Code update failed. Check the log: {logPath}", { logPath: status.logPath }),
-      );
+      return m(msg("Slub Code update failed. Click to see what happened."));
     default:
       return null;
   }
@@ -225,7 +223,15 @@ export function useSelfUpdate() {
     tooltip: selfUpdateTooltip(status),
     failed: status?.state === "failed",
     install: async () => {
+      if (status?.state === "failed") {
+        requestSelfUpdateFailure();
+        return;
+      }
       if (environmentId) await install(environmentId);
     },
   };
+}
+
+export function requestSelfUpdateFailure() {
+  window.dispatchEvent(new Event("slub-update-failure"));
 }
