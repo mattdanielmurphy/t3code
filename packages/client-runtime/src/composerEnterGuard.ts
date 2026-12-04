@@ -4,10 +4,13 @@
  * half-written message to an agent is not, so the rules lean toward holding.
  */
 
-/** Another key pressed within this long after Enter (or still down when Enter lands) is a chord. */
-export const ENTER_GUARD_CHORD_WINDOW_MS = 60;
-/** A key with no keydown for this long is treated as released; macOS drops keyups while ⌘ is held. */
-export const ENTER_GUARD_STALE_KEY_MS = 1000;
+/**
+ * Another key that goes down within this long of Enter, before or after it, is a chord. Fast
+ * typing rolls over: the last letter is often still down when Enter lands, but it went down well
+ * before Enter. Only a near-simultaneous press reads as a slip (Matt, 2026-12-04: the old rule,
+ * any key still held, raised false alarms all the time).
+ */
+export const ENTER_GUARD_CHORD_WINDOW_MS = 35;
 
 // oxlint-disable-next-line t3code/no-em-dash-copy -- Dashes a message can trail off on, not copy.
 const END_CHARS = new Set([",", ";", ":", "-", "–", "—", "(", "&", "+", "/"]);
@@ -103,10 +106,10 @@ export function createEnterChordTracker() {
     reset() {
       down.clear();
     },
-    /** True when a typing key is still held as Enter goes down. */
+    /** True when a typing key that went down just before Enter (inside the window) is still held. */
     heldAt(enterTimeStamp: number): boolean {
       for (const at of down.values()) {
-        if (enterTimeStamp - at < ENTER_GUARD_STALE_KEY_MS) return true;
+        if (enterTimeStamp - at <= ENTER_GUARD_CHORD_WINDOW_MS) return true;
       }
       return false;
     },

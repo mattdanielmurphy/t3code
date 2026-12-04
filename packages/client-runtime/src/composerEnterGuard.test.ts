@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 import {
   ENTER_GUARD_CHORD_WINDOW_MS,
-  ENTER_GUARD_STALE_KEY_MS,
   classifyEnterSlip,
   createEnterChordTracker,
   decideEnterGuard,
@@ -74,12 +73,21 @@ describe("decideEnterGuard", () => {
 });
 
 describe("createEnterChordTracker", () => {
-  it("sees a typing key held as Enter lands until it is released", () => {
+  it("sees a typing key pressed with Enter until it is released", () => {
     const tracker = createEnterChordTracker();
     tracker.keyDown({ key: "d", timeStamp: 100 });
-    expect(tracker.heldAt(150)).toBe(true);
-    tracker.keyUp({ key: "D", timeStamp: 160 });
-    expect(tracker.heldAt(170)).toBe(false);
+    expect(tracker.heldAt(120)).toBe(true);
+    tracker.keyUp({ key: "D", timeStamp: 125 });
+    expect(tracker.heldAt(130)).toBe(false);
+  });
+
+  it("lets normal typing roll over into Enter", () => {
+    const tracker = createEnterChordTracker();
+    // The last letter is still down, but it went down a beat before Enter: not a slip.
+    tracker.keyDown({ key: "s", timeStamp: 1000 });
+    expect(tracker.heldAt(1000 + ENTER_GUARD_CHORD_WINDOW_MS)).toBe(true);
+    expect(tracker.heldAt(1001 + ENTER_GUARD_CHORD_WINDOW_MS)).toBe(false);
+    expect(tracker.heldAt(1080)).toBe(false);
   });
 
   it("ignores modifiers, shortcuts, stale keys, and keys stuck under ⌘", () => {
@@ -88,7 +96,7 @@ describe("createEnterChordTracker", () => {
     tracker.keyDown({ key: "a", timeStamp: 0, metaKey: true });
     expect(tracker.heldAt(10)).toBe(false);
     tracker.keyDown({ key: "k", timeStamp: 0 });
-    expect(tracker.heldAt(ENTER_GUARD_STALE_KEY_MS)).toBe(false);
+    expect(tracker.heldAt(1000)).toBe(false);
     tracker.keyDown({ key: "k", timeStamp: 2000 });
     tracker.keyUp({ key: "Meta", timeStamp: 2010 });
     expect(tracker.heldAt(2020)).toBe(false);
