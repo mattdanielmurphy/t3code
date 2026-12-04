@@ -307,6 +307,8 @@ import {
 import { useComposerProviderModel } from "./useComposerProviderModel";
 import { useComposerImageGroups } from "./useComposerImageGroups";
 import { useComposerSaveDraft } from "./useComposerSaveDraft";
+import { useComposerEnterGuard } from "./useComposerEnterGuard";
+import { ComposerEnterGuardPill } from "./ComposerEnterGuardPill";
 import { useComposerStash } from "./useComposerStash";
 import { useComposerContextImport } from "./useComposerContextImport";
 import { useComposerAttachmentIntake } from "./useComposerAttachmentIntake";
@@ -798,6 +800,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     questionAttachmentTarget === null && allPreparingComposerImages.length > 0;
   const composerSendHeld = useComposerSendHeld(composerDraftTargetKey);
   const cancelHeldSend = () => cancelHeldComposerSend(composerDraftTargetKey);
+  const { notice: enterGuardNotice, guardEnterSend } = useComposerEnterGuard();
   const handleMultipleModelSelectionsChangeStable = useStableCallback(
     (next: React.SetStateAction<ReadonlyArray<ModelSelection> | null>) => {
       cancelHeldSend();
@@ -2681,6 +2684,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       submitComposer,
       promptSuggestion: offeredPromptSuggestion,
       dismissPromptSuggestion,
+      guardEnterSend,
     })(key, event, isTaskItem);
   };
 
@@ -3845,6 +3849,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         />
       ) : null}
       <div className="relative">
+        <ComposerEnterGuardPill notice={enterGuardNotice} />
         <ComposerSurface.Main
           ref={composerMainSurfaceRef}
           data-inline-resting-controls="true"

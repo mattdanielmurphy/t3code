@@ -3,6 +3,10 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./composer-enter-guard": {
+      "types": "./src/composerEnterGuard.ts",
+      "default": "./src/composerEnterGuard.ts"
+    },
     "./composer-question-hold": {
       "types": "./src/composerQuestionHold.ts",
       "default": "./src/composerQuestionHold.ts"

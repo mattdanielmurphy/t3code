@@ -3563,6 +3563,8 @@
   "0e7b21ab11721ca7": "No matching command.",
   "2029db2cc30beb6d": "Open provider settings",
   "517cfb8f24123f5b": "No provider available",
+  "6a9dd3e467276b7b": "Held back: another key was pressed with Enter. Enter again to send.",
+  "ea2a9a3e328a0406": "Held back: looked unfinished. Enter again to send.",
   "7ff1a0ef1490668d": "Clipboard API is unavailable while copying Codex feedback thread ID.",
   "1967731535386826": "Failed to copy Codex feedback thread ID to the clipboard.",
   "9c5afbfbbe8b305d": "Could not copy thread ID",

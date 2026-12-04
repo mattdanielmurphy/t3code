@@ -3563,6 +3563,8 @@
   "0e7b21ab11721ca7": "Ningún comando coincide.",
   "2029db2cc30beb6d": "Abrir ajustes del proveedor",
   "517cfb8f24123f5b": "No hay ningún proveedor disponible",
+  "6a9dd3e467276b7b": "Retenido: se pulsó otra tecla junto con Enter. Pulsa Enter otra vez para enviar.",
+  "ea2a9a3e328a0406": "Retenido: parecía sin terminar. Pulsa Enter otra vez para enviar.",
   "7ff1a0ef1490668d": "La API del portapapeles no está disponible al copiar el ID del hilo de comentarios de Codex.",
   "1967731535386826": "No se pudo copiar el ID del hilo de comentarios de Codex al portapapeles.",
   "9c5afbfbbe8b305d": "No se pudo copiar el ID del hilo",

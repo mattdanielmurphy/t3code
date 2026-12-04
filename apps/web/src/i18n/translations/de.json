@@ -3564,6 +3564,8 @@
   "0e7b21ab11721ca7": "Kein passender Befehl.",
   "2029db2cc30beb6d": "Anbietereinstellungen öffnen",
   "517cfb8f24123f5b": "Kein Anbieter verfügbar",
+  "6a9dd3e467276b7b": "Zurückgehalten: Eine andere Taste wurde mit Enter gedrückt. Enter erneut zum Senden.",
+  "ea2a9a3e328a0406": "Zurückgehalten: wirkte unfertig. Enter erneut zum Senden.",
   "7ff1a0ef1490668d": "Die Zwischenablage-API ist beim Kopieren der Codex-Feedback-Thread-ID nicht verfügbar.",
   "1967731535386826": "Die Codex-Feedback-Thread-ID konnte nicht in die Zwischenablage kopiert werden.",
   "9c5afbfbbe8b305d": "Thread-ID konnte nicht kopiert werden",

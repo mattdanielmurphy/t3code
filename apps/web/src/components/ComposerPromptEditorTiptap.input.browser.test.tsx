@@ -435,6 +435,27 @@ it.each([
   },
 );
 
+it.each([
+  { typed: "~", from: 5, to: 10, expected: "say ~hello~ now" },
+  { typed: "'", from: 5, to: 10, expected: "say 'hello' now" },
+  { typed: "'", from: 6, to: 9, expected: "say h'o now" },
+])(
+  "wraps a selection with $typed only over whole words, undoing in one step ($expected)",
+  async ({ typed, from, to, expected }) => {
+    await using screen = await mountEditor("say hello now");
+    const { editor } = screen;
+    await act(async () => {
+      editor.commands.setTextSelection({ from, to });
+      typeText(editor, from, to, typed);
+    });
+    expect(serializeEditorDoc(editor.state.doc).value).toBe(expected);
+    await act(async () => {
+      editor.commands.undo();
+    });
+    expect(serializeEditorDoc(editor.state.doc).value).toBe("say hello now");
+  },
+);
+
 it("lets composition replace selected text without surrounding it", async () => {
   await using screen = await mountEditor("word");
   const { editor } = screen;

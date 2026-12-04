@@ -154,6 +154,7 @@ import {
 } from "./composerAttachmentInsertion";
 import type { ComposerDraftContextRecords } from "./composerContextPresentation";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+import { surroundCloserFor } from "../composer-surround";
 
 export interface ComposerPromptEditorHandle {
   focus: () => void;
@@ -248,20 +249,6 @@ const ComposerCitationCommentContext = createContext<{
 });
 
 const RichComposerSkillsContext = createContext<ReadonlyArray<ServerProviderSkill>>([]);
-
-const SURROUND_CLOSE: Record<string, string> = {
-  "(": ")",
-  "[": "]",
-  "{": "}",
-  "'": "'",
-  '"': '"',
-  "“": "”",
-  "`": "`",
-  "<": ">",
-  "«": "»",
-  "*": "*",
-  _: "_",
-};
 
 function resolvedThemeFromDocument(): "light" | "dark" {
   return document.documentElement.classList.contains("dark") ? "dark" : "light";
@@ -1548,8 +1535,14 @@ function ComposerPromptEditorTiptapInner(
         },
         handleTextInput: (view, from, to, text) => {
           if (literalText || view.composing || text.length !== 1) return false;
-          const closer = SURROUND_CLOSE[text];
-          const { selection } = view.state;
+          const { selection, doc } = view.state;
+          const $from = doc.resolve(from);
+          const $to = doc.resolve(to);
+          const closer = surroundCloserFor(
+            text,
+            doc.textBetween(Math.max($from.start(), from - 1), from, "\n", "\uFFFC"),
+            doc.textBetween(to, Math.min($to.end(), to + 1), "\n", "\uFFFC"),
+          );
           // Compose preedit updates replace a range even without a user selection.
           if (
             !closer ||
@@ -1563,7 +1556,7 @@ function ComposerPromptEditorTiptapInner(
           // Do not wrap chips, atoms, or styled text; default replacement preserves marks.
           // Shown Markdown source is plain text, so typed delimiters wrap it.
           let touchesSpecial = false;
-          view.state.doc.nodesBetween(from, to, (node) => {
+          doc.nodesBetween(from, to, (node) => {
             if (
               (node.isAtom && node.isInline && !node.isText) ||
               (node.isText && node.marks.some((mark) => mark.type.name !== MARKDOWN_SOURCE_MARK))

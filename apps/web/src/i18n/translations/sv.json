@@ -3563,6 +3563,8 @@
   "0e7b21ab11721ca7": "Inget matchande kommando.",
   "2029db2cc30beb6d": "Öppna leverantörsinställningar",
   "517cfb8f24123f5b": "Ingen leverantör tillgänglig",
+  "6a9dd3e467276b7b": "Hölls tillbaka: en annan tangent trycktes med Enter. Tryck Enter igen för att skicka.",
+  "ea2a9a3e328a0406": "Hölls tillbaka: såg ofärdigt ut. Tryck Enter igen för att skicka.",
   "7ff1a0ef1490668d": "Urklipps-API:t är inte tillgängligt vid kopiering av tråd-ID:t för Codex-feedback.",
   "1967731535386826": "Kunde inte kopiera tråd-ID:t för Codex-feedback till urklipp.",
   "9c5afbfbbe8b305d": "Kunde inte kopiera tråd-ID",

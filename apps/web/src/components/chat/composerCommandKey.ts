@@ -99,6 +99,8 @@ export function composerCommandKeyHandler(input: {
   /** Predicted next prompt that Tab fills into an empty composer; Escape dismisses it. */
   readonly promptSuggestion: string | null;
   readonly dismissPromptSuggestion: () => void;
+  /** Plain-Enter sends go through the accidental-Enter guard, which may hold them once. */
+  readonly guardEnterSend: (event: KeyboardEvent, text: string, send: () => void) => void;
 }) {
   const {
     keybindings,
@@ -138,6 +140,7 @@ export function composerCommandKeyHandler(input: {
     submitComposer,
     promptSuggestion,
     dismissPromptSuggestion,
+    guardEnterSend,
   } = input;
 
   // The composer persists across threads. A recall from thread A must not
@@ -285,16 +288,25 @@ export function composerCommandKeyHandler(input: {
       return navigatePromptHistory(key === "ArrowUp" ? "backward" : "forward", event);
     }
     if (submissionIntent) {
-      submitComposer(
-        undefined,
-        resolveComposerDispatchMode({
-          running: phase === "running" || phase === "connecting",
-          alternateModifier: submissionIntent === "alternate",
-          activeTurnDefault: followUpBehavior,
-          canSteer,
-        }),
-        submissionIntent,
-      );
+      const send = () =>
+        submitComposer(
+          undefined,
+          resolveComposerDispatchMode({
+            running: phase === "running" || phase === "connecting",
+            alternateModifier: submissionIntent === "alternate",
+            activeTurnDefault: followUpBehavior,
+            canSteer,
+          }),
+          submissionIntent,
+        );
+      const plainEnter =
+        key === "Enter" && !event.shiftKey && !event.altKey && !event.metaKey && !event.ctrlKey;
+      // Answers to an agent's question are often a lone letter ("A"), so they skip the guard.
+      if (plainEnter && pendingUserInputs.length === 0) {
+        guardEnterSend(event, promptRef.current, send);
+      } else {
+        send();
+      }
       return true;
     }
     if (key === "Enter" && isTaskItem) return false;
