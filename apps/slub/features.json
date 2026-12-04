@@ -899,10 +899,15 @@
     },
     {
       "id": "new-thread-continue",
-      "name": "/new: continue a thread with an agent brief",
-      "summary": "Type /new (or /new <focus>) in a thread's composer: the thread's own agent writes a 40–120 line handoff brief linking every earlier thread in the chain, and a new nested thread opens with \"Continuing from <parent>\" plus that brief, same project, model and workspace, keeping the parent's thinking-level lock. It is titled <name> N+1 · <topic> and the parent shows \"Continued in <child>\". If the thread is busy, waiting on an approval or question, the provider is unavailable, or the brief fails, it falls back to a mechanical history handoff and a toast says which path ran. Agents can do the same with the t3_thread_new MCP tool.",
+      "name": "/new: fresh session in the same thread, from an agent brief",
+      "summary": "Type /new (or /new <focus>) in a thread's composer: the box clears at once and a toast shows progress. The thread's own agent writes a 40–120 line handoff brief; its request shows as one \"/new · handing off to a fresh session\" divider and the brief folds into one line (click to open). Your next message in the same thread starts a fresh agent session seeded with that brief (the chain stays one thread; sessions rotate behind it), with the usual \"New session\" divider and Undo. If the thread is busy, waiting on an approval or question, the provider is unavailable, or the brief fails, the seed is the saved history instead and the toast says so. The queued seed lives in server memory, so a restart before the next message drops it. Agents can do the same with the t3_thread_new MCP tool.",
       "area": "Composer slash command, server service, websocket method, MCP thread tool",
-      "files": ["newThreadContract.ts", "newThreadServer.ts", "newThreadClient.ts"],
+      "files": [
+        "newThreadContract.ts",
+        "newThreadServer.ts",
+        "newThreadClient.ts",
+        "HandoffTurn.tsx"
+      ],
       "upstream": [
         "apps/web/src/composer-logic.ts",
         "apps/web/src/components/chat/composerSlashCommandSearch.ts",
@@ -918,7 +923,9 @@
         "packages/client-runtime/src/state/server.ts",
         "apps/server/src/orchestration-v2/runtimeLayer.ts",
         "apps/server/src/mcp/toolkits/thread/tools.ts",
-        "apps/server/src/mcp/toolkits/thread/handlers.ts"
+        "apps/server/src/mcp/toolkits/thread/handlers.ts",
+        "apps/web/src/components/chat/TimelineUserMessageRow.tsx",
+        "apps/web/src/components/chat/TimelineAssistantRows.tsx"
       ],
       "keywords": ["/new", "new thread", "handoff", "continue thread", "chain"]
     }

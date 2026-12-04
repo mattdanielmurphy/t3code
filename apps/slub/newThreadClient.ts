@@ -20,25 +20,31 @@ export async function requestNewThread(input: {
   environmentId: EnvironmentId;
   input: SlubNewThreadInput;
 }) {
-  toastManager.add(
-    stackedThreadToast({ type: "info", title: m(msg("Preparing thread handoff…")) }),
+  const progress = toastManager.add(
+    stackedThreadToast({
+      type: "loading",
+      title: m(msg("Writing a handoff for a fresh session…")),
+      timeout: 0,
+    }),
   );
   const result = await runAtomCommand(appAtomRegistry, commands.slubNewThread, input, {
     reportFailure: false,
   });
+  toastManager.close(progress);
   if (result._tag !== "Success") {
     toastManager.add(
-      stackedThreadToast({ type: "error", title: m(msg("Could not start a new thread")) }),
+      stackedThreadToast({ type: "error", title: m(msg("Could not start a fresh session")) }),
     );
     return null;
   }
   toastManager.add(
     stackedThreadToast({
       type: "success",
-      title:
+      title: m(msg("Handoff ready")),
+      description:
         result.value.path === "agent"
-          ? m(msg("New thread started with an agent brief"))
-          : m(msg("New thread started with saved history")),
+          ? m(msg("Your next message starts a fresh session from the brief."))
+          : m(msg("Your next message starts a fresh session from saved history.")),
     }),
   );
   return { ...result.value, threadId: ThreadId.make(result.value.threadId) };

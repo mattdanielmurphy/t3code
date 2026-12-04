@@ -2,7 +2,8 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   newThreadBriefPrompt,
   newThreadPath,
-  newThreadTitle,
+  handoffSeedText,
+  isHandoffPrompt,
   parseNewThreadCommand,
 } from "../newThreadContract.ts";
 
@@ -16,18 +17,16 @@ describe("/new", () => {
       expect(parseNewThreadCommand(text)).toBeNull();
   });
 
-  it("starts a numbered chain and takes its topic from the first heading", () => {
-    expect(newThreadTitle("Composer cleanup", "\n# Finish mobile\nDetails")).toBe(
-      "Composer cleanup 2 · Finish mobile",
-    );
+  it("marks its brief request so clients can fold that turn", () => {
+    const prompt = newThreadBriefPrompt("", []);
+    expect(isHandoffPrompt(prompt)).toBe(true);
+    expect(isHandoffPrompt("Write a brief")).toBe(false);
   });
 
-  it("keeps the chain name and increments only the leading chain number", () => {
-    expect(newThreadTitle("Composer 9 · Part 2", "## Verify /new")).toBe(
-      "Composer 10 · Verify /new",
-    );
-    expect(newThreadTitle("Release 2026", "Verify")).toBe("Release 2026 2 · Verify");
-    expect(newThreadTitle("", "")).toBe("Thread 2 · Continue");
+  it("seeds the fresh session with the brief and where the history lives", () => {
+    const seed = handoffSeedText("thread-1", "# Topic\nNext: tests\n");
+    expect(seed).toContain("# Topic\nNext: tests");
+    expect(seed).toContain("t3_thread_read on thread thread-1");
   });
 
   it("asks the warm agent only when idle and runnable", () => {

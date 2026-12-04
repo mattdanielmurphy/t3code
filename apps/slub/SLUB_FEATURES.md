@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 38 features covering 186 upstream overrides.
+Pinned to T3 v0.1.13: 38 features covering 187 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -554,7 +554,7 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
   - `apps/server/src/ws.ts`: 16 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/server.ts`: 8 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card.
   - `packages/client-runtime/src/state/server.ts`: 6 exact edits. Slub's settings-defaults commands on the environment server atoms.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 3 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 4 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 2 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for.
   - `apps/web/src/i18n/translations/de.json`: 6 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
@@ -647,7 +647,7 @@ Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-os
   - `apps/web/src/components/chat/useComposerSend.ts`: 13 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
   - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 4 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread.
   - `apps/web/src/composerDraftStore.ts`: 3 exact edits. thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 3 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 4 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 2 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for.
   - `apps/mobile/src/i18n/translations/de.json`: 3 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/es.json`: 3 exact edits. chain-rotation divider label; thinking-effort strings.
@@ -1008,13 +1008,13 @@ Keeps new-task drafts shared across web, desktop, and phone on their project ser
   - `packages/shared/src/telemetryId.ts`: `hashTelemetryId`
 - **Keywords the audit matches:** drafts, new task, sync, offline, attachments
 
-## /new: continue a thread with an agent brief
+## /new: fresh session in the same thread, from an agent brief
 
-Type /new (or /new <focus>) in a thread's composer: the thread's own agent writes a 40–120 line handoff brief linking every earlier thread in the chain, and a new nested thread opens with "Continuing from <parent>" plus that brief, same project, model and workspace, keeping the parent's thinking-level lock. It is titled <name> N+1 · <topic> and the parent shows "Continued in <child>". If the thread is busy, waiting on an approval or question, the provider is unavailable, or the brief fails, it falls back to a mechanical history handoff and a toast says which path ran. Agents can do the same with the t3_thread_new MCP tool.
+Type /new (or /new <focus>) in a thread's composer: the box clears at once and a toast shows progress. The thread's own agent writes a 40–120 line handoff brief; its request shows as one "/new · handing off to a fresh session" divider and the brief folds into one line (click to open). Your next message in the same thread starts a fresh agent session seeded with that brief (the chain stays one thread; sessions rotate behind it), with the usual "New session" divider and Undo. If the thread is busy, waiting on an approval or question, the provider is unavailable, or the brief fails, the seed is the saved history instead and the toast says so. The queued seed lives in server memory, so a restart before the next message drops it. Agents can do the same with the t3_thread_new MCP tool.
 
 - **ID:** `new-thread-continue`
 - **Overlaps upstream:** Composer slash command, server service, websocket method, MCP thread tool
-- **Slub files:** `newThreadContract.ts`, `newThreadServer.ts`, `newThreadClient.ts`
+- **Slub files:** `newThreadContract.ts`, `newThreadServer.ts`, `newThreadClient.ts`, `HandoffTurn.tsx`
 - **Upstream overrides:**
   - `apps/web/src/composer-logic.ts`: 1 exact edit. Continue a thread with /new and a handoff.
   - `apps/web/src/components/chat/composerSlashCommandSearch.ts`: 1 exact edit. Continue a thread with /new and a handoff.
@@ -1031,16 +1031,20 @@ Type /new (or /new <focus>) in a thread's composer: the thread's own agent write
   - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 9 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project.
   - `apps/server/src/mcp/toolkits/thread/tools.ts`: 8 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 4 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 2 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
 - **Upstream code it imports:**
-  - `apps/server/src/orchestration-v2/EventSink.ts`
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`
   - `apps/server/src/provider/ProviderRegistry.ts`
+  - `apps/web/src/components/chat/TimelineSystemDivider.tsx`: `TimelineSystemDivider`
   - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
   - `apps/web/src/i18n/messages.ts`: `m`
+  - `apps/web/src/lib/utils.ts`: `cn`
   - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/state/entities.ts`: `readThreadTurnItems`
   - `apps/web/src/state/server.ts`: `serverEnvironment`
   - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `AtomCommand`
-  - `packages/contracts/src/index.ts`: `CommandId`, `EventId`, `MessageId`, `ThreadId`, `TurnItemId`, `OrchestrationV2TurnItem`, `EnvironmentId`
+  - `packages/contracts/src/index.ts`: `CommandId`, `MessageId`, `ThreadId`, `EnvironmentId`, `ScopedThreadRef`
   - `packages/provider-core/src/server/handoffBudget.ts`: `historicalMessage`, `renderHistory`, `selectHistory`
   - `packages/shared/src/threadLinks.ts`: `formatThreadLink`
 - **Keywords the audit matches:** /new, new thread, handoff, continue thread, chain

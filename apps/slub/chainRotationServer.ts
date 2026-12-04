@@ -46,6 +46,14 @@ type RotationProjection = Pick<
   | "contextTransfers"
 >;
 
+// In memory: a restart drops a queued /new handoff and the next message keeps the old session.
+const pendingHandoffs = new Map<string, string>();
+
+/** `/new` queues its brief; the thread's next message starts a fresh session seeded with it. */
+export function queueHandoffSeed(threadId: string, seed: string) {
+  pendingHandoffs.set(threadId, seed);
+}
+
 /** A decision to start a fresh session from the summary, with the seed it will be given. */
 export interface SlubRotationPlan {
   readonly seedText: string;
@@ -92,14 +100,6 @@ export const planSlubRotation = Effect.fn("SlubChainRotation.plan")(function* (i
   readonly backgroundWork: Effect.Effect<boolean>;
 }) {
   const { command, projection } = input;
-  // Without the settings service the off switch cannot be honoured, so nothing rotates.
-  const settingsService = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
-  if (Option.isNone(settingsService)) return null;
-  const settings = rotationSettings(
-    yield* settingsService.value.getSettings.pipe(Effect.orElseSucceed(() => ({}))),
-  );
-  if (!settings.enabled) return null;
-
   const modelInstanceId = (command.modelSelection ?? projection.thread.modelSelection).instanceId;
   const activeProviderThread = projection.providerThreads.find(
     (candidate) => candidate.id === projection.thread.activeProviderThreadId,
@@ -123,6 +123,34 @@ export const planSlubRotation = Effect.fn("SlubChainRotation.plan")(function* (i
       (transfer) =>
         transfer.targetThreadId === projection.thread.id && transfer.status === "pending",
     );
+  const handoff = pendingHandoffs.get(projection.thread.id);
+  if (
+    handoff !== undefined &&
+    lastRun !== undefined &&
+    !openWork &&
+    mode !== "steer_active" &&
+    mode !== "restart_active" &&
+    mode !== "defer_start" &&
+    command.createdBy !== "system" &&
+    !isSlashCommand(command) &&
+    !(yield* input.backgroundWork)
+  ) {
+    pendingHandoffs.delete(projection.thread.id);
+    return {
+      seedText: handoff,
+      lastRunOrdinal: lastRun.ordinal,
+      contextBasis: "estimated",
+      contextTokens: 0,
+    } satisfies SlubRotationPlan;
+  }
+  // Without the settings service the off switch cannot be honoured, so nothing rotates.
+  const settingsService = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+  if (Option.isNone(settingsService)) return null;
+  const settings = rotationSettings(
+    yield* settingsService.value.getSettings.pipe(Effect.orElseSucceed(() => ({}))),
+  );
+  if (!settings.enabled) return null;
+
   const boundary = contextBoundaryOrdinal(projection);
   const sinceBoundary = new Set(
     projection.runs.filter((run) => run.ordinal >= boundary).map((run) => run.id),

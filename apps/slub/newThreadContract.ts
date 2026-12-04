@@ -25,15 +25,13 @@ export function parseNewThreadCommand(text: string): { focus: string } | null {
   return match === null ? null : { focus: match[1]?.trim() ?? "" };
 }
 
-const shortTitle = (text: string) => text.replace(/\s+/g, " ").trim().slice(0, 80);
-
-export function newThreadTitle(parent: string, brief: string): string {
-  const chain = /^(.*?) ([1-9]\d*) · /u.exec(parent);
-  const name = shortTitle(chain?.[1] ?? parent) || "Thread";
-  const number = chain === null ? 2 : Number(chain[2]) + 1;
-  const heading = brief.split(/\r?\n/).find((line) => line.trim() !== "");
-  const topic = shortTitle((heading ?? "Continue").replace(/^\s*#{1,6}\s*/, "")) || "Continue";
-  return `${name} ${number} · ${topic}`;
+/** What the fresh session reads before the user's next message. */
+export function handoffSeedText(threadId: string, brief: string): string {
+  return [
+    "The previous agent session on this thread was retired with /new. You are a fresh session continuing the same conversation with the same user. Start from this handoff brief, written by the previous session.",
+    brief.trim(),
+    `The full earlier history is available with t3_thread_read on thread ${threadId}. Read it only if the request needs detail the brief leaves out.`,
+  ].join("\n\n");
 }
 
 export function newThreadPath(input: {
@@ -47,9 +45,17 @@ export function newThreadPath(input: {
   return { path: "agent", reason: null };
 }
 
+/** The brief request's first line; clients fold the turn it starts. */
+export const HANDOFF_PROMPT_PREFIX =
+  "Write only a short handoff brief for a fresh agent session that will continue this thread.";
+
+export function isHandoffPrompt(text: string): boolean {
+  return text.startsWith(HANDOFF_PROMPT_PREFIX);
+}
+
 export function newThreadBriefPrompt(focus: string, links: ReadonlyArray<string>): string {
   return [
-    "Write only a short handoff brief for a new thread continuing this work. Do not perform any other work or start a thread yourself.",
+    `${HANDOFF_PROMPT_PREFIX} Do not perform any other work or start a thread yourself.`,
     "Use 40–120 lines at most. Start with a one-line topic heading. Cover: what we're working on, what's done, what's next, what to keep in mind, and key files/commands. Preserve unresolved requests, decisions, constraints and verification gaps. Never include secrets.",
     "Include these earlier threads in the chain, keeping their links intact:",
     ...links,
