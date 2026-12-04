@@ -12,6 +12,14 @@
 
 > I want a way to click an element in a special way (super long hold or click with some modifier), and immediately have a text box open up where I can give feedback on THAT UI element in THAT app. It should get saved as a draft, which will then be taken care of eventually with our smart queueing system that groups like tasks.
 
+## 2026-12-03 · Project guess at Send, with a play-chooser and an agent that double-checks
+
+**Idea (Matt):** Stop guessing while typing (distracting). When you send a draft with no project, run a smarter model then, and show a chooser like the trackpad mixer's play chooser: the pick, a couple of likely alternatives, No project, and it goes with the pick after ~3 s if you do nothing. If the agent then sees it was put in the wrong project, it stops, asks you, moves its own thread and cleans up what it changed.
+
+> honestly, this auto-project chooser thing is so bad that it's more annoying than it's worth atm. But surely we can use a SLIGHTLY smarter model for this … I think what it should be is, if you don't pick a project, when you submit the prompt, it should run the model to guess the project, and it'll work like the vol key mixer's play/pause button … AND I like the idea that, if it chooses the project automatically, and then realizes it could be wrong, it stops and asks the user clarification, and switches the project itself and cleans up any mess it made.
+
+**Take:** Strong, and it is step one of the Send preview idea below (same countdown card, one decision instead of many). The bigger accuracy lever is context, not the model: the guesser sees only names, folders and 3 thread titles, so "vol key mixer" had nothing tying it to trackpad-mixer. Send each project's README opening lines and ~10 recent titles, use Claude Sonnet 5.5 via OpenRouter (about 1 cent a send), and remember your corrections as examples. "Every time" is out of reach for vague drafts ("fix this"); that is what the chooser and the agent's double-check cover. The agent half mostly exists (`t3_thread_move`); it needs a note on the first message saying the project was auto-picked, with the alternatives. Size: medium.
+
 ## 2026-12-01 · ⌘N starts projectless and guesses the project as you type
 
 **Idea (Matt):** ⌘N should open what ⌘⌥N opens (a new thread with no project). As you write, even when you only paste a screenshot and before you send, a cheap model guesses the project from the content. The send button then says "Send to X", with a way to pick another project, create a new one, or keep it projectless.
