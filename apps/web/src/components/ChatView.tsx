@@ -69,6 +69,7 @@ import { heldComposerSendBannerItem } from "./chat/ComposerHeldSendBanner";
 import { armFreshSession, disarmFreshSession, useFreshSessionArmed } from "./chat/freshSessionArms";
 import { cancelHeldComposerSend, useComposerSendHeld } from "./chat/preparingComposerImages";
 import { useUsageLimitsPanel } from "./chat/useUsageLimitsPanel";
+import { UsageStrip } from "./chat/UsageStrip";
 import { useWorktreeSetup } from "./chat/useWorktreeSetup";
 import { useChatShortcuts } from "./chat/useChatShortcuts";
 import { ChatBannerLane } from "./chat/ChatBannerLane";
@@ -1525,12 +1526,12 @@ export default function ChatView(props: ChatViewProps) {
           activePendingApproval?.requestId ?? activePendingUserInput?.requestId ?? "",
         ].join(":");
   const {
-    banner: usageLimitsBanner,
+    pinned: usageLimitsPinned,
+    unpin: unpinUsageLimits,
     offered: usageLimitsOffered,
     open: openUsageLimits,
     clearFor: clearUsageLimitsFor,
   } = useUsageLimitsPanel({
-    environmentId,
     threadKey: routeThreadKey,
     panelKey: usageLimitsKey,
     providerInstanceId: activeProviderInstanceId,
@@ -2849,7 +2850,6 @@ export default function ChatView(props: ChatViewProps) {
       deriveProviderExtensionStatuses(serverProjection),
     );
     const extensionStatusItems = extensionStatusBanner === null ? [] : [extensionStatusBanner];
-    const usageLimitsItems = usageLimitsBanner === null ? [] : [usageLimitsBanner];
     const projectCloneItems = projectCloneBannerItem === null ? [] : [projectCloneBannerItem];
     // An approval's feedback goes to that approval; the armed session waits for the next message.
     const freshSessionItems =
@@ -2870,7 +2870,6 @@ export default function ChatView(props: ChatViewProps) {
         ...fallbackItems,
         ...limitRecoveryItems,
         ...extensionStatusItems,
-        ...usageLimitsItems,
         ...projectCloneItems,
         ...freshSessionItems,
         ...heldSendItems,
@@ -2882,7 +2881,6 @@ export default function ChatView(props: ChatViewProps) {
       ...fallbackItems,
       ...limitRecoveryItems,
       ...extensionStatusItems,
-      ...usageLimitsItems,
       ...projectCloneItems,
       ...freshSessionItems,
       ...heldSendItems,
@@ -3797,6 +3795,19 @@ export default function ChatView(props: ChatViewProps) {
               )}
             </div>
 
+            {activeProviderInstanceId !== null && !embedded ? (
+              <div className="pointer-events-none absolute right-2 bottom-[env(safe-area-inset-bottom)] z-30 flex h-4 items-center justify-end sm:h-5">
+                <UsageStrip
+                  environmentId={environmentId}
+                  providerInstanceId={activeProviderInstanceId}
+                  model={activeUsageModel}
+                  providers={providerStatuses}
+                  sources={serverConfig?.usageLimitSources ?? EMPTY_USAGE_LIMIT_SOURCES}
+                  pinned={usageLimitsPinned}
+                  onUnpin={unpinUsageLimits}
+                />
+              </div>
+            ) : null}
             <div
               {...workspaceAreaProps(
                 "composer",
