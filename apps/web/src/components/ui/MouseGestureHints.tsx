@@ -19,17 +19,15 @@ export function MouseGestureHints() {
           ["comment", MouseIcon, MessageSquareIcon],
           ["zoom", HandIcon, ExpandIcon],
         ] as const
-      ).map(([key, Input, Action]) =>
-        Input && Action ? (
-          <span
-            key={key}
-            className="flex items-center gap-1 rounded bg-popover/95 p-1 text-popover-foreground shadow-sm ring-1 ring-border"
-          >
-            <Input className="size-3" />
-            <Action className="size-3" />
-          </span>
-        ) : null,
-      )}
+      ).map(([key, Input, Action]) => (
+        <span
+          key={key}
+          className="flex items-center gap-1 rounded bg-popover/95 p-1 text-popover-foreground shadow-sm ring-1 ring-border"
+        >
+          <Input className="size-3" />
+          <Action className="size-3" />
+        </span>
+      ))}
     </span>
   );
 }
