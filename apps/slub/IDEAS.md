@@ -665,3 +665,9 @@ Chat pieces are built as hud-kit components first (Mac + iPhone + iPad), the `~/
 - **Risk:** a busy home thread queues your second message. Fix: the home thread starts a worker for anything that takes more than a few minutes, so it stays free to listen.
 - **Non-project threads:** one home thread for each kind (Life, School…), shown in the same grid.
   Size: grid small to medium; pinned home thread small; digest piping small; nesting workers under a home thread medium.
+
+## 2026-12-03 · Send a queued message to a side chat instead of waiting
+
+**Idea (Matt):** when a message or steer is queued because the thread is busy, offer to hand it to a side chat that answers right away, at the cost of extra tokens. "it's not something we're going to do right now, but save it". Came up from the one-home-thread-per-project idea, where a busy home thread makes you wait (Matt is fine with that wait).
+
+**Take:** Strong and small, because side chats already exist: a side chat is a fork of the thread (`lineage.sideChat`), shown as a tab in the parent's right panel. The new part is one action on a queued message, "Ask in a side chat now", that forks and sends it there. Cost is low while the parent is busy, because its cache is warm, so the fork re-reads the history at the cached price. Watch-outs: the fork sees only finished turns, not what the busy turn is doing right now, so tell the side chat a turn is running; and it could edit the same files at the same time, so side chats from a queued message should default to answering, not editing. Pairs with "Side chats in the sidebar" (2026-12-02). Size: small.
