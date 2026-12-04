@@ -55,3 +55,11 @@ Honest take: the goal (one bar, not two) is right, but making Slub Code reach un
 Item: weekly % only; session appears only when it's near or over pace; hover expands to the full panel (session, weekly, weekly per model). The bar already has a usage-pace gauge (hud-kit `UsageGauge`), so check it isn't showing the same numbers twice.
 
 Size: medium (Slub strip + publish to the bar)
+
+## Agent offers "Settle" at the end of its reply (2026-12-04)
+
+Matt: > When an agent believes it's actually time to settle the thread, in its response should be a notable button at the bottom of the agent's response that the user can click to settle it (and optionally leave a note... they click settle, and a textbox opens to leave a note). So, save draft should only appear when you're typing, and the settle button should only ever appear next to the submit button when you've typed something.
+
+Honest take: strong. It moves the "is this done?" call to the agent, who knows, and keeps the composer clean. Build it as an agent-facing MCP tool or reply marker ("suggest settle") that renders a button under that reply; clicking opens a one-line note box, then settles. The composer part (Settle and Save only while typing) is in the composer build now.
+
+Size: medium
