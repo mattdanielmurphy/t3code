@@ -29,6 +29,7 @@ import { cn } from "~/lib/utils";
 import { HtmlRenderDocument } from "../files/BrowserDocumentFrame";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
+import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { HtmlRenderDialog } from "./HtmlRenderDialog";
 
 const Choice = Schema.Literals(["X", "Y", "Not sure", "Like both", "Like neither"]);
@@ -171,18 +172,23 @@ export function DesignRoundCard(props: {
                 ))}
                 <div className="order-2 flex flex-col items-center gap-2 self-stretch border-x border-border px-1.5 pt-10">
                   {middle.map(([choice, Icon, title]) => (
-                    <Button
-                      key={choice}
-                      title={title}
-                      aria-label={title}
-                      aria-pressed={answer === choice}
-                      size="icon"
-                      variant={answer === choice ? "default" : "ghost"}
-                      disabled={disabled}
-                      onClick={() => pick(step, choice)}
-                    >
-                      <Icon className="size-5" />
-                    </Button>
+                    <Tooltip key={choice}>
+                      <TooltipTrigger
+                        render={
+                          <Button
+                            aria-label={title}
+                            aria-pressed={answer === choice}
+                            size="icon"
+                            variant={answer === choice ? "default" : "ghost"}
+                            disabled={disabled}
+                            onClick={() => pick(step, choice)}
+                          />
+                        }
+                      >
+                        <Icon className="size-5" />
+                      </TooltipTrigger>
+                      <TooltipPopup side="right">{title}</TooltipPopup>
+                    </Tooltip>
                   ))}
                 </div>
               </div>
@@ -352,7 +358,7 @@ function DesignOption(props: {
           />
         ) : null}
         <span
-          title={gt("Shown at this size")}
+          aria-label={gt("Shown at this size")}
           className="pointer-events-none absolute bottom-1.5 start-1.5 rounded bg-popover/90 px-1.5 py-0.5 text-xs tabular-nums text-popover-foreground ring-1 ring-border"
         >
           {Math.round(scale * 100)}%
@@ -365,24 +371,29 @@ function DesignOption(props: {
         ) : null}
         <div className="pointer-events-none absolute end-1.5 top-1.5 flex gap-1 opacity-0 transition-opacity group-focus-within/option:opacity-100 group-hover/option:opacity-100 pointer-coarse:opacity-100">
           {tools.map(([title, Icon, onClick]) => (
-            <Button
-              key={title}
-              title={title}
-              aria-label={`${title} · ${props.label}`}
-              className="pointer-events-auto"
-              variant="glass"
-              size="icon"
-              disabled={props.disabled}
-              onClick={onClick}
-            >
-              <Icon className="size-5" />
-            </Button>
+            <Tooltip key={title}>
+              <TooltipTrigger
+                render={
+                  <Button
+                    aria-label={`${title} · ${props.label}`}
+                    className="pointer-events-auto"
+                    variant="glass"
+                    size="icon"
+                    disabled={props.disabled}
+                    onClick={onClick}
+                  />
+                }
+              >
+                <Icon className="size-5" />
+              </TooltipTrigger>
+              <TooltipPopup side="bottom">{title}</TooltipPopup>
+            </Tooltip>
           ))}
         </div>
         {props.picked ? null : (
           <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center opacity-0 transition-opacity group-focus-within/option:opacity-100 group-hover/option:opacity-100 pointer-coarse:opacity-100">
             <Button
-              className="pointer-events-auto shadow-md"
+              className="pointer-events-auto"
               aria-label={gt("Pick {option}", { option: props.label })}
               disabled={props.disabled}
               onClick={props.onPick}
