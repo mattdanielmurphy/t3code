@@ -4,27 +4,30 @@ import {
   type EnvironmentId,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
-import { htmlRenderFileName, htmlRenderFrameHeight } from "@t3tools/shared/htmlRender";
+import {
+  HTML_RENDER_COLUMN_WIDTH,
+  htmlRenderFileName,
+  htmlRenderFrameHeight,
+} from "@t3tools/shared/htmlRender";
 import { T, useGT } from "gt-react";
 import {
   BanIcon,
   CheckIcon,
   CircleHelpIcon,
-  EqualIcon,
-  Maximize2Icon,
-  SquareDashedMousePointerIcon,
   CircleSlashIcon,
+  EqualIcon,
+  MessageSquareIcon,
+  SquareDashedMousePointerIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import * as Schema from "effect/Schema";
 import { getLocalStorageItem, setLocalStorageItem } from "~/hooks/useLocalStorage";
 
 import { useLongLivedAssetUrl } from "~/assets/longLivedAssetUrls";
-import { useMouseGestures } from "~/hooks/useMouseGestures";
 import { observeResize } from "~/lib/observeResize";
+import { cn } from "~/lib/utils";
 import { HtmlRenderDocument } from "../files/BrowserDocumentFrame";
 import { Button } from "../ui/button";
-import { MouseGestureHints } from "../ui/MouseGestureHints";
 import { Textarea } from "../ui/textarea";
 import { HtmlRenderDialog } from "./HtmlRenderDialog";
 
@@ -34,6 +37,7 @@ const SavedRound = Schema.Struct({
   source: Schema.String,
   round: Schema.Struct({ title: Schema.String, steps: Schema.Array(DesignRoundStep) }),
   answers: Schema.Record(Schema.String, Choice),
+  submitted: Schema.optional(Schema.Boolean),
 });
 function readSavedRound(key: string) {
   try {
@@ -66,8 +70,8 @@ export function DesignRoundCard(props: {
     const retained = round.steps.filter((step) => answers[stepId(step)] || step === current);
     const ids = new Set(retained.map(stepId));
     setSaved({
+      ...saved,
       source,
-      answers,
       round: {
         title: props.round.title,
         steps: [...retained, ...props.round.steps.filter((step) => !ids.has(stepId(step)))],
@@ -84,8 +88,8 @@ export function DesignRoundCard(props: {
   }, [storageKey, saved]);
   const [error, setError] = useState(false);
   const [sending, setSending] = useState(false);
-  const complete = round.steps.every((step) => answers[stepId(step)]);
   const active = round.steps.find((step) => !answers[stepId(step)]);
+  const disabled = !props.onSend || sending;
   const send = async (text: string) => {
     if (!props.onSend) return false;
     setSending(true);
@@ -98,108 +102,85 @@ export function DesignRoundCard(props: {
     setSending(false);
     return success;
   };
-  const pick = async (step: Step, choice: Choice, feedback?: string) => {
+  const line = (step: Step, text: string) =>
+    `Design round: ${props.round.title}\n${step.key} · ${step.question}: ${text}`;
+  const pick = async (step: Step, choice: Choice) => {
     const next = { ...answers, [stepId(step)]: choice };
     const done = round.steps.every((entry) => next[stepId(entry)]);
-    if (!done && (feedback || (choice !== "X" && choice !== "Y"))) {
-      if (
-        !(await send(
-          `Design round: ${props.round.title}\n${step.key} · ${step.question}: ${choice}${feedback ? `\n${feedback}` : ""}`,
-        ))
-      )
-        return;
+    if (saved.submitted) {
+      if (!(await send(line(step, `changed to ${choice}`)))) return;
+    } else if (done) {
+      const summary = round.steps
+        .map((entry) => `- ${entry.key} · ${entry.question}: ${next[stepId(entry)]}`)
+        .join("\n");
+      if (!(await send(`## Answers\n\nDesign round: ${props.round.title}\n${summary}`))) return;
+    } else if (choice !== "X" && choice !== "Y") {
+      if (!(await send(line(step, choice)))) return;
     }
-    if (
-      done &&
-      !(await send(
-        `## Answers\n\nDesign round: ${props.round.title}\n${round.steps.map((entry) => `- ${entry.key} · ${entry.question}: ${next[stepId(entry)]}`).join("\n")}${feedback ? `\n\nComment on ${step.key}: ${feedback}` : ""}`,
-      ))
-    )
-      return;
-    setSaved({ ...saved, answers: next });
+    setSaved({ ...saved, answers: next, submitted: saved.submitted || done });
   };
-  const hate = (step: Step, label: "X" | "Y") =>
-    void send(
-      `Design round: ${props.round.title}\n${step.key} · ${step.question}: I hate ${label}`,
-    );
+  const middle = [
+    ["Not sure", CircleHelpIcon, gt("Not sure")],
+    ["Like both", EqualIcon, gt("Like both")],
+    ["Like neither", CircleSlashIcon, gt("Like neither")],
+  ] as const;
   return (
-    <section aria-label={props.round.title} className="space-y-2 text-card-foreground">
+    <section aria-label={props.round.title} className="space-y-3 text-card-foreground">
       <h3 className="text-sm font-medium">{props.round.title}</h3>
       {round.steps
         .filter((step) => answers[stepId(step)] || step === active)
-        .map((step, index) =>
-          answers[stepId(step)] ? (
-            <div
-              key={stepId(step)}
-              className="flex items-center gap-1 rounded-lg border border-border bg-card px-3 py-2 text-xs text-muted-foreground"
-            >
-              <CheckIcon className="size-3 shrink-0" />
-              {gt("Step {number} · {question}: {choice}", {
-                number: index + 1,
-                question: step.question,
-                choice: answers[stepId(step)],
-              })}
-            </div>
-          ) : (
+        .map((step, index) => {
+          const answer = answers[stepId(step)];
+          return (
             <div
               key={stepId(step)}
               className="space-y-2 rounded-lg border border-border bg-card p-3"
             >
-              <p className="text-sm">{step.question}</p>
+              <p className="flex items-center gap-1.5 text-sm">
+                {answer ? <CheckIcon className="size-4 shrink-0 text-primary" /> : null}
+                {gt("Step {number} · {question}", { number: index + 1, question: step.question })}
+              </p>
               {step.why ? <p className="text-xs text-muted-foreground">{step.why}</p> : null}
-              <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-2">
-                <DesignOption
-                  option={step.X}
-                  label="X"
-                  environmentId={props.environmentId}
-                  threadRef={props.threadRef}
-                  disabled={!props.onSend || sending}
-                  onPick={(feedback) => pick(step, "X", feedback)}
-                  onHate={() => hate(step, "X")}
-                />
-                <div className="flex flex-col items-center gap-2 self-stretch border-x border-border px-1 pt-6">
-                  {(
-                    [
-                      ["Not sure", CircleHelpIcon, gt("Not sure")],
-                      ["Like both", EqualIcon, gt("Like both")],
-                      ["Like neither", CircleSlashIcon, gt("Like neither")],
-                    ] as const
-                  ).map(([choice, Icon, title]) => (
+              <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3">
+                {(["X", "Y"] as const).map((label) => (
+                  <DesignOption
+                    key={label}
+                    option={step[label]}
+                    label={label}
+                    picked={answer === label}
+                    environmentId={props.environmentId}
+                    threadRef={props.threadRef}
+                    disabled={disabled}
+                    onPick={() => void pick(step, label)}
+                    onComment={(text) => send(line(step, `Comment on ${label}: ${text}`))}
+                    onHate={() => void send(line(step, `I hate ${label}`))}
+                    className={label === "X" ? "order-1" : "order-3"}
+                  />
+                ))}
+                <div className="order-2 flex flex-col items-center gap-2 self-stretch border-x border-border px-1.5 pt-10">
+                  {middle.map(([choice, Icon, title]) => (
                     <Button
                       key={choice}
                       title={title}
                       aria-label={title}
-                      size="icon-xs"
-                      variant="ghost"
-                      disabled={!props.onSend || sending}
+                      aria-pressed={answer === choice}
+                      size="icon"
+                      variant={answer === choice ? "default" : "ghost"}
+                      disabled={disabled}
                       onClick={() => void pick(step, choice)}
                     >
-                      <Icon className="size-4" />
+                      <Icon className="size-5" />
                     </Button>
                   ))}
                 </div>
-                <DesignOption
-                  option={step.Y}
-                  label="Y"
-                  environmentId={props.environmentId}
-                  threadRef={props.threadRef}
-                  disabled={!props.onSend || sending}
-                  onPick={(feedback) => pick(step, "Y", feedback)}
-                  onHate={() => hate(step, "Y")}
-                />
               </div>
             </div>
-          ),
-        )}
+          );
+        })}
       {error ? (
         <p role="alert" className="text-xs text-destructive">
-          <T>Could not send feedback. Choose again to retry.</T>
+          <T>Could not send feedback. Try again.</T>
         </p>
-      ) : null}
-      {complete ? (
-        <span className="sr-only">
-          <T>Round complete</T>
-        </span>
       ) : null}
     </section>
   );
@@ -208,11 +189,14 @@ export function DesignRoundCard(props: {
 function DesignOption(props: {
   option: Step["X"];
   label: "X" | "Y";
+  picked: boolean;
   environmentId: EnvironmentId;
   threadRef?: ScopedThreadRef | undefined;
   disabled: boolean;
-  onPick: (feedback?: string) => Promise<void>;
+  onPick: () => void;
+  onComment: (text: string) => Promise<boolean>;
   onHate: () => void;
+  className?: string;
 }) {
   const gt = useGT();
   const { option } = props;
@@ -229,37 +213,52 @@ function DesignOption(props: {
   const [markup, setMarkup] = useState(false);
   const [box, setBox] = useState<Box | null>(null);
   const [start, setStart] = useState<{ x: number; y: number } | null>(null);
-  const [width, setWidth] = useState(320);
+  const [width, setWidth] = useState(HTML_RENDER_COLUMN_WIDTH);
   const [height, setHeight] = useState<number>();
-  const pageHeight = htmlRenderFrameHeight(option.page, width, height);
-  const gestures = useMouseGestures({
-    onChoose: () => {
-      if (!props.disabled) void props.onPick();
-    },
-    onComment: () => {
-      if (!props.disabled) setCommenting(true);
-    },
-    onHold: () => setExpanded(true),
-  });
+  const scale = Math.min(1, width / HTML_RENDER_COLUMN_WIDTH);
+  const pageHeight = htmlRenderFrameHeight(option.page, HTML_RENDER_COLUMN_WIDTH, height);
   const measure = (element: HTMLDivElement) => {
     setWidth(element.clientWidth);
     return observeResize(element, ([entry]) => {
       if (entry) setWidth(entry.contentRect.width);
     });
   };
+  const sendComment = async () => {
+    const text = `${comment}${box ? `\nBox (fractions of the option): ${JSON.stringify(box)}` : ""}`;
+    if (await props.onComment(text)) {
+      setComment("");
+      setCommenting(false);
+      setBox(null);
+    }
+  };
+  const tools = [
+    [gt("Comment"), MessageSquareIcon, () => setCommenting(true)],
+    [gt("Mark up"), SquareDashedMousePointerIcon, () => setMarkup((value) => !value)],
+    [gt("I hate this"), BanIcon, props.onHate],
+  ] as const;
   return (
-    <div className="group/gesture relative min-w-0 space-y-1">
+    <div className={cn("group/option min-w-0 space-y-1", props.className)}>
       <p className="text-xs font-medium">
         {props.label} · {option.title}
       </p>
       <p className="text-xs text-muted-foreground">{option.description}</p>
       <div
         ref={measure}
-        className="relative overflow-hidden rounded border border-border"
-        style={{ height: pageHeight }}
+        className={cn(
+          "relative overflow-hidden rounded-md border border-border",
+          props.picked && "ring-2 ring-primary ring-offset-2 ring-offset-card",
+        )}
+        style={{ height: pageHeight * scale }}
       >
         {asset._tag === "Success" ? (
-          <div className="pointer-events-none" style={{ width, height: pageHeight }}>
+          <div
+            className="pointer-events-none origin-top-left"
+            style={{
+              width: HTML_RENDER_COLUMN_WIDTH,
+              height: pageHeight,
+              transform: scale < 1 ? `scale(${scale})` : undefined,
+            }}
+          >
             <HtmlRenderDocument
               src={asset.url}
               title={option.title}
@@ -269,17 +268,15 @@ function DesignOption(props: {
             />
           </div>
         ) : (
-          <span className="text-xs text-muted-foreground">
+          <span className="p-2 text-xs text-muted-foreground">
             <T>Loading preview…</T>
           </span>
         )}
         <button
           type="button"
-          aria-label={gt("Choose {option}", { option: props.label })}
-          disabled={props.disabled}
-          aria-pressed={commenting}
-          className="absolute inset-0 cursor-pointer aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-primary"
-          {...gestures}
+          aria-label={gt("Zoom {option}", { option: props.label })}
+          className="absolute inset-0 cursor-zoom-in"
+          onClick={() => setExpanded(true)}
         />
         {markup ? (
           <div
@@ -288,11 +285,10 @@ function DesignOption(props: {
             className="absolute inset-0 cursor-crosshair touch-none"
             onPointerDown={(event) => {
               const rect = event.currentTarget.getBoundingClientRect();
-              const point = {
+              setStart({
                 x: (event.clientX - rect.left) / rect.width,
                 y: (event.clientY - rect.top) / rect.height,
-              };
-              setStart(point);
+              });
               setBox(null);
               event.currentTarget.setPointerCapture(event.pointerId);
             }}
@@ -330,40 +326,47 @@ function DesignOption(props: {
             }}
           />
         ) : null}
-        <div className="absolute end-1 top-1 z-10 flex gap-1 opacity-0 group-hover/gesture:opacity-100 group-focus-within/gesture:opacity-100 pointer-coarse:opacity-100">
-          <Button
-            title={gt("Zoom")}
-            aria-label={gt("Zoom {option}", { option: props.label })}
-            variant="glass"
-            size="icon-xs"
-            onClick={() => setExpanded(true)}
-          >
-            <Maximize2Icon />
-          </Button>
-          <Button
-            title={gt("Markup")}
-            aria-label={gt("Markup {option}", { option: props.label })}
-            variant="glass"
-            size="icon-xs"
-            disabled={props.disabled}
-            onClick={() => setMarkup((value) => !value)}
-          >
-            <SquareDashedMousePointerIcon />
-          </Button>
-          <Button
-            title={gt("I hate this")}
-            aria-label={gt("I hate {option}", { option: props.label })}
-            variant="glass"
-            size="icon-xs"
-            disabled={props.disabled}
-            onClick={props.onHate}
-          >
-            <BanIcon />
-          </Button>
+        <span
+          title={gt("Shown at this size")}
+          className="pointer-events-none absolute bottom-1.5 start-1.5 rounded bg-popover/90 px-1.5 py-0.5 text-xs tabular-nums text-popover-foreground ring-1 ring-border"
+        >
+          {Math.round(scale * 100)}%
+        </span>
+        {props.picked ? (
+          <span className="pointer-events-none absolute start-1.5 top-1.5 flex items-center gap-1 rounded bg-primary px-1.5 py-0.5 text-xs font-medium text-primary-foreground">
+            <CheckIcon className="size-3.5" />
+            <T>Picked</T>
+          </span>
+        ) : null}
+        <div className="pointer-events-none absolute end-1.5 top-1.5 flex gap-1 opacity-0 transition-opacity group-focus-within/option:opacity-100 group-hover/option:opacity-100 pointer-coarse:opacity-100">
+          {tools.map(([title, Icon, onClick]) => (
+            <Button
+              key={title}
+              title={title}
+              aria-label={`${title} · ${props.label}`}
+              className="pointer-events-auto"
+              variant="glass"
+              size="icon"
+              disabled={props.disabled}
+              onClick={onClick}
+            >
+              <Icon className="size-5" />
+            </Button>
+          ))}
         </div>
-        <div className="pointer-events-none absolute bottom-1 end-1">
-          <MouseGestureHints />
-        </div>
+        {props.picked ? null : (
+          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center opacity-0 transition-opacity group-focus-within/option:opacity-100 group-hover/option:opacity-100 pointer-coarse:opacity-100">
+            <Button
+              className="pointer-events-auto shadow-md"
+              aria-label={gt("Pick {option}", { option: props.label })}
+              disabled={props.disabled}
+              onClick={props.onPick}
+            >
+              <CheckIcon className="size-4" />
+              <T>Pick</T>
+            </Button>
+          </div>
+        )}
       </div>
       {commenting ? (
         <div className="space-y-1">
@@ -377,11 +380,7 @@ function DesignOption(props: {
             <Button
               size="xs"
               disabled={props.disabled || !comment.trim()}
-              onClick={() =>
-                void props.onPick(
-                  `${comment}${box ? `\nBox (normalized coordinates): ${JSON.stringify(box)}` : ""}`,
-                )
-              }
+              onClick={() => void sendComment()}
             >
               <T>Send comment</T>
             </Button>

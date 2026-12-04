@@ -3273,10 +3273,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "на компьютере, который открыл эту страницу"
-      ]
+      "c": [" ", "на компьютере, который открыл эту страницу"]
     }
   ],
   "b2d53b4d1d48fbef": [
@@ -3288,10 +3285,7 @@
     {
       "t": "span",
       "i": 2,
-      "c": [
-        " ",
-        "· этот доступ получит любой, кто это запустит"
-      ]
+      "c": [" ", "· этот доступ получит любой, кто это запустит"]
     }
   ],
   "c54cc9c75db9dc58": "Подтверждайте только тот вход, который вы только что начали.",
@@ -3687,22 +3681,22 @@
   "3623415b5324335d": "Нажмите, чтобы показать аккаунт",
   "198ebc7ab395b090": "Нажмите, чтобы скрыть аккаунт",
   "6df4c22a9ae17336": "Управление использованием",
-  "cfb9b5b37aea3382": "Step {number} · {question}: {choice}",
   "a6cd16b0d4026044": "Not sure",
   "f68d2bd98b7569a8": "Like both",
   "2c0bd9098e8026dd": "Like neither",
-  "92f6e9106c6c28a1": "Choose {option}",
-  "f56a71b09a036d55": "Draw a box",
-  "b3c7b7342f92fb6b": "Zoom",
-  "2d3787f9183e8452": "Zoom {option}",
-  "97eef253deaa544c": "Markup",
-  "250641b32be1a41d": "Markup {option}",
+  "643b92cb42c9290b": "Step {number} · {question}",
+  "d75a4605696c3c8b": "Comment",
+  "96dea1a22fe7ca10": "Mark up",
   "5cacf11443b90e86": "I hate this",
-  "76c89fba468704a8": "I hate {option}",
+  "2d3787f9183e8452": "Zoom {option}",
+  "f56a71b09a036d55": "Draw a box",
+  "8a204e13bc344916": "Shown at this size",
+  "bcd057db567e6c82": "Pick {option}",
   "4b87304cb82a38ab": "Comment on {option}",
-  "07a05678adbfa350": "Could not send feedback. Choose again to retry.",
-  "b32d16ca24411982": "Round complete",
+  "2aca30260a1a91ad": "Could not send feedback. Try again.",
   "b725c61c6d7808ab": "Loading preview…",
+  "eb8fa727806fea08": "Picked",
+  "40cb01930918647b": "Pick",
   "038643e676d161b0": "Send comment",
   "0469747f4bb9caac": "Добавлено строк: {additions}, удалено: {deletions}",
   "a0e0e2640219f1b0": "Выберите проект",

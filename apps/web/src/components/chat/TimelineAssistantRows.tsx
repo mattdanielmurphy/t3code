@@ -368,17 +368,19 @@ export function HtmlRenderTimelineRow({
 
   if (row.htmlRender.designRound) {
     return (
-      <DesignRoundCard
-        key={`${ctx.activeThreadEnvironmentId}:${ctx.threadRef?.threadId}:${row.htmlRender.designRound.title}`}
-        round={row.htmlRender.designRound}
-        environmentId={ctx.activeThreadEnvironmentId}
-        threadRef={ctx.threadRef ?? undefined}
-        onSend={
-          ctx.canOperateThread && ctx.onSendAppMessage
-            ? (text) => ctx.onSendAppMessage!(text, true)
-            : undefined
-        }
-      />
+      <div className="design-round-lane min-w-0 px-1">
+        <DesignRoundCard
+          key={`${ctx.activeThreadEnvironmentId}:${ctx.threadRef?.threadId}:${row.htmlRender.designRound.title}`}
+          round={row.htmlRender.designRound}
+          environmentId={ctx.activeThreadEnvironmentId}
+          threadRef={ctx.threadRef ?? undefined}
+          onSend={
+            ctx.canOperateThread && ctx.onSendAppMessage
+              ? (text) => ctx.onSendAppMessage!(text, true)
+              : undefined
+          }
+        />
+      </div>
     );
   }
 

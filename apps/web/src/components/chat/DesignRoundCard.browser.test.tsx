@@ -32,11 +32,11 @@ function round(title: string): DesignRound {
   };
 }
 
-it("keeps plain picks local, sends right-click comments immediately, and sends all answers at the end", async () => {
+it("keeps plain picks local, sends comments right away, sends all answers at the end, and lets picks change", async () => {
   localStorage.clear();
   const onSend = vi.fn(async (_text: string) => {});
   await using screen = await render(
-    <div>
+    <div style={{ width: 1200 }}>
       <DesignRoundCard
         round={round("Comments")}
         environmentId={EnvironmentId.make("test")}
@@ -46,23 +46,36 @@ it("keeps plain picks local, sends right-click comments immediately, and sends a
     </div>,
   );
   await userEvent.fill(screen.getByRole("textbox", { name: "Message" }), "Still typing");
-  await userEvent.click(screen.getByRole("button", { name: "Choose X", exact: true }));
+  await userEvent.click(screen.getByRole("button", { name: "Pick X", exact: true }));
   expect(onSend).not.toHaveBeenCalled();
-  await expect.element(screen.getByText("Step 1 · Layout: X")).toBeVisible();
-  await userEvent.click(screen.getByRole("button", { name: "Choose Y", exact: true }), {
-    button: "right",
-  });
+  await expect.element(screen.getByText("Picked")).toBeVisible();
+  await expect.element(screen.getByText("Step 2 · Color")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "Comment · Y", exact: true }).last());
   await userEvent.fill(screen.getByRole("textbox", { name: "Comment on Y" }), "Use a warmer color");
   await userEvent.click(screen.getByRole("button", { name: "Send comment" }));
   expect(onSend).toHaveBeenCalledOnce();
-  expect(onSend.mock.calls[0]?.[0]).toContain("Use a warmer color");
-  await userEvent.click(screen.getByRole("button", { name: "Choose X", exact: true }));
+  expect(onSend.mock.calls[0]?.[0]).toContain("Color · Color: Comment on Y: Use a warmer color");
+  await userEvent.click(screen.getByRole("button", { name: "Pick Y", exact: true }).last());
+  expect(onSend).toHaveBeenCalledOnce();
+  await userEvent.click(screen.getByRole("button", { name: "Pick X", exact: true }).last());
   expect(onSend).toHaveBeenCalledTimes(2);
   expect(onSend.mock.calls[1]?.[0]).toContain("## Answers");
-  expect(onSend.mock.calls[1]?.[0]).toContain("Color: Y");
+  expect(onSend.mock.calls[1]?.[0]).toContain("Color · Color: Y");
+  await userEvent.click(screen.getByRole("button", { name: "Pick Y", exact: true }).first());
+  expect(onSend).toHaveBeenCalledTimes(3);
+  expect(onSend.mock.calls[2]?.[0]).toContain("Layout · Layout: changed to Y");
   await expect
     .element(screen.getByRole("textbox", { name: "Message" }))
     .toHaveValue("Still typing");
+});
+
+it("zooms when the option is clicked", async () => {
+  localStorage.clear();
+  await using screen = await render(
+    <DesignRoundCard round={round("Zoom")} environmentId={EnvironmentId.make("test")} />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Zoom X", exact: true }));
+  await expect.element(screen.getByRole("dialog")).toBeVisible();
 });
 
 it("sends both, neither and uncertain choices immediately without blocking the reply field", async () => {
@@ -77,9 +90,9 @@ it("sends both, neither and uncertain choices immediately without blocking the r
   );
   await userEvent.click(screen.getByRole("button", { name: "Like both", exact: true }));
   expect(onSend.mock.calls[0]?.[0]).toContain("Layout: Like both");
-  await userEvent.click(screen.getByRole("button", { name: "Like neither", exact: true }));
+  await userEvent.click(screen.getByRole("button", { name: "Like neither", exact: true }).last());
   expect(onSend.mock.calls[1]?.[0]).toContain("Color: Like neither");
-  await userEvent.click(screen.getByRole("button", { name: "Not sure", exact: true }));
+  await userEvent.click(screen.getByRole("button", { name: "Not sure", exact: true }).last());
   expect(onSend.mock.calls[2]?.[0]).toContain("## Answers");
   expect(onSend.mock.calls[2]?.[0]).toContain("Spacing: Not sure");
   expect(onSend).toHaveBeenCalledTimes(3);
