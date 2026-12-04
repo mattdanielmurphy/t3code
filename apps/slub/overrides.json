@@ -2092,15 +2092,15 @@
     {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
       "blob": "f4c7cce869896153aebf12e48621b2d6c7453ea0",
-      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread",
+      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide",
       "edits": [
         {
           "before": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";\n",
-          "after": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";\nimport { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\n"
+          "after": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";\nimport { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\nimport {\n  ComposerFinishSlots,\n  ComposerMicControl,\n  FinishSaveDraftButton,\n} from \"../../../../slub/ComposerFinishPill\";\n"
         },
         {
-          "before": "                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n",
-          "after": "                  {routeKind === \"server\" &&\n                  activeThreadId !== null &&\n                  canOperateThread &&\n                  !dictationTakesFooter ? (\n                    <SettleWithNoteButton\n                      environmentId={environmentId}\n                      threadId={activeThreadId}\n                      text={prompt}\n                      attachments={[...composerImages, ...composerFiles]}\n                      usesAttachmentUploads={supportsAttachmentUploads}\n                      draftTarget={composerDraftTarget}\n                      disabled={isSendBusy || openQuestions.length > 0}\n                      onSettled={() => setPrompt(\"\")}\n                    />\n                  ) : null}\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n"
+          "before": "                    {composerControls}\n                  </div>\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n",
+          "after": "                    {composerControls}\n                    {speechInput.available ? (\n                      <ComposerMicControl\n                        state={speechInput.state}\n                        shortcutLabel={dictationShortcutLabel}\n                        disabled={dictationDisabled}\n                        onStart={() => void speechInput.start()}\n                      />\n                    ) : null}\n                  </div>\n                  <ComposerFinishSlots\n                    settle={\n                      routeKind === \"server\" &&\n                      activeThreadId !== null &&\n                      canOperateThread &&\n                      hasMessageToSend &&\n                      !dictationTakesFooter ? (\n                        <SettleWithNoteButton\n                          environmentId={environmentId}\n                          threadId={activeThreadId}\n                          text={prompt}\n                          attachments={[...composerImages, ...composerFiles]}\n                          usesAttachmentUploads={supportsAttachmentUploads}\n                          draftTarget={composerDraftTarget}\n                          disabled={isSendBusy || openQuestions.length > 0}\n                          onSettled={() => setPrompt(\"\")}\n                        />\n                      ) : null\n                    }\n                    save={\n                      hasMessageToSend &&\n                      !voiceInputActive &&\n                      pendingUserInputs.length === 0 &&\n                      !projectSelectionRequired &&\n                      activePendingProgress === null ? (\n                        <FinishSaveDraftButton\n                          shortcutLabel={shortcutLabelForCommand(keybindings, \"composer.saveDraft\", {\n                            context: { terminalFocus: false, terminalOpen, modelPickerOpen: false },\n                          })}\n                          onSaveDraft={saveDraft}\n                        />\n                      ) : null\n                    }\n                  >\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n"
         },
         {
           "before": "                          onStart={() => void speechInput.start()}\n                          onStop=",
@@ -2113,6 +2113,34 @@
         {
           "before": "      if (item.command === \"clear\") {",
           "after": "      if (item.command === \"new\") {\n        applyPromptReplacement(trigger.rangeStart, trigger.rangeEnd, \"/new \", { expectedText: snapshot.value.slice(trigger.rangeStart, trigger.rangeEnd) });\n        setComposerHighlightedItemId(null);\n        return;\n      }\n      if (item.command === \"clear\") {"
+        },
+        {
+          "before": "import { ComposerSaveDraftButton } from \"./ComposerSaveDraftButton\";\n",
+          "after": ""
+        },
+        {
+          "before": "import { ComposerSpeechButton, ComposerSpeechRecordingPill } from \"./ComposerSpeechButton\";",
+          "after": "import { ComposerSpeechRecordingPill } from \"./ComposerSpeechButton\";"
+        },
+        {
+          "before": "                        <ComposerSpeechButton\n                          state={speechInput.state}\n                          shortcutLabel={dictationShortcutLabel}\n                          disabled={dictationDisabled}\n                          onStart={() => void speechInput.start()}\n                        />\n",
+          "after": ""
+        },
+        {
+          "before": "                    {hasMessageToSend &&\n                    !voiceInputActive &&\n                    pendingUserInputs.length === 0 &&\n                    !projectSelectionRequired &&\n                    activePendingProgress === null ? (\n                      <ComposerSaveDraftButton\n                        shortcutLabel={shortcutLabelForCommand(keybindings, \"composer.saveDraft\", {\n                          context: { terminalFocus: false, terminalOpen, modelPickerOpen: false },\n                        })}\n                        onSaveDraft={saveDraft}\n                      />\n                    ) : null}\n                    <VoiceInputSetup",
+          "after": "                    <VoiceInputSetup"
+        },
+        {
+          "before": "                  </ComposerFooterPrimaryActions>\n",
+          "after": "                  </ComposerFooterPrimaryActions>\n                  </ComposerFinishSlots>\n"
+        },
+        {
+          "before": "              {composerAttachmentMediaRow}\n\n              {composerAttachmentFileList}\n\n              <div\n                className={cn(\n                  \"relative transition-opacity duration-150\",",
+          "after": "              <div className=\"@min-[40rem]/composer-surface:flex @min-[40rem]/composer-surface:items-start @min-[40rem]/composer-surface:gap-3\">\n              {composerAttachmentMediaRow !== null || composerAttachmentFileList !== null ? (\n                <div\n                  data-slub-composer-attachments=\"true\"\n                  className=\"min-w-0 @min-[40rem]/composer-surface:order-last @min-[40rem]/composer-surface:w-fit @min-[40rem]/composer-surface:max-w-[40%] @min-[40rem]/composer-surface:shrink-0 @min-[40rem]/composer-surface:[&>*:last-child]:mb-0\"\n                >\n                  {composerAttachmentMediaRow}\n                  {composerAttachmentFileList}\n                </div>\n              ) : null}\n\n              <div\n                className={cn(\n                  \"relative min-w-0 flex-1 transition-opacity duration-150\","
+        },
+        {
+          "before": "                ) : null}\n              </div>\n            </div>\n\n            <ComposerPromptLengthValidation",
+          "after": "                ) : null}\n              </div>\n              </div>\n            </div>\n\n            <ComposerPromptLengthValidation"
         }
       ]
     },
@@ -2305,7 +2333,7 @@
     {
       "upstream": "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
       "blob": "99f5fafef38ecd6c7648a93c6c85c5e16e68a002",
-      "reason": "Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red",
+      "reason": "Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide",
       "edits": [
         {
           "before": "bg-destructive/90 text-white shadow-xs shadow-destructive/24 inset-shadow-control-highlight transition-colors duration-150 hover:bg-destructive active:inset-shadow-control-pressed active:shadow-none disabled:cursor-default disabled:opacity-64 disabled:hover:bg-destructive/90 [&_svg]:pointer-events-none",
@@ -2313,11 +2341,19 @@
         },
         {
           "before": "import { Spinner } from \"../ui/spinner\";\n",
-          "after": "import { Spinner } from \"../ui/spinner\";\nimport { SlubSendTarget } from \"../../../../slub/SlubSendTarget\";\n"
+          "after": "import { Spinner } from \"../ui/spinner\";\nimport { SlubSendTarget } from \"../../../../slub/SlubSendTarget\";\nimport { ComposerFinishPill } from \"../../../../slub/ComposerFinishPill\";\n"
         },
         {
           "before": "  const submit = (\n    <Tooltip key=\"submit\">\n      <TooltipTrigger render={<span className=\"inline-flex\" />}>{sendButton}</TooltipTrigger>\n      <TooltipPopup>{submitTooltip}</TooltipPopup>\n    </Tooltip>\n  );\n",
-          "after": "  const plainSubmit = (\n    <Tooltip key=\"submit\">\n      <TooltipTrigger render={<span className=\"inline-flex\" />}>{sendButton}</TooltipTrigger>\n      <TooltipPopup>{submitTooltip}</TooltipPopup>\n    </Tooltip>\n  );\n  const submit =\n    showResume || isRunning || isEditingQueuedMessage ? (\n      plainSubmit\n    ) : (\n      <SlubSendTarget\n        key=\"submit\"\n        fallback={plainSubmit}\n        disabled={\n          isBusyOrHeld ||\n          isSendDisabled ||\n          isEnvironmentUnavailable ||\n          (!hasSendableContent && !showResume)\n        }\n        busy={isBusyOrHeld}\n        onSend={(event) => {\n          if (stopPhase === \"landed\") {\n            event.preventDefault();\n            return;\n          }\n          onSubmitMessage?.(event);\n        }}\n        pointerFocusProps={pointerFocusProps}\n        sendTooltip={submitStatus ?? submitTooltip}\n      />\n    );\n"
+          "after": "  const plainSubmit = (\n    <Tooltip key=\"submit\">\n      <TooltipTrigger render={<span className=\"inline-flex\" />}>{sendButton}</TooltipTrigger>\n      <TooltipPopup>{submitTooltip}</TooltipPopup>\n    </Tooltip>\n  );\n  const submit = (\n    <ComposerFinishPill key=\"submit\">\n      {showResume || isRunning || isEditingQueuedMessage ? (\n        plainSubmit\n      ) : (\n      <SlubSendTarget\n        key=\"submit\"\n        fallback={plainSubmit}\n        disabled={\n          isBusyOrHeld ||\n          isSendDisabled ||\n          isEnvironmentUnavailable ||\n          (!hasSendableContent && !showResume)\n        }\n        busy={isBusyOrHeld}\n        onSend={(event) => {\n          if (stopPhase === \"landed\") {\n            event.preventDefault();\n            return;\n          }\n          onSubmitMessage?.(event);\n        }}\n        pointerFocusProps={pointerFocusProps}\n        sendTooltip={submitStatus ?? submitTooltip}\n      />\n      )}\n    </ComposerFinishPill>\n  );\n"
+        },
+        {
+          "before": "\"relative isolate flex h-9 w-9 items-center justify-center overflow-hidden rounded-full shadow-xs transition-all duration-150 enabled:cursor-pointer enabled:inset-shadow-control-highlight hover:scale-105 active:inset-shadow-control-pressed active:shadow-none disabled:pointer-events-none disabled:shadow-none disabled:hover:scale-100 sm:h-8 sm:w-8 [&_svg]:pointer-events-none\"",
+          "after": "\"relative isolate flex h-9 w-12 items-center justify-center overflow-hidden rounded-full shadow-xs transition-colors duration-150 enabled:cursor-pointer enabled:inset-shadow-control-highlight active:inset-shadow-control-pressed active:shadow-none disabled:pointer-events-none disabled:shadow-none sm:h-8 sm:w-11 [&_svg]:pointer-events-none\""
+        },
+        {
+          "before": "insidePendingAction ? \"size-8 sm:size-7\" : \"size-8 sm:h-8 sm:w-8\"",
+          "after": "insidePendingAction ? \"size-8 sm:size-7\" : \"h-9 w-12 sm:h-8 sm:w-11\""
         }
       ]
     },
@@ -3582,7 +3618,7 @@
     {
       "upstream": "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
       "blob": "e5aee635cc4eaab72c4519fb8744270aa3d92315",
-      "reason": "project-tags: serialize structured routing chips and extend tagged lines in the composer",
+      "reason": "project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide",
       "edits": [
         {
           "before": "import { useNativeFileDrag } from \"../useNativeFileDrag\";",
@@ -3591,6 +3627,10 @@
         {
           "before": "extensions: richText ? RICH_TEXT_EXTENSIONS : PLAIN_TEXT_EXTENSIONS,",
           "after": "extensions: [...(richText ? RICH_TEXT_EXTENSIONS : PLAIN_TEXT_EXTENSIONS), ProjectTagExtension.configure({ environmentId: environmentId || null })],"
+        },
+        {
+          "before": "min-h-[calc(2lh+--spacing(2))]",
+          "after": "min-h-[calc(1lh+--spacing(2))]"
         }
       ]
     },
@@ -3722,11 +3762,11 @@
     {
       "upstream": "apps/web/src/index.css",
       "blob": "7b7f83e80b2a701e7a3afa10f7b847a447967278",
-      "reason": "Include the inline code copy overlay in Tailwind utility generation",
+      "reason": "Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add",
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
-          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";"
+          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] @min-[40rem]/composer-surface:flex @min-[40rem]/composer-surface:items-start @min-[40rem]/composer-surface:gap-3 @min-[40rem]/composer-surface:order-last @min-[40rem]/composer-surface:w-fit @min-[40rem]/composer-surface:max-w-[40%] @min-[40rem]/composer-surface:shrink-0 @min-[40rem]/composer-surface:[&>*:last-child]:mb-0\");"
         }
       ]
     },

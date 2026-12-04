@@ -266,9 +266,7 @@ export function ThinkingLock(props: {
           }
         >
           {shownLock ? <LockGlyph layer={shownLock.layer} size={size} /> : null}
-          <span data-composer-control-label className="text-muted-foreground">
-            {pickedLevel ?? shownLock?.level ?? gt("Auto")}
-          </span>
+          <span data-composer-control-label>{pickedLevel ?? shownLock?.level ?? gt("Auto")}</span>
         </TooltipTrigger>
         <TooltipPopup side="top" className="max-w-72">
           {chipTooltip}

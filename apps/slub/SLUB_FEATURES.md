@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 37 features covering 186 upstream overrides.
+Pinned to T3 v0.1.13: 38 features covering 186 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -435,7 +435,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `packages/client-runtime/src/state/models.ts`: 2 exact edits. Settlements: carry a thread's saved settlements to the clients.
   - `apps/web/src/components/chat/ThreadStatusLine.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 4 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 5 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 12 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/components/Sidebar.tsx`: 14 exact edits. Sidebar rows leave out a machine or provider that every row shares.
 - **Also touches:** `apps/web/src/i18n/translations` (outside overrides.json)
 - **Upstream code it imports:**
@@ -464,6 +464,25 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `packages/contracts/src/index.ts`: `EnvironmentId`, `ThreadId`, `ChatAttachment`
 - **Keywords the audit matches:** settle, note, outcome, settlement, history, worked
 
+## Composer finish pill
+
+Send is an elongated pill. While something is typed, Settle grows out of its left side and Save as draft out of its right, as one joined control; with nothing typed only Send shows. The mic sits with the model and thinking-level chips, which share one style. The empty editor is one line tall and grows as you type, and attachments sit beside the text when the composer is wide (a container query), above it when narrow. Web and desktop; mobile has no Settle or Save buttons.
+
+- **ID:** `composer-finish-pill`
+- **Overlaps upstream:** Web composer footer, Send button and editor
+- **Slub files:** `ComposerFinishPill.tsx`
+- **Upstream overrides:**
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 12 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 5 exact edits. Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/index.css`: 1 exact edit. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add.
+- **Upstream code it imports:**
+  - `apps/web/src/components/chat/ComposerControl.tsx`: `ComposerControl`, `ComposerControlIcon`
+  - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
+  - `apps/web/src/lib/utils.ts`: `cn`
+  - `packages/client-runtime/src/voice-input/index.ts`: `VoiceInputState`
+- **Keywords the audit matches:** send pill, settle, save draft, mic, composer footer, attachments
+
 ## Stop button matches Send
 
 The composer's Stop button uses the same message-action colours as Send, so it reads as the same pill with a square icon instead of a loud red that clashes with the Slub theme.
@@ -471,7 +490,7 @@ The composer's Stop button uses the same message-action colours as Send, so it r
 - **ID:** `stop-button-theme`
 - **Overlaps upstream:** Composer primary actions
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 3 exact edits. Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red.
+  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 5 exact edits. Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
 - **Keywords the audit matches:** stop, interrupt, send, composer, colour
 
 ## Live thread summaries
@@ -788,7 +807,7 @@ Cmd+N now opens a No project draft (what Cmd+Option+N did; Cmd+Shift+O still ope
   - `apps/web/src/hooks/useScratchProject.ts`: 2 exact edits. Slub: the new projectless draft's id is available, so the project guess can note where it started.
   - `apps/web/src/shortcuts/chatRouteCommands.ts`: 2 exact edits. Slub: a new projectless draft (cmd+N) remembers the project it was started from, so its project guess leans toward it.
   - `apps/web/src/components/chat/useComposerSend.ts`: 13 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
-  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 3 exact edits. Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red.
+  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 5 exact edits. Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `packages/contracts/src/rpc.ts`: 22 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 6 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 6 exact edits. Slub's settings-defaults methods are traced as server methods.
@@ -834,7 +853,7 @@ Stable region IDs and accessible labels identify the composer, question cards, m
 - **Overlaps upstream:** Chat accessibility
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ComposerQuestions.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 5 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 12 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/components/ChatView.tsx`: 2 exact edits. Stable semantic hook for the complete chat header toolbar.
   - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/components/sidebar/SidebarFolderDrop.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
@@ -850,7 +869,7 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
 - **Overlaps upstream:** Composer editor, composer send path, new-thread bootstrap
 - **Slub files:** `ProjectTagExtension.tsx`, `projectTagDocument.ts`, `projectTags.ts`, `useProjectTagSend.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 2 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer.
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/composer-rich-text-doc.ts`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer.
   - `apps/web/src/components/chat/useComposerSend.ts`: 13 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
 - **Upstream code it imports:**
@@ -879,7 +898,7 @@ Copy inline code on hover or keyboard focus, run standalone command spans with t
 - **Slub files:** `InlineCode.tsx`
 - **Upstream overrides:**
   - `apps/web/src/components/ChatMarkdown.tsx`: 6 exact edits. Inline code copy and runnable commands; preserve code selections and project tag triggers.
-  - `apps/web/src/index.css`: 1 exact edit. Include the inline code copy overlay in Tailwind utility generation.
+  - `apps/web/src/index.css`: 1 exact edit. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add.
   - `apps/web/src/markdown-clipboard.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
   - `packages/shared/src/composerTrigger.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
 - **Upstream code it imports:**

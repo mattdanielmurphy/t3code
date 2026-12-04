@@ -475,6 +475,20 @@
       "keywords": ["settle", "note", "outcome", "settlement", "history", "worked"]
     },
     {
+      "id": "composer-finish-pill",
+      "name": "Composer finish pill",
+      "summary": "Send is an elongated pill. While something is typed, Settle grows out of its left side and Save as draft out of its right, as one joined control; with nothing typed only Send shows. The mic sits with the model and thinking-level chips, which share one style. The empty editor is one line tall and grows as you type, and attachments sit beside the text when the composer is wide (a container query), above it when narrow. Web and desktop; mobile has no Settle or Save buttons.",
+      "area": "Web composer footer, Send button and editor",
+      "files": ["ComposerFinishPill.tsx"],
+      "upstream": [
+        "apps/web/src/components/chat/ChatComposer.tsx",
+        "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
+        "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
+        "apps/web/src/index.css"
+      ],
+      "keywords": ["send pill", "settle", "save draft", "mic", "composer footer", "attachments"]
+    },
+    {
       "id": "stop-button-theme",
       "name": "Stop button matches Send",
       "summary": "The composer's Stop button uses the same message-action colours as Send, so it reads as the same pill with a square icon instead of a loud red that clashes with the Slub theme.",

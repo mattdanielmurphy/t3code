@@ -2,7 +2,6 @@ import type { ChatAttachment, EnvironmentId, ThreadId } from "@t3tools/contracts
 import { msg, useGT } from "gt-react";
 import { CheckIcon } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Button } from "../web/src/components/ui/button";
 import { Spinner } from "../web/src/components/ui/spinner";
 import { Kbd } from "../web/src/components/ui/kbd";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../web/src/components/ui/tooltip";
@@ -20,6 +19,7 @@ import { releaseDraftAttachments } from "../web/src/lib/attachmentUploadQueue";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "../web/src/i18n/messages";
 import { useSaveSettlement } from "./useSaveSettlement";
+import { finishSegmentClassName, finishSegmentLabelClassName } from "./ComposerFinishPill";
 
 /** Mod+Alt+S, matched on the physical key because Alt changes the character on a Mac. */
 export function isSettleWithNoteShortcut(
@@ -35,7 +35,7 @@ export function isSettleWithNoteShortcut(
 }
 
 /**
- * Next to Send in the composer, only while something is typed: settles the thread and keeps what
+ * Grows out of Send's left side in the composer, only while something is typed: settles the thread and keeps what
  * is typed as its Settlement note instead of sending it as a message.
  */
 export function SettleWithNoteButton(props: {
@@ -111,18 +111,18 @@ export function SettleWithNoteButton(props: {
   return (
     <Tooltip>
       <TooltipTrigger render={<span className="inline-flex" />}>
-        <Button
+        <button
           type="button"
-          variant="outline"
-          size="sm"
+          className={finishSegmentClassName("start")}
           aria-label={label}
           aria-disabled={unavailable}
           aria-busy={saving || undefined}
+          onPointerDown={(event) => event.preventDefault()}
           onClick={() => void submit()}
         >
           {saving ? <Spinner size="sm" /> : <CheckIcon aria-hidden="true" />}
-          {gt("Settle")}
-        </Button>
+          <span className={finishSegmentLabelClassName}>{gt("Settle")}</span>
+        </button>
       </TooltipTrigger>
       <TooltipPopup>
         <span className="flex items-center gap-2">
