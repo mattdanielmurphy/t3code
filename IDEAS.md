@@ -19,3 +19,39 @@ Plan: add `/new` next to `/clear` in the composer menu. `/clear` keeps the same 
 Honest take: strong and cheap to build. Most of the machinery already exists: forks already make a linked new thread (`fork` timeline item), and provider handoff already renders a thread's history into a new session within a token budget (`ContextHandoffService`). Having the old agent write the brief costs one short turn, but its cache is warm at that moment, so it's the best time to do it; the fallback when the agent can't answer (provider down, thread busy) is the existing mechanical history handoff. Risk: Codex's own `/new` gets shadowed by ours, which is fine since ours is a superset. Needs a decision on brief style (agent-written vs instant mechanical).
 
 Size: medium
+
+## Composer: enter guard, wrap-selection, controls, height (2026-12-04)
+
+Matt: > we gotta bring in our accidental enter-press saver. ... if the user presses another key WITH the enter key, that's almost a guarantee that it was a mistake. ... tie it in with the auto-thinking level picker
+
+Honest take: strong. Port the Hammerspoon enter guard (`~/.hammerspoon/modules/enter_guard`, rules in ai-os `docs/details/2026-11-08-enter-guard-quiet-hold.md`) into the composer itself so it works on web, desktop and phone: swallow the Enter, small pill "Held back, Enter again to send", second Enter always sends. The chord signal (another key down within ~60 ms of Enter) is the best new idea here: near-zero false positives and free to check. Tying it to the auto-thinking picker is fine only if the picker's "looks unfinished" read is local and instant; a model call before send would make every real send slower, so local heuristics first.
+
+Size: small (chord + port), medium with the picker tie-in
+
+Matt: > quotes, asterisks, etc.... anything that's used as delimiters should wrap the selection by default on pressed rather than replacing the selection.
+
+Honest take: strong and tiny, the VS Code behaviour. Only when text is selected; covers `" ' * _ ~ \` ( [ {`. Apostrophe needs care so typing "don't" over a selected word still feels sane (wrap only if the selection doesn't end mid-word, or just accept it like VS Code does).
+
+Size: small
+
+Matt: > the mic icon seems out of place here. I think Settle belong with Save and Send. ... settle button should like grow out of the side of the send button when you start typing ... and then on the other side, is the save button ... send button should be a round rectangle ... swap Settle and mic icon? Also Auto isn't the same color as Opus 5.5 as Settle.
+
+Honest take: good direction: one elongated Send with Settle and Save as offshoots reads as "three ways to finish", and mic moves left with the model/effort pickers. One catch: if Settle only appears once you type, you can't settle a thread without writing something, so it needs to show on an empty composer too (or stay reachable another way). Colour mismatch is a real bug: the model, effort and Settle chips should share one style. Design as X-or-Y decisions before building.
+
+Size: medium
+
+Matt: > Move the attachments bar to the side instead of the top of the input bar ... If the thread view is narrow enough, we can return to the way it is now. / I wish the input bar was shorter when there's nothing typed into it.
+
+Honest take: both good, cheap vertical space. Side attachments need a width breakpoint (container query, not window width, since the thread pane resizes). Empty composer: one line tall, grows as you type.
+
+Size: small each
+
+## Quota out of the composer, into the bottom bar (2026-12-04)
+
+Matt: > move this to the bottom right of the screen ... Slub Code be the first app that has the bottom menu bar built in ... very basic weekly quota; show session quota only when I'm anywhere near to being on pace or over pace ... When you mouse over, it should expand to show the whole thing. ... What happens if I shrink Slub Code's window or move it away from the bottom?
+
+Honest take: the goal (one bar, not two) is right, but making Slub Code reach under the global bar is the hard way: Hammerspoon would have to stop pushing it out of the band, hide the global bar while Slub is in front, and you'd lose your NEEDS-you threads and now-playing whenever Slub is front. Simpler: the global bar already has a "front app's own items" slot. Slub Code publishes its quota item there when it's in front. Without the global bar installed (everyone else), Slub draws the same item in a thin strip at the bottom of its own window. That also answers the shrink/move question: there's nothing to decide, it lives in the window, so any size or position works.
+
+Item: weekly % only; session appears only when it's near or over pace; hover expands to the full panel (session, weekly, weekly per model). The bar already has a usage-pace gauge (hud-kit `UsageGauge`), so check it isn't showing the same numbers twice.
+
+Size: medium (Slub strip + publish to the bar)
