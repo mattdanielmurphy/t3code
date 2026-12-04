@@ -21,7 +21,9 @@
     "tests/asana.test.ts",
     "threadMoveServer.ts",
     "threadMoveContract.ts",
-    "tests/threadMove.slub.ts"
+    "tests/threadMove.slub.ts",
+    "newThreadServer.ts",
+    "newThreadContract.ts"
   ],
   "exclude": ["tmp", "node_modules"]
 }

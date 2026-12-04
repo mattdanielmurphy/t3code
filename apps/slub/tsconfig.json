@@ -36,6 +36,7 @@
     "classifierKeysServer.ts",
     "projectGuessServer.ts",
     "chainRotationServer.ts",
+    "newThreadServer.ts",
     "threadMoveServer.ts",
     "tests/threadMove.slub.ts",
     "tests/threadSummary.test.ts",

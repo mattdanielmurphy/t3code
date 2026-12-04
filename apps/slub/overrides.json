@@ -1875,7 +1875,7 @@
         },
         {
           "before": "    const shouldQueue = queueBehindRun !== undefined && startsOrQueuesRun;",
-          "after": "    if (command.requireIdle && (queueBehindRun !== undefined || projection.runs.some((run) => !isTerminalRunStatus(run.status)) || projection.runtimeRequests.some((request) => request.status === \"pending\"))) {\n      return yield* new OrchestratorDispatchError({ commandId: command.commandId, commandType: command.type, cause: \"Thread is no longer idle; use history handoff.\" });\n    }\n    const shouldQueue = queueBehindRun !== undefined && startsOrQueuesRun;"
+          "after": "    if (command.requireIdle && (queueBehindRun !== undefined || projection.runs.some((run) => isActiveRun(run) || run.status === \"queued\" || run.status === \"preparing\") || projection.runtimeRequests.some((request) => request.status === \"pending\"))) {\n      return yield* new OrchestratorDispatchError({ commandId: command.commandId, commandType: command.type, cause: \"Thread is no longer idle; use history handoff.\" });\n    }\n    const shouldQueue = queueBehindRun !== undefined && startsOrQueuesRun;"
         }
       ]
     },
@@ -3367,7 +3367,7 @@
         },
         {
           "before": "const layerProviderContinuationWorkerProvided = ProviderContinuationService.layer.pipe(",
-          "after": "const layerSlubNewThreadProvided = SlubNewThread.layer.pipe(\n  Layer.provide(Layer.mergeAll(layerThreadManagementProvided, layerThreadLaunchProvided, layerEventSink)),\n);\nconst layerProviderContinuationWorkerProvided = ProviderContinuationService.layer.pipe("
+          "after": "const layerSlubNewThreadProvided = SlubNewThread.layer.pipe(\n  Layer.provide(Layer.mergeAll(layerThreadManagementProvided, layerEventSink)),\n);\nconst layerProviderContinuationWorkerProvided = ProviderContinuationService.layer.pipe("
         },
         {
           "before": "  layerSlubThreadMoveProvided,",
@@ -4008,12 +4008,12 @@
       "reason": "Continue a thread with /new and a handoff",
       "edits": [
         {
-          "before": "      const slashMenuSkills = getProviderSkillsForSlashMenu(",
-          "after": "      if (activeThreadId !== null) builtInSlashCommandItems.push({ id: \"cmd:new\", type: \"slash-command\", command: \"new\", label: \"/new\", description: gt(\"Start a new thread with a handoff of this one\") });\n      const slashMenuSkills = getProviderSkillsForSlashMenu("
-        },
-        {
           "before": "(item.command.name !== \"clear\" || !freshSessionAvailable),",
           "after": "(item.command.name !== \"clear\" || !freshSessionAvailable) &&\n          (item.command.name !== \"new\" || activeThreadId === null),"
+        },
+        {
+          "before": "      const builtInSlashCommandItems = [",
+          "after": "      const builtInSlashCommandItems = [\n        ...(activeThreadId !== null ? [{ id: \"cmd:new\", type: \"slash-command\", command: \"new\", label: \"/new\", description: gt(\"Start a new thread with a handoff of this one\") }] as const : []),"
         }
       ]
     }

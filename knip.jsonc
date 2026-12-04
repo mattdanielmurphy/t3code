@@ -82,6 +82,10 @@
         "projectGuessServer.ts",
         "projectGuessStore.ts",
         "SlubSendTarget.tsx",
+        // /new: imported only by override edits to upstream files.
+        "newThreadClient.ts",
+        "newThreadServer.ts",
+        "InlineCode.tsx",
         // The #project tags: imported only by override edits to upstream files.
         "ProjectTagExtension.tsx",
         "projectTagDocument.ts",

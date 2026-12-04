@@ -880,6 +880,31 @@
         "apps/mobile/src/i18n/translations/zh.json"
       ],
       "keywords": ["drafts", "new task", "sync", "offline", "attachments"]
+    },
+    {
+      "id": "new-thread-continue",
+      "name": "/new: continue a thread with an agent brief",
+      "summary": "Type /new (or /new <focus>) in a thread's composer: the thread's own agent writes a 40\u2013120 line handoff brief linking every earlier thread in the chain, and a new nested thread opens with \"Continuing from <parent>\" plus that brief, same project, model and workspace, keeping the parent's thinking-level lock. It is titled <name> N+1 \u00b7 <topic> and the parent shows \"Continued in <child>\". If the thread is busy, waiting on an approval or question, the provider is unavailable, or the brief fails, it falls back to a mechanical history handoff and a toast says which path ran. Agents can do the same with the t3_thread_new MCP tool.",
+      "area": "Composer slash command, server service, websocket method, MCP thread tool",
+      "files": ["newThreadContract.ts", "newThreadServer.ts", "newThreadClient.ts"],
+      "upstream": [
+        "apps/web/src/composer-logic.ts",
+        "apps/web/src/components/chat/composerSlashCommandSearch.ts",
+        "apps/web/src/components/chat/useComposerMenuItems.ts",
+        "apps/web/src/components/chat/useComposerSend.ts",
+        "apps/server/src/orchestration-v2/ThreadLaunchService.ts",
+        "apps/server/src/orchestration-v2/Orchestrator.ts",
+        "packages/contracts/src/orchestrationV2.ts",
+        "packages/contracts/src/rpc.ts",
+        "packages/contracts/src/clientRpcPermissions.ts",
+        "apps/server/src/observability/RpcInstrumentation.ts",
+        "apps/server/src/ws.ts",
+        "packages/client-runtime/src/state/server.ts",
+        "apps/server/src/orchestration-v2/runtimeLayer.ts",
+        "apps/server/src/mcp/toolkits/thread/tools.ts",
+        "apps/server/src/mcp/toolkits/thread/handlers.ts"
+      ],
+      "keywords": ["/new", "new thread", "handoff", "continue thread", "chain"]
     }
   ]
 }
