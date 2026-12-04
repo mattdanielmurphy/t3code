@@ -80,6 +80,7 @@ it("sends both, neither and uncertain choices immediately without blocking the r
   await userEvent.click(screen.getByRole("button", { name: "Like neither", exact: true }));
   expect(onSend.mock.calls[1]?.[0]).toContain("Color: Like neither");
   await userEvent.click(screen.getByRole("button", { name: "Not sure", exact: true }));
+  expect(onSend.mock.calls[2]?.[0]).toContain("## Answers");
   expect(onSend.mock.calls[2]?.[0]).toContain("Spacing: Not sure");
-  expect(onSend.mock.calls[3]?.[0]).toContain("## Answers");
+  expect(onSend).toHaveBeenCalledTimes(3);
 });

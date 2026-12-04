@@ -100,7 +100,8 @@ export function DesignRoundCard(props: {
   };
   const pick = async (step: Step, choice: Choice, feedback?: string) => {
     const next = { ...answers, [stepId(step)]: choice };
-    if (feedback || (choice !== "X" && choice !== "Y")) {
+    const done = round.steps.every((entry) => next[stepId(entry)]);
+    if (!done && (feedback || (choice !== "X" && choice !== "Y"))) {
       if (
         !(await send(
           `Design round: ${props.round.title}\n${step.key} · ${step.question}: ${choice}${feedback ? `\n${feedback}` : ""}`,
@@ -108,18 +109,19 @@ export function DesignRoundCard(props: {
       )
         return;
     }
-    const done = round.steps.every((entry) => next[stepId(entry)]);
     if (
       done &&
       !(await send(
-        `## Answers\n\nDesign round: ${props.round.title}\n${round.steps.map((entry) => `- ${entry.key} · ${entry.question}: ${next[stepId(entry)]}`).join("\n")}`,
+        `## Answers\n\nDesign round: ${props.round.title}\n${round.steps.map((entry) => `- ${entry.key} · ${entry.question}: ${next[stepId(entry)]}`).join("\n")}${feedback ? `\n\nComment on ${step.key}: ${feedback}` : ""}`,
       ))
     )
       return;
     setSaved({ ...saved, answers: next });
   };
   const hate = (step: Step, label: "X" | "Y") =>
-    void send(`Design round: ${props.round.title}\n${step.key} · ${step.question}: I hate ${label}`);
+    void send(
+      `Design round: ${props.round.title}\n${step.key} · ${step.question}: I hate ${label}`,
+    );
   return (
     <section aria-label={props.round.title} className="space-y-2 text-card-foreground">
       <h3 className="text-sm font-medium">{props.round.title}</h3>
@@ -229,8 +231,7 @@ function DesignOption(props: {
   const [start, setStart] = useState<{ x: number; y: number } | null>(null);
   const [width, setWidth] = useState(320);
   const [height, setHeight] = useState<number>();
-  const scale = Math.min(1, width / 728);
-  const pageHeight = htmlRenderFrameHeight(option.page, 728, height);
+  const pageHeight = htmlRenderFrameHeight(option.page, width, height);
   const gestures = useMouseGestures({
     onChoose: () => {
       if (!props.disabled) void props.onPick();
@@ -255,13 +256,10 @@ function DesignOption(props: {
       <div
         ref={measure}
         className="relative overflow-hidden rounded border border-border"
-        style={{ height: pageHeight * scale }}
+        style={{ height: pageHeight }}
       >
         {asset._tag === "Success" ? (
-          <div
-            className="pointer-events-none origin-top-left"
-            style={{ width: 728, height: pageHeight, transform: `scale(${scale})` }}
-          >
+          <div className="pointer-events-none" style={{ width, height: pageHeight }}>
             <HtmlRenderDocument
               src={asset.url}
               title={option.title}
@@ -332,40 +330,40 @@ function DesignOption(props: {
             }}
           />
         ) : null}
+        <div className="absolute end-1 top-1 z-10 flex gap-1 opacity-0 group-hover/gesture:opacity-100 group-focus-within/gesture:opacity-100 pointer-coarse:opacity-100">
+          <Button
+            title={gt("Zoom")}
+            aria-label={gt("Zoom {option}", { option: props.label })}
+            variant="glass"
+            size="icon-xs"
+            onClick={() => setExpanded(true)}
+          >
+            <Maximize2Icon />
+          </Button>
+          <Button
+            title={gt("Markup")}
+            aria-label={gt("Markup {option}", { option: props.label })}
+            variant="glass"
+            size="icon-xs"
+            disabled={props.disabled}
+            onClick={() => setMarkup((value) => !value)}
+          >
+            <SquareDashedMousePointerIcon />
+          </Button>
+          <Button
+            title={gt("I hate this")}
+            aria-label={gt("I hate {option}", { option: props.label })}
+            variant="glass"
+            size="icon-xs"
+            disabled={props.disabled}
+            onClick={props.onHate}
+          >
+            <BanIcon />
+          </Button>
+        </div>
         <div className="pointer-events-none absolute bottom-1 end-1">
           <MouseGestureHints />
         </div>
-      </div>
-      <div className="absolute end-1 top-1 flex gap-1 opacity-0 group-hover/gesture:opacity-100 group-focus-within/gesture:opacity-100 pointer-coarse:opacity-100">
-        <Button
-          title={gt("Zoom")}
-          aria-label={gt("Zoom {option}", { option: props.label })}
-          variant="glass"
-          size="icon-xs"
-          onClick={() => setExpanded(true)}
-        >
-          <Maximize2Icon />
-        </Button>
-        <Button
-          title={gt("Markup")}
-          aria-label={gt("Markup {option}", { option: props.label })}
-          variant="glass"
-          size="icon-xs"
-          disabled={props.disabled}
-          onClick={() => setMarkup((value) => !value)}
-        >
-          <SquareDashedMousePointerIcon />
-        </Button>
-        <Button
-          title={gt("I hate this")}
-          aria-label={gt("I hate {option}", { option: props.label })}
-          variant="glass"
-          size="icon-xs"
-          disabled={props.disabled}
-          onClick={props.onHate}
-        >
-          <BanIcon />
-        </Button>
       </div>
       {commenting ? (
         <div className="space-y-1">
