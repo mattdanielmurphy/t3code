@@ -38,6 +38,8 @@ const SavedRound = Schema.Struct({
   round: Schema.Struct({ title: Schema.String, steps: Schema.Array(DesignRoundStep) }),
   answers: Schema.Record(Schema.String, Choice),
   submitted: Schema.optional(Schema.Boolean),
+  sent: Schema.optional(Schema.Record(Schema.String, Choice)),
+  notes: Schema.optional(Schema.Array(Schema.String)),
 });
 function readSavedRound(key: string) {
   try {
@@ -102,22 +104,32 @@ export function DesignRoundCard(props: {
     setSending(false);
     return success;
   };
-  const line = (step: Step, text: string) =>
-    `Design round: ${props.round.title}\n${step.key} · ${step.question}: ${text}`;
-  const pick = async (step: Step, choice: Choice) => {
-    const next = { ...answers, [stepId(step)]: choice };
-    const done = round.steps.every((entry) => next[stepId(entry)]);
-    if (saved.submitted) {
-      if (!(await send(line(step, `changed to ${choice}`)))) return;
-    } else if (done) {
-      const summary = round.steps
-        .map((entry) => `- ${entry.key} · ${entry.question}: ${next[stepId(entry)]}`)
-        .join("\n");
-      if (!(await send(`## Answers\n\nDesign round: ${props.round.title}\n${summary}`))) return;
-    } else if (choice !== "X" && choice !== "Y") {
-      if (!(await send(line(step, choice)))) return;
-    }
-    setSaved({ ...saved, answers: next, submitted: saved.submitted || done });
+  const notes = saved.notes ?? [];
+  const done = round.steps.every((entry) => answers[stepId(entry)]);
+  const changed = round.steps.filter(
+    (entry) => saved.sent?.[stepId(entry)] !== answers[stepId(entry)],
+  );
+  const pending = done && (notes.length > 0 || changed.length > 0);
+  // Picks, comments and marks stay local; one message goes out per Send so the agent runs once.
+  const pick = (step: Step, choice: Choice) =>
+    setSaved({ ...saved, answers: { ...answers, [stepId(step)]: choice } });
+  const note = (step: Step, text: string) =>
+    setSaved({ ...saved, notes: [...notes, `${step.key} · ${step.question}: ${text}`] });
+  const submit = async () => {
+    const steps = saved.submitted ? changed : round.steps;
+    const summary = steps
+      .map((entry) => `- ${entry.key} · ${entry.question}: ${answers[stepId(entry)]}`)
+      .join("\n");
+    const heading = saved.submitted ? "Changed answers" : "Answers";
+    const text = [
+      `## ${heading}\n\nDesign round: ${props.round.title}`,
+      summary,
+      notes.length ? `Notes:\n${notes.map((entry) => `- ${entry}`).join("\n")}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n");
+    if (!(await send(text))) return;
+    setSaved({ ...saved, submitted: true, sent: answers, notes: [] });
   };
   const middle = [
     ["Not sure", CircleHelpIcon, gt("Not sure")],
@@ -151,9 +163,9 @@ export function DesignRoundCard(props: {
                     environmentId={props.environmentId}
                     threadRef={props.threadRef}
                     disabled={disabled}
-                    onPick={() => void pick(step, label)}
-                    onComment={(text) => send(line(step, `Comment on ${label}: ${text}`))}
-                    onHate={() => void send(line(step, `I hate ${label}`))}
+                    onPick={() => pick(step, label)}
+                    onComment={(text) => note(step, `Comment on ${label}: ${text}`)}
+                    onHate={() => note(step, `I hate ${label}`)}
                     className={label === "X" ? "order-1" : "order-3"}
                   />
                 ))}
@@ -167,7 +179,7 @@ export function DesignRoundCard(props: {
                       size="icon"
                       variant={answer === choice ? "default" : "ghost"}
                       disabled={disabled}
-                      onClick={() => void pick(step, choice)}
+                      onClick={() => pick(step, choice)}
                     >
                       <Icon className="size-5" />
                     </Button>
@@ -177,6 +189,20 @@ export function DesignRoundCard(props: {
             </div>
           );
         })}
+      {pending || notes.length > 0 ? (
+        <div className="flex items-center gap-2">
+          {pending ? (
+            <Button disabled={disabled} onClick={() => void submit()}>
+              {saved.submitted ? <T>Send changes</T> : <T>Send answers</T>}
+            </Button>
+          ) : null}
+          {notes.length > 0 ? (
+            <span className="text-xs text-muted-foreground">
+              {gt("{count} notes go with your answers", { count: notes.length })}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       {error ? (
         <p role="alert" className="text-xs text-destructive">
           <T>Could not send feedback. Try again.</T>
@@ -194,7 +220,7 @@ function DesignOption(props: {
   threadRef?: ScopedThreadRef | undefined;
   disabled: boolean;
   onPick: () => void;
-  onComment: (text: string) => Promise<boolean>;
+  onComment: (text: string) => void;
   onHate: () => void;
   className?: string;
 }) {
@@ -223,13 +249,12 @@ function DesignOption(props: {
       if (entry) setWidth(entry.contentRect.width);
     });
   };
-  const sendComment = async () => {
+  const sendComment = () => {
     const text = `${comment}${box ? `\nBox (fractions of the option): ${JSON.stringify(box)}` : ""}`;
-    if (await props.onComment(text)) {
-      setComment("");
-      setCommenting(false);
-      setBox(null);
-    }
+    props.onComment(text);
+    setComment("");
+    setCommenting(false);
+    setBox(null);
   };
   const tools = [
     [gt("Comment"), MessageSquareIcon, () => setCommenting(true)],
@@ -377,12 +402,8 @@ function DesignOption(props: {
             autoFocus
           />
           <div className="flex gap-1">
-            <Button
-              size="xs"
-              disabled={props.disabled || !comment.trim()}
-              onClick={() => void sendComment()}
-            >
-              <T>Send comment</T>
+            <Button size="xs" disabled={props.disabled || !comment.trim()} onClick={sendComment}>
+              <T>Add comment</T>
             </Button>
             <Button
               size="xs"

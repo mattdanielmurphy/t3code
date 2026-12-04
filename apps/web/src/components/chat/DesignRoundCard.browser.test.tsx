@@ -32,7 +32,7 @@ function round(title: string): DesignRound {
   };
 }
 
-it("keeps plain picks local, sends comments right away, sends all answers at the end, and lets picks change", async () => {
+it("keeps picks and comments local until Send, then sends only changes", async () => {
   localStorage.clear();
   const onSend = vi.fn(async (_text: string) => {});
   await using screen = await render(
@@ -47,23 +47,31 @@ it("keeps plain picks local, sends comments right away, sends all answers at the
   );
   await userEvent.fill(screen.getByRole("textbox", { name: "Message" }), "Still typing");
   await userEvent.click(screen.getByRole("button", { name: "Pick X", exact: true }));
-  expect(onSend).not.toHaveBeenCalled();
   await expect.element(screen.getByText("Picked")).toBeVisible();
   await expect.element(screen.getByText("Step 2 · Color")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Comment · Y", exact: true }).last());
   await userEvent.fill(screen.getByRole("textbox", { name: "Comment on Y" }), "Use a warmer color");
-  await userEvent.click(screen.getByRole("button", { name: "Send comment" }));
-  expect(onSend).toHaveBeenCalledOnce();
-  expect(onSend.mock.calls[0]?.[0]).toContain("Color · Color: Comment on Y: Use a warmer color");
+  await userEvent.click(screen.getByRole("button", { name: "Add comment" }));
   await userEvent.click(screen.getByRole("button", { name: "Pick Y", exact: true }).last());
-  expect(onSend).toHaveBeenCalledOnce();
   await userEvent.click(screen.getByRole("button", { name: "Pick X", exact: true }).last());
-  expect(onSend).toHaveBeenCalledTimes(2);
-  expect(onSend.mock.calls[1]?.[0]).toContain("## Answers");
-  expect(onSend.mock.calls[1]?.[0]).toContain("Color · Color: Y");
   await userEvent.click(screen.getByRole("button", { name: "Pick Y", exact: true }).first());
-  expect(onSend).toHaveBeenCalledTimes(3);
-  expect(onSend.mock.calls[2]?.[0]).toContain("Layout · Layout: changed to Y");
+  await userEvent.click(screen.getByRole("button", { name: "Pick X", exact: true }).first());
+  expect(onSend).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
+  expect(onSend).toHaveBeenCalledOnce();
+  expect(onSend.mock.calls[0]?.[0]).toContain("## Answers");
+  expect(onSend.mock.calls[0]?.[0]).toContain("Color · Color: Y");
+  expect(onSend.mock.calls[0]?.[0]).toContain("Color · Color: Comment on Y: Use a warmer color");
+  await expect
+    .element(screen.getByRole("button", { name: "Send changes" }))
+    .not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Pick Y", exact: true }).first());
+  expect(onSend).toHaveBeenCalledOnce();
+  await userEvent.click(screen.getByRole("button", { name: "Send changes" }));
+  expect(onSend).toHaveBeenCalledTimes(2);
+  expect(onSend.mock.calls[1]?.[0]).toContain("## Changed answers");
+  expect(onSend.mock.calls[1]?.[0]).toContain("Layout · Layout: Y");
+  expect(onSend.mock.calls[1]?.[0]).not.toContain("Color · Color");
   await expect
     .element(screen.getByRole("textbox", { name: "Message" }))
     .toHaveValue("Still typing");
@@ -78,7 +86,7 @@ it("zooms when the option is clicked", async () => {
   await expect.element(screen.getByRole("dialog")).toBeVisible();
 });
 
-it("sends both, neither and uncertain choices immediately without blocking the reply field", async () => {
+it("keeps both, neither and uncertain choices local until Send", async () => {
   localStorage.clear();
   const onSend = vi.fn(async (_text: string) => {});
   await using screen = await render(
@@ -89,11 +97,12 @@ it("sends both, neither and uncertain choices immediately without blocking the r
     />,
   );
   await userEvent.click(screen.getByRole("button", { name: "Like both", exact: true }));
-  expect(onSend.mock.calls[0]?.[0]).toContain("Layout: Like both");
   await userEvent.click(screen.getByRole("button", { name: "Like neither", exact: true }).last());
-  expect(onSend.mock.calls[1]?.[0]).toContain("Color: Like neither");
   await userEvent.click(screen.getByRole("button", { name: "Not sure", exact: true }).last());
-  expect(onSend.mock.calls[2]?.[0]).toContain("## Answers");
-  expect(onSend.mock.calls[2]?.[0]).toContain("Spacing: Not sure");
-  expect(onSend).toHaveBeenCalledTimes(3);
+  expect(onSend).not.toHaveBeenCalled();
+  await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
+  expect(onSend).toHaveBeenCalledOnce();
+  expect(onSend.mock.calls[0]?.[0]).toContain("Layout · Layout: Like both");
+  expect(onSend.mock.calls[0]?.[0]).toContain("Color · Color: Like neither");
+  expect(onSend.mock.calls[0]?.[0]).toContain("Spacing · Spacing: Not sure");
 });
