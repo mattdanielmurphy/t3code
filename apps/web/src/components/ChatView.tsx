@@ -2048,7 +2048,7 @@ export default function ChatView(props: ChatViewProps) {
     scheduleComposerFocusStable();
   };
   const insertArtifactTemplateStable = useStableCallback(insertArtifactTemplate);
-  const sendAppMessage = async (text: string) => {
+  const sendAppMessage = async (text: string, immediate = false) => {
     if (!isServerThread || activeThreadId === null) {
       throw new Error(gt("Messages from apps need a started thread."));
     }
@@ -2059,7 +2059,7 @@ export default function ChatView(props: ChatViewProps) {
         message: { messageId: newMessageId(), role: "user", text, attachments: [] },
         runtimeMode,
         interactionMode: DEFAULT_INTERACTION_MODE,
-        dispatchMode: "queue",
+        dispatchMode: immediate ? "auto" : "queue",
       },
     });
     if (result._tag === "Failure") {

@@ -178,6 +178,13 @@ export function ChatCanvas({
           "--html-preview-lane-width": `${layout.htmlPreview.width}px`,
         }
       : null;
+  const designRoundLane =
+    layout.designRound.width > layout.chat.width
+      ? {
+          "--design-round-lane-offset": `${layout.designRound.left - layout.chat.left}px`,
+          "--design-round-lane-width": `${layout.designRound.width}px`,
+        }
+      : null;
   return (
     <ChatCanvasContext value={context}>
       <div
@@ -192,6 +199,7 @@ export function ChatCanvas({
             "--chat-lane-inset-start": `${layout.chat.insetStart}px`,
             "--chat-lane-inset-end": `${layout.chat.insetEnd}px`,
             ...htmlPreviewLane,
+            ...designRoundLane,
           } as CSSProperties
         }
       >

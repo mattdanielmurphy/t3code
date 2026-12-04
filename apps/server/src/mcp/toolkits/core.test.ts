@@ -368,6 +368,36 @@ it.effect("returns an HTML render reference that Codex and Claude tool rows both
     expect(
       htmlRenderFromToolItem({ toolName: "mcp__t3-code__html_render", output: result.content }),
     ).toEqual(reference);
+    const option = {
+      title: "Layout",
+      description: "Compact layout",
+      html: "<!doctype html><html><body>Layout</body></html>",
+    };
+    const callRound = (steps: unknown) =>
+      server
+        .callTool({ name: "design_round", arguments: { title: "Layout round", steps } })
+        .pipe(
+          Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+          Effect.provideService(McpSchema.McpServerClient, client),
+        );
+    const step = { key: "layout", question: "Which layout?", X: option, Y: option };
+    const roundResult = yield* callRound([step]);
+    const round = htmlRenderFromToolItem({
+      toolName: "mcp__t3-code__design_round",
+      output: roundResult.content,
+    })?.designRound;
+    expect(round?.title).toBe("Layout round");
+    expect(round?.steps[0]?.X.page.attachmentId).not.toBe(round?.steps[0]?.Y.page.attachmentId);
+    expect(round?.steps[0]?.revision).toHaveLength(16);
+    expect(JSON.stringify((yield* callRound([step, step])).content)).toContain(
+      "Step keys must be unique",
+    );
+    expect(
+      JSON.stringify(
+        (yield* callRound([{ ...step, X: { ...option, html: "/t3-missing-dir/layout.html" } }]))
+          .content,
+      ),
+    ).toContain("only full-access threads");
     // Only a full-access thread may have the server read a file for it.
     const byPath = (name: string, caller: McpInvocationContext.McpInvocationScope) =>
       server

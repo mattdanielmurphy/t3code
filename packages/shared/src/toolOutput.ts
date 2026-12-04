@@ -251,6 +251,7 @@ export function htmlRenderFromToolItem(item: {
 }): HtmlRenderReference | undefined {
   if (
     item.toolName !== OPENCODE_CODE_MODE_TOOL_NAME &&
+    resolveT3McpToolId(item.toolName) !== "design_round" &&
     resolveT3McpToolId(item.toolName) !== HTML_RENDER_TOOL_NAME
   ) {
     return undefined;

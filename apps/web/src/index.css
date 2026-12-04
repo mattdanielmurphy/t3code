@@ -989,6 +989,11 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
     margin-inline-start: var(--html-preview-lane-offset, 0px);
   }
 
+  .design-round-lane {
+    width: var(--design-round-lane-width, auto);
+    margin-inline-start: var(--design-round-lane-offset, 0px);
+  }
+
   .messages-timeline-row-frame {
     padding-inline: 0;
   }

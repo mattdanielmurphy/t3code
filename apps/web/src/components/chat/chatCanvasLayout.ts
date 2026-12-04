@@ -20,6 +20,8 @@ export interface ChatCanvasPreview {
 
 const GAP = 12;
 export const DETAILS_CARD_CLEARANCE = 32;
+// Two 728px design options side by side at full size, plus the choice bar between them.
+const DESIGN_ROUND_MAX_WIDTH = 1600;
 
 export function resolveChatCanvasLayout({
   container,
@@ -181,16 +183,16 @@ export function resolveChatCanvasLayout({
   // A wider HTML preview stays centered on the chat column while that fits, and
   // clear of the details card and a mini player the chat column sits beside.
   const laneEnd = frame ? Math.min(laneRight, frame.x - GAP) : laneRight;
-  const htmlPreviewWidth = overlapsChat ? 0 : Math.min(maxHtmlPreviewWidth, laneEnd - padding);
-  const htmlPreview =
-    htmlPreviewWidth > chat.width
+  const wideLane = (maxWidth: number) => {
+    const width = overlapsChat ? 0 : Math.min(maxWidth, laneEnd - padding);
+    return width > chat.width
       ? {
-          left: Math.max(
-            padding,
-            Math.min(chat.left + (chat.width - htmlPreviewWidth) / 2, laneEnd - htmlPreviewWidth),
-          ),
-          width: htmlPreviewWidth,
+          left: Math.max(padding, Math.min(chat.left + (chat.width - width) / 2, laneEnd - width)),
+          width,
         }
       : { left: chat.left, width: chat.width };
-  return { chat, htmlPreview, frame, overlapsChat, overlapsDetailsCard };
+  };
+  const htmlPreview = wideLane(maxHtmlPreviewWidth);
+  const designRound = wideLane(Math.max(maxHtmlPreviewWidth, DESIGN_ROUND_MAX_WIDTH));
+  return { chat, htmlPreview, designRound, frame, overlapsChat, overlapsDetailsCard };
 }

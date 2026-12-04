@@ -176,6 +176,46 @@ describe("threadHtmlRenderAttachmentIds", () => {
     ).toEqual([own]);
   });
 
+  it("retains every design option belonging to the thread", () => {
+    const own = createAttachmentId("thread-a", "html")!;
+    const ownY = createAttachmentId("thread-a", "html")!;
+    const other = createAttachmentId("thread-b", "html")!;
+    const option = (attachmentId: string) => ({
+      title: "Layout",
+      description: "Preview",
+      page: { attachmentId, title: "Layout", height: 200 },
+    });
+    const output = {
+      htmlRender: {
+        attachmentId: own,
+        title: "Layout",
+        height: 200,
+        designRound: {
+          title: "Layouts",
+          steps: [
+            {
+              key: "one",
+              revision: "v1",
+              question: "Which layout?",
+              X: option(own),
+              Y: option(ownY),
+            },
+            {
+              key: "two",
+              revision: "v1",
+              question: "Which color?",
+              X: option(other),
+              Y: option(other),
+            },
+          ],
+        },
+      },
+    };
+    expect(
+      threadHtmlRenderAttachmentIds("thread-a", [{ toolName: "t3-code.design_round", output }]),
+    ).toEqual([own, ownY]);
+  });
+
   it("includes pages an OpenCode Code Mode execute script returned", () => {
     const own = createAttachmentId("thread-a", "html")!;
     expect(

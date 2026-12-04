@@ -11,6 +11,7 @@ import { captureAssistantMessageOpening } from "~/lib/assistantTextSelection";
 import { responseContextRecord } from "~/lib/composerContextRecords";
 import { Button } from "../ui/button";
 import { ProposedPlanCard } from "./ProposedPlanCard";
+import { DesignRoundCard } from "./DesignRoundCard";
 import { HtmlRenderFrame } from "./HtmlRenderFrame";
 import { McpAppFrame } from "./McpAppFrame";
 import { readResponseSubagents, useAssistantMessageText } from "../../state/entities";
@@ -364,6 +365,24 @@ export function HtmlRenderTimelineRow({
   const ctx = use(TimelineRowCtx);
   const { onAppFullscreenChange } = ctx;
   const onFullscreenChange = (fullscreen: boolean) => onAppFullscreenChange(row.id, fullscreen);
+
+  if (row.htmlRender.designRound) {
+    return (
+      <div className="design-round-lane min-w-0 px-1">
+        <DesignRoundCard
+          key={`${ctx.activeThreadEnvironmentId}:${ctx.threadRef?.threadId}:${row.htmlRender.designRound.title}`}
+          round={row.htmlRender.designRound}
+          environmentId={ctx.activeThreadEnvironmentId}
+          threadRef={ctx.threadRef ?? undefined}
+          onSend={
+            ctx.canOperateThread && ctx.onSendAppMessage
+              ? (text) => ctx.onSendAppMessage!(text, true)
+              : undefined
+          }
+        />
+      </div>
+    );
+  }
 
   if (ctx.renderHtmlRender) {
     return <div className="min-w-0 px-1">{ctx.renderHtmlRender(row)}</div>;

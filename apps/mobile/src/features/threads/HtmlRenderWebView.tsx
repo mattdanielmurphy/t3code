@@ -175,7 +175,7 @@ export function HtmlRenderWebView(props: {
   );
 }
 
-export function ThreadHtmlRender(props: {
+function ThreadHtmlRenderPage(props: {
   readonly environmentId: EnvironmentId;
   readonly threadId: ThreadId;
   readonly render: HtmlRenderReference;
@@ -277,4 +277,18 @@ export function ThreadHtmlRender(props: {
       </View>
     </View>
   );
+}
+
+export function ThreadHtmlRender(props: Parameters<typeof ThreadHtmlRenderPage>[0]) {
+  if (props.render.designRound) {
+    return (
+      <View className="rounded-lg border border-border bg-card p-3">
+        <Text>{props.render.designRound.title}</Text>
+        <Text>
+          <T>Open this design round on desktop to compare and choose.</T>
+        </Text>
+      </View>
+    );
+  }
+  return <ThreadHtmlRenderPage {...props} />;
 }
