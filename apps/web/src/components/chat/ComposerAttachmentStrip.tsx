@@ -30,7 +30,6 @@ import {
   shouldAnimateSnapShotArrival,
 } from "../../lib/snapShotAnimation";
 import { cn } from "~/lib/utils";
-import { getRestingComposerImagePreviewCounts } from "../composerFooterLayout";
 import { RefreshIcon } from "~/components/ui/refresh-icon";
 import { AttachmentFilePreview } from "../files/AttachmentFilePreview";
 import { AttachmentImage } from "../media/AttachmentImage";
@@ -598,21 +597,20 @@ export function ComposerRestingImagePreviews({
   resolvedTheme,
   onExpandImage,
   onCopySnapshot,
-  onShowMore,
 }: {
   readonly images: ReadonlyArray<ComposerImageAttachment>;
   readonly allImages: ReadonlyArray<ComposerImageAttachment>;
   readonly resolvedTheme: "light" | "dark";
   readonly onCopySnapshot: (imageId: string) => Promise<void>;
   readonly onExpandImage: (preview: ExpandedImagePreview) => void;
-  readonly onShowMore: () => void;
 }) {
   const gt = useGT();
-  const counts = getRestingComposerImagePreviewCounts(images.length);
-  const visibleImages = images.slice(0, counts.visibleCount);
   return (
-    <div data-chat-composer-resting-images="true" className="flex shrink-0 items-center gap-1 ps-1">
-      {visibleImages.map((image) => (
+    <div
+      data-chat-composer-resting-images="true"
+      className="flex max-w-[40%] min-w-0 shrink-0 flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain ps-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
+      {images.map((image) => (
         <button
           key={image.id}
           type="button"
@@ -658,22 +656,6 @@ export function ComposerRestingImagePreviews({
           )}
         </button>
       ))}
-      {counts.overflowCount > 0 ? (
-        <button
-          type="button"
-          className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border/70 bg-muted/60 font-medium text-secondary-label text-xs tabular-nums outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background"
-          aria-label={gt(
-            "{count, plural, one {Show {count} more image attachment} other {Show {count} more image attachments}}",
-            {
-              count: counts.overflowCount,
-            },
-          )}
-          onPointerDown={(event) => event.preventDefault()}
-          onClick={onShowMore}
-        >
-          +{counts.overflowCount}
-        </button>
-      ) : null}
     </div>
   );
 }

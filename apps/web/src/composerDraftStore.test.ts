@@ -98,7 +98,13 @@ import {
   DraftId,
 } from "./composerDraftStore";
 import { waitForDraftHeroTransition } from "./components/chat/draftHeroTransition";
-import { insertInlineContextReference } from "./lib/composerContextReferences";
+import {
+  collectInlineContextIds,
+  formatInlineContextReference,
+  insertInlineContextReference,
+} from "./lib/composerContextReferences";
+import { imageContextReference } from "./lib/composerContextRecords";
+import { composerContextRecordsFromDraft } from "./components/composerContextPresentation";
 import {
   buildMessageContext,
   environmentContextRecord,
@@ -2981,5 +2987,97 @@ describe("composerDraftStore checkout pull request", () => {
       vi.useRealTimers();
       resetComposerDraftStore();
     }
+  });
+});
+
+describe("composerDraftStore image chips across restore", () => {
+  const threadId = ThreadId.make("thread-image-chips");
+  const threadRef = scopeThreadRef(TEST_ENVIRONMENT_ID, threadId);
+
+  beforeEach(resetComposerDraftStore);
+
+  it("keeps every inline image reference backed by a draft image after a reload", () => {
+    const store = useComposerDraftStore.getState();
+    const bytes = (fill: number) => new Uint8Array(9).fill(fill);
+    const persistedImages = [1, 2, 3].map((fill) => ({
+      id: `0b8f2a54-6d1e-4b1c-9d0a-5d3a1c7e9f0${fill}`,
+      name: "image.png",
+      mimeType: "image/png",
+      sizeBytes: 9,
+      dataUrl: `data:image/png;base64,${btoa(String.fromCharCode(...bytes(fill)))}`,
+    }));
+    const images = hydrateImagesFromPersisted(persistedImages);
+    store.addImages(threadRef, images);
+    store.setPrompt(
+      threadRef,
+      images
+        .map((image) => `text ${formatInlineContextReference(imageContextReference(image))} text`)
+        .join("\n\nmore "),
+    );
+    store.syncPersistedAttachments(threadRef, persistedImages);
+
+    const persistApi = useComposerDraftStore.persist as unknown as {
+      getOptions: () => {
+        merge: (
+          persistedState: unknown,
+          currentState: ReturnType<typeof useComposerDraftStore.getState>,
+        ) => ReturnType<typeof useComposerDraftStore.getState>;
+      };
+    };
+    const persisted = partializeComposerDraftStoreState(useComposerDraftStore.getState());
+    const hydrated = persistApi
+      .getOptions()
+      .merge(JSON.parse(JSON.stringify(persisted)), useComposerDraftStore.getState())
+      .draftsByThreadKey[threadKeyFor(threadId, TEST_ENVIRONMENT_ID)];
+
+    const records = composerContextRecordsFromDraft({
+      terminalContexts: [],
+      images: hydrated?.images ?? [],
+    });
+    const referenced = collectInlineContextIds(hydrated?.prompt ?? "");
+    expect(referenced).toHaveLength(3);
+    expect(referenced.filter((contextId) => !records.has(contextId))).toEqual([]);
+  });
+
+  it("drops the chip of an image that did not survive the reload", () => {
+    const store = useComposerDraftStore.getState();
+    const persistedImages = [1, 2, 3].map((fill) => ({
+      id: `0b8f2a54-6d1e-4b1c-9d0a-5d3a1c7e9f0${fill}`,
+      name: "image.png",
+      mimeType: "image/png",
+      sizeBytes: 9,
+      dataUrl: `data:image/png;base64,${btoa(String.fromCharCode(...new Uint8Array(9).fill(fill)))}`,
+    }));
+    const images = hydrateImagesFromPersisted(persistedImages);
+    store.addImages(threadRef, images);
+    store.setPrompt(
+      threadRef,
+      `before ${images.map((image) => formatInlineContextReference(imageContextReference(image))).join(" between ")} after`,
+    );
+    // The third image never made it into storage (quota, restart mid-write).
+    store.syncPersistedAttachments(threadRef, persistedImages.slice(0, 2));
+
+    const persistApi = useComposerDraftStore.persist as unknown as {
+      getOptions: () => {
+        merge: (
+          persistedState: unknown,
+          currentState: ReturnType<typeof useComposerDraftStore.getState>,
+        ) => ReturnType<typeof useComposerDraftStore.getState>;
+      };
+    };
+    const persisted = partializeComposerDraftStoreState(useComposerDraftStore.getState());
+    const hydrated = persistApi
+      .getOptions()
+      .merge(JSON.parse(JSON.stringify(persisted)), useComposerDraftStore.getState())
+      .draftsByThreadKey[threadKeyFor(threadId, TEST_ENVIRONMENT_ID)];
+
+    expect(hydrated?.images).toHaveLength(2);
+    const records = composerContextRecordsFromDraft({
+      terminalContexts: [],
+      images: hydrated?.images ?? [],
+    });
+    const referenced = collectInlineContextIds(hydrated?.prompt ?? "");
+    expect(referenced).toHaveLength(2);
+    expect(referenced.filter((contextId) => !records.has(contextId))).toEqual([]);
   });
 });
