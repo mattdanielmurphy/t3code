@@ -964,6 +964,28 @@
       "files": [],
       "upstream": ["apps/mobile/src/features/threads/ThreadFeed.tsx"],
       "keywords": ["keyboard", "keyboardDismissMode", "interactive dismiss", "thread feed"]
+    },
+    {
+      "id": "question-answer-check",
+      "name": "Typed message answers open questions",
+      "summary": "When you send a typed message while the agent's question box has unanswered questions, a small fast model (Groq gpt-oss-120b with the dictation Groq key, else OpenRouter; about 2.5 s at most) first reads your message and says per question whether it already answers it or makes it moot. If every question is answered or moot the message sends straight away, with no \"N questions unanswered\" hold: answered questions reach the agent as \"Answered in my message above.\" and moot optional ones as Skipped. A required question clears only on answered, never on moot. The Send button reads \"Checking your answer…\" while it runs. If the check fails, times out or is unsure, the ordinary hold appears, and Send anyway or a second Enter then sends your message with the open questions marked skipped. One request per send press, never per keystroke. The check is a server method (server.slubQuestionCheck) so agents can call it later; it needs a full app restart, not just a web refresh.",
+      "area": "Chat composer and server RPC",
+      "files": [
+        "questionAnswerCheck.ts",
+        "questionAnswerCheckClient.ts",
+        "questionAnswerCheckContract.ts",
+        "questionAnswerCheckServer.ts"
+      ],
+      "upstream": [
+        "apps/web/src/components/chat/ChatComposer.tsx",
+        "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
+        "packages/contracts/src/rpc.ts",
+        "packages/contracts/src/clientRpcPermissions.ts",
+        "apps/server/src/observability/RpcInstrumentation.ts",
+        "apps/server/src/ws.ts",
+        "packages/client-runtime/src/state/server.ts"
+      ],
+      "keywords": ["question", "unanswered", "send anyway", "composer", "answer", "classifier"]
     }
   ]
 }

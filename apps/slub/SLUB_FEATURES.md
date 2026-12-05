@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 41 features covering 193 upstream overrides.
+Pinned to T3 v0.1.13: 42 features covering 193 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -19,11 +19,11 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
   - `apps/web/src/components/sidebar/SidebarUpdatePill.tsx`: 16 exact edits. Slub source updater status takes priority in the existing sidebar update control.
   - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`: 1 exact edit. Share the running-thread count with the Slub restart offer and update pill..
   - `apps/web/src/hooks/useHandleNewThread.ts`: 2 exact edits. Every way to start a thread passes through this handler; Slub offers a ready update from it..
-  - `packages/contracts/src/rpc.ts`: 22 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
-  - `packages/contracts/src/clientRpcPermissions.ts`: 6 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
-  - `apps/server/src/observability/RpcInstrumentation.ts`: 6 exact edits. Slub's settings-defaults methods are traced as server methods.
-  - `apps/server/src/ws.ts`: 16 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `packages/client-runtime/src/state/server.ts`: 6 exact edits. Slub's settings-defaults commands on the environment server atoms.
+  - `packages/contracts/src/rpc.ts`: 26 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
+  - `packages/contracts/src/clientRpcPermissions.ts`: 7 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 7 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 18 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/desktop/src/app/DesktopClerk.ts`: 3 exact edits. slubcode:// links behave like t3code:// links.
 - **Upstream code it imports:**
   - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`
@@ -298,11 +298,11 @@ Slub's own defaults.json replaces upstream defaults; the owner can promote a cha
 - **Overlaps upstream:** Settings contract, server RPC and settings service
 - **Slub files:** `defaultsContract.ts`, `defaultsServer.ts`, `settingDefaults.ts`, `settingsChangeLog.ts`, `clientSettingsChangeLog.ts`
 - **Upstream overrides:**
-  - `packages/contracts/src/rpc.ts`: 22 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
-  - `packages/contracts/src/clientRpcPermissions.ts`: 6 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
-  - `apps/server/src/observability/RpcInstrumentation.ts`: 6 exact edits. Slub's settings-defaults methods are traced as server methods.
-  - `apps/server/src/ws.ts`: 16 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `packages/client-runtime/src/state/server.ts`: 6 exact edits. Slub's settings-defaults commands on the environment server atoms.
+  - `packages/contracts/src/rpc.ts`: 26 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
+  - `packages/contracts/src/clientRpcPermissions.ts`: 7 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 7 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 18 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/serverSettings.ts`: 3 exact edits. Slub logs every server settings change to logs/settings-changes.jsonl, credentials redacted.
   - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `apps/web/src/hooks/useSettings.ts`: 3 exact edits. Device settings changes are appended to a capped local change list, like the server's settings log.
@@ -435,7 +435,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `packages/client-runtime/src/state/models.ts`: 2 exact edits. Settlements: carry a thread's saved settlements to the clients.
   - `apps/web/src/components/chat/ThreadStatusLine.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 4 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 12 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 16 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/components/Sidebar.tsx`: 14 exact edits. Sidebar rows leave out a machine or provider that every row shares.
 - **Also touches:** `apps/web/src/i18n/translations` (outside overrides.json)
 - **Upstream code it imports:**
@@ -475,8 +475,8 @@ Send is an elongated pill. While something is typed, Settle grows out of its lef
 - **Overlaps upstream:** Web composer footer, Send button and editor
 - **Slub files:** `ComposerFinishPill.tsx`
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 12 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
-  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 5 exact edits. Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 16 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 8 exact edits. Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/index.css`: 1 exact edit. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add.
 - **Upstream code it imports:**
@@ -493,7 +493,7 @@ The composer's Stop button uses the same message-action colours as Send, so it r
 - **ID:** `stop-button-theme`
 - **Overlaps upstream:** Composer primary actions
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 5 exact edits. Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 8 exact edits. Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
 - **Keywords the audit matches:** stop, interrupt, send, composer, colour
 
 ## Live thread summaries
@@ -504,15 +504,15 @@ Each thread keeps a rolling summary, updated with the text-generation model when
 - **Overlaps upstream:** Server reactor and store, websocket method, MCP thread read, thread menu, Settings
 - **Slub files:** `threadSummaryContract.ts`, `threadSummaryServer.ts`, `threadSummaryStore.ts`, `ThreadSummary.tsx`
 - **Upstream overrides:**
-  - `packages/contracts/src/rpc.ts`: 22 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
-  - `packages/contracts/src/clientRpcPermissions.ts`: 6 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `packages/contracts/src/rpc.ts`: 26 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
+  - `packages/contracts/src/clientRpcPermissions.ts`: 7 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
-  - `apps/server/src/observability/RpcInstrumentation.ts`: 6 exact edits. Slub's settings-defaults methods are traced as server methods.
-  - `apps/server/src/ws.ts`: 16 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 7 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 18 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/server.ts`: 8 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card.
   - `apps/server/src/mcp/OrchestratorMcpService.ts`: 7 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child.
-  - `packages/client-runtime/src/state/server.ts`: 6 exact edits. Slub's settings-defaults commands on the environment server atoms.
+  - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
   - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog; and the Asana board, card, link and setup items.
   - `apps/web/src/components/Sidebar.tsx`: 14 exact edits. Sidebar rows leave out a machine or provider that every row shares.
@@ -547,16 +547,16 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
 - **Upstream overrides:**
   - `packages/contracts/src/orchestrationV2.ts`: 11 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
   - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
-  - `packages/contracts/src/rpc.ts`: 22 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
-  - `packages/contracts/src/clientRpcPermissions.ts`: 6 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `packages/contracts/src/rpc.ts`: 26 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
+  - `packages/contracts/src/clientRpcPermissions.ts`: 7 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: 27 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
   - `apps/server/src/orchestration-v2/contextBoundary.ts`: 1 exact edit. Chain rotation: an undone summary rotation is not a context boundary.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/OrchestratorMcpService.ts`: 7 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child.
-  - `apps/server/src/observability/RpcInstrumentation.ts`: 6 exact edits. Slub's settings-defaults methods are traced as server methods.
-  - `apps/server/src/ws.ts`: 16 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 7 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 18 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/server.ts`: 8 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card.
-  - `packages/client-runtime/src/state/server.ts`: 6 exact edits. Slub's settings-defaults commands on the environment server atoms.
+  - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 4 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 3 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; dragging the thread dismisses the keyboard.
@@ -699,11 +699,11 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
 - **Upstream overrides:**
   - `apps/desktop/src/app/DesktopClerk.ts`: 3 exact edits. slubcode:// links behave like t3code:// links.
   - `apps/desktop/src/preview/Manager.ts`: 4 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page.
-  - `packages/contracts/src/rpc.ts`: 22 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
-  - `packages/contracts/src/clientRpcPermissions.ts`: 6 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
-  - `apps/server/src/observability/RpcInstrumentation.ts`: 6 exact edits. Slub's settings-defaults methods are traced as server methods.
-  - `apps/server/src/ws.ts`: 16 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `packages/client-runtime/src/state/server.ts`: 6 exact edits. Slub's settings-defaults commands on the environment server atoms.
+  - `packages/contracts/src/rpc.ts`: 26 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
+  - `packages/contracts/src/clientRpcPermissions.ts`: 7 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 7 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 18 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/toolkits/thread/tools.ts`: 8 exact edits. Settlements: carry the settle note and outcome through the server.
   - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
@@ -792,11 +792,11 @@ Right-click a thread in the sidebar and choose Move to project… to pick anothe
 - **Upstream overrides:**
   - `packages/contracts/src/orchestrationV2.ts`: 11 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: 27 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
-  - `packages/contracts/src/rpc.ts`: 22 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
-  - `packages/contracts/src/clientRpcPermissions.ts`: 6 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
-  - `apps/server/src/observability/RpcInstrumentation.ts`: 6 exact edits. Slub's settings-defaults methods are traced as server methods.
-  - `apps/server/src/ws.ts`: 16 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `packages/client-runtime/src/state/server.ts`: 6 exact edits. Slub's settings-defaults commands on the environment server atoms.
+  - `packages/contracts/src/rpc.ts`: 26 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
+  - `packages/contracts/src/clientRpcPermissions.ts`: 7 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 7 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 18 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 9 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project.
   - `apps/server/src/mcp/toolkits/orchestrator/tools.ts`: 4 exact edits. Auto thinking level: the send description says `effort` takes `auto`.
   - `apps/server/src/mcp/toolkits/orchestrator/handlers.ts`: 2 exact edits. Move a thread to another project (Slub thread move).
@@ -842,12 +842,12 @@ Cmd+N now opens a No project draft (what Cmd+Option+N did; Cmd+Shift+O still ope
   - `apps/web/src/hooks/useScratchProject.ts`: 2 exact edits. Slub: the new projectless draft's id is available, so the project guess can note where it started.
   - `apps/web/src/shortcuts/chatRouteCommands.ts`: 2 exact edits. Slub: a new projectless draft (cmd+N) remembers the project it was started from, so its project guess leans toward it.
   - `apps/web/src/components/chat/useComposerSend.ts`: 13 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
-  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 5 exact edits. Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
-  - `packages/contracts/src/rpc.ts`: 22 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
-  - `packages/contracts/src/clientRpcPermissions.ts`: 6 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
-  - `apps/server/src/observability/RpcInstrumentation.ts`: 6 exact edits. Slub's settings-defaults methods are traced as server methods.
-  - `apps/server/src/ws.ts`: 16 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `packages/client-runtime/src/state/server.ts`: 6 exact edits. Slub's settings-defaults commands on the environment server atoms.
+  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 8 exact edits. Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `packages/contracts/src/rpc.ts`: 26 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
+  - `packages/contracts/src/clientRpcPermissions.ts`: 7 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 7 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 18 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 9 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project.
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`
@@ -888,7 +888,7 @@ Stable region IDs and accessible labels identify the composer, question cards, m
 - **Overlaps upstream:** Chat accessibility
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ComposerQuestions.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 12 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 16 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/components/ChatView.tsx`: 2 exact edits. Stable semantic hook for the complete chat header toolbar.
   - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/components/sidebar/SidebarFolderDrop.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
@@ -980,13 +980,13 @@ Keeps new-task drafts shared across web, desktop, and phone on their project ser
 - **Overlaps upstream:** New-task composer drafts, attachment lifetime, and owner-scoped RPC/MCP
 - **Slub files:** `taskDraftContract.ts`, `taskDraftServer.ts`, `taskDraftAttachmentProtection.ts`, `taskDraftBridge.ts`, `taskDraftTransport.ts`, `taskDraftNotice.ts`, `taskDraftLabels.ts`, `TaskDraftSync.tsx`, `taskDraftMcp.ts`, `mobile/TaskDraftSync.tsx`
 - **Upstream overrides:**
-  - `packages/contracts/src/rpc.ts`: 22 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
-  - `packages/contracts/src/clientRpcPermissions.ts`: 6 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `packages/contracts/src/rpc.ts`: 26 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
+  - `packages/contracts/src/clientRpcPermissions.ts`: 7 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/auth/RpcAuthorization.ts`: 1 exact edit. Server-synced new-task drafts.
-  - `apps/server/src/observability/RpcInstrumentation.ts`: 6 exact edits. Slub's settings-defaults methods are traced as server methods.
-  - `apps/server/src/ws.ts`: 16 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 7 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 18 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/server.ts`: 8 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card.
-  - `packages/client-runtime/src/state/server.ts`: 6 exact edits. Slub's settings-defaults commands on the environment server atoms.
+  - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/attachmentStore.ts`: 2 exact edits. Server-synced new-task drafts.
   - `apps/server/src/assets/AttachmentUpload.ts`: 2 exact edits. Server-synced new-task drafts.
   - `apps/server/src/mcp/McpHttpServer.ts`: 1 exact edit. Server-synced new-task drafts.
@@ -1058,11 +1058,11 @@ Type /new (or /new <focus>) in a thread's composer: the box clears at once and a
   - `apps/server/src/orchestration-v2/ThreadLaunchService.ts`: 2 exact edits. Continue a thread with /new and a handoff.
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: 27 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
   - `packages/contracts/src/orchestrationV2.ts`: 11 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
-  - `packages/contracts/src/rpc.ts`: 22 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
-  - `packages/contracts/src/clientRpcPermissions.ts`: 6 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
-  - `apps/server/src/observability/RpcInstrumentation.ts`: 6 exact edits. Slub's settings-defaults methods are traced as server methods.
-  - `apps/server/src/ws.ts`: 16 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `packages/client-runtime/src/state/server.ts`: 6 exact edits. Slub's settings-defaults commands on the environment server atoms.
+  - `packages/contracts/src/rpc.ts`: 26 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
+  - `packages/contracts/src/clientRpcPermissions.ts`: 7 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 7 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 18 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 9 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project.
   - `apps/server/src/mcp/toolkits/thread/tools.ts`: 8 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
@@ -1106,6 +1106,29 @@ On iOS, dragging the conversation down hides the keyboard interactively, followi
 - **Upstream overrides:**
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 3 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; dragging the thread dismisses the keyboard.
 - **Keywords the audit matches:** keyboard, keyboardDismissMode, interactive dismiss, thread feed
+
+## Typed message answers open questions
+
+When you send a typed message while the agent's question box has unanswered questions, a small fast model (Groq gpt-oss-120b with the dictation Groq key, else OpenRouter; about 2.5 s at most) first reads your message and says per question whether it already answers it or makes it moot. If every question is answered or moot the message sends straight away, with no "N questions unanswered" hold: answered questions reach the agent as "Answered in my message above." and moot optional ones as Skipped. A required question clears only on answered, never on moot. The Send button reads "Checking your answer…" while it runs. If the check fails, times out or is unsure, the ordinary hold appears, and Send anyway or a second Enter then sends your message with the open questions marked skipped. One request per send press, never per keystroke. The check is a server method (server.slubQuestionCheck) so agents can call it later; it needs a full app restart, not just a web refresh.
+
+- **ID:** `question-answer-check`
+- **Overlaps upstream:** Chat composer and server RPC
+- **Slub files:** `questionAnswerCheck.ts`, `questionAnswerCheckClient.ts`, `questionAnswerCheckContract.ts`, `questionAnswerCheckServer.ts`
+- **Upstream overrides:**
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 16 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 8 exact edits. Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `packages/contracts/src/rpc.ts`: 26 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
+  - `packages/contracts/src/clientRpcPermissions.ts`: 7 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
+  - `apps/server/src/observability/RpcInstrumentation.ts`: 7 exact edits. Slub's settings-defaults methods are traced as server methods.
+  - `apps/server/src/ws.ts`: 18 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
+  - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
+- **Upstream code it imports:**
+  - `apps/server/src/serverSettings.ts`
+  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/state/server.ts`: `serverEnvironment`
+  - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `AtomCommand`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`
+- **Keywords the audit matches:** question, unanswered, send anyway, composer, answer, classifier
 
 ## Tooling (not features)
 

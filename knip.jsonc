@@ -95,6 +95,10 @@
         "useProjectTagSend.ts",
         // The toolbar Feedback button: imported only by override edits to upstream files.
         "SlubFeedback.tsx",
+        // The typed-reply question check: imported only by override edits to upstream files.
+        "questionAnswerCheckClient.ts",
+        "questionAnswerCheckContract.ts",
+        "questionAnswerCheckServer.ts",
       ],
       "ignoreDependencies": ["@tiptap/core", "@tiptap/pm", "@tiptap/react"],
     },

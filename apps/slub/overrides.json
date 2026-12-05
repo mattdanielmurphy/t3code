@@ -1047,6 +1047,22 @@
         {
           "before": "  WsServerSlubThreadMoveRpc,",
           "after": "  Rpc.make(WS_METHODS.serverSlubNewThread, { payload: SlubNewThreadInput, success: SlubNewThreadResult, error: SlubNewThreadError }),\n  WsServerSlubThreadMoveRpc,"
+        },
+        {
+          "before": "} from \"../../../apps/slub/projectGuessContract.ts\";\n",
+          "after": "} from \"../../../apps/slub/projectGuessContract.ts\";\nimport {\n  SlubQuestionCheckError,\n  SlubQuestionCheckInput,\n  SlubQuestionCheckResult,\n} from \"../../../apps/slub/questionAnswerCheckContract.ts\";\n"
+        },
+        {
+          "before": "  serverSlubProjectGuess: \"server.slubProjectGuess\",\n",
+          "after": "  serverSlubProjectGuess: \"server.slubProjectGuess\",\n  serverSlubQuestionCheck: \"server.slubQuestionCheck\",\n"
+        },
+        {
+          "before": "const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {",
+          "after": "const WsServerSlubQuestionCheckRpc = Rpc.make(WS_METHODS.serverSlubQuestionCheck, {\n  payload: SlubQuestionCheckInput,\n  success: SlubQuestionCheckResult,\n  error: Schema.Union([SlubQuestionCheckError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
+        },
+        {
+          "before": "  WsServerSlubProjectGuessRpc,\n",
+          "after": "  WsServerSlubProjectGuessRpc,\n  WsServerSlubQuestionCheckRpc,\n"
         }
       ]
     },
@@ -1078,6 +1094,10 @@
         {
           "before": "  [WS_METHODS.serverSlubThreadMove]: AuthOrchestrationOperateScope,",
           "after": "  [WS_METHODS.serverSlubThreadMove]: AuthOrchestrationOperateScope,\n  [WS_METHODS.serverSlubNewThread]: AuthOrchestrationOperateScope,"
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubProjectGuess]: AuthOrchestrationOperateScope,\n",
+          "after": "  [WS_METHODS.serverSlubProjectGuess]: AuthOrchestrationOperateScope,\n  // A check sends the typed message to a model service, so it needs the same scope as writing one.\n  [WS_METHODS.serverSlubQuestionCheck]: AuthOrchestrationOperateScope,\n"
         }
       ]
     },
@@ -1109,6 +1129,10 @@
         {
           "before": "  [WS_METHODS.serverSlubThreadMove]: \"server\",",
           "after": "  [WS_METHODS.serverSlubThreadMove]: \"server\",\n  [WS_METHODS.serverSlubNewThread]: \"server\","
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubProjectGuess]: \"server\",\n",
+          "after": "  [WS_METHODS.serverSlubProjectGuess]: \"server\",\n  [WS_METHODS.serverSlubQuestionCheck]: \"server\",\n"
         }
       ]
     },
@@ -1180,6 +1204,14 @@
         {
           "before": "        [WS_METHODS.serverSlubThreadMove]: (input) => slubThreadMoveEffect(input),",
           "after": "        [WS_METHODS.serverSlubThreadMove]: (input) => slubThreadMoveEffect(input),\n        [WS_METHODS.serverSlubNewThread]: (input) => slubNewThreadEffect(input),"
+        },
+        {
+          "before": "import { slubProjectGuessEffect } from \"../../slub/projectGuessServer.ts\";\n",
+          "after": "import { slubProjectGuessEffect } from \"../../slub/projectGuessServer.ts\";\nimport { slubQuestionCheckEffect } from \"../../slub/questionAnswerCheckServer.ts\";\n"
+        },
+        {
+          "before": "        [WS_METHODS.serverSlubProjectGuess]: (input) => slubProjectGuessEffect(input),\n",
+          "after": "        [WS_METHODS.serverSlubProjectGuess]: (input) => slubProjectGuessEffect(input),\n        [WS_METHODS.serverSlubQuestionCheck]: (input) => slubQuestionCheckEffect(input, serverSettings),\n"
         }
       ]
     },
@@ -1211,6 +1243,10 @@
         {
           "before": "    slubThreadMove: createEnvironmentRpcCommand(runtime, {",
           "after": "    slubNewThread: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-new-thread\",\n      tag: WS_METHODS.serverSlubNewThread,\n    }),\n    slubThreadMove: createEnvironmentRpcCommand(runtime, {"
+        },
+        {
+          "before": "      tag: WS_METHODS.serverSlubProjectGuess,\n    }),\n",
+          "after": "      tag: WS_METHODS.serverSlubProjectGuess,\n    }),\n    slubQuestionCheck: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-question-check\",\n      tag: WS_METHODS.serverSlubQuestionCheck,\n    }),\n"
         }
       ]
     },
@@ -2149,6 +2185,22 @@
         {
           "before": "                ) : null}\n              </div>\n            </div>\n\n            <ComposerPromptLengthValidation",
           "after": "                ) : null}\n              </div>\n              </div>\n            </div>\n\n            <ComposerPromptLengthValidation"
+        },
+        {
+          "before": "import { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\n",
+          "after": "import { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\nimport {\n  startQuestionAnswerCheck,\n  useQuestionCheckRunning,\n} from \"../../../../slub/questionAnswerCheckClient\";\n"
+        },
+        {
+          "before": "  const composerSendHeld = useComposerSendHeld(composerDraftTargetKey);\n",
+          "after": "  // Slub: held while a fast model checks whether the typed message already answers the open questions.\n  const questionCheckRunning = useQuestionCheckRunning(composerDraftTargetKey);\n  const composerSendHeld = useComposerSendHeld(composerDraftTargetKey) || questionCheckRunning;\n"
+        },
+        {
+          "before": "  const collapsedComposerPrimaryActionLabel = composerSendHeld\n    ? gt(\"Sending when ready\")\n",
+          "after": "  const collapsedComposerPrimaryActionLabel = composerSendHeld\n    ? questionCheckRunning\n      ? gt(\"Checking your answer…\")\n      : gt(\"Sending when ready\")\n"
+        },
+        {
+          "before": "    if (questionSend.kind === \"hold\") {\n      event?.preventDefault();\n      setHeldQuestionsKey(openQuestionsKey);\n      return false;\n    }\n",
+          "after": "    if (questionSend.kind === \"hold\") {\n      event?.preventDefault();\n      // Slub: before the \"unanswered\" hold, a fast model checks whether the typed message already\n      // answers or makes moot the open questions; if so it sends at once, else the hold shows.\n      const draftAtPress = promptRef.current;\n      const keyAtPress = composerDraftTargetKey;\n      if (\n        !heldQuestions &&\n        startQuestionAnswerCheck({\n          draftKey: keyAtPress,\n          environmentId,\n          questions: openQuestions,\n          unanswered: openQuestions.filter(\n            (question) => !questionHasAnswer(formAnswersRef.current[keyAtPress]?.[question.id]),\n          ),\n          draft: draftAtPress,\n          isCurrent: () =>\n            composerDraftTargetKeyRef.current === keyAtPress && promptRef.current === draftAtPress,\n          send: (answers) => {\n            for (const answer of answers) changeQuestionAnswer(answer);\n            submitComposerRef.current(dispatchMode, submissionIntent);\n          },\n          hold: () => setHeldQuestionsKey(openQuestionsKey),\n        })\n      ) {\n        return false;\n      }\n      setHeldQuestionsKey(openQuestionsKey);\n      return false;\n    }\n"
         }
       ]
     },
@@ -2362,6 +2414,18 @@
         {
           "before": "insidePendingAction ? \"size-8 sm:size-7\" : \"size-8 sm:h-8 sm:w-8\"",
           "after": "insidePendingAction ? \"size-8 sm:size-7\" : \"h-9 w-12 sm:h-8 sm:w-11\""
+        },
+        {
+          "before": "  const gt = useGT();\n  const m = useMessages();\n  const [stopPhase, setStopPhase] = useStopPhase(",
+          "after": "  const gt = useGT();\n  const m = useMessages();\n  const checkingAnswer = useAnyQuestionCheckRunning();\n  const [stopPhase, setStopPhase] = useStopPhase("
+        },
+        {
+          "before": "import { SlubSendTarget } from \"../../../../slub/SlubSendTarget\";\n",
+          "after": "import { SlubSendTarget } from \"../../../../slub/SlubSendTarget\";\nimport { useAnyQuestionCheckRunning } from \"../../../../slub/questionAnswerCheckClient\";\n"
+        },
+        {
+          "before": "    : isSendHeld\n      ? gt(\"Sending when ready\")\n",
+          "after": "    : isSendHeld\n      ? checkingAnswer\n        ? gt(\"Checking your answer…\")\n        : gt(\"Sending when ready\")\n"
         }
       ]
     },
