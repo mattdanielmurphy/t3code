@@ -51,6 +51,8 @@ Of note: Most T3 Code contributions will come from T3 Code itself, often control
 2. **Writing to the live install.** `~/.t3/userdata` is the developer's real T3 Code database, in use while you work. Reading or copying from it is fine. Never start a server against it, never open it read-write, never clean it up.
 3. **Baking in origins.** Never set `VITE_HTTP_URL` or `VITE_WS_URL` for dev. Dev is single-origin and Vite proxies `/api`, `/ws`, `/oauth`, and `/.well-known`. Setting them bakes localhost into the bundle and silently breaks every remote browser.
 
+4. **Installing from a launchd job.** Never wrap `apps/slub/scripts/switch-over.sh` (or any install/restart) in `launchctl submit` or a KeepAlive agent: launchd reruns it forever, and every run quits, reinstalls and reopens Slub Code (2026-12-04, burned a thread's quota). Run `switch-over.sh` plainly; it detaches itself, and it now refuses launchd jobs, repeat installs of the same build, and more than 4 installs in 20 minutes.
+
 ## Hit every surface
 
 The most common defect in this repo is a change that works on the path you tested and is missing everywhere else. Before calling frontend work done, walk this list and say which entries applied:

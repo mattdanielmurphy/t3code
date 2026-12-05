@@ -36,6 +36,42 @@ while (( $# )); do
   esac
 done
 
+# Runaway guards (2026-12-04): an agent once wrapped this script in `launchctl submit`, which keeps a job
+# alive forever, so Slub Code was quit, reinstalled and reopened every minute until someone noticed.
+# 1. Never run as a launchd job other than Slub's own updater: this script detaches itself already.
+if [[ -n "${XPC_SERVICE_NAME:-}" && "$XPC_SERVICE_NAME" != 0 && "$XPC_SERVICE_NAME" != application.* \
+  && "$XPC_SERVICE_NAME" != cc.slub.self-update && -z "${SLUB_ALLOW_LAUNCHD:-}" ]] \
+  && launchctl print "gui/$(id -u)/$XPC_SERVICE_NAME" >/dev/null 2>&1; then
+  echo "Refusing to run as launchd job $XPC_SERVICE_NAME: launchd may restart it forever. Removing that job; run switch-over.sh plainly instead."
+  launchctl remove "$XPC_SERVICE_NAME" 2>/dev/null || true
+  exit 0
+fi
+mkdir -p "$SLUB_HOME"
+# 2. One install at a time.
+LOCK="$SLUB_HOME/switch-over.lock"
+if ! mkdir "$LOCK" 2>/dev/null; then
+  holder=$(<"$LOCK/pid" 2>/dev/null || true)
+  if [[ "$holder" == <-> ]] && kill -0 "$holder" 2>/dev/null; then
+    echo "Another Slub Code install (PID $holder) is already running; not starting a second one."
+    exit 0
+  fi
+  rm -rf "$LOCK"; mkdir "$LOCK"
+fi
+print -r -- $$ > "$LOCK/pid"
+trap 'rm -rf "$LOCK"' EXIT
+# 3. At most SLUB_MAX_INSTALLS installs per 20 minutes (a rollback counts too). SLUB_FORCE_INSTALL=1 skips this.
+HISTORY="$SLUB_HOME/switch-over-history"
+NOW=$(date +%s)
+RECENT=0
+if [[ -f "$HISTORY" ]]; then
+  for t in ${(f)"$(<"$HISTORY")"}; do [[ "$t" == <-> ]] && (( NOW - t < 1200 )) && (( RECENT += 1 )); done
+fi
+if (( RECENT >= ${SLUB_MAX_INSTALLS:-4} )) && [[ -z "${SLUB_FORCE_INSTALL:-}" ]]; then
+  echo "Refusing to install: Slub Code was already installed $RECENT times in the last 20 minutes, which looks like a loop. Set SLUB_FORCE_INSTALL=1 to override."
+  osascript -e 'display notification "Stopped a Slub Code install loop (too many installs in 20 minutes)." with title "Slub Code"' >/dev/null 2>&1 || true
+  exit 1
+fi
+
 SLUB_DIR="${0:A:h:h}"
 [[ -n "$NEW_APP" ]] || NEW_APP="$(head -n1 "$SLUB_DIR/dist/package-path.txt")"
 [[ -d "$NEW_APP" ]] || { echo "No packaged app at $NEW_APP. Run 'bun run package' first."; exit 1; }
@@ -49,6 +85,19 @@ if [[ -d "$APP" && -z "${SLUB_ALLOW_IDENTITY_CHANGE:-}" ]]; then
     exit 1
   fi
 fi
+
+# 4. Installing the build that is already installed would only quit and reopen the app: do nothing.
+cdhash() { codesign -dv --verbose=4 "$1" 2>&1 | sed -n 's/^CDHash=//p'; }
+# The background updater (--previous-file) tracks its own commits and expects a restart, so it skips this.
+if [[ -d "$APP" && -z "$PREVIOUS_FILE" && -z "${SLUB_FORCE_INSTALL:-}" ]]; then
+  OLD_HASH=$(cdhash "$APP"); NEW_HASH=$(cdhash "$NEW_APP")
+  if [[ -n "$OLD_HASH" && "$OLD_HASH" == "$NEW_HASH" ]]; then
+    echo "This Slub Code build is already installed; nothing to do."
+    exit 0
+  fi
+fi
+print -r -- "$NOW" >> "$HISTORY"
+tail -n 20 "$HISTORY" > "$HISTORY.next" && mv "$HISTORY.next" "$HISTORY"
 
 app_pid() {
   local asn pid comm
