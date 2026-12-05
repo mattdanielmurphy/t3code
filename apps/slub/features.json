@@ -941,6 +941,15 @@
         "apps/web/src/components/chat/UsageStrip.tsx"
       ],
       "keywords": ["quota", "Bottom Bar", "usage strip"]
+    },
+    {
+      "id": "thread-drag-dismiss-keyboard",
+      "name": "Drag the thread to hide the keyboard",
+      "summary": "On iOS, dragging the conversation down hides the keyboard interactively, following the finger like Messages. Android hides it on drag. Taps on messages and the composer sitting above the keyboard are unchanged.",
+      "area": "Mobile thread feed scroll view",
+      "files": [],
+      "upstream": ["apps/mobile/src/features/threads/ThreadFeed.tsx"],
+      "keywords": ["keyboard", "keyboardDismissMode", "interactive dismiss", "thread feed"]
     }
   ]
 }

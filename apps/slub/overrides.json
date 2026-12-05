@@ -2533,8 +2533,12 @@
     {
       "upstream": "apps/mobile/src/features/threads/ThreadFeed.tsx",
       "blob": "c54e02a4a1207fce49ad7f1a5176b9a5d353d1fc",
-      "reason": "The mobile divider names a session started from a thread summary; thinking-effort: \"auto · level\" divider for a message Auto picked the level for",
+      "reason": "The mobile divider names a session started from a thread summary; thinking-effort: \"auto · level\" divider for a message Auto picked the level for; dragging the thread dismisses the keyboard",
       "edits": [
+        {
+          "before": "            keyboardDismissMode=\"none\"",
+          "after": "            keyboardDismissMode={Platform.OS === \"ios\" ? \"interactive\" : \"on-drag\"}"
+        },
         {
           "before": "              label={gt(\"New session\")}",
           "after": "              label={\n                info.item.message.projectedItem.item.slubRotation === undefined\n                  ? gt(\"New session\")\n                  : gt(\"New session · from summary\")\n              }"
