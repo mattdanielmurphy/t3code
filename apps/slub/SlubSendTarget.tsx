@@ -1,7 +1,7 @@
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import { useParams } from "@tanstack/react-router";
-import { CheckIcon, ChevronDownIcon, FolderPlusIcon, FolderXIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, FolderIcon, FolderPlusIcon, FolderXIcon } from "lucide-react";
 import { useGT } from "gt-react";
 import { useEffect, useState, type PointerEventHandler, type ReactNode } from "react";
 import { openCommandPalette } from "../web/src/commandPaletteBus";
@@ -41,10 +41,8 @@ const segmentClassName =
   "inline-flex h-full min-w-0 cursor-pointer items-center justify-center gap-1.5 outline-none transition-colors enabled:hover:bg-message-action-hover focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-64 [&_svg]:pointer-events-none";
 
 /**
- * The Send button of a projectless draft: "Send to <Project>" for the project guessed from what is
- * written (or the one picked from the menu), plain "Send" when nothing fits. Any other draft
- * gets the unchanged button. It keeps the real button's behaviour: disabled while sending, and
- * never blocked by a guess that is still on its way.
+ * A split Send control for a projectless draft. The project picker shows the current destination
+ * and can grow to the left of the fixed-width Send button.
  */
 export function SlubSendTarget(props: {
   /** The unchanged Send button, shown for every draft that has a project. */
@@ -131,8 +129,40 @@ function ProjectlessSendTarget(
         <TooltipTrigger render={<span className="inline-flex min-w-0" />}>
           <span className={pillClassName} data-slub-send-target={name ?? "none"}>
             <button
+              type="button"
+              className={cn(
+                segmentClassName,
+                "border-e border-message-action-foreground/20 px-2.5",
+              )}
+              {...props.pointerFocusProps}
+              onClick={() => setMenuOpen(true)}
+              aria-label={gt("Choose a project to send to")}
+              aria-haspopup="dialog"
+              aria-expanded={menuOpen}
+            >
+              {chosen !== null ? (
+                <ProjectFavicon project={chosen} className="size-4 shrink-0" />
+              ) : (
+                <FolderIcon className="size-4 shrink-0" aria-hidden="true" />
+              )}
+              {name !== null ? (
+                <span className="max-w-40 truncate @max-[480px]/composer-surface:hidden">
+                  {name}
+                </span>
+              ) : null}
+              {loading ? (
+                <span
+                  data-slub-guess-loading="true"
+                  className="size-1.5 shrink-0 animate-pulse rounded-full bg-current opacity-70"
+                  aria-label={gt("Guessing the project…")}
+                />
+              ) : (
+                <ChevronDownIcon className="size-3.5 shrink-0" aria-hidden="true" />
+              )}
+            </button>
+            <button
               type="submit"
-              className={cn(segmentClassName, "pr-2.5 pl-3")}
+              className={cn(segmentClassName, "w-12 shrink-0 sm:w-11")}
               {...props.pointerFocusProps}
               onClick={props.onSend}
               disabled={props.disabled}
@@ -141,8 +171,6 @@ function ProjectlessSendTarget(
             >
               {props.busy ? (
                 <Spinner size="sm" aria-hidden="true" />
-              ) : chosen !== null ? (
-                <ProjectFavicon project={chosen} className="size-4 shrink-0" />
               ) : (
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none" aria-hidden="true">
                   <path
@@ -154,27 +182,6 @@ function ProjectlessSendTarget(
                   />
                 </svg>
               )}
-              <span className="max-w-40 truncate @max-[480px]/composer-surface:hidden">
-                {label}
-              </span>
-              {loading ? (
-                <span
-                  data-slub-guess-loading="true"
-                  className="size-1.5 shrink-0 animate-pulse rounded-full bg-current opacity-70"
-                  aria-label={gt("Guessing the project…")}
-                />
-              ) : null}
-            </button>
-            <button
-              type="button"
-              className={cn(segmentClassName, "w-7 border-message-action-foreground/20 border-l")}
-              {...props.pointerFocusProps}
-              onClick={() => setMenuOpen(true)}
-              aria-label={gt("Choose a project to send to")}
-              aria-haspopup="dialog"
-              aria-expanded={menuOpen}
-            >
-              <ChevronDownIcon className="size-3.5" aria-hidden="true" />
             </button>
           </span>
         </TooltipTrigger>

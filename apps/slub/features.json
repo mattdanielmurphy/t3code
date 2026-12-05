@@ -477,10 +477,11 @@
     {
       "id": "composer-finish-pill",
       "name": "Composer finish pill",
-      "summary": "Send is an elongated pill. While something is typed, Settle grows out of its left side and Save as draft out of its right, as one joined control; with nothing typed only Send shows. The mic sits with the model and thinking-level chips, which share one style. The empty editor is one line tall and grows as you type, and attachments sit beside the text when the composer is wide (a container query), above it when narrow. Web and desktop; mobile has no Settle or Save buttons.",
+      "summary": "Send stays anchored as the editor grows upward. Settle extends to the left, and Save as draft appears in a reserved slot on the right. The paperclip lives in a toolbar beside the narrower editor. Attachment previews open to the left when there is room and above the editor in narrower windows. Both placements keep the same writing width.",
       "area": "Web composer footer, Send button and editor",
-      "files": ["ComposerFinishPill.tsx"],
+      "files": ["ComposerFinishPill.tsx", "ComposerAttachmentRail.tsx"],
       "upstream": [
+        "apps/web/src/components/ChatView.tsx",
         "apps/web/src/components/chat/ChatComposer.tsx",
         "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
         "apps/web/src/components/ComposerPromptEditorTiptap.tsx",

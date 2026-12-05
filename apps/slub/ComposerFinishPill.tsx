@@ -25,32 +25,43 @@ export function ComposerFinishSlots(props: {
 }
 
 /** Wraps the Send button; Settle grows out of its left side and Save out of its right. */
-export function ComposerFinishPill(props: { readonly children: ReactNode }) {
+export function ComposerFinishPill(props: {
+  readonly children: ReactNode;
+  readonly showSegments?: boolean;
+}) {
   const slots = use(FinishSlots);
-  const settle = slots?.settle ?? null;
-  const save = slots?.save ?? null;
+  const settle = props.showSegments === false ? null : (slots?.settle ?? null);
+  const save = props.showSegments === false ? null : (slots?.save ?? null);
   return (
-    <span
-      data-slub-finish-pill="true"
-      className={cn(
-        "inline-flex shrink-0 items-center rounded-full",
-        // Only behind attached segments: a lone disabled Send is translucent and must not tint.
-        (settle !== null || save !== null) && "bg-message-action/16",
-      )}
-    >
-      {settle !== null ? <Segment>{settle}</Segment> : null}
-      <span className="relative inline-flex">{props.children}</span>
-      {save !== null ? <Segment>{save}</Segment> : null}
+    <span data-slub-finish-pill="true" className="inline-flex shrink-0 items-center">
+      <span
+        className={cn(
+          "inline-flex items-center rounded-s-full",
+          save === null && "rounded-e-full",
+          (settle !== null || save !== null) && "bg-message-action/16",
+        )}
+      >
+        {settle !== null ? <Segment>{settle}</Segment> : null}
+        <span className="relative inline-flex">{props.children}</span>
+      </span>
+      <span className="inline-flex w-10 shrink-0">
+        {save !== null ? (
+          <Segment className="rounded-e-full bg-message-action/16">{save}</Segment>
+        ) : null}
+      </span>
     </span>
   );
 }
 
 /** Grows from zero width on mount; the reduced-motion preference skips the transition. */
-function Segment(props: { readonly children: ReactNode }) {
+function Segment(props: { readonly children: ReactNode; readonly className?: string }) {
   return (
     <span
       data-slub-finish-segment="true"
-      className="inline-flex max-w-40 overflow-hidden opacity-100 transition-[max-width,opacity] duration-150 ease-out motion-reduce:transition-none starting:max-w-0 starting:opacity-0"
+      className={cn(
+        "inline-flex max-w-40 overflow-hidden opacity-100 transition-[max-width,opacity] duration-150 ease-out motion-reduce:transition-none starting:max-w-0 starting:opacity-0",
+        props.className,
+      )}
     >
       {props.children}
     </span>
@@ -60,7 +71,7 @@ function Segment(props: { readonly children: ReactNode }) {
 export function finishSegmentClassName(side: "start" | "end") {
   return cn(
     "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap font-medium text-base text-foreground/85 outline-none transition-colors hover:bg-message-action/20 hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-disabled:cursor-default aria-disabled:opacity-64 aria-disabled:hover:bg-transparent sm:h-8 sm:text-sm [&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
-    side === "start" ? "rounded-s-full ps-3 pe-2.5" : "rounded-e-full ps-2.5 pe-3",
+    side === "start" ? "rounded-s-full ps-3 pe-2.5" : "w-10 rounded-e-full",
   );
 }
 

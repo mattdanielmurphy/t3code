@@ -2136,7 +2136,7 @@
     {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
       "blob": "f4c7cce869896153aebf12e48621b2d6c7453ea0",
-      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide",
+      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move the paperclip and previews to a side rail and reserve space for Save beside Send.",
       "edits": [
         {
           "before": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";\n",
@@ -2179,14 +2179,6 @@
           "after": "                  </ComposerFooterPrimaryActions>\n                  </ComposerFinishSlots>\n"
         },
         {
-          "before": "              {composerAttachmentMediaRow}\n\n              {composerAttachmentFileList}\n\n              <div\n                className={cn(\n                  \"relative transition-opacity duration-150\",",
-          "after": "              <div className=\"@min-[40rem]/composer-surface:flex @min-[40rem]/composer-surface:items-start @min-[40rem]/composer-surface:gap-3\">\n              {composerAttachmentMediaRow !== null || composerAttachmentFileList !== null ? (\n                <div\n                  data-slub-composer-attachments=\"true\"\n                  className=\"min-w-0 @min-[40rem]/composer-surface:order-last @min-[40rem]/composer-surface:w-fit @min-[40rem]/composer-surface:max-w-[40%] @min-[40rem]/composer-surface:shrink-0 @min-[40rem]/composer-surface:[&>*:last-child]:mb-0\"\n                >\n                  {composerAttachmentMediaRow}\n                  {composerAttachmentFileList}\n                </div>\n              ) : null}\n\n              <div\n                className={cn(\n                  \"relative min-w-0 flex-1 transition-opacity duration-150\","
-        },
-        {
-          "before": "                ) : null}\n              </div>\n            </div>\n\n            <ComposerPromptLengthValidation",
-          "after": "                ) : null}\n              </div>\n              </div>\n            </div>\n\n            <ComposerPromptLengthValidation"
-        },
-        {
           "before": "import { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\n",
           "after": "import { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\nimport {\n  startQuestionAnswerCheck,\n  useQuestionCheckRunning,\n} from \"../../../../slub/questionAnswerCheckClient\";\n"
         },
@@ -2201,6 +2193,22 @@
         {
           "before": "    if (questionSend.kind === \"hold\") {\n      event?.preventDefault();\n      setHeldQuestionsKey(openQuestionsKey);\n      return false;\n    }\n",
           "after": "    if (questionSend.kind === \"hold\") {\n      event?.preventDefault();\n      // Slub: before the \"unanswered\" hold, a fast model checks whether the typed message already\n      // answers or makes moot the open questions; if so it sends at once, else the hold shows.\n      const draftAtPress = promptRef.current;\n      const keyAtPress = composerDraftTargetKey;\n      if (\n        !heldQuestions &&\n        startQuestionAnswerCheck({\n          draftKey: keyAtPress,\n          environmentId,\n          questions: openQuestions,\n          unanswered: openQuestions.filter(\n            (question) => !questionHasAnswer(formAnswersRef.current[keyAtPress]?.[question.id]),\n          ),\n          draft: draftAtPress,\n          isCurrent: () =>\n            composerDraftTargetKeyRef.current === keyAtPress && promptRef.current === draftAtPress,\n          send: (answers) => {\n            for (const answer of answers) changeQuestionAnswer(answer);\n            submitComposerRef.current(dispatchMode, submissionIntent);\n          },\n          hold: () => setHeldQuestionsKey(openQuestionsKey),\n        })\n      ) {\n        return false;\n      }\n      setHeldQuestionsKey(openQuestionsKey);\n      return false;\n    }\n"
+        },
+        {
+          "before": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";",
+          "after": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";\nimport { ComposerAttachmentRail } from \"../../../../slub/ComposerAttachmentRail\";"
+        },
+        {
+          "before": "                \"relative px-4 pb-2\",\n",
+          "after": "                \"relative px-4 pb-2\",\n                showComposerAttachAction && \"ps-12\",\n"
+        },
+        {
+          "before": "              {!isComposerCollapsedMobile &&\n                activeEditingQueuedAttachments !== null &&\n                activeEditingQueuedAttachments.length > 0 && (\n                  <ComposerQueuedAttachmentRow\n                    attachments={activeEditingQueuedAttachments}\n                    onRemove={onRemoveEditingQueuedAttachment}\n                  />\n                )}\n\n              {composerAttachmentMediaRow}\n\n              {composerAttachmentFileList}",
+          "after": "              <ComposerAttachmentRail\n                action={dictationTakesFooter ? null : composerAttachButton}\n                queued={\n                  !isComposerCollapsedMobile &&\n                  activeEditingQueuedAttachments !== null &&\n                  activeEditingQueuedAttachments.length > 0 ? (\n                    <ComposerQueuedAttachmentRow\n                      attachments={activeEditingQueuedAttachments}\n                      onRemove={onRemoveEditingQueuedAttachment}\n                    />\n                  ) : null\n                }\n                media={composerAttachmentMediaRow}\n                files={composerAttachmentFileList}\n              />"
+        },
+        {
+          "before": "                {composerAttachButton && !dictationTakesFooter ? (\n                  <div className=\"me-2\">{composerAttachButton}</div>\n                ) : null}\n",
+          "after": ""
         }
       ]
     },
@@ -2393,7 +2401,7 @@
     {
       "upstream": "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
       "blob": "99f5fafef38ecd6c7648a93c6c85c5e16e68a002",
-      "reason": "Stop reads as the Send pill with a square icon, in the theme's message-action colours instead of destructive red; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide",
+      "reason": "Use the message-action theme for Stop and anchor Send next to a fixed Save slot.",
       "edits": [
         {
           "before": "bg-destructive/90 text-white shadow-xs shadow-destructive/24 inset-shadow-control-highlight transition-colors duration-150 hover:bg-destructive active:inset-shadow-control-pressed active:shadow-none disabled:cursor-default disabled:opacity-64 disabled:hover:bg-destructive/90 [&_svg]:pointer-events-none",
@@ -2426,6 +2434,10 @@
         {
           "before": "    : isSendHeld\n      ? gt(\"Sending when ready\")\n",
           "after": "    : isSendHeld\n      ? checkingAnswer\n        ? gt(\"Checking your answer…\")\n        : gt(\"Sending when ready\")\n"
+        },
+        {
+          "before": "        {renderStopGenerationButton(false)}\n",
+          "after": "        <ComposerFinishPill showSegments={false}>\n          {renderStopGenerationButton(false)}\n        </ComposerFinishPill>\n"
         }
       ]
     },
@@ -3722,7 +3734,7 @@
     {
       "upstream": "apps/web/src/components/ChatView.tsx",
       "blob": "787cfa2703f53c3397fa429b523314a657a6180f",
-      "reason": "Stable semantic hook for the complete chat header toolbar",
+      "reason": "Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.",
       "edits": [
         {
           "before": "            data-chat-header",
@@ -3731,6 +3743,18 @@
         {
           "before": "                  onCiteAssistantText={citeAssistantTextStable}",
           "after": "                  onCiteAssistantText={citeAssistantTextStable}\n                  onSideChatSelection={sideChat.available ? sendSideChatStable : undefined}\n                  sideChatDisabledReason={sideChatDisabledReason}"
+        },
+        {
+          "before": "className=\"chat-composer-lane w-full\"",
+          "after": "className=\"chat-composer-lane @container/slub-composer-lane w-full\""
+        },
+        {
+          "before": "className=\"group/composer-stack pointer-events-auto relative z-10 mx-auto w-full max-w-(--chat-content-max-width)\"",
+          "after": "className=\"group/composer-stack pointer-events-auto relative z-10 mx-auto w-full max-w-[min(var(--chat-content-max-width),36rem)]\""
+        },
+        {
+          "before": "\"pointer-events-none absolute inset-0 z-20 flex items-center [@media(max-height:34rem)]:items-end\"",
+          "after": "\"pointer-events-none absolute inset-0 z-20 flex items-center sm:grid sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:items-end [@media(max-height:34rem)]:flex [@media(max-height:34rem)]:items-end\""
         }
       ]
     },
@@ -3885,7 +3909,7 @@
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
-          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] @min-[40rem]/composer-surface:flex @min-[40rem]/composer-surface:items-start @min-[40rem]/composer-surface:gap-3 @min-[40rem]/composer-surface:order-last @min-[40rem]/composer-surface:w-fit @min-[40rem]/composer-surface:max-w-[40%] @min-[40rem]/composer-surface:shrink-0 @min-[40rem]/composer-surface:[&>*:last-child]:mb-0\");"
+          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] @container/slub-composer-lane ps-12 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr]\");"
         }
       ]
     },
