@@ -84,6 +84,7 @@ import {
 } from "./lib/composerContextReferences";
 import {
   fileContextReference,
+  imageContextReference,
   previewAnnotationContextId,
   previewAnnotationContextReference,
   reviewCommentContextId,
@@ -101,6 +102,7 @@ import { getDefaultServerModel } from "./providerModels";
 import {
   replaceComposerContextReferences,
   toComposerContextId,
+  collectComposerContextReferences,
   toKindScopedComposerContextId,
 } from "@t3tools/shared/composerContextReferences";
 import { UnifiedSettings } from "@t3tools/contracts/settings";
@@ -2763,15 +2765,30 @@ function toHydratedThreadDraft(
         : {}),
     })) ?? [];
 
+  const images = hydrateImagesFromPersisted(persistedDraft.attachments);
+  // An image that never reached storage (quota, a restart mid-write) is gone after reload,
+  // so its chip would render as unavailable.
+  const hydratedImageContextIds = new Set(
+    images.map((image) => imageContextReference(image).contextId),
+  );
+  const promptWithoutLostImages = collectComposerContextReferences(persistedDraft.prompt)
+    .filter(
+      (reference) =>
+        reference.kind === "image" && !hydratedImageContextIds.has(reference.contextId),
+    )
+    .reduce(
+      (prompt, reference) => removeInlineContextReference(prompt, reference.contextId).prompt,
+      persistedDraft.prompt,
+    );
   return {
-    prompt: ensureInlineContextReferences(persistedDraft.prompt, [
+    prompt: ensureInlineContextReferences(promptWithoutLostImages, [
       ...(persistedDraft.reviewComments ?? []).map(reviewCommentContextReference),
       ...(persistedDraft.previewAnnotations ?? []).map(previewAnnotationContextReference),
       ...(persistedDraft.threadContexts ?? []).map(threadContextReference),
       ...(persistedDraft.environmentContexts ?? []).map(environmentContextReference),
       ...files.map(fileContextReference),
     ]),
-    images: hydrateImagesFromPersisted(persistedDraft.attachments),
+    images,
     files,
     nonPersistedImageIds: [],
     persistedAttachments: [...persistedDraft.attachments],

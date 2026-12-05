@@ -8,6 +8,7 @@ import { formatInlineContextReference } from "~/lib/composerContextReferences";
 import {
   environmentContextRecord,
   environmentContextReference,
+  imageContextReference,
 } from "~/lib/composerContextRecords";
 import {
   composerContextRecordsFromDraft,
@@ -97,4 +98,33 @@ it("leaves unknown skills as the text the user typed", async () => {
 
   expect(container.querySelector('[data-slot="context-chip"]')).toBeNull();
   expect(container.textContent).toBe("run $missing now");
+});
+
+it("shows every inline image reference as a resolved chip", async () => {
+  const images = ["a", "b", "c"].map((suffix) => ({
+    type: "image" as const,
+    id: `0b8f2a54-6d1e-4b1c-9d0a-5d3a1c7e9f0${suffix === "a" ? "1" : suffix === "b" ? "2" : "3"}`,
+    name: "image.png",
+    mimeType: "image/png",
+    sizeBytes: 10,
+    previewUrl: "blob:test",
+    file: new File(["x"], "image.png", { type: "image/png" }),
+  }));
+  const prompt = images
+    .map((image) => `see ${formatInlineContextReference(imageContextReference(image))} here`)
+    .join(" and ");
+
+  await using screen = await render(
+    <CollapsedComposerPromptPreview
+      prompt={prompt}
+      skills={[]}
+      contextRecords={composerContextRecordsFromDraft({ terminalContexts: [], images })}
+      theme="light"
+    />,
+    { router: false },
+  );
+
+  const chips = [...screen.container.querySelectorAll('[data-slot="context-chip"]')];
+  expect(chips).toHaveLength(3);
+  expect(chips.filter((chip) => chip.getAttribute("data-state") === "unresolved")).toHaveLength(0);
 });
