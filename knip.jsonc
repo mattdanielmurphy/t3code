@@ -93,6 +93,8 @@
         "ProjectTagExtension.tsx",
         "projectTagDocument.ts",
         "useProjectTagSend.ts",
+        // The toolbar Feedback button: imported only by override edits to upstream files.
+        "SlubFeedback.tsx",
       ],
       "ignoreDependencies": ["@tiptap/core", "@tiptap/pm", "@tiptap/react"],
     },

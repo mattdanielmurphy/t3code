@@ -52,17 +52,26 @@ function toTask(raw: Json): AsanaTask {
 }
 
 export function makeAsanaClient(token: string, fetchImpl: typeof fetch = fetch) {
-  const request = async (path: string, init?: { method: "POST"; body: unknown }): Promise<Json> => {
+  const request = async (
+    path: string,
+    init?: { method: "POST"; body: unknown } | { method: "POST"; form: FormData },
+  ): Promise<Json> => {
     let response: Response;
     try {
+      const form = init !== undefined && "form" in init ? init.form : null;
       response = await fetchImpl(`${API}${path}`, {
         method: init?.method ?? "GET",
         headers: {
           authorization: `Bearer ${token}`,
           accept: "application/json",
-          ...(init ? { "content-type": "application/json" } : {}),
+          // A multipart body sets its own content type with the boundary.
+          ...(init && form === null ? { "content-type": "application/json" } : {}),
         },
-        ...(init ? { body: JSON.stringify({ data: init.body }) } : {}),
+        ...(form !== null
+          ? { body: form }
+          : init && "body" in init
+            ? { body: JSON.stringify({ data: init.body }) }
+            : {}),
       });
     } catch (cause) {
       throw new AsanaApiError({
@@ -153,6 +162,23 @@ export function makeAsanaClient(token: string, fetchImpl: typeof fetch = fetch) 
         },
       });
       return toTask((body.data as Json | undefined) ?? {});
+    },
+
+    /** Uploads a file onto a card. */
+    async attach(input: {
+      readonly taskGid: string;
+      readonly name: string;
+      readonly mimeType: string;
+      readonly bytes: Uint8Array;
+    }): Promise<void> {
+      const form = new FormData();
+      form.set("parent", input.taskGid);
+      form.set(
+        "file",
+        new Blob([new Uint8Array(input.bytes)], { type: input.mimeType }),
+        input.name,
+      );
+      await request("/attachments", { method: "POST", form });
     },
   };
 }

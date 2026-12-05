@@ -30,6 +30,8 @@ import {
   autoAttachSkip,
   buildCardNotes,
   cardDescription,
+  feedbackCardNotes,
+  feedbackCardText,
   pickMatchingCard,
   promptFromCard,
   titleMatchScore,
@@ -259,6 +261,29 @@ it("sends the token, pages through open cards and creates a card in a section", 
   });
 });
 
+it("uploads a screenshot onto a card as multipart form data", async () => {
+  let seen: RequestInit | undefined;
+  const fetchStub = vi.fn(async (_url: string | URL | Request, init?: RequestInit) => {
+    seen = init;
+    return jsonResponse({ data: { gid: "a1" } });
+  });
+  const client = makeAsanaClient("secret-token", fetchStub as never);
+  await client.attach({
+    taskGid: "55",
+    name: "shot.png",
+    mimeType: "image/png",
+    bytes: new Uint8Array([1, 2, 3]),
+  });
+  expect(String(fetchStub.mock.calls[0]?.[0])).toContain("/attachments");
+  const headers = seen?.headers as Record<string, string>;
+  expect(headers["content-type"]).toBeUndefined();
+  const form = seen?.body as FormData;
+  expect(form.get("parent")).toBe("55");
+  const file = form.get("file") as File;
+  expect(file.name).toBe("shot.png");
+  expect(file.size).toBe(3);
+});
+
 it("turns 401, 429 and network failures into typed errors", async () => {
   const answer = (response: Response | Error) =>
     makeAsanaClient("t", (async () => {
@@ -292,6 +317,8 @@ function fakeAsana(options: {
   readonly failWith?: AsanaApiError;
 }) {
   const created: Array<{ name: string; notes: string; sectionGid: string | null }> = [];
+  const createdIn: string[] = [];
+  const attached: Array<{ taskGid: string; name: string; mimeType: string; size: number }> = [];
   let calls = 0;
   const maybeFail = async () => {
     calls++;
@@ -325,9 +352,15 @@ function fakeAsana(options: {
       await maybeFail();
       return options.sections ?? [];
     },
-    createTask: async (input: { name: string; htmlNotes: string; sectionGid: string | null }) => {
+    createTask: async (input: {
+      name: string;
+      htmlNotes: string;
+      sectionGid: string | null;
+      projectGid: string;
+    }) => {
       await maybeFail();
       created.push({ name: input.name, notes: input.htmlNotes, sectionGid: input.sectionGid });
+      createdIn.push(input.projectGid);
       return {
         gid: "777",
         name: input.name,
@@ -336,8 +369,22 @@ function fakeAsana(options: {
         projectGids: ["9000"],
       };
     },
+    attach: async (input: {
+      taskGid: string;
+      name: string;
+      mimeType: string;
+      bytes: Uint8Array;
+    }) => {
+      await maybeFail();
+      attached.push({
+        taskGid: input.taskGid,
+        name: input.name,
+        mimeType: input.mimeType,
+        size: input.bytes.byteLength,
+      });
+    },
   } as unknown as AsanaClient;
-  return { client, created, calls: () => calls };
+  return { client, created, createdIn, attached, calls: () => calls };
 }
 
 function fakeSecrets() {
@@ -818,4 +865,83 @@ it.effect("agent tools link, unlink and read a thread's card, and report when un
     }).pipe(Effect.provide(layer), Effect.ensuring(Effect.sync(() => vi.unstubAllGlobals())));
     expect(asana.calls()).toBe(0);
   }),
+);
+
+it("names a feedback card from its first line and keeps the rest in the description", () => {
+  expect(feedbackCardText("   ")).toBeNull();
+  expect(feedbackCardText("Make the send button bigger")).toEqual({
+    title: "Make the send button bigger",
+    body: "",
+  });
+  const long = feedbackCardText(`${"word ".repeat(30)}end\nsecond line`);
+  expect(long?.title.length).toBeLessThanOrEqual(81);
+  expect(long?.title.endsWith("…")).toBe(true);
+  expect(long?.body).toContain("second line");
+  const notes = feedbackCardNotes({
+    body: "a <b> & c",
+    context: "Slub Code 1.2",
+    threadLink: "https://open.slub.cc/t/e/t",
+  });
+  expect(notes).toContain("a &lt;b&gt; &amp; c");
+  expect(notes).toContain("Slub Code 1.2");
+  expect(notes).toContain('href="https://open.slub.cc/t/e/t"');
+});
+
+it.effect("files feedback on the Slub Code project's board until another board is chosen", () =>
+  withDeps(
+    {
+      sections: [
+        { gid: "s1", name: "Up next" },
+        { gid: "s2", name: "Later (ideas)" },
+      ],
+    },
+    ({ deps, asana }) =>
+      Effect.gen(function* () {
+        const none = yield* runAsanaAction(deps, { action: "feedback", text: "hi" }).pipe(
+          Effect.flip,
+        );
+        expect(none.message).toContain("Pick a board");
+
+        yield* deps.sql`CREATE TABLE projection_projects (project_id TEXT PRIMARY KEY, title TEXT, deleted_at TEXT)`;
+        yield* deps.sql`INSERT INTO projection_projects VALUES ('p1', 'Slub Code', NULL)`;
+        const state = yield* runAsanaAction(deps, { action: "state" });
+        expect(state).toMatchObject({
+          feedbackBoardUrl: "https://app.asana.com/0/9000/board",
+          feedbackBoardIsDefault: true,
+        });
+
+        const filed = yield* runAsanaAction(deps, {
+          action: "feedback",
+          text: "Toolbar icon is too small\nIt is hard to hit.",
+          threadId: "t1",
+          context: "Slub Code 0.1.13 · desktop",
+          image: { name: "shot.png", mimeType: "image/png", base64: btoa("png-bytes") },
+        });
+        expect(filed.card).toMatchObject({ gid: "777", name: "Toolbar icon is too small" });
+        expect(asana.created[0]).toMatchObject({ sectionGid: "s2" });
+        expect(asana.createdIn[0]).toBe("9000");
+        expect(asana.created[0]?.notes).toContain("It is hard to hit.");
+        expect(asana.created[0]?.notes).toContain("desktop");
+        expect(asana.attached).toEqual([
+          { taskGid: "777", name: "shot.png", mimeType: "image/png", size: 9 },
+        ]);
+
+        const bad = yield* runAsanaAction(deps, {
+          action: "settings",
+          feedbackBoard: "https://example.com",
+        }).pipe(Effect.flip);
+        expect(bad.message).toContain("not an Asana project link");
+        const chosen = yield* runAsanaAction(deps, {
+          action: "settings",
+          feedbackBoard: "https://app.asana.com/0/4242/board",
+        });
+        expect(chosen).toMatchObject({
+          feedbackBoardUrl: "https://app.asana.com/0/4242/board",
+          feedbackBoardIsDefault: false,
+        });
+        yield* runAsanaAction(deps, { action: "feedback", text: "second" });
+        expect(asana.created[1]).toMatchObject({ name: "second" });
+        expect(asana.createdIn[1]).toBe("4242");
+      }),
+  ),
 );

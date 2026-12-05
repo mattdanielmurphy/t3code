@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 40 features covering 190 upstream overrides.
+Pinned to T3 v0.1.13: 41 features covering 193 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -115,7 +115,7 @@ Adds Groq (whisper-large-v3-turbo) as a cloud speech provider with its own saved
 - **Overlaps upstream:** Cloud speech providers (contracts, server CloudSpeech, voice settings)
 - **Upstream overrides:**
   - `packages/contracts/src/speech.ts`: 5 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
-  - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `apps/server/src/speech/CloudSpeech.ts`: 8 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
   - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 4 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
 - **Keywords the audit matches:** groq, whisper, cloud speech, speech provider
@@ -287,7 +287,7 @@ Snooze menus default to In 3 hours, This evening 6 pm, Tomorrow 9 am and In 7 da
 - **ID:** `snooze-defaults`
 - **Overlaps upstream:** Settings contract (packages/contracts/src/settings.ts)
 - **Upstream overrides:**
-  - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
 - **Keywords the audit matches:** snooze, snooze options, snooze presets, defaults
 
 ## Settings defaults and change log
@@ -304,7 +304,7 @@ Slub's own defaults.json replaces upstream defaults; the owner can promote a cha
   - `apps/server/src/ws.ts`: 16 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `packages/client-runtime/src/state/server.ts`: 6 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/serverSettings.ts`: 3 exact edits. Slub logs every server settings change to logs/settings-changes.jsonl, credentials redacted.
-  - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `apps/web/src/hooks/useSettings.ts`: 3 exact edits. Device settings changes are appended to a capped local change list, like the server's settings log.
 - **Upstream code it imports:**
   - `packages/contracts/src/settings.ts`: `ClientSettingsSchema`, `DEFAULT_CLIENT_SETTINGS`, `DEFAULT_SERVER_SETTINGS`, `ServerSettings`
@@ -506,7 +506,7 @@ Each thread keeps a rolling summary, updated with the text-generation model when
 - **Upstream overrides:**
   - `packages/contracts/src/rpc.ts`: 22 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 6 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
-  - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 6 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 16 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
@@ -546,7 +546,7 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
 - **Slub files:** `chainRotationContract.ts`, `chainRotationServer.ts`, `chainRotationStore.ts`, `ChainRotation.tsx`
 - **Upstream overrides:**
   - `packages/contracts/src/orchestrationV2.ts`: 11 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
-  - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `packages/contracts/src/rpc.ts`: 22 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 6 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: 27 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
@@ -665,7 +665,7 @@ Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-os
   - `apps/web/src/components/chat/ComposerModelEffort.tsx`: 7 exact edits. thinking-effort: Auto-capable drivers use the dedicated thinking chip for their label and levels.
   - `apps/web/src/components/chat/ProviderModelPicker.tsx`: 1 exact edit. thinking-effort: hide the empty options column when the thinking chip owns all levels.
   - `apps/web/src/components/chat/composerProviderState.tsx`: 2 exact edits. Auto thinking level: keep the one-message pick and thread lock markers when options are rebuilt from the model's descriptors, so a pick reaches the server and a new thread can start locked.
-  - `packages/contracts/src/settings.ts`: 12 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
 - **Upstream code it imports:**
   - `apps/server/src/serverSettings.ts`
@@ -749,6 +749,38 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
   - `packages/contracts/src/index.ts`: `isDelegatedAppThread`, `ThreadId`, `EnvironmentId`, `ProjectId`, `ScopedThreadRef`
   - `packages/shared/src/searchRanking.ts`: `normalizeSearchQuery`
 - **Keywords the audit matches:** asana, kanban, board, card, task link, open.slub.cc, slubcode
+
+## Feedback button and toolbar icon picker
+
+A Feedback button in the window's top-right toolbar opens a small box: type an idea or bug, paste or drop a screenshot, press Enter, and it becomes a card on the Asana feedback board (the board of the project named Slub Code unless Settings names another), with the app version and a link back to the thread it came from. Settings → Appearance → Toolbar (or right-clicking the toolbar on desktop) picks which toolbar icons show; thread details starts hidden.
+
+- **ID:** `toolbar-feedback`
+- **Overlaps upstream:** Window toolbar, Settings, Asana service
+- **Slub files:** `SlubFeedback.tsx`, `toolbarItems.ts`
+- **Upstream overrides:**
+  - `apps/web/src/components/chat/PanelLayoutControls.tsx`: 4 exact edits. Toolbar Feedback button and the toolbar icon picker; thread details hidden by default..
+  - `apps/web/src/components/settings/AppearanceSettingsPanel.tsx`: 2 exact edits. Slub toolbar icon picker row in Appearance..
+  - `apps/web/src/components/settings/settingsSearch.ts`: 1 exact edit. Settings search finds the Slub toolbar icon picker..
+  - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
+- **Upstream code it imports:**
+  - `apps/web/src/branding.ts`: `APP_VERSION`
+  - `apps/web/src/components/settings/settingsLayout.tsx`: `SettingResetButton`, `SettingsRow`
+  - `apps/web/src/components/settings/settingsSearch.ts`: `useSearchableSetting`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/kbd.tsx`: `Kbd`
+  - `apps/web/src/components/ui/menu.tsx`: `Menu`, `MenuCheckboxItem`, `MenuGroup`, `MenuGroupLabel`, `MenuItem`, `MenuPopup`, `MenuSeparator`, `MenuTrigger`
+  - `apps/web/src/components/ui/popover.tsx`: `Popover`, `PopoverPopup`, `PopoverTrigger`
+  - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
+  - `apps/web/src/components/ui/textarea.tsx`: `Textarea`
+  - `apps/web/src/components/ui/toast.tsx`: `toastManager`
+  - `apps/web/src/components/ui/toggle.tsx`: `Toggle`
+  - `apps/web/src/contextMenuSource.ts`: `contextMenuSourceOf`
+  - `apps/web/src/env.ts`: `isElectron`
+  - `apps/web/src/hooks/useSettings.ts`: `getClientSettings`, `updateClientSettings`, `useClientSettings`
+  - `apps/web/src/localApi.ts`: `readLocalApi`
+  - `apps/web/src/state/environments.ts`: `readPrimaryEnvironmentId`
+  - `apps/web/src/threadRoutes.ts`: `resolveThreadRouteTarget`
+- **Keywords the audit matches:** toolbar, feedback, PanelLayoutControls, threadPanel
 
 ## Move a thread to another project
 

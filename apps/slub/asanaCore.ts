@@ -128,6 +128,48 @@ export function buildCardNotes(input: {
   return `<body>${description}\n\n<strong>${escapeXml(input.title)}</strong>\n${link}</body>`;
 }
 
+/** Card names stay short; the whole note goes in the description when it runs longer. */
+const FEEDBACK_TITLE_MAX = 80;
+
+/**
+ * A feedback note as a card: the first line names it, cut at a word near 80 characters. The
+ * description repeats the whole note only when the name could not hold all of it.
+ */
+export function feedbackCardText(
+  text: string,
+): { readonly title: string; readonly body: string } | null {
+  const note = text.trim();
+  if (note === "") return null;
+  const firstLine = note.split("\n", 1)[0]!.trim();
+  let title = firstLine;
+  if (title.length > FEEDBACK_TITLE_MAX) {
+    const cut = title.lastIndexOf(" ", FEEDBACK_TITLE_MAX);
+    title = `${title.slice(0, cut > FEEDBACK_TITLE_MAX / 2 ? cut : FEEDBACK_TITLE_MAX).trimEnd()}…`;
+  }
+  return { title, body: title === note ? "" : note };
+}
+
+/** The feedback card's description: the note, then where it was written. */
+export function feedbackCardNotes(input: {
+  readonly body: string;
+  readonly context: string | null;
+  readonly threadLink: string | null;
+}): string {
+  const parts: string[] = [];
+  if (input.body !== "") parts.push(escapeXml(input.body));
+  const meta: string[] = [];
+  if (input.context !== null && input.context.trim() !== "") {
+    meta.push(escapeXml(input.context.trim()));
+  }
+  if (input.threadLink !== null) {
+    meta.push(`<a href="${escapeXml(input.threadLink)}">▶ Open the thread it was sent from</a>`);
+  }
+  if (meta.length > 0)
+    parts.push(`<em>Sent from Slub Code's Feedback button</em>\n${meta.join("\n")}`);
+  else parts.push("<em>Sent from Slub Code's Feedback button</em>");
+  return `<body>${parts.join("\n\n")}</body>`;
+}
+
 function escapeXml(value: string): string {
   return value
     .replaceAll("&", "&amp;")

@@ -14,6 +14,8 @@ import { forkParked } from "../server/src/serverActivation.ts";
 import { AsanaApiError, makeAsanaClient, type AsanaClient } from "./asanaApi.ts";
 import {
   AUTO_ATTACH_MIN_TURNS,
+  feedbackCardNotes,
+  feedbackCardText,
   PREFERRED_SECTION,
   autoAttachSkip,
   buildCardNotes,
@@ -215,6 +217,34 @@ const asana = <A>(deps: AsanaDeps, call: () => Promise<A>) =>
 
 const dbError = (error: unknown) => fail(`The Asana link store failed: ${String(error)}`);
 
+/** The Slub Code project's own board stands in until a feedback board is chosen. */
+const FEEDBACK_DEFAULT_PROJECT_TITLE = "slub code";
+
+/** Where feedback cards go: the chosen board, else the Slub Code project's board, else null. */
+export const readFeedbackBoard = Effect.fn("SlubAsana.readFeedbackBoard")(function* (sql: Sql) {
+  const chosen = yield* readSetting(sql, "feedbackBoard");
+  const parsed = chosen === null ? null : parseBoardUrl(chosen);
+  if (chosen !== null && parsed !== null) {
+    return { boardUrl: chosen, projectGid: parsed.projectGid, isDefault: false };
+  }
+  // The project table belongs to the server; a database without it simply has no default.
+  const rows = yield* sql<{ board_url: string; project_gid: string }>`
+    SELECT b.board_url, b.project_gid
+    FROM slub_asana_boards b JOIN projection_projects p ON p.project_id = b.project_id
+    WHERE lower(trim(p.title)) = ${FEEDBACK_DEFAULT_PROJECT_TITLE} AND p.deleted_at IS NULL
+    LIMIT 1
+  `.pipe(Effect.orElseSucceed(() => []));
+  const row = rows[0];
+  return row === undefined
+    ? null
+    : { boardUrl: row.board_url, projectGid: row.project_gid, isDefault: true };
+});
+
+/** Feedback lands in a Feedback, Inbox or ideas column when the board has one. */
+const FEEDBACK_SECTION_HINTS = ["feedback", "inbox", "idea"];
+
+const MAX_FEEDBACK_IMAGE_BYTES = 10 * 1024 * 1024;
+
 const requireClient = Effect.fn("SlubAsana.requireClient")(function* (deps: AsanaDeps) {
   const token = yield* deps.readToken;
   if (token === null) return yield* fail("Asana is not connected. Add a token in Settings.");
@@ -230,6 +260,7 @@ export const getSnapshot = Effect.fn("SlubAsana.snapshot")(function* (
   const token = yield* deps.readToken;
   const board = target.projectId === undefined ? null : yield* readBoard(sql, target.projectId);
   const link = target.threadId === undefined ? null : yield* readLink(sql, target.threadId);
+  const feedback = yield* readFeedbackBoard(sql);
   return {
     connected: token !== null,
     tokenRejected: token !== null && (yield* readSetting(sql, "tokenRejected")) === "1",
@@ -237,6 +268,8 @@ export const getSnapshot = Effect.fn("SlubAsana.snapshot")(function* (
     autoAttach: (yield* readSetting(sql, "autoAttach")) !== "off",
     linkBase: (yield* readSetting(sql, "linkBase")) ?? DEFAULT_LINK_BASE,
     boardUrl: board?.board_url ?? null,
+    feedbackBoardUrl: feedback?.boardUrl ?? null,
+    feedbackBoardIsDefault: feedback?.isDefault ?? false,
     link,
     card,
   } satisfies SlubAsanaResult;
@@ -294,6 +327,15 @@ export const runAsanaAction = Effect.fn("SlubAsana.action")(
             base === "" || base === DEFAULT_LINK_BASE ? null : base,
           );
         }
+        if (input.feedbackBoard !== undefined) {
+          const url = input.feedbackBoard.trim();
+          if (url !== "" && parseBoardUrl(url) === null) {
+            return yield* fail(
+              "That is not an Asana project link. Open the board in Asana and copy its address.",
+            );
+          }
+          yield* writeSetting(sql, "feedbackBoard", url === "" ? null : url);
+        }
         return yield* getSnapshot(deps);
       }
       case "setBoard": {
@@ -339,11 +381,78 @@ export const runAsanaAction = Effect.fn("SlubAsana.action")(
         const card = yield* readCard(deps, input.taskGid);
         return yield* getSnapshot(deps, {}, card);
       }
+      case "feedback":
+        return yield* getSnapshot(deps, {}, yield* fileFeedback(deps, input));
     }
   },
   (effect) =>
     effect.pipe(Effect.mapError((error) => (isSlubAsanaError(error) ? error : dbError(error)))),
 );
+
+/** Files a feedback note as a card on the feedback board, with its screenshot attached. */
+const fileFeedback = Effect.fn("SlubAsana.feedback")(function* (
+  deps: AsanaDeps,
+  input: Extract<SlubAsanaInput, { action: "feedback" }>,
+) {
+  const { sql } = deps;
+  const note = feedbackCardText(input.text);
+  if (note === null) return yield* fail("Write a few words first.");
+  const image = input.image === undefined ? null : Buffer.from(input.image.base64, "base64");
+  if (image !== null && image.byteLength > MAX_FEEDBACK_IMAGE_BYTES) {
+    return yield* fail("That screenshot is over 10 MB. Crop it and try again.");
+  }
+  const board = yield* readFeedbackBoard(sql);
+  if (board === null) {
+    return yield* fail("Pick a board for feedback in Settings → Asana.");
+  }
+  const client = yield* requireClient(deps);
+  const sections = yield* asana(deps, () => client.sections(board.projectGid));
+  const section =
+    FEEDBACK_SECTION_HINTS.map((hint) =>
+      sections.find((s) => s.name.toLowerCase().includes(hint)),
+    ).find((found) => found !== undefined) ??
+    sections[0] ??
+    null;
+  const threadLink =
+    input.threadId === undefined
+      ? null
+      : threadOpenLink(
+          (yield* readSetting(sql, "linkBase")) ?? DEFAULT_LINK_BASE,
+          yield* deps.environmentId,
+          input.threadId,
+        );
+  const created = yield* asana(deps, () =>
+    client.createTask({
+      projectGid: board.projectGid,
+      sectionGid: section?.gid ?? null,
+      name: note.title,
+      htmlNotes: feedbackCardNotes({
+        body: note.body,
+        context: input.context ?? null,
+        threadLink,
+      }),
+    }),
+  );
+  if (image !== null && input.image !== undefined) {
+    const { name, mimeType } = input.image;
+    yield* asana(deps, () =>
+      client.attach({ taskGid: created.gid, name, mimeType, bytes: new Uint8Array(image) }),
+    ).pipe(
+      // The note itself is saved; say the picture is missing rather than lose the card.
+      Effect.mapError((error) =>
+        fail(`The card was made, but the screenshot did not upload. ${error.message}`),
+      ),
+    );
+  }
+  return {
+    gid: created.gid,
+    name: created.name || note.title,
+    notes: created.notes,
+    url: created.permalinkUrl ?? asanaCardUrl(board.projectGid, created.gid),
+    projectGid: board.projectGid,
+    projectId: null,
+  } satisfies SlubAsanaCard;
+});
 
 /** The card for an agent's thread read, or null: no table, no link, or an unlinked thread. */
 export const toAgentCard = (link: SlubAsanaLink | null): SlubAsanaAgentCard | null =>

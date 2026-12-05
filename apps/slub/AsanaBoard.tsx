@@ -621,6 +621,42 @@ export function SlubAsanaSettings() {
               />
             }
           />
+          <SettingsRow
+            title="Feedback board"
+            description={
+              result.feedbackBoardIsDefault
+                ? "Where the toolbar's Feedback button files cards. Leave it empty to use the board of your Slub Code project."
+                : result.feedbackBoardUrl === null
+                  ? "Where the toolbar's Feedback button files cards. Paste an Asana board address, or give a project named Slub Code a board."
+                  : "Where the toolbar's Feedback button files cards. Clear it to use the board of your Slub Code project."
+            }
+            control={
+              <Input
+                key={`${result.feedbackBoardIsDefault}:${result.feedbackBoardUrl}`}
+                size="sm"
+                className="w-full sm:w-64"
+                aria-label="Feedback board"
+                placeholder={
+                  result.feedbackBoardIsDefault
+                    ? "Slub Code project's board"
+                    : "Asana board address"
+                }
+                disabled={busy}
+                defaultValue={result.feedbackBoardIsDefault ? "" : (result.feedbackBoardUrl ?? "")}
+                onBlur={(event) => {
+                  const next = event.currentTarget.value.trim();
+                  const saved = result.feedbackBoardIsDefault
+                    ? ""
+                    : (result.feedbackBoardUrl ?? "");
+                  if (next !== saved) void run({ action: "settings", feedbackBoard: next });
+                }}
+                onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+                  if (event.key === "Enter") event.currentTarget.blur();
+                }}
+              />
+            }
+          />
         </>
       ) : null}
     </>

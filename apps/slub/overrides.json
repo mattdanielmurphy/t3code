@@ -213,7 +213,7 @@
     {
       "upstream": "packages/contracts/src/settings.ts",
       "blob": "ee913881e5a6ff0c0ac5e176e2aab5e525d86743",
-      "reason": "Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.",
+      "reason": "Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.",
       "loud": true,
       "edits": [
         {
@@ -263,6 +263,14 @@
         {
           "before": "  threadSummariesEnabled: Schema.optionalKey(Schema.Boolean),\n",
           "after": "  threadSummariesEnabled: Schema.optionalKey(Schema.Boolean),\n  chainRotationEnabled: Schema.optionalKey(Schema.Boolean),\n  chainRotationIdleMinutes: Schema.optionalKey(Schema.Number),\n  chainRotationMinContextTokens: Schema.optionalKey(Schema.Number),\n  slubEffortManualLocksThread: Schema.optionalKey(Schema.Boolean),\n  slubEffortProjectLocks: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),\n"
+        },
+        {
+          "before": "  threadDetailsItems: Schema.Record(Schema.String, Schema.Boolean).pipe(\n    Schema.withDecodingDefault(Effect.succeed({})),\n  ),\n",
+          "after": "  threadDetailsItems: Schema.Record(Schema.String, Schema.Boolean).pipe(\n    Schema.withDecodingDefault(Effect.succeed({})),\n  ),\n  slubToolbarItems: Schema.Record(Schema.String, Schema.Boolean).pipe(\n    Schema.withDecodingDefault(Effect.succeed({})),\n  ),\n"
+        },
+        {
+          "before": "  threadDetailsItems: Schema.optionalKey(Schema.Record(Schema.String, Schema.Boolean)),\n",
+          "after": "  threadDetailsItems: Schema.optionalKey(Schema.Record(Schema.String, Schema.Boolean)),\n  slubToolbarItems: Schema.optionalKey(Schema.Record(Schema.String, Schema.Boolean)),\n"
         }
       ]
     },
@@ -4118,6 +4126,55 @@
         {
           "before": "  if (primary === null) return null;",
           "after": "  if (primary === null || (barPresent && !pinned)) return null;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/PanelLayoutControls.tsx",
+      "blob": "85a1b9f4b7cca0edf112722e5a7890625cab4fca",
+      "reason": "Toolbar Feedback button and the toolbar icon picker; thread details hidden by default.",
+      "edits": [
+        {
+          "before": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";\n",
+          "after": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";\nimport {\n  SlubFeedbackButton,\n  openToolbarContextMenu,\n  useSlubToolbarVisibility,\n} from \"../../../../slub/SlubFeedback\";\n"
+        },
+        {
+          "before": "}: PanelLayoutControlsProps) {\n  const gt = useGT();\n",
+          "after": "}: PanelLayoutControlsProps) {\n  const gt = useGT();\n  const slubToolbar = useSlubToolbarVisibility();\n"
+        },
+        {
+          "before": "      data-panel-layout-controls\n    >\n      {showThreadPanelControl ? threadPanelControl : null}\n      {showTerminalControl ? (",
+          "after": "      data-panel-layout-controls\n      onContextMenu={openToolbarContextMenu}\n    >\n      {showRightPanelControl && slubToolbar.feedback ? <SlubFeedbackButton /> : null}\n      {showThreadPanelControl && slubToolbar.threadDetails ? threadPanelControl : null}\n      {showTerminalControl && slubToolbar.terminal ? ("
+        },
+        {
+          "before": "      {showRightPanelControl ? (\n",
+          "after": "      {showRightPanelControl && slubToolbar.rightPanel ? (\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/settings/settingsSearch.ts",
+      "blob": "be53b557c1ee0cafcceff8b9b7c2bc9f14f5e1ef",
+      "reason": "Settings search finds the Slub toolbar icon picker.",
+      "edits": [
+        {
+          "before": "  {\n    id: \"thread-details-items\",\n",
+          "after": "  {\n    id: \"slub-toolbar\",\n    title: msg(\"Toolbar\"),\n    to: \"/settings/appearance\",\n    searchTerms: [\n      msg(\"customize show hide icons buttons top right feedback git thread details terminal panel\"),\n    ],\n  },\n  {\n    id: \"thread-details-items\",\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/settings/AppearanceSettingsPanel.tsx",
+      "blob": "ed07e8b04ec5d81e8ab739ba7b5bacb89aa5f15b",
+      "reason": "Slub toolbar icon picker row in Appearance.",
+      "edits": [
+        {
+          "before": "import { ThreadDetailsItemsRow } from \"./ThreadDetailsItemsRow\";\n",
+          "after": "import { ThreadDetailsItemsRow } from \"./ThreadDetailsItemsRow\";\nimport { SlubToolbarSetting } from \"../../../../slub/SlubFeedback\";\n"
+        },
+        {
+          "before": "        <ThreadDetailsItemsRow />\n",
+          "after": "        <SlubToolbarSetting />\n        <ThreadDetailsItemsRow />\n"
         }
       ]
     }

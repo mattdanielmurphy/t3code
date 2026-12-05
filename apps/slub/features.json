@@ -707,6 +707,20 @@
       "keywords": ["asana", "kanban", "board", "card", "task link", "open.slub.cc", "slubcode"]
     },
     {
+      "id": "toolbar-feedback",
+      "name": "Feedback button and toolbar icon picker",
+      "summary": "A Feedback button in the window's top-right toolbar opens a small box: type an idea or bug, paste or drop a screenshot, press Enter, and it becomes a card on the Asana feedback board (the board of the project named Slub Code unless Settings names another), with the app version and a link back to the thread it came from. Settings → Appearance → Toolbar (or right-clicking the toolbar on desktop) picks which toolbar icons show; thread details starts hidden.",
+      "area": "Window toolbar, Settings, Asana service",
+      "keywords": ["toolbar", "feedback", "PanelLayoutControls", "threadPanel"],
+      "files": ["SlubFeedback.tsx", "toolbarItems.ts"],
+      "upstream": [
+        "apps/web/src/components/chat/PanelLayoutControls.tsx",
+        "apps/web/src/components/settings/AppearanceSettingsPanel.tsx",
+        "apps/web/src/components/settings/settingsSearch.ts",
+        "packages/contracts/src/settings.ts"
+      ]
+    },
+    {
       "id": "thread-move",
       "name": "Move a thread to another project",
       "summary": "Right-click a thread in the sidebar and choose Move to project… to pick another project with fuzzy search; the thread keeps its history and jumps to that project at once, and a subtle corner notice (Moved to <project> · Undo) takes it back. The next turn starts in the new project's folder; a turn already running finishes in the old folder, and the thread's old session is ended once it is idle. A No project thread moves out of its scratch folder; a git-worktree thread keeps its worktree and branch, and moves only to a project of the same repository (refused otherwise). Moving into No project is refused except as an undo. Agents move threads with the t3_thread_move MCP tool, and are told to move their own thread only when it is clearly misplaced and to tell the user in one line.",
