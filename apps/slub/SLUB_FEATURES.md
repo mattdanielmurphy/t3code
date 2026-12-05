@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 38 features covering 187 upstream overrides.
+Pinned to T3 v0.1.13: 39 features covering 190 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -1051,6 +1051,19 @@ Type /new (or /new <focus>) in a thread's composer: the box clears at once and a
   - `packages/provider-core/src/server/handoffBudget.ts`: `historicalMessage`, `renderHistory`, `selectHistory`
   - `packages/shared/src/threadLinks.ts`: `formatThreadLink`
 - **Keywords the audit matches:** /new, new thread, handoff, continue thread, chain
+
+## Bottom Bar quota handoff
+
+The macOS desktop hides its compact quota strip while the local Bottom Bar is visible; pinned usage limits stay available.
+
+- **ID:** `bottom-bar-quota`
+- **Overlaps upstream:** Desktop preload and chat usage strip
+- **Slub files:** `bottomBarPresence.ts`, `useBottomBarPresence.ts`
+- **Upstream overrides:**
+  - `apps/desktop/src/main.ts`: 1 exact edit. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
+  - `apps/desktop/src/preload.ts`: 1 exact edit. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
+  - `apps/web/src/components/chat/UsageStrip.tsx`: 3 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
+- **Keywords the audit matches:** quota, Bottom Bar, usage strip
 
 ## Tooling (not features)
 

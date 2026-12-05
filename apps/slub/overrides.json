@@ -4075,6 +4075,47 @@
           "after": "      const builtInSlashCommandItems = [\n        ...(activeThreadId !== null ? [{ id: \"cmd:new\", type: \"slash-command\", command: \"new\", label: \"/new\", description: gt(\"Start a new thread with a handoff of this one\") }] as const : []),"
         }
       ]
+    },
+    {
+      "upstream": "apps/desktop/src/main.ts",
+      "blob": "8c32805a94463363b84f93291ad14e4581f0b036",
+      "reason": "Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh",
+      "edits": [
+        {
+          "before": "import * as Electron from \"electron\";",
+          "after": "import * as Electron from \"electron\";\nimport { BOTTOM_BAR_CHANNEL, bottomBarPresent } from \"../../slub/bottomBarPresence\";\n\nElectron.ipcMain.handle(BOTTOM_BAR_CHANNEL, () => bottomBarPresent());"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/desktop/src/preload.ts",
+      "blob": "ab472baabe623f8da2eb9637e291092b4aceba32",
+      "reason": "Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh",
+      "edits": [
+        {
+          "before": "contextBridge.exposeInMainWorld(\"desktopBridge\", {",
+          "after": "contextBridge.exposeInMainWorld(\"slubBottomBar\", {\n  isPresent: () => ipcRenderer.invoke(\"slub:bottom-bar-present\"),\n});\n\ncontextBridge.exposeInMainWorld(\"desktopBridge\", {"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/UsageStrip.tsx",
+      "blob": "b0fad6d627c2477eba84ae8959d9a4d5891ad8d1",
+      "reason": "Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh",
+      "edits": [
+        {
+          "before": "import { compactUsage } from \"./usageStrip.logic\";",
+          "after": "import { compactUsage } from \"./usageStrip.logic\";\nimport { useBottomBarPresence } from \"../../../../slub/useBottomBarPresence\";"
+        },
+        {
+          "before": "  const gt = useGT();\n  const nowMinute",
+          "after": "  const barPresent = useBottomBarPresence();\n  const gt = useGT();\n  const nowMinute"
+        },
+        {
+          "before": "  if (primary === null) return null;",
+          "after": "  if (primary === null || (barPresent && !pinned)) return null;"
+        }
+      ]
     }
   ]
 }

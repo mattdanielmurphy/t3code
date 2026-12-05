@@ -928,6 +928,19 @@
         "apps/web/src/components/chat/TimelineAssistantRows.tsx"
       ],
       "keywords": ["/new", "new thread", "handoff", "continue thread", "chain"]
+    },
+    {
+      "id": "bottom-bar-quota",
+      "name": "Bottom Bar quota handoff",
+      "summary": "The macOS desktop hides its compact quota strip while the local Bottom Bar is visible; pinned usage limits stay available.",
+      "area": "Desktop preload and chat usage strip",
+      "files": ["bottomBarPresence.ts", "useBottomBarPresence.ts"],
+      "upstream": [
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/preload.ts",
+        "apps/web/src/components/chat/UsageStrip.tsx"
+      ],
+      "keywords": ["quota", "Bottom Bar", "usage strip"]
     }
   ]
 }
