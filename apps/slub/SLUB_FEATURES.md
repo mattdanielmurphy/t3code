@@ -453,8 +453,11 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `apps/web/src/composerDraftStore.ts`: `useComposerDraftStore`, `ComposerFileAttachment`, `ComposerImageAttachment`, `ComposerThreadTarget`
   - `apps/web/src/hooks/useStableCallback.ts`: `useStableCallback`
   - `apps/web/src/i18n/messages.ts`: `m`
+  - `apps/web/src/keybindings.ts`: `shortcutLabelForCommand`
   - `apps/web/src/lib/attachmentUploadQueue.ts`: `releaseDraftAttachments`
-  - `apps/web/src/lib/utils.ts`: `isMacPlatform`
+  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/shortcuts/dispatcher.ts`: `registerCommands`
+  - `apps/web/src/state/server.ts`: `primaryServerKeybindingsAtom`
   - `apps/web/src/state/threads.ts`: `threadEnvironment`
   - `apps/web/src/state/use-orchestration-command.ts`: `threadTriagePermitted`, `useOrchestrationCommand`
   - `apps/web/src/timestampFormat.ts`: `formatRelativeTimeLabel`

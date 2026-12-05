@@ -6,7 +6,10 @@ import { Spinner } from "../web/src/components/ui/spinner";
 import { Kbd } from "../web/src/components/ui/kbd";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../web/src/components/ui/tooltip";
 import { useStableCallback } from "../web/src/hooks/useStableCallback";
-import { isMacPlatform } from "../web/src/lib/utils";
+import { shortcutLabelForCommand } from "../web/src/keybindings";
+import { registerCommands } from "../web/src/shortcuts/dispatcher";
+import { appAtomRegistry } from "../web/src/rpc/atomRegistry";
+import { primaryServerKeybindingsAtom } from "../web/src/state/server";
 import { prepareTurnAttachments } from "../web/src/components/chat/chatViewSend";
 import { toastManager } from "../web/src/components/ui/toast";
 import {
@@ -20,19 +23,6 @@ import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "../web/src/i18n/messages";
 import { useSaveSettlement } from "./useSaveSettlement";
 import { finishSegmentClassName, finishSegmentLabelClassName } from "./ComposerFinishPill";
-
-/** Mod+Alt+S, matched on the physical key because Alt changes the character on a Mac. */
-export function isSettleWithNoteShortcut(
-  event: Pick<KeyboardEvent, "altKey" | "code" | "ctrlKey" | "metaKey" | "shiftKey">,
-  mac: boolean,
-) {
-  return (
-    event.code === "KeyS" &&
-    event.altKey &&
-    !event.shiftKey &&
-    (mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey)
-  );
-}
 
 /**
  * Grows out of Send's left side in the composer, only while something is typed: settles the thread and keeps what
@@ -52,7 +42,7 @@ export function SettleWithNoteButton(props: {
   const gt = useGT();
   const save = useSaveSettlement(props.environmentId, props.threadId);
   const [saving, setSaving] = useState(false);
-  const mac = isMacPlatform(navigator.platform);
+  const keybindings = appAtomRegistry.get(primaryServerKeybindingsAtom);
   const note = props.text.trim();
   const kept = props.usesAttachmentUploads ? props.attachments : [];
   const empty = note === "" && kept.length === 0;
@@ -93,19 +83,30 @@ export function SettleWithNoteButton(props: {
       setSaving(false);
     }
   });
-  // A document key listener is the only way to catch the shortcut while the composer editor has focus.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!isSettleWithNoteShortcut(event, mac)) return;
-      if (!(event.target instanceof Element)) return;
-      if (event.target.closest("[data-chat-composer-form]") === null) return;
-      event.preventDefault();
-      void submit();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [mac, submit]);
-  const shortcut = mac ? "⌘⌥S" : "Ctrl+Alt+S";
+  // Settle's own shortcut keeps the typed text as the note; with nothing typed, plain Settle runs.
+  useEffect(
+    () =>
+      registerCommands(
+        {
+          "thread.settle": (event) => {
+            if (empty) return false;
+            event.preventDefault();
+            event.stopPropagation();
+            void submit();
+          },
+        },
+        {
+          capture: true,
+          when: (event) =>
+            event.target instanceof Element &&
+            event.target.closest("[data-chat-composer-form]") !== null,
+        },
+      ),
+    [empty, submit],
+  );
+  const shortcut = shortcutLabelForCommand(keybindings, "thread.settle", {
+    context: { terminalFocus: false },
+  });
   if (empty) return null;
   const label = gt("Settle and save this as a note");
   return (
@@ -127,7 +128,7 @@ export function SettleWithNoteButton(props: {
       <TooltipPopup>
         <span className="flex items-center gap-2">
           {label}
-          <Kbd>{shortcut}</Kbd>
+          {shortcut ? <Kbd>{shortcut}</Kbd> : null}
         </span>
       </TooltipPopup>
     </Tooltip>
