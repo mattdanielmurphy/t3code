@@ -63,3 +63,27 @@ Matt: > When an agent believes it's actually time to settle the thread, in its r
 Honest take: strong. It moves the "is this done?" call to the agent, who knows, and keeps the composer clean. Build it as an agent-facing MCP tool or reply marker ("suggest settle") that renders a button under that reply; clicking opens a one-line note box, then settles. The composer part (Settle and Save only while typing) is in the composer build now.
 
 Size: medium
+
+## Nudge toward dictation: a little friction before typing (2026-12-04)
+
+Matt: > add just a tiny bit of friction to clicking to activate the keyboard. To discourage typing, because typing is so much worse. And the only reason that I do it, and that other people do it, is they don't trust the dictation.
+
+Honest take: half right. The real fix is trust (see the next idea); friction on typing alone just annoys, and blocks quick edits of a transcript. Softer version: an empty composer shows the mic as the big primary target and the text field as secondary, and a first click into an empty composer offers "Talk instead?" once per session. Never add friction to editing text that's already there. Make it a setting, off for people who never dictate.
+
+Size: small
+
+## Dictation shows text per sentence, not per 30 s chunk (2026-12-04)
+
+Matt: > instead of a 30 second chunk... do it based on the sentence itself. When you're fairly certain that somebody has finished a sentence fragment, you can move on and immediately print that sentence fragment.
+
+Honest take: strong, and it's the thing that actually builds trust in dictation. Two ways: (a) a streaming speech-to-text model with interim results (text appears word by word, settles when the sentence ends), or (b) keep the current model but cut chunks at pauses (voice activity detection, ~0.6 s silence) instead of a fixed 30 s. (b) is cheap and works with the existing pipeline; (a) is the polished version. Check which engine the voice setup uses first; some already stream.
+
+Size: small (b) / medium (a)
+
+## A "talk" model separate from the "build" model (2026-12-04)
+
+Matt: > there should be a distinction between the model you talk to and the model that is actually going to respond... that back-and-forth exchange should be separate from the thread where the thing gets built.
+
+Honest take: good instinct, but the split isn't really about model size: a dumb talk model is frustrating (you said so). Sonnet is the sweet spot for the talk side: near-Opus understanding, faster replies, cheaper. Haiku is fine for quick acks and summaries, not for real feedback on ideas. Better shape: one fast conversation thread (Sonnet), and a "build this" action that hands the settled conversation to a build thread (Opus/Codex) with the summary as its brief. That's close to side chats plus handoff, which already exist.
+
+Size: medium
