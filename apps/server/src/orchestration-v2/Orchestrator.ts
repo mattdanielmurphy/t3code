@@ -160,6 +160,8 @@ import {
   isRestartContinuationSource,
   runOutcome,
 } from "./RestartBackgroundNote.ts";
+import { makeRunawayGuard, notifyRunawayTrip } from "./RunawayGuard.ts";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import {
   isBufferedProviderNotification,
   isUndeliveredMailboxSteer,
@@ -7311,6 +7313,9 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
     return thread;
   });
 
+  // Holds automatic turns that look like a loop so they cannot drain quota (see RunawayGuard.ts).
+  const runawayGuard = makeRunawayGuard();
+
   const dispatchMessage = Effect.fn("Orchestrator.dispatchMessage")(function* (
     command: Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>,
     events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
@@ -8142,7 +8147,36 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       command.steerFollowUpOfRunId === undefined
         ? undefined
         : projection.runs.find((run) => run.id === command.steerFollowUpOfRunId);
-    const queueBehindRun = activeRun ?? worktreeMissingRun ?? steerFollowUpSource;
+    // A person's message resets the quota guard; an automatic turn over its limit is queued and held
+    // behind the thread's last run, so the thread shows Resume instead of spending more.
+    if (
+      command.createdBy === "user" &&
+      (command.creationSource === "web" || command.creationSource === "mobile") &&
+      command.scheduledTaskId === undefined
+    )
+      runawayGuard.noteUserMessage(command.threadId);
+    const runawayVerdict =
+      (dispatchMode.type === "defer_start" ||
+        dispatchMode.type === "start_immediately" ||
+        dispatchMode.type === "queue_after_active") &&
+      (command.createdBy !== "user" || command.scheduledTaskId !== undefined) &&
+      command.idleCompaction === undefined &&
+      !isBufferedProviderNotification({ ...command, delegatedCompletion })
+        ? runawayGuard.checkAutomatic(command.threadId, DateTime.toEpochMillis(yield* DateTime.now))
+        : ({ hold: false } as const);
+    if (runawayVerdict.hold && runawayVerdict.firstTrip) {
+      yield* Effect.logWarning("Quota guard held an automatic turn that looks like a loop", {
+        threadId: command.threadId,
+        scope: runawayVerdict.scope,
+      });
+      if ((yield* HostProcess.Platform) === "darwin") notifyRunawayTrip(runawayVerdict.scope);
+    }
+    const runawayHoldBehind =
+      runawayVerdict.hold && activeRun === undefined && worktreeMissingRun === undefined
+        ? (latestRun ?? undefined)
+        : undefined;
+    const queueBehindRun =
+      activeRun ?? worktreeMissingRun ?? steerFollowUpSource ?? runawayHoldBehind;
     const pendingMergeBackTransfers = pendingMergeBackTransfersForThread(projection);
     const startsOrQueuesRun =
       dispatchMode.type === "defer_start" ||
@@ -8349,7 +8383,8 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ...(command.explicitQueue === true ? { explicitQueue: true as const } : {}),
         ...(steerWhenReadyRunId === undefined ? {} : { steerWhenReadyRunId }),
         // A restart cancels its run; nobody knows whether the provider read the steer, so a person decides.
-        ...(worktreeMissingRun !== undefined ||
+        ...(runawayVerdict.hold ||
+        worktreeMissingRun !== undefined ||
         steerFollowUpSource?.status === "cancelled" ||
         (heldRunsToRelease.length === 0 &&
           queueIsHeld &&
