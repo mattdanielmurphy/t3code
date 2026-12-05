@@ -3039,7 +3039,7 @@
     {
       "upstream": "apps/web/src/components/chat/ComposerControlsBar.tsx",
       "blob": "0688cdfe2b2ad029fdd2c7e94a7c12f9536ef561",
-      "reason": "thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread",
+      "reason": "thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread",
       "edits": [
         {
           "before": "import { useApplyThreadModelPick } from \"./useApplyThreadModelPick\";\n",
@@ -3056,6 +3056,10 @@
         {
           "before": "        pickerOwnsModeShortcut ? \"composer.effort composer.mode\" : \"composer.effort\"",
           "after": "        supportsAutoEffort(selectedProvider)\n          ? pickerOwnsModeShortcut ? \"composer.mode\" : undefined\n          : pickerOwnsModeShortcut ? \"composer.effort composer.mode\" : \"composer.effort\""
+        },
+        {
+          "before": "      isComposerOwned\n      // The trigger grows away from this edge",
+          "after": "      isComposerOwned\n      revealKey={`${routeKind}:${draftId ?? routeThreadRef.threadId}`}\n      // The trigger grows away from this edge"
         }
       ]
     },
@@ -3635,11 +3639,31 @@
     {
       "upstream": "apps/web/src/components/chat/ProviderModelPicker.tsx",
       "blob": "d136a54fc606626c4a64bdbece509ef8cb0cc82f",
-      "reason": "thinking-effort: hide the empty options column when the thinking chip owns all levels",
+      "reason": "thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal)",
       "edits": [
         {
           "before": "className=\"flex min-h-0 w-48 flex-col sm:shrink-0 border-l border-border/70 bg-muted/40 max-sm:h-64 max-sm:w-full max-sm:border-t max-sm:border-l-0\"",
           "after": "className=\"flex min-h-0 w-48 flex-col sm:shrink-0 border-l border-border/70 bg-muted/40 max-sm:h-64 max-sm:w-full max-sm:border-t max-sm:border-l-0 empty:hidden\""
+        },
+        {
+          "before": "import { ProviderInstanceIcon } from \"./ProviderInstanceIcon\";\n",
+          "after": "import { ProviderInstanceIcon } from \"./ProviderInstanceIcon\";\nimport { SlubModelReveal } from \"../../../../slub/ModelReveal.tsx\";\nimport { claudeFamilyIcon } from \"../../../../slub/ModelIcons.tsx\";\n"
+        },
+        {
+          "before": "  triggerLabel?: string;\n  triggerAriaLabel?: string;\n",
+          "after": "  triggerLabel?: string;\n  /** Changes when the user arrives on another thread; with it the composer icon reveals its name. */\n  revealKey?: string;\n  triggerAriaLabel?: string;\n"
+        },
+        {
+          "before": "  const triggerText = props.triggerLabel ?? multipleLabel ?? triggerTitle;\n",
+          "after": "  const triggerText = props.triggerLabel ?? multipleLabel ?? triggerTitle;\n  const revealName =\n    props.isComposerOwned &&\n    props.revealKey &&\n    !selectedEntries &&\n    activeEntry &&\n    props.triggerLabel === undefined\n      ? triggerText\n      : null;\n"
+        },
+        {
+          "before": "          {selectedEntries && props.triggerLabel === undefined ? (\n            <span\n              data-chat-provider-model-picker-icon",
+          "after": "          {revealName && activeEntry && props.revealKey ? (\n            <SlubModelReveal\n              arrivalKey={props.revealKey}\n              label={revealName}\n              icon={(() => {\n                const Family = claudeFamilyIcon(activeEntry.driverKind, selectedModel);\n                return Family ? (\n                  <Family className=\"size-4\" />\n                ) : (\n                  <ProviderInstanceIcon\n                    driverKind={activeEntry.driverKind}\n                    displayName={activeEntry.displayName}\n                    accentColor={activeEntry.accentColor}\n                    acpRegistryAgentId={activeEntry.acpRegistryAgentId}\n                    acpRegistryIconUrl={activeEntry.acpRegistryIconUrl}\n                    showBadge={showInstanceBadge}\n                    className=\"size-4\"\n                    iconClassName={cn(\"size-4\", props.activeProviderIconClassName)}\n                    indicatorBackground={\n                      props.instanceIndicatorBackground ?? \"var(--contrast-input)\"\n                    }\n                    badgeClassName=\"right-[-0.125rem] bottom-[-0.125rem] h-3 min-w-3 px-0.5 text-5xs\"\n                  />\n                );\n              })()}\n            />\n          ) : selectedEntries && props.triggerLabel === undefined ? (\n            <span\n              data-chat-provider-model-picker-icon"
+        },
+        {
+          "before": "          {props.isComposerOwned ? (\n            <span {...triggerTextProps}>{triggerText}</span>",
+          "after": "          {revealName ? null : props.isComposerOwned ? (\n            <span {...triggerTextProps}>{triggerText}</span>"
         }
       ]
     },

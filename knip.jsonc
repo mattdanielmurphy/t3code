@@ -60,12 +60,16 @@
       // AutoEffortLabel.tsx, thinkingEffortDraft.ts and autoEffortClassifierServer.ts,
       // and MoveThreadDialog.tsx and threadMoveStore.ts (Sidebar's "Move to project…"),
       // and the project guess's SlubSendTarget.tsx, projectGuessStore.ts and server files,
-      // and ComposerFinishPill.tsx (Send's Settle and Save segments).
+      // and ComposerFinishPill.tsx (Send's Settle and Save segments),
+      // and ModelReveal.tsx, ModelIcons.tsx and hudkit/ (the composer model icon that reveals its name).
       "ignore": [
         "mobile/*.tsx",
         "SettlementLines.tsx",
         "SettleWithNoteButton.tsx",
         "ComposerFinishPill.tsx",
+        "ModelReveal.tsx",
+        "ModelIcons.tsx",
+        "hudkit/**",
         "SettleNoteField.tsx",
         "useSaveSettlement.ts",
         "ChainRotation.tsx",

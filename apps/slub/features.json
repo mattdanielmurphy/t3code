@@ -986,6 +986,32 @@
         "packages/client-runtime/src/state/server.ts"
       ],
       "keywords": ["question", "unanswered", "send anyway", "composer", "answer", "classifier"]
+    },
+    {
+      "id": "model-icon-reveal",
+      "name": "Model icon slides open to its name",
+      "summary": "In the composer, the model trigger rests as just its icon. On arriving at a thread (switching threads, clicking in from the sidebar), on the window regaining focus (Cmd-Tab back), on clicking into the text box and on the first key typed in it, the icon slides open to show the model's full name, holds about 1.6 s and slides back. Whichever of those fires first wins: the others stay quiet until focus leaves (window blur or another thread), so it never shows twice in a row. Hovering the trigger (or keyboard focus) always reveals it and holds it open while the pointer is there. Claude Sonnet, Opus and Fable use Slub's quill, column and fox icons; every other model keeps its own icon. The effort word still follows the name and the whole trigger still opens the picker. With reduced motion the name fades instead of sliding. Timings (slide out, hold, slide back, curve, gap) are knobs in the copied hud-kit reveal component (apps/slub/hudkit/reveal, HUDReveal.KNOBS). Mobile is unchanged.",
+      "area": "Chat composer",
+      "files": ["ModelReveal.tsx", "ModelIcons.tsx"],
+      "upstream": [
+        "apps/web/src/components/chat/ProviderModelPicker.tsx",
+        "apps/web/src/components/chat/ComposerControlsBar.tsx"
+      ],
+      "keywords": [
+        "model",
+        "icon",
+        "reveal",
+        "name",
+        "composer",
+        "slide",
+        "hover",
+        "focus",
+        "quill",
+        "fox",
+        "opus",
+        "sonnet",
+        "fable"
+      ]
     }
   ]
 }

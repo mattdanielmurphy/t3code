@@ -201,6 +201,8 @@ export default defineConfig({
       "apps/mobile/modules/t3-highlights/cpp/generated/**",
       "apps/mobile/modules/t3-highlights/nitrogen/generated/**",
       "*.icon/**",
+      // Slub: files copied verbatim from hud-kit keep its formatting so a re-sync is a clean copy.
+      "apps/slub/hudkit/**",
     ],
     sortPackageJson: {},
     overrides: [
@@ -229,6 +231,7 @@ export default defineConfig({
       "apps/mobile/android/**",
       "apps/mobile/ios/**",
       "apps/mobile/uniwind-types.d.ts",
+      "apps/slub/hudkit/**",
     ],
     plugins: ["eslint", "oxc", "react", "unicorn", "typescript"],
     jsPlugins: ["./oxlint-plugin-t3code/index.ts", "@shadcn/lint"],

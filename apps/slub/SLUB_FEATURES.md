@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 42 features covering 193 upstream overrides.
+Pinned to T3 v0.1.13: 43 features covering 193 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -648,7 +648,7 @@ Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-os
   - `apps/server/src/mcp/toolkits/project/tools.ts`: 2 exact edits. Auto thinking level: t3_thread_launch takes an effort that the new thread keeps, `auto` included.
   - `apps/server/src/mcp/toolkits/project/handlers.ts`: 3 exact edits. Auto thinking level: a launch with an effort locks the new thread at it (`auto` leaves it on Auto).
   - `apps/web/src/components/chat/useComposerSend.ts`: 13 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
-  - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 4 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread.
+  - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 5 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread.
   - `apps/web/src/composerDraftStore.ts`: 3 exact edits. thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 4 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 3 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; dragging the thread dismisses the keyboard.
@@ -663,7 +663,7 @@ Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-os
   - `apps/mobile/src/i18n/translations/zh.json`: 3 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/en.json`: 3 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/web/src/components/chat/ComposerModelEffort.tsx`: 7 exact edits. thinking-effort: Auto-capable drivers use the dedicated thinking chip for their label and levels.
-  - `apps/web/src/components/chat/ProviderModelPicker.tsx`: 1 exact edit. thinking-effort: hide the empty options column when the thinking chip owns all levels.
+  - `apps/web/src/components/chat/ProviderModelPicker.tsx`: 6 exact edits. thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal).
   - `apps/web/src/components/chat/composerProviderState.tsx`: 2 exact edits. Auto thinking level: keep the one-message pick and thread lock markers when options are rebuilt from the model's descriptors, so a pick reaches the server and a new thread can start locked.
   - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
@@ -1129,6 +1129,20 @@ When you send a typed message while the agent's question box has unanswered ques
   - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `AtomCommand`
   - `packages/contracts/src/index.ts`: `EnvironmentId`
 - **Keywords the audit matches:** question, unanswered, send anyway, composer, answer, classifier
+
+## Model icon slides open to its name
+
+In the composer, the model trigger rests as just its icon. On arriving at a thread (switching threads, clicking in from the sidebar), on the window regaining focus (Cmd-Tab back), on clicking into the text box and on the first key typed in it, the icon slides open to show the model's full name, holds about 1.6 s and slides back. Whichever of those fires first wins: the others stay quiet until focus leaves (window blur or another thread), so it never shows twice in a row. Hovering the trigger (or keyboard focus) always reveals it and holds it open while the pointer is there. Claude Sonnet, Opus and Fable use Slub's quill, column and fox icons; every other model keeps its own icon. The effort word still follows the name and the whole trigger still opens the picker. With reduced motion the name fades instead of sliding. Timings (slide out, hold, slide back, curve, gap) are knobs in the copied hud-kit reveal component (apps/slub/hudkit/reveal, HUDReveal.KNOBS). Mobile is unchanged.
+
+- **ID:** `model-icon-reveal`
+- **Overlaps upstream:** Chat composer
+- **Slub files:** `ModelReveal.tsx`, `ModelIcons.tsx`
+- **Upstream overrides:**
+  - `apps/web/src/components/chat/ProviderModelPicker.tsx`: 6 exact edits. thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal).
+  - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 5 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread.
+- **Upstream code it imports:**
+  - `apps/web/src/lib/utils.ts`: `cn`
+- **Keywords the audit matches:** model, icon, reveal, name, composer, slide, hover, focus, quill, fox, opus, sonnet, fable
 
 ## Tooling (not features)
 

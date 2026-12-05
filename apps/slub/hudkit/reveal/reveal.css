@@ -1,0 +1,19 @@
+/* Copied from hud-kit/web/reveal/reveal.css by hud-kit bin/sync-into. Edit it there, then run it again. */
+/* hud-kit web/reveal (see reveal.js). Geometry and motion only; no colours or fonts of its own, the label inherits them
+   from the host. Timing comes from knobs (--rv-out, --rv-back, --rv-ease, --rv-fade). One width transition per reveal,
+   nothing animates while it rests. */
+.hk-reveal{display:inline-flex;align-items:center;min-width:0;max-width:100%;vertical-align:middle}
+.hk-reveal .rv-icon{flex:none;display:inline-flex;align-items:center;justify-content:center}
+.hk-reveal .rv-clip{display:grid;grid-template-columns:0fr;min-width:0;
+  transition:grid-template-columns var(--rv-back,320ms) var(--rv-ease,cubic-bezier(.19,.75,.33,.93))}
+.hk-reveal.rv-open .rv-clip{grid-template-columns:1fr;transition-duration:var(--rv-out,260ms)}
+.hk-reveal .rv-label{min-width:0;overflow:hidden;white-space:nowrap}
+.hk-reveal .rv-label>span{display:block;padding-inline-start:var(--rv-gap,6px);text-overflow:ellipsis;overflow:hidden}
+
+/* Reduced motion: the label fades instead of sliding. The width snaps open at once and snaps shut only after the fade. */
+@media (prefers-reduced-motion:reduce){
+  .hk-reveal .rv-clip{transition:grid-template-columns 0s linear var(--rv-fade,150ms)}
+  .hk-reveal.rv-open .rv-clip{transition:grid-template-columns 0s}
+  .hk-reveal .rv-label{opacity:0;transition:opacity var(--rv-fade,150ms) linear}
+  .hk-reveal.rv-open .rv-label{opacity:1}
+}
