@@ -2591,8 +2591,12 @@
     {
       "upstream": "apps/web/src/components/chat/TimelineUserMessageRow.tsx",
       "blob": "92876af4f901540e8bf9d8b4a62f366f8b6e6c53",
-      "reason": "A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small \"auto · level\" label under a message Auto picked the level for; /new folds its brief request into one divider line",
+      "reason": "A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small \"auto · level\" label under a message Auto picked the level for; /new folds its brief request into one divider line",
       "edits": [
+        {
+          "before": "? \"h-48 w-auto min-w-24 max-w-full object-contain\"",
+          "after": "? \"h-auto max-h-48 w-auto max-w-full object-contain\""
+        },
         {
           "before": "import { FreshSessionRow, ModelSwitchRow } from \"./V2LifecycleRow\";",
           "after": "import { ModelSwitchRow } from \"./V2LifecycleRow\";\nimport { SlubFreshSessionRow } from \"../../../../slub/ChainRotation\";\nimport { AutoEffortLabel } from \"../../../../slub/AutoEffortLabel.tsx\";\nimport { SlubHandoffPromptRow } from \"../../../../slub/HandoffTurn.tsx\";\nimport { isHandoffPrompt } from \"../../../../slub/newThreadContract.ts\";"

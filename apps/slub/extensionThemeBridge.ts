@@ -26,7 +26,7 @@ export function startExtensionThemeBridge(win: Window = window) {
   const schedule = () => {
     if (queued) return;
     queued = true;
-    win.requestAnimationFrame(post);
+    win.setTimeout(post, 0);
   };
   // The palette is applied as inline custom properties, so watching style and class sees every change.
   new MutationObserver(schedule).observe(root, {
