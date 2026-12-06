@@ -710,3 +710,5 @@ Size: small
 **Take:** strong; fast "this is wrong" capture is the highest-leverage tool for the app's many small edge cases. For confidence, show the cropped element picture in the box itself (it's already taken); a name alone will never be reliable. The "do it now" path needs Slub Code's model/effort/project pickers, so the box should become a small Slub Code window (or a page served by Slub Code) instead of Hammerspoon HTML. Needs UI options first. Size: medium.
 
 **Shipped 2026-12-06:** every ⌃⌥-click now also attaches a shot of the whole window, always on. The whole screen is captured in the same instant; "Whole screen instead" (⌘⇧S) in the box swaps it in and the unused one is deleted.
+
+**Shipped 2026-12-06 (later):** the box opens at once (the ~3 s pause was PNG writes before it opened; now only the sent picture is written, at Send). The window or screen shot has the element outlined in blue. The element's picture shows in the box at real size (scaled down only if wider than the box); click it or ⌘M to mark it up with the hud-kit annotator, and the marked-up copy plus the mark notes go with the note.
