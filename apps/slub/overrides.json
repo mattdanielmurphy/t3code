@@ -2666,7 +2666,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/en.json",
-      "blob": "550104691a8b1d4361e3e789eb8beed00830cb09",
+      "blob": "a97e14aca72d634adb80e32efc3a4add3d941076",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
