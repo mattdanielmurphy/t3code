@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 43 features covering 193 upstream overrides.
+Pinned to T3 v0.1.13: 44 features covering 195 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -479,7 +479,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
   - `apps/web/src/components/chat/ChatComposer.tsx`: 18 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move the paperclip and previews to a side rail and reserve space for Save beside Send..
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 9 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
-  - `apps/web/src/index.css`: 1 exact edit. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add.
+  - `apps/web/src/index.css`: 1 exact edit. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height.
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerControl.tsx`: `ComposerControl`, `ComposerControlIcon`
   - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
@@ -649,7 +649,7 @@ Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-os
   - `apps/server/src/mcp/toolkits/project/tools.ts`: 2 exact edits. Auto thinking level: t3_thread_launch takes an effort that the new thread keeps, `auto` included.
   - `apps/server/src/mcp/toolkits/project/handlers.ts`: 3 exact edits. Auto thinking level: a launch with an effort locks the new thread at it (`auto` leaves it on Auto).
   - `apps/web/src/components/chat/useComposerSend.ts`: 13 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
-  - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 5 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread.
+  - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 7 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread; model and effort share one neutral chip (same surface as the Settle pill) with two hit areas.
   - `apps/web/src/composerDraftStore.ts`: 3 exact edits. thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 4 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 3 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; dragging the thread dismisses the keyboard.
@@ -664,7 +664,7 @@ Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-os
   - `apps/mobile/src/i18n/translations/zh.json`: 3 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/en.json`: 3 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/web/src/components/chat/ComposerModelEffort.tsx`: 7 exact edits. thinking-effort: Auto-capable drivers use the dedicated thinking chip for their label and levels.
-  - `apps/web/src/components/chat/ProviderModelPicker.tsx`: 6 exact edits. thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal).
+  - `apps/web/src/components/chat/ProviderModelPicker.tsx`: 7 exact edits. thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal); the docked picker is as tall as its content up to the old maximum, then scrolls.
   - `apps/web/src/components/chat/composerProviderState.tsx`: 2 exact edits. Auto thinking level: keep the one-message pick and thread lock markers when options are rebuilt from the model's descriptors, so a pick reaches the server and a new thread can start locked.
   - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
@@ -934,7 +934,7 @@ Copy inline code on hover or keyboard focus, run standalone command spans with t
 - **Slub files:** `InlineCode.tsx`
 - **Upstream overrides:**
   - `apps/web/src/components/ChatMarkdown.tsx`: 6 exact edits. Inline code copy and runnable commands; preserve code selections and project tag triggers.
-  - `apps/web/src/index.css`: 1 exact edit. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add.
+  - `apps/web/src/index.css`: 1 exact edit. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height.
   - `apps/web/src/markdown-clipboard.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
   - `packages/shared/src/composerTrigger.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
 - **Upstream code it imports:**
@@ -1133,17 +1133,37 @@ When you send a typed message while the agent's question box has unanswered ques
 
 ## Model icon slides open to its name
 
-In the composer, the model trigger rests as just its icon. On arriving at a thread (switching threads, clicking in from the sidebar), on the window regaining focus (Cmd-Tab back), on clicking into the text box and on the first key typed in it, the icon slides open to show the model's full name, holds about 1.6 s and slides back. Whichever of those fires first wins: the others stay quiet until focus leaves (window blur or another thread), so it never shows twice in a row. Hovering the trigger (or keyboard focus) always reveals it and holds it open while the pointer is there. Claude Sonnet, Opus and Fable use Slub's quill, column and fox icons; every other model keeps its own icon. The effort word still follows the name and the whole trigger still opens the picker. With reduced motion the name fades instead of sliding. Timings (slide out, hold, slide back, curve, gap) are knobs in the copied hud-kit reveal component (apps/slub/hudkit/reveal, HUDReveal.KNOBS). Mobile is unchanged.
+In the composer, the model icon and the thinking level sit in one neutral box (the same surface as the Settle pill, never the accent) with two hit areas: the icon part opens the model picker, the level part opens the thinking menu. The icon rests as just itself. On arriving at a thread (switching threads, clicking in from the sidebar), on the window regaining focus (Cmd-Tab back), on clicking into the text box and on the first key typed in it, the model's full name slides open between the icon and the level, holds about 1.6 s and slides back. Whichever of those fires first wins: the others stay quiet until focus leaves (window blur or another thread), so it never shows twice in a row. Hovering or keyboard-focusing either part of the box always reveals the name and holds it open while the pointer is there. The name keeps its natural width through one short symmetric ease (about 200 ms each way, no late crawl, no clipped descenders). Claude Sonnet, Opus and Fable use Slub's quill, column and fox icons; every other model keeps its own icon. With reduced motion the name fades instead of sliding. Timings (slide out, slide back, curve, hold, fade, gap) are knobs in the copied hud-kit reveal component (apps/slub/hudkit/reveal, HUDReveal.KNOBS). Mobile is unchanged: its composer has no model chip.
 
 - **ID:** `model-icon-reveal`
 - **Overlaps upstream:** Chat composer
-- **Slub files:** `ModelReveal.tsx`, `ModelIcons.tsx`
+- **Slub files:** `ModelReveal.tsx`, `ModelChip.tsx`, `ModelIcons.tsx`
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/ProviderModelPicker.tsx`: 6 exact edits. thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal).
-  - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 5 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread.
+  - `apps/web/src/components/chat/ProviderModelPicker.tsx`: 7 exact edits. thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal); the docked picker is as tall as its content up to the old maximum, then scrolls.
+  - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 7 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread; model and effort share one neutral chip (same surface as the Settle pill) with two hit areas.
 - **Upstream code it imports:**
   - `apps/web/src/lib/utils.ts`: `cn`
-- **Keywords the audit matches:** model, icon, reveal, name, composer, slide, hover, focus, quill, fox, opus, sonnet, fable
+- **Keywords the audit matches:** model, icon, reveal, name, composer, slide, hover, focus, quill, fox, opus, sonnet, fable, chip, neutral, descenders
+
+## Model picker fits its content and sets the default model
+
+The composer's model picker (also opened by its keyboard shortcut) is as tall as its tallest provider tab needs, with a 14 rem floor so the effort column has room, up to the old maximum height and never taller than the window; longer lists scroll. Hovering, arrow-key highlighting or keyboard-focusing a model row shows a Set default button; the current default carries a Default tag with a tooltip. The default is the existing server setting defaultModelSelection (Settings → Project defaults, used when a new thread starts), written through the same settings command, so no contract changed. A project-level override still wins for that project. Web and desktop only: the mobile composer has its own model sheet and is unchanged.
+
+- **ID:** `model-default`
+- **Overlaps upstream:** Chat composer model picker
+- **Slub files:** `DefaultModel.tsx`, `ModelPickerHeight.ts`
+- **Upstream overrides:**
+  - `apps/web/src/components/chat/ModelPickerContent.tsx`: 5 exact edits. model-default: the docked picker fits its tallest tab, and rows can set and show the default model.
+  - `apps/web/src/components/chat/ModelListRow.tsx`: 3 exact edits. model-default: a Default tag on the model new threads start with and a Set default button on the other rows.
+  - `apps/web/src/components/chat/ProviderModelPicker.tsx`: 7 exact edits. thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal); the docked picker is as tall as its content up to the old maximum, then scrolls.
+- **Upstream code it imports:**
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
+  - `apps/web/src/hooks/useSettings.ts`: `useEnvironmentSettings`, `useUpdateEnvironmentSettings`
+  - `apps/web/src/hooks/useStableCallback.ts`: `useStableCallback`
+  - `apps/web/src/lib/utils.ts`: `cn`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`, `ProviderInstanceId`
+- **Keywords the audit matches:** model, picker, default, height, set default, new thread, favorite
 
 ## Tooling (not features)
 

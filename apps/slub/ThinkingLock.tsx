@@ -10,6 +10,7 @@ import { useGT } from "gt-react";
 import type { SyntheticEvent } from "react";
 
 import { ComposerControl, ComposerControlIcon } from "../web/src/components/chat/ComposerControl";
+import { modelChipPartClassName } from "./ModelChip";
 import { useComposerMenuProps } from "../web/src/components/chat/composerEventScope";
 import {
   type TraitsSelectionInput,
@@ -259,7 +260,7 @@ export function ThinkingLock(props: {
                   data-composer-shortcut="composer.effort"
                   aria-label={gt("Thinking level")}
                   data-effort-lock={shownLock?.layer ?? (pickedLevel !== null ? "next" : "auto")}
-                  className="px-1.5"
+                  className={cn("px-1.5", modelChipPartClassName)}
                 />
               }
             />

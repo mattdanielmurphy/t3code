@@ -991,9 +991,9 @@
     {
       "id": "model-icon-reveal",
       "name": "Model icon slides open to its name",
-      "summary": "In the composer, the model trigger rests as just its icon. On arriving at a thread (switching threads, clicking in from the sidebar), on the window regaining focus (Cmd-Tab back), on clicking into the text box and on the first key typed in it, the icon slides open to show the model's full name, holds about 1.6 s and slides back. Whichever of those fires first wins: the others stay quiet until focus leaves (window blur or another thread), so it never shows twice in a row. Hovering the trigger (or keyboard focus) always reveals it and holds it open while the pointer is there. Claude Sonnet, Opus and Fable use Slub's quill, column and fox icons; every other model keeps its own icon. The effort word still follows the name and the whole trigger still opens the picker. With reduced motion the name fades instead of sliding. Timings (slide out, hold, slide back, curve, gap) are knobs in the copied hud-kit reveal component (apps/slub/hudkit/reveal, HUDReveal.KNOBS). Mobile is unchanged.",
+      "summary": "In the composer, the model icon and the thinking level sit in one neutral box (the same surface as the Settle pill, never the accent) with two hit areas: the icon part opens the model picker, the level part opens the thinking menu. The icon rests as just itself. On arriving at a thread (switching threads, clicking in from the sidebar), on the window regaining focus (Cmd-Tab back), on clicking into the text box and on the first key typed in it, the model's full name slides open between the icon and the level, holds about 1.6 s and slides back. Whichever of those fires first wins: the others stay quiet until focus leaves (window blur or another thread), so it never shows twice in a row. Hovering or keyboard-focusing either part of the box always reveals the name and holds it open while the pointer is there. The name keeps its natural width through one short symmetric ease (about 200 ms each way, no late crawl, no clipped descenders). Claude Sonnet, Opus and Fable use Slub's quill, column and fox icons; every other model keeps its own icon. With reduced motion the name fades instead of sliding. Timings (slide out, slide back, curve, hold, fade, gap) are knobs in the copied hud-kit reveal component (apps/slub/hudkit/reveal, HUDReveal.KNOBS). Mobile is unchanged: its composer has no model chip.",
       "area": "Chat composer",
-      "files": ["ModelReveal.tsx", "ModelIcons.tsx"],
+      "files": ["ModelReveal.tsx", "ModelChip.tsx", "ModelIcons.tsx"],
       "upstream": [
         "apps/web/src/components/chat/ProviderModelPicker.tsx",
         "apps/web/src/components/chat/ComposerControlsBar.tsx"
@@ -1011,8 +1011,24 @@
         "fox",
         "opus",
         "sonnet",
-        "fable"
+        "fable",
+        "chip",
+        "neutral",
+        "descenders"
       ]
+    },
+    {
+      "id": "model-default",
+      "name": "Model picker fits its content and sets the default model",
+      "summary": "The composer's model picker (also opened by its keyboard shortcut) is as tall as its tallest provider tab needs, with a 14 rem floor so the effort column has room, up to the old maximum height and never taller than the window; longer lists scroll. Hovering, arrow-key highlighting or keyboard-focusing a model row shows a Set default button; the current default carries a Default tag with a tooltip. The default is the existing server setting defaultModelSelection (Settings → Project defaults, used when a new thread starts), written through the same settings command, so no contract changed. A project-level override still wins for that project. Web and desktop only: the mobile composer has its own model sheet and is unchanged.",
+      "area": "Chat composer model picker",
+      "files": ["DefaultModel.tsx", "ModelPickerHeight.ts"],
+      "upstream": [
+        "apps/web/src/components/chat/ModelPickerContent.tsx",
+        "apps/web/src/components/chat/ModelListRow.tsx",
+        "apps/web/src/components/chat/ProviderModelPicker.tsx"
+      ],
+      "keywords": ["model", "picker", "default", "height", "set default", "new thread", "favorite"]
     }
   ]
 }

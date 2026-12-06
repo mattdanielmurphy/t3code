@@ -1,6 +1,8 @@
 import { expect, it, vi } from "vite-plus/test";
 import { userEvent } from "vite-plus/test/browser";
 import { render } from "../../web/test/render";
+import { ComposerControl } from "../../web/src/components/chat/ComposerControl";
+import { SlubModelChip } from "../ModelChip";
 import { SlubModelReveal } from "../ModelReveal";
 import { claudeFamilyIcon } from "../ModelIcons";
 
@@ -53,4 +55,57 @@ it("picks the quill, column and fox for Claude families only", () => {
   expect(claudeFamilyIcon("claudeAgent", { name: "Claude Sonnet 5.5" })).not.toBeNull();
   expect(claudeFamilyIcon("claudeAgent", "claude-haiku-5-5")).toBeNull();
   expect(claudeFamilyIcon("codex", "claude-opus-5-5")).toBeNull();
+});
+
+function Chip() {
+  return (
+    <form>
+      <SlubModelChip>
+        <ComposerControl data-testid="model-part">
+          <SlubModelReveal arrivalKey="x" icon={<i>I</i>} label="Claude Opus 5.5 gypsy" />
+        </ComposerControl>
+        <ComposerControl data-testid="effort-part">Auto</ComposerControl>
+      </SlubModelChip>
+      <div data-testid="composer-editor" contentEditable suppressContentEditableWarning>
+        <p>text</p>
+      </div>
+    </form>
+  );
+}
+
+it("reveals the name when either part of the model and effort chip is hovered", async () => {
+  reveal().tune({ "reveal.outMs": 0, "reveal.holdMs": 120 });
+  using _focus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+  await using screen = await render(<Chip />);
+  const root = screen.container;
+  const effort = root.querySelector<HTMLElement>('[data-testid="effort-part"]')!;
+  const model = root.querySelector<HTMLElement>('[data-testid="model-part"]')!;
+  expect(open(root)).toBe("false");
+  await userEvent.hover(effort);
+  expect(open(root)).toBe("true");
+  await userEvent.unhover(effort);
+  await wait(400);
+  expect(open(root)).toBe("false");
+  await userEvent.hover(model);
+  expect(open(root)).toBe("true");
+});
+
+it("keeps the whole name, descenders included, inside the revealed label", async () => {
+  reveal().tune({ "reveal.outMs": 0, "reveal.holdMs": 5000 });
+  using _focus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+  await using screen = await render(<Chip />);
+  const root = screen.container;
+  await userEvent.hover(root.querySelector<HTMLElement>('[data-testid="effort-part"]')!);
+  await wait(100);
+  const label = root.querySelector<HTMLElement>("[data-chat-provider-model-picker-label]")!;
+  const text = label.querySelector<HTMLElement>(".rv-label > span, span") ?? label;
+  const clip = label.getBoundingClientRect();
+  const range = document.createRange();
+  range.selectNodeContents(text);
+  const glyphs = range.getBoundingClientRect();
+  // Nothing is cut off vertically: the clipping box is at least as tall as the text it holds.
+  expect(label.scrollHeight).toBeLessThanOrEqual(Math.ceil(clip.height));
+  expect(glyphs.top).toBeGreaterThanOrEqual(clip.top - 1);
+  expect(glyphs.bottom).toBeLessThanOrEqual(clip.bottom + 1);
+  expect(Math.ceil(glyphs.width)).toBeLessThanOrEqual(Math.ceil(clip.width));
 });

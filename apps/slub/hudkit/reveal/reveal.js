@@ -29,20 +29,20 @@
    Edit mode: the timings and gap in the panel. */
 (function () {
   var KNOBS = {
-    outMs:  { v: 260,  min: 0, max: 1500, step: 10,   kind: 'panel', note: 'How long the name takes to slide out, in ms.' },
+    outMs:  { v: 200,  min: 0, max: 1500, step: 10,   kind: 'panel', note: 'How long the name takes to slide out, in ms.' },
     holdMs: { v: 1600, min: 0, max: 8000, step: 100,  kind: 'panel', note: 'How long the name stays out once it has slid out (and after the pointer leaves), in ms.' },
-    backMs: { v: 320,  min: 0, max: 1500, step: 10,   kind: 'panel', note: 'How long the name takes to slide back in, in ms.' },
-    ease:   { v: 0.8,  min: 0, max: 1,    step: 0.05, kind: 'panel', note: 'Curve of both slides: 0 is even speed, 1 starts fast and lands softly.' },
+    backMs: { v: 200,  min: 0, max: 1500, step: 10,   kind: 'panel', note: 'How long the name takes to slide back in, in ms.' },
+    ease:   { v: 1,    min: 0, max: 1,    step: 0.05, kind: 'panel', note: 'Curve of both slides, the same going out and coming back: 0 is even speed, 1 is the standard ease-in-out (gentle start and finish, no long tail).' },
     fadeMs: { v: 150,  min: 0, max: 800,  step: 10,   kind: 'panel', note: 'With reduced motion on, how long the name takes to fade in or out, in ms.' },
     gap:    { v: 6,    min: 0, max: 16,   step: 1,    kind: 'panel', note: 'Space between the icon and the name, in CSS px.' }
   };
   var live = [];
   var MODIFIERS = { Shift: 1, Meta: 1, Control: 1, Alt: 1, AltGraph: 1, CapsLock: 1, Fn: 1, FnLock: 1, OS: 1 };
 
-  // 0 = even speed, 1 = fast start, soft landing; the points slide between those two curves.
+  // 0 = even speed, 1 = the standard symmetric ease-in-out (.42,0,.58,1); the points slide between those two curves.
   function easeCss(s) {
     function mix(a, b) { return +(a + (b - a) * s).toFixed(3); }
-    return 'cubic-bezier(' + [mix(.33, .15), mix(.33, .85), mix(.67, .25), mix(.67, 1)].join(',') + ')';
+    return 'cubic-bezier(' + [mix(.33, .42), mix(.33, 0), mix(.67, .58), mix(.67, 1)].join(',') + ')';
   }
   function knobsFor(pre) {
     var K = {};

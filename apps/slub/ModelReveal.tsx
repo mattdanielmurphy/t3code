@@ -21,6 +21,9 @@ type HudReveal = {
   ) => RevealBinding;
 };
 
+/** The composer's model and thinking-level box: hovering either part counts as hovering the icon. */
+const MODEL_CHIP = '[data-slub-model-chip="true"]';
+
 /** Where the user types: events inside it (a click, the first key) count as arriving. */
 const COMPOSER_EDITOR = '[data-testid="composer-editor"]';
 
@@ -32,7 +35,7 @@ let arrivedOn: string | null = null;
 /**
  * The model icon that slides open to show the model's full name (hud-kit reveal), inside the picker's
  * trigger button: on arriving at the thread or regaining window focus, on the first click or key in the
- * text box (once per arrival), and on hover or keyboard focus of the trigger. The name is also the
+ * text box (once per arrival), and on hover or keyboard focus of the trigger or of the whole model-and-level box around it. The name is also the
  * trigger's accessible label, so it is never only visual.
  */
 export function SlubModelReveal(props: {
@@ -49,7 +52,7 @@ export function SlubModelReveal(props: {
     if (!el) return;
     const reveal = (window as unknown as { HUDReveal: HudReveal }).HUDReveal;
     const binding = reveal.bind(el, {
-      hover: el.closest("button") ?? el,
+      hover: el.closest<HTMLElement>(MODEL_CHIP) ?? el.closest("button") ?? el,
       input: el.closest("form"),
       inputMatch: COMPOSER_EDITOR,
       armed: carriedArmed,

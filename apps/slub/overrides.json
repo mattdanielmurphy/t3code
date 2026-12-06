@@ -3051,11 +3051,15 @@
     {
       "upstream": "apps/web/src/components/chat/ComposerControlsBar.tsx",
       "blob": "0688cdfe2b2ad029fdd2c7e94a7c12f9536ef561",
-      "reason": "thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread",
+      "reason": "thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread; model and effort share one neutral chip (same surface as the Settle pill) with two hit areas",
       "edits": [
         {
           "before": "import { useApplyThreadModelPick } from \"./useApplyThreadModelPick\";\n",
           "after": "import { useApplyThreadModelPick } from \"./useApplyThreadModelPick\";\nimport { ThinkingLock } from \"../../../../slub/ThinkingLock.tsx\";\nimport { supportsAutoEffort } from \"../../../../slub/thinkingEffort.ts\";\n"
+        },
+        {
+          "before": "import { supportsAutoEffort } from \"../../../../slub/thinkingEffort.ts\";\n",
+          "after": "import { supportsAutoEffort } from \"../../../../slub/thinkingEffort.ts\";\nimport { SlubModelChip, modelChipPartClassName } from \"../../../../slub/ModelChip.tsx\";\n"
         },
         {
           "before": "    ...(routeKind === \"server\"\n      ? { threadRef: routeThreadRef, onDraftModelOptionsChange: applyRouteThreadModelPick }\n      : {}),",
@@ -3063,7 +3067,7 @@
         },
         {
           "before": "      {composerModelPicker}\n\n      <>",
-          "after": "      {composerModelPicker}\n      {supportsAutoEffort(selectedProvider) && traitsInput ? (\n        <ThinkingLock\n          traits={traitsInput}\n          environmentId={environmentId}\n          routeKind={routeKind}\n          routeThreadRef={routeThreadRef}\n          draftId={draftId}\n          driver={selectedProvider}\n          model={selectedModel}\n          models={selectedProviderModels}\n          selection={selectedModelSelection}\n          threadSelection={activeThreadModelSelection}\n          size={controlSize}\n        />\n      ) : null}\n\n      <>"
+          "after": "      <SlubModelChip>\n      {composerModelPicker}\n      {supportsAutoEffort(selectedProvider) && traitsInput ? (\n        <ThinkingLock\n          traits={traitsInput}\n          environmentId={environmentId}\n          routeKind={routeKind}\n          routeThreadRef={routeThreadRef}\n          draftId={draftId}\n          driver={selectedProvider}\n          model={selectedModel}\n          models={selectedProviderModels}\n          selection={selectedModelSelection}\n          threadSelection={activeThreadModelSelection}\n          size={controlSize}\n        />\n      ) : null}\n      </SlubModelChip>\n\n      <>"
         },
         {
           "before": "        pickerOwnsModeShortcut ? \"composer.effort composer.mode\" : \"composer.effort\"",
@@ -3072,6 +3076,10 @@
         {
           "before": "      isComposerOwned\n      // The trigger grows away from this edge",
           "after": "      isComposerOwned\n      revealKey={`${routeKind}:${draftId ?? routeThreadRef.threadId}`}\n      // The trigger grows away from this edge"
+        },
+        {
+          "before": "const MODEL_TRIGGER_STATES = \"data-popup-open:bg-accent data-popup-open:text-foreground\";",
+          "after": "const MODEL_TRIGGER_STATES = `data-popup-open:text-foreground ${modelChipPartClassName}`;"
         }
       ]
     },
@@ -3651,11 +3659,11 @@
     {
       "upstream": "apps/web/src/components/chat/ProviderModelPicker.tsx",
       "blob": "d136a54fc606626c4a64bdbece509ef8cb0cc82f",
-      "reason": "thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal)",
+      "reason": "thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal); the docked picker is as tall as its content up to the old maximum, then scrolls",
       "edits": [
         {
           "before": "className=\"flex min-h-0 w-48 flex-col sm:shrink-0 border-l border-border/70 bg-muted/40 max-sm:h-64 max-sm:w-full max-sm:border-t max-sm:border-l-0\"",
-          "after": "className=\"flex min-h-0 w-48 flex-col sm:shrink-0 border-l border-border/70 bg-muted/40 max-sm:h-64 max-sm:w-full max-sm:border-t max-sm:border-l-0 empty:hidden\""
+          "after": "className=\"flex min-h-0 w-48 flex-col sm:shrink-0 border-l border-border/70 bg-muted/40 max-sm:h-64 max-sm:w-full max-sm:border-t max-sm:border-l-0 empty:hidden sm:[contain:size]\""
         },
         {
           "before": "import { ProviderInstanceIcon } from \"./ProviderInstanceIcon\";\n",
@@ -3676,6 +3684,10 @@
         {
           "before": "          {props.isComposerOwned ? (\n            <span {...triggerTextProps}>{triggerText}</span>",
           "after": "          {revealName ? null : props.isComposerOwned ? (\n            <span {...triggerTextProps}>{triggerText}</span>"
+        },
+        {
+          "before": "              {/* One fixed height, so a model with more options never resizes the popup. Short\n                  windows shrink it and keep the footer. */}\n              <div className=\"flex h-86.5 min-h-0 max-sm:h-auto max-sm:flex-col\">",
+          "after": "              {/* Fits the list's tallest tab, up to the old fixed height; the effort column never\n                  drives it, so a model with more options never resizes the popup. Short windows\n                  shrink it and keep the footer. */}\n              <div className=\"flex max-h-86.5 min-h-0 overflow-hidden max-sm:h-auto max-sm:flex-col\">"
         }
       ]
     },
@@ -3905,11 +3917,11 @@
     {
       "upstream": "apps/web/src/index.css",
       "blob": "7b7f83e80b2a701e7a3afa10f7b847a447967278",
-      "reason": "Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add",
+      "reason": "Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height",
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
-          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] @container/slub-composer-lane ps-12 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr]\");"
+          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] @container/slub-composer-lane ps-12 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size]\");"
         }
       ]
     },
@@ -4287,6 +4299,52 @@
         {
           "before": "        <ThreadDetailsItemsRow />\n",
           "after": "        <SlubToolbarSetting />\n        <ThreadDetailsItemsRow />\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ModelPickerContent.tsx",
+      "blob": "3fa888ffed0ccc271b82093d43ff34f43a421767",
+      "reason": "model-default: the docked picker fits its tallest tab, and rows can set and show the default model",
+      "edits": [
+        {
+          "before": "import { ModelListRow } from \"./ModelListRow\";\n",
+          "after": "import { ModelListRow } from \"./ModelListRow\";\nimport { useSlubDefaultModel } from \"../../../../slub/DefaultModel.tsx\";\nimport { slubDockedPickerStyle } from \"../../../../slub/ModelPickerHeight.ts\";\n"
+        },
+        {
+          "before": "  const toggleFavorite = useToggleEnvironmentModelFavorite(props.environmentId);\n",
+          "after": "  const toggleFavorite = useToggleEnvironmentModelFavorite(props.environmentId);\n  const slubDefaultModel = useSlubDefaultModel(props.environmentId);\n"
+        },
+        {
+          "before": "props.docked ? \"max-sm:h-56 max-sm:w-full max-sm:max-w-none\" : \"max-h-86.5\",",
+          "after": "props.docked\n            ? \"max-sm:h-56 max-sm:w-full max-sm:max-w-none sm:min-h-(--slub-fit-height)\"\n            : \"max-h-86.5\","
+        },
+        {
+          "before": "        // Docked, the popup sets the height; a minimum here would overflow short windows.\n        style={\n          props.docked\n            ? undefined\n",
+          "after": "        // Docked, the popup is as tall as the tallest tab needs, capped to the window.\n        style={\n          props.docked\n            ? slubDockedPickerStyle(tallestTabUnits + LIST_CHROME_UNITS)\n"
+        },
+        {
+          "before": "                    onToggleFavorite={toggleFavorite}\n                  />",
+          "after": "                    onToggleFavorite={toggleFavorite}\n                    isDefault={slubDefaultModel.isDefault(model.instanceId, model.slug)}\n                    {...(slubDefaultModel.canSet ? { onSetDefault: slubDefaultModel.setDefault } : {})}\n                  />"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ModelListRow.tsx",
+      "blob": "006484b65c7a642d9b52b0adc5263040df89d1a6",
+      "reason": "model-default: a Default tag on the model new threads start with and a Set default button on the other rows",
+      "edits": [
+        {
+          "before": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";\n",
+          "after": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";\nimport { SlubDefaultModelControls } from \"../../../../slub/DefaultModel.tsx\";\n"
+        },
+        {
+          "before": "  onToggleFavorite: (instanceId: ProviderInstanceId, slug: string) => void;\n}) {",
+          "after": "  onToggleFavorite: (instanceId: ProviderInstanceId, slug: string) => void;\n  isDefault?: boolean;\n  onSetDefault?: (instanceId: ProviderInstanceId, slug: string) => void;\n}) {"
+        },
+        {
+          "before": "      <div className=\"flex shrink-0 items-center gap-1.5\">\n",
+          "after": "      <div className=\"flex shrink-0 items-center gap-1.5\">\n        {props.onSetDefault ? (\n          <SlubDefaultModelControls\n            isDefault={props.isDefault === true}\n            disabled={Boolean(props.disabledReason) || props.unavailable === true}\n            onSetDefault={() => props.onSetDefault?.(props.instanceId, props.slug)}\n          />\n        ) : null}\n"
         }
       ]
     }

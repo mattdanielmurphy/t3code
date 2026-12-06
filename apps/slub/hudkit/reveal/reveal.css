@@ -1,14 +1,19 @@
 /* Copied from hud-kit/web/reveal/reveal.css by hud-kit bin/sync-into. Edit it there, then run it again. */
 /* hud-kit web/reveal (see reveal.js). Geometry and motion only; no colours or fonts of its own, the label inherits them
    from the host. Timing comes from knobs (--rv-out, --rv-back, --rv-ease, --rv-fade). One width transition per reveal,
-   nothing animates while it rests. */
+   nothing animates while it rests.
+   The name keeps its natural width the whole time, so the text never re-wraps or re-truncates as the box grows; the
+   .rv-label box crops it. Both boxes carry block padding (cancelled by a negative margin) so the crop leaves room for
+   descenders even when the host trims the text box (text-box: trim-both cap alphabetic). */
 .hk-reveal{display:inline-flex;align-items:center;min-width:0;max-width:100%;vertical-align:middle}
 .hk-reveal .rv-icon{flex:none;display:inline-flex;align-items:center;justify-content:center}
 .hk-reveal .rv-clip{display:grid;grid-template-columns:0fr;min-width:0;
-  transition:grid-template-columns var(--rv-back,320ms) var(--rv-ease,cubic-bezier(.19,.75,.33,.93))}
-.hk-reveal.rv-open .rv-clip{grid-template-columns:1fr;transition-duration:var(--rv-out,260ms)}
-.hk-reveal .rv-label{min-width:0;overflow:hidden;white-space:nowrap}
-.hk-reveal .rv-label>span{display:block;padding-inline-start:var(--rv-gap,6px);text-overflow:ellipsis;overflow:hidden}
+  transition:grid-template-columns var(--rv-back,200ms) var(--rv-ease,cubic-bezier(.42,0,.58,1))}
+.hk-reveal.rv-open .rv-clip{grid-template-columns:1fr;transition-duration:var(--rv-out,200ms)}
+.hk-reveal .rv-label{display:flex;min-width:0;overflow:hidden;white-space:nowrap;padding-block:.3em;margin-block:-.3em}
+/* Ellipsis only when the name is longer than the host's own max-width on .rv-label. */
+.hk-reveal .rv-label>span{display:block;flex:none;box-sizing:border-box;width:max-content;max-width:inherit;padding-inline-start:var(--rv-gap,6px);text-overflow:ellipsis;overflow:hidden;
+  padding-block:.3em;margin-block:-.3em}
 
 /* Reduced motion: the label fades instead of sliding. The width snaps open at once and snaps shut only after the fade. */
 @media (prefers-reduced-motion:reduce){
