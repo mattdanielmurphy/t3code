@@ -2136,7 +2136,7 @@
     {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
       "blob": "f4c7cce869896153aebf12e48621b2d6c7453ea0",
-      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move the paperclip and previews to a side rail and reserve space for Save beside Send.",
+      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, put the paperclip after Save, and reserve space for Save beside Send.",
       "edits": [
         {
           "before": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";\n",
@@ -2199,16 +2199,16 @@
           "after": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";\nimport { ComposerAttachmentRail } from \"../../../../slub/ComposerAttachmentRail\";"
         },
         {
-          "before": "                \"relative px-4 pb-2\",\n",
-          "after": "                \"relative px-4 pb-2\",\n                showComposerAttachAction && \"ps-12\",\n"
-        },
-        {
           "before": "              {!isComposerCollapsedMobile &&\n                activeEditingQueuedAttachments !== null &&\n                activeEditingQueuedAttachments.length > 0 && (\n                  <ComposerQueuedAttachmentRow\n                    attachments={activeEditingQueuedAttachments}\n                    onRemove={onRemoveEditingQueuedAttachment}\n                  />\n                )}\n\n              {composerAttachmentMediaRow}\n\n              {composerAttachmentFileList}",
-          "after": "              <ComposerAttachmentRail\n                action={dictationTakesFooter ? null : composerAttachButton}\n                queued={\n                  !isComposerCollapsedMobile &&\n                  activeEditingQueuedAttachments !== null &&\n                  activeEditingQueuedAttachments.length > 0 ? (\n                    <ComposerQueuedAttachmentRow\n                      attachments={activeEditingQueuedAttachments}\n                      onRemove={onRemoveEditingQueuedAttachment}\n                    />\n                  ) : null\n                }\n                media={composerAttachmentMediaRow}\n                files={composerAttachmentFileList}\n              />"
+          "after": "              <ComposerAttachmentRail\n                queued={\n                  !isComposerCollapsedMobile &&\n                  activeEditingQueuedAttachments !== null &&\n                  activeEditingQueuedAttachments.length > 0 ? (\n                    <ComposerQueuedAttachmentRow\n                      attachments={activeEditingQueuedAttachments}\n                      onRemove={onRemoveEditingQueuedAttachment}\n                    />\n                  ) : null\n                }\n                media={composerAttachmentMediaRow}\n                files={composerAttachmentFileList}\n              />"
         },
         {
           "before": "                {composerAttachButton && !dictationTakesFooter ? (\n                  <div className=\"me-2\">{composerAttachButton}</div>\n                ) : null}\n",
           "after": ""
+        },
+        {
+          "before": "                </div>\n              </div>\n            )}\n            {showInlineRestingControls ? (",
+          "after": "                </div>\n                {composerAttachButton && !dictationTakesFooter ? (\n                  <div className=\"ms-2 flex shrink-0 items-center\">{composerAttachButton}</div>\n                ) : null}\n              </div>\n            )}\n            {showInlineRestingControls ? ("
         }
       ]
     },
@@ -3921,7 +3921,7 @@
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
-          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] @container/slub-composer-lane ps-12 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size]\");"
+          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] @container/slub-composer-lane sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size]\");"
         }
       ]
     },
