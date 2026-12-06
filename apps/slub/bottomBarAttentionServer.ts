@@ -52,6 +52,7 @@ function inputOf(shell: OrchestrationV2ThreadShell): AttentionInput {
     completedAtMs: toMs(shell.latestRunCompletedAt),
     backgroundWake: shell.latestRunBackgroundWake === true,
     visitedAtMs: toMs(shell.lastVisitedAt),
+    settledAtMs: toMs(shell.settledAt),
   };
 }
 

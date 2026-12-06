@@ -38,7 +38,12 @@ export interface AttentionInput {
   readonly backgroundWake: boolean;
   /** Null for a thread that has never been opened: nothing is "new" in it. */
   readonly visitedAtMs: number | null;
+  /** Settling says "done here": what was open before it no longer waits on the user. */
+  readonly settledAtMs: number | null;
 }
+
+/** The routine "carry this into a new thread?" offer agents make on long threads; never a real wait. */
+const LONG_THREAD_OFFER = /^this thread is (long|getting long)\b/i;
 
 export function cleanPreview(text: string): string {
   const flat = text
@@ -53,11 +58,8 @@ export function cleanPreview(text: string): string {
 }
 
 /**
- * The Bottom Bar item for a thread, or null when it wants nothing. Waiting beats replied: a thread
- * with an open question shows as NEEDS you even if its last turn also finished.
- *
- * `questionsSince` dates open questions, which carry no timestamp of their own: the caller passes
- * when it first saw them, so the age in the bar keeps counting across refreshes.
+ * The Bottom Bar item for a thread, or null. Waiting beats replied. Open questions are dated by the
+ * run that asked them, not when first seen: the bar's × remembers items by date across restarts.
  */
 export function attentionOf(
   input: AttentionInput,
@@ -80,18 +82,29 @@ export function attentionOf(
       threadId: input.threadId,
     }),
   };
-  if (input.request !== null || input.questions.length > 0) {
+  const settled = input.settledAtMs;
+  const request =
+    input.request !== null && (settled === null || input.request.createdAtMs > settled)
+      ? input.request
+      : null;
+  // Open questions carry no time; they were asked when the latest run ended.
+  const askedAt = input.completedAtMs ?? context.questionsSince ?? context.now;
+  const questions =
+    settled !== null && askedAt <= settled
+      ? []
+      : input.questions.filter((question) => !LONG_THREAD_OFFER.test(question.trim()));
+  if (request !== null || questions.length > 0) {
     const preview =
-      input.questions[0] !== undefined && input.questions[0].trim() !== ""
-        ? cleanPreview(input.questions[0])
-        : input.request?.kind === "user_input"
+      questions[0] !== undefined && questions[0].trim() !== ""
+        ? cleanPreview(questions[0])
+        : request?.kind === "user_input"
           ? "Waiting for your input"
           : "Waiting for your approval";
     return {
       ...base,
       kind: "needs-you",
       word: "NEEDS-YOU",
-      since: input.request?.createdAtMs ?? context.questionsSince ?? context.now,
+      since: request?.createdAtMs ?? askedAt,
       preview,
     };
   }
@@ -99,6 +112,7 @@ export function attentionOf(
   if (input.status !== "completed" && input.status !== "failed") return null;
   if (input.completedAtMs === null || input.visitedAtMs === null) return null;
   if (input.completedAtMs <= input.visitedAtMs) return null;
+  if (settled !== null && input.completedAtMs <= settled) return null;
   return {
     ...base,
     kind: "reply",

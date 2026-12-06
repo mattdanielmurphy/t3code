@@ -34,6 +34,7 @@ const quiet: AttentionInput = {
   completedAtMs: NOW - 5_000,
   backgroundWake: false,
   visitedAtMs: NOW - 60_000,
+  settledAtMs: null,
 };
 const context = { environmentId: "env:1", now: NOW, questionsSince: null };
 
@@ -57,6 +58,27 @@ it("lists nothing for a reply that was opened, a never-opened thread, or a run s
   expect(attentionOf({ ...quiet, status: "running" }, context)).toBeNull();
   expect(attentionOf({ ...quiet, status: "cancelled" }, context)).toBeNull();
   expect(attentionOf({ ...quiet, backgroundWake: true }, context)).toBeNull();
+});
+
+it("drops what a settle closed, and the routine long-thread offer, but not what came after", () => {
+  const asked = { ...quiet, questions: ["Start building the next part?"] };
+  expect(attentionOf({ ...asked, settledAtMs: NOW - 1_000 }, context)).toBeNull();
+  expect(attentionOf({ ...quiet, settledAtMs: NOW - 1_000 }, context)).toBeNull();
+  expect(attentionOf({ ...asked, settledAtMs: NOW - 9_000 }, context)?.kind).toBe("needs-you");
+  const request = { kind: "user_input", createdAtMs: NOW - 500 };
+  expect(attentionOf({ ...quiet, request, settledAtMs: NOW - 1_000 }, context)?.kind).toBe(
+    "needs-you",
+  );
+  const offer = {
+    ...quiet,
+    questions: ["This thread is long. Carry what's still open into a new thread?"],
+  };
+  expect(attentionOf(offer, context)?.kind).toBe("reply");
+});
+
+it("dates an open question by the run that asked it, so it survives a server restart", () => {
+  const asked = { ...quiet, questions: ["Which one?"] };
+  expect(attentionOf(asked, { ...context, questionsSince: NOW })?.since).toBe(NOW - 5_000);
 });
 
 it("never lists archived, deleted or subagent threads, nor a delegated thread's replies", () => {
@@ -85,7 +107,7 @@ it("lists a waiting request or open question as NEEDS you, ahead of a finished r
   );
   expect(asked).toMatchObject({
     kind: "needs-you",
-    since: NOW - 20_000,
+    since: NOW - 5_000,
     preview: "Which database?",
   });
   expect(
