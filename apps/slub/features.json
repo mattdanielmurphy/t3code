@@ -775,6 +775,7 @@
         "projectGuessImages.ts",
         "projectGuessServer.ts",
         "projectGuessStore.ts",
+        "renderedProjectGate.ts",
         "SlubSendTarget.tsx"
       ],
       "upstream": [
