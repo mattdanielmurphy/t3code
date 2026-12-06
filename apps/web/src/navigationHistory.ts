@@ -25,8 +25,12 @@ export function navigateHistory(direction: HistoryDirection) {
     window.history.back();
     return;
   }
-  const path = (entry: NavigationHistoryEntry) =>
-    entry.url ? new URL(entry.url).pathname : (entry.key as string);
+  // Desktop uses hash history, so the route lives in the hash, not the pathname.
+  const path = (entry: NavigationHistoryEntry) => {
+    if (!entry.url) return entry.key as string;
+    const url = new URL(entry.url);
+    return url.pathname + url.hash.split("?")[0];
+  };
   const entries = nav.entries();
   const current = nav.currentEntry;
   if (backRun?.landingKey !== current.key) {
