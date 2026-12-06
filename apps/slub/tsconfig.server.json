@@ -23,7 +23,10 @@
     "threadMoveContract.ts",
     "tests/threadMove.slub.ts",
     "newThreadServer.ts",
-    "newThreadContract.ts"
+    "newThreadContract.ts",
+    "bottomBarAttentionServer.ts",
+    "bottomBarAttentionCore.ts",
+    "tests/bottomBarAttention.test.ts"
   ],
   "exclude": ["tmp", "node_modules"]
 }

@@ -958,6 +958,15 @@
       "keywords": ["quota", "Bottom Bar", "usage strip"]
     },
     {
+      "id": "bottom-bar-attention",
+      "name": "Bottom Bar thread attention",
+      "summary": "The server keeps ~/.slub/bottom-bar/attention.json listing threads that wait on an answer or approval and threads with a reply not yet opened, for the Mac Bottom Bar to show; a click there opens the thread through its slubcode:// link.",
+      "area": "Server runtime workers and the local Bottom Bar",
+      "files": ["bottomBarAttentionCore.ts", "bottomBarAttentionServer.ts"],
+      "upstream": ["apps/server/src/server.ts"],
+      "keywords": ["Bottom Bar", "needs input", "unread reply", "awaiting input", "notification"]
+    },
+    {
       "id": "thread-drag-dismiss-keyboard",
       "name": "Drag the thread to hide the keyboard",
       "summary": "On iOS, dragging the conversation down hides the keyboard interactively, following the finger like Messages. Android hides it on drag. Taps on messages and the composer sitting above the keyboard are unchanged.",

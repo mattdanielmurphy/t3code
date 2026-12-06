@@ -2265,7 +2265,7 @@
     {
       "upstream": "apps/server/src/server.ts",
       "blob": "491669209f7bf5e4e149f378720a9ab2bb11c64b",
-      "reason": "Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card",
+      "reason": "Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card; lists threads that wait on the user or hold an unseen reply for the Mac Bottom Bar",
       "edits": [
         {
           "before": "import * as ThreadSettlementService from \"./orchestration-v2/ThreadSettlementService.ts\";",
@@ -2298,6 +2298,18 @@
         {
           "before": "  Layer.provide(PeerLinkRequests.layer),",
           "after": "  Layer.provide(PeerLinkRequests.layer),\n  Layer.provide(SlubTaskDrafts.layer),"
+        },
+        {
+          "before": "import * as SlubAsana from \"../../slub/asanaServer.ts\";",
+          "after": "import * as SlubAsana from \"../../slub/asanaServer.ts\";\nimport * as SlubBottomBarAttention from \"../../slub/bottomBarAttentionServer.ts\";"
+        },
+        {
+          "before": "const layerAsanaWorker = Layer.effectDiscard(",
+          "after": "const layerBottomBarAttentionWorker = Layer.effectDiscard(\n  SlubBottomBarAttention.make().pipe(Effect.flatMap((service) => service.start())),\n).pipe(Layer.provide(ProjectionStoreV2.layer));\n\nconst layerAsanaWorker = Layer.effectDiscard("
+        },
+        {
+          "before": "  layerThreadSummaryWorker,\n  layerAsanaWorker,\n",
+          "after": "  layerThreadSummaryWorker,\n  layerAsanaWorker,\n  layerBottomBarAttentionWorker,\n"
         }
       ]
     },

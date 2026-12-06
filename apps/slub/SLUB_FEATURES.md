@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 44 features covering 195 upstream overrides.
+Pinned to T3 v0.1.13: 45 features covering 195 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -511,7 +511,7 @@ Each thread keeps a rolling summary, updated with the text-generation model when
   - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 7 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 18 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `apps/server/src/server.ts`: 8 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card.
+  - `apps/server/src/server.ts`: 11 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card; lists threads that wait on the user or hold an unseen reply for the Mac Bottom Bar.
   - `apps/server/src/mcp/OrchestratorMcpService.ts`: 7 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child.
   - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
@@ -556,7 +556,7 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
   - `apps/server/src/mcp/OrchestratorMcpService.ts`: 7 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 7 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 18 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `apps/server/src/server.ts`: 8 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card.
+  - `apps/server/src/server.ts`: 11 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card; lists threads that wait on the user or hold an unseen reply for the Mac Bottom Bar.
   - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 4 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
@@ -709,7 +709,7 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
   - `apps/server/src/mcp/toolkits/thread/tools.ts`: 8 exact edits. Settlements: carry the settle note and outcome through the server.
   - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
   - `apps/server/src/mcp/OrchestratorMcpService.ts`: 7 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child.
-  - `apps/server/src/server.ts`: 8 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card.
+  - `apps/server/src/server.ts`: 11 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card; lists threads that wait on the user or hold an unseen reply for the Mac Bottom Bar.
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
   - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog; and the Asana board, card, link and setup items.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
@@ -986,7 +986,7 @@ Keeps new-task drafts shared across web, desktop, and phone on their project ser
   - `apps/server/src/auth/RpcAuthorization.ts`: 1 exact edit. Server-synced new-task drafts.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 7 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 18 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
-  - `apps/server/src/server.ts`: 8 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card.
+  - `apps/server/src/server.ts`: 11 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card; lists threads that wait on the user or hold an unseen reply for the Mac Bottom Bar.
   - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/attachmentStore.ts`: 2 exact edits. Server-synced new-task drafts.
   - `apps/server/src/assets/AttachmentUpload.ts`: 2 exact edits. Server-synced new-task drafts.
@@ -1097,6 +1097,24 @@ The macOS desktop hides its compact quota strip while the local Bottom Bar is vi
   - `apps/desktop/src/preload.ts`: 1 exact edit. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
   - `apps/web/src/components/chat/UsageStrip.tsx`: 3 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
 - **Keywords the audit matches:** quota, Bottom Bar, usage strip
+
+## Bottom Bar thread attention
+
+The server keeps ~/.slub/bottom-bar/attention.json listing threads that wait on an answer or approval and threads with a reply not yet opened, for the Mac Bottom Bar to show; a click there opens the thread through its slubcode:// link.
+
+- **ID:** `bottom-bar-attention`
+- **Overlaps upstream:** Server runtime workers and the local Bottom Bar
+- **Slub files:** `bottomBarAttentionCore.ts`, `bottomBarAttentionServer.ts`
+- **Upstream overrides:**
+  - `apps/server/src/server.ts`: 11 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card; lists threads that wait on the user or hold an unseen reply for the Mac Bottom Bar.
+- **Upstream code it imports:**
+  - `apps/server/src/config.ts`
+  - `apps/server/src/environment/ServerEnvironment.ts`
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`
+  - `apps/server/src/orchestration-v2/ProjectionStore.ts`
+  - `apps/server/src/serverActivation.ts`: `forkParked`
+  - `packages/contracts/src/index.ts`: `isDelegatedAppThread`, `OrchestrationV2ThreadShell`, `ThreadId`
+- **Keywords the audit matches:** Bottom Bar, needs input, unread reply, awaiting input, notification
 
 ## Drag the thread to hide the keyboard
 

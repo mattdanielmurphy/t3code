@@ -97,6 +97,7 @@
         "newThreadClient.ts",
         "HandoffTurn.tsx",
         "newThreadServer.ts",
+        "bottomBarAttentionServer.ts",
         "InlineCode.tsx",
         // The #project tags: imported only by override edits to upstream files.
         "ProjectTagExtension.tsx",
