@@ -469,7 +469,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
 
 ## Composer finish pill
 
-Send stays anchored as the editor grows upward. Settle extends to the left, and Save as draft appears in a reserved slot on the right. The paperclip sits at the right end of the footer, just after Save as draft. Attachment previews open to the left when there is room and above the editor in narrower windows. Both placements keep the same writing width.
+Send stays anchored as the editor grows upward. Settle extends to the left, and Save as draft appears in a reserved slot on the right. The paperclip sits at the right end of the footer, just after Save as draft. Attachment previews open to the right, beside the paperclip, when there is room and above the editor in narrower windows. Both placements keep the same writing width.
 
 - **ID:** `composer-finish-pill`
 - **Overlaps upstream:** Web composer footer, Send button and editor
