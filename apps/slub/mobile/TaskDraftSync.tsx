@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import { AppState, Platform, View } from "react-native";
 import { useGT } from "gt-react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Crypto from "expo-crypto";
 import { Directory, File, Paths } from "expo-file-system";
 import * as Effect from "effect/Effect";
@@ -266,9 +267,16 @@ export async function discardMobileTaskDraft(draftKey: string) {
 export function TaskDraftSyncNotice() {
   const notice = useSyncExternalStore(subscribeDraftNotice, draftNoticeSnapshot, () => null);
   const gt = useGT();
+  const insets = useSafeAreaInsets();
   if (!notice) return null;
+  // Both edges set: a right-only toast shrink-wraps and its flexible message collapses to nothing.
+  // The lift keeps it clear of a thread's composer.
   return (
-    <View className="absolute bottom-8 right-3 max-w-[90%]" pointerEvents="box-none">
+    <View
+      className="absolute left-3 right-3"
+      style={{ bottom: insets.bottom + 72 }}
+      pointerEvents="box-none"
+    >
       <Toast
         singleLine
         message={
