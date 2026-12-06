@@ -481,7 +481,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
 
 ## Composer finish pill
 
-Send stays anchored as the editor grows upward. Settle extends to the left, and Save as draft appears in a reserved slot on the right. The paperclip sits at the right end of the footer, just after Save as draft. Attachment previews open to the right, beside the paperclip, when there is room and above the editor in narrower windows. Both placements keep the same writing width.
+Send stays anchored as the editor grows upward. Settle extends to the left, and Save as draft appears in a reserved slot on the right. The paperclip sits at the right end of the footer, just after Save as draft. Attachment previews open to the right, beside the paperclip, when there is room, matching the composer's top and bottom edges at any editor height and wrapping into as many columns as fit; in narrower windows they sit above the editor. Both placements keep the same writing width.
 
 - **ID:** `composer-finish-pill`
 - **Overlaps upstream:** Web composer footer, Send button and editor
@@ -572,7 +572,7 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
   - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 5 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
-  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 3 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; dragging the thread dismisses the keyboard.
+  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 3 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard).
   - `apps/web/src/i18n/translations/de.json`: 6 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/web/src/i18n/translations/en.json`: 6 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/web/src/i18n/translations/es.json`: 6 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
@@ -664,7 +664,7 @@ Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-os
   - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 7 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread; model and effort share one neutral chip (same surface as the Settle pill) with two hit areas.
   - `apps/web/src/composerDraftStore.ts`: 3 exact edits. thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 5 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
-  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 3 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; dragging the thread dismisses the keyboard.
+  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 3 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard).
   - `apps/mobile/src/i18n/translations/de.json`: 3 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/es.json`: 3 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/fr.json`: 3 exact edits. chain-rotation divider label; thinking-effort strings.
@@ -1135,7 +1135,7 @@ On iOS, dragging the conversation down hides the keyboard interactively, followi
 - **ID:** `thread-drag-dismiss-keyboard`
 - **Overlaps upstream:** Mobile thread feed scroll view
 - **Upstream overrides:**
-  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 3 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; dragging the thread dismisses the keyboard.
+  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 3 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard).
 - **Keywords the audit matches:** keyboard, keyboardDismissMode, interactive dismiss, thread feed
 
 ## Typed message answers open questions

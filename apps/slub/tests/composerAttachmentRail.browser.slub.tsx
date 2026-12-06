@@ -1,0 +1,106 @@
+import { createMemoryHistory } from "@tanstack/react-router";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import type * as Context from "effect/Context";
+import { expect, it, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
+import { AppRoot } from "../../web/src/AppRoot";
+import "../../web/src/index.css";
+import "../../web/src/components/ChatView";
+import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
+import { getRouter } from "../../web/src/router";
+import {
+  ENVIRONMENT_ID,
+  installFakeEnvironment,
+  threadWithHistory,
+  type FakeDriver,
+} from "../../web/test/fakeEnvironment";
+import { render } from "../../web/test/render";
+
+vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
+  const [actual, { fakeDriver }, Layer] = await Promise.all([
+    original<{ readonly ConnectionDriver: Context.Key<unknown, FakeDriver> }>(),
+    import("../../web/test/fakeEnvironment"),
+    import("effect/Layer"),
+  ]);
+  return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
+});
+
+async function pngFile(name: string): Promise<File> {
+  const canvas = document.createElement("canvas");
+  canvas.width = 40;
+  canvas.height = 30;
+  canvas.getContext("2d")!.fillRect(0, 0, 40, 30);
+  const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), "image/png"));
+  return new File([blob], name, { type: "image/png" });
+}
+
+async function pasteImages(count: number) {
+  const editor = document.querySelector<HTMLElement>('[data-testid="composer-editor"]')!;
+  const data = new DataTransfer();
+  for (let i = 0; i < count; i++) data.items.add(await pngFile(`shot-${i}.png`));
+  editor.dispatchEvent(
+    new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+  );
+}
+
+function expectFlush() {
+  const rail = document.querySelector<HTMLElement>('[data-slub-composer-attachments="true"]')!;
+  const surface = document.querySelector<HTMLElement>('[data-chat-composer-surface="true"]')!;
+  const r = rail.getBoundingClientRect();
+  const s = surface.getBoundingClientRect();
+  expect(getComputedStyle(rail).position).toBe("absolute");
+  expect(Math.abs(r.top - s.top)).toBeLessThanOrEqual(1);
+  expect(Math.abs(r.bottom - s.bottom)).toBeLessThanOrEqual(1);
+  expect(r.left).toBeGreaterThanOrEqual(s.right);
+  expect(r.right).toBeLessThanOrEqual(window.innerWidth);
+}
+
+// Pasted screenshots beside the composer line up with its top and bottom edges at every editor
+// height and image count, not only once the editor reaches three lines.
+it.each([1, 5])("the attachment rail matches the composer box with %i image(s)", async (count) => {
+  const thread = threadWithHistory(`attach-rail-${count}`, 1);
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await page.viewport(1600, 900);
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await userEvent.keyboard("one line");
+  await pasteImages(count);
+  await vi.waitFor(() =>
+    expect(document.querySelectorAll('[data-chat-composer-expanded-image="true"]')).toHaveLength(
+      count,
+    ),
+  );
+  await vi.waitFor(expectFlush);
+  // Wide window: five screenshots get at least three columns instead of a sliver.
+  if (count === 5) {
+    const rail = document.querySelector<HTMLElement>('[data-slub-composer-attachments="true"]')!;
+    expect(rail.getBoundingClientRect().width).toBeGreaterThanOrEqual(200);
+  }
+  // No blank strip after the last column of previews.
+  {
+    const rail = document.querySelector<HTMLElement>('[data-slub-composer-attachments="true"]')!;
+    const tiles = rail.querySelectorAll('[data-chat-composer-expanded-image="true"]');
+    const lastRight = Math.max(...Array.from(tiles, (t) => t.getBoundingClientRect().right));
+    expect(rail.getBoundingClientRect().right - lastRight).toBeLessThanOrEqual(12);
+  }
+  await page.screenshot({ path: `../../slub/tmp/rail-${count}-1line.png` });
+
+  await userEvent.keyboard("{Shift>}{Enter}{/Shift}second line");
+  await vi.waitFor(expectFlush);
+  await page.screenshot({ path: `../../slub/tmp/rail-${count}-2lines.png` });
+
+  await userEvent.keyboard(
+    "{Shift>}{Enter}{/Shift}3{Shift>}{Enter}{/Shift}4{Shift>}{Enter}{/Shift}5",
+  );
+  await vi.waitFor(expectFlush);
+  await page.screenshot({ path: `../../slub/tmp/rail-${count}-5lines.png` });
+});
