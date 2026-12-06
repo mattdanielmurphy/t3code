@@ -27,7 +27,7 @@
     },
     {
       "upstream": "packages/shared/src/keybindings.ts",
-      "blob": "acca591ec68acf2ed28697a6fdfc7df58cf2a0e0",
+      "blob": "373f71f4043b643a125d0371a842a80a7629b93a",
       "reason": "Dictation on mod+d, diff on mod+shift+d; terminal shortcuts preserved; mod+n starts a projectless draft that guesses its project",
       "edits": [
         {
@@ -316,7 +316,7 @@
     },
     {
       "upstream": "apps/web/src/components/settings/VoiceSettingsPanel.tsx",
-      "blob": "9798c471fb418f6d8aefcf4859af32e913772c15",
+      "blob": "2e614882d90d88bfad39e33d0ec7fe65ee398c00",
       "reason": "Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's)",
       "loud": true,
       "edits": [
@@ -362,7 +362,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/de.json",
-      "blob": "ebebb8d288b1f801ca9db4addc7720f739052541",
+      "blob": "2a3e23cbdf97ad4be04a3fb68908c684cedeee8b",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -393,7 +393,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/en.json",
-      "blob": "f07c9c1f0d6da89c18783f24078c82d9251f67a2",
+      "blob": "c67332cfed0760b1f02fb9b9918508fcdeab0b10",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -424,7 +424,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/es.json",
-      "blob": "51ad556830c87183b8295e6b880869ba6069912f",
+      "blob": "10fbcaa064b95d876fba601d56c31b3f613f7045",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -455,7 +455,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/fr.json",
-      "blob": "7cb78bf164b121d4df7193840a118430fb73bddd",
+      "blob": "7080348ff5aa7a221df8068913ba6083e5cbd728",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -486,7 +486,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/ja.json",
-      "blob": "ba87bfdead1ad49bdd110f97af7cdd4fc039c4e4",
+      "blob": "8e9abede521f54541892513de6e3de65eb473d48",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -517,7 +517,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/ko.json",
-      "blob": "99a605a50ae9239d8fec8435d6154b0521a681cb",
+      "blob": "b6e86e9bd48dad6f5a061ff96dc207143f7ed351",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -548,7 +548,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/pt-BR.json",
-      "blob": "4b25fae6328b0e0caf88ebd89f877df58eab288b",
+      "blob": "087f7a3c670ace47bd37eeec61ecbdb3f0a6d0fe",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -579,7 +579,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/ru.json",
-      "blob": "20cdd8617f61ba05b169155ca204d84fce36b5c6",
+      "blob": "b5931148f4cb12f9be04c29e9b80111fdc22ac12",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -610,7 +610,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/sv.json",
-      "blob": "dec8130de522acd420e5084593075c519002eec3",
+      "blob": "4e480370c2dce164bed55cb6eed3ee0c37ce683e",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -641,7 +641,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/zh.json",
-      "blob": "bb54babd6289397d32f2f9ded9805013049a8423",
+      "blob": "a63a3ef63ef359f58db130540d11cc47fe612dd0",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -1940,7 +1940,7 @@
     },
     {
       "upstream": "apps/server/src/orchestration-v2/ProjectionStore.ts",
-      "blob": "e550f64b782e72465e166e6b85a2b1e3b1d66fb3",
+      "blob": "a07171d1387fad30c6a390581c6bcdcea970b395",
       "reason": "Settlements: carry the settle note and outcome through the server",
       "edits": [
         {
@@ -2017,7 +2017,7 @@
     },
     {
       "upstream": "packages/client-runtime/src/operations/commands.ts",
-      "blob": "17d6264c401879b1689b284e4b8335e54285296c",
+      "blob": "4fca774b834eb3f5c8eeab34328ea0c6a87b7180",
       "reason": "Settlements: settle a thread with a note and outcome",
       "edits": [
         {
@@ -2036,7 +2036,7 @@
     },
     {
       "upstream": "packages/client-runtime/src/state/threadCommands.ts",
-      "blob": "d60c433f5bf3b17d94397ee557db4ad29241425c",
+      "blob": "bd7ed948e2d2da4701ebb6a2eab99ea1a0fa0891",
       "reason": "Settlements: settle a thread with a note and outcome",
       "edits": [
         {
@@ -2047,7 +2047,7 @@
     },
     {
       "upstream": "packages/client-runtime/src/state/models.ts",
-      "blob": "cf2e7aed0bb6cba31de775ec22fa9dc6d74bf8e2",
+      "blob": "9e78769a46bd92b14ccccf4890508c9e7654657b",
       "reason": "Settlements: carry a thread's saved settlements to the clients",
       "edits": [
         {
@@ -2127,7 +2127,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/useThreadLifecycle.tsx",
-      "blob": "fb28a051c9fcb2317140207c70ae69b6ae43f498",
+      "blob": "65aa72674421c56c2cdae83257592130e612774d",
       "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread",
       "edits": [
         {
@@ -2685,7 +2685,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/de.json",
-      "blob": "b858b785784e077ec84e8ba4e35d79ed018ab215",
+      "blob": "4b4722c7b6e5e2daf2c6eae9db4dee5f78208133",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -2704,7 +2704,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/es.json",
-      "blob": "5be7ecaee0475e3eee26e4c1af2a8668d0f773f7",
+      "blob": "8065915380619ddd06f3d41fcec3a99b03db411d",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -2723,7 +2723,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/fr.json",
-      "blob": "47f057fdf093794aca57797316b8bbc540a0171d",
+      "blob": "3b92ba45a12c641ed35e6dee2dc47307d3f8eb25",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -2742,7 +2742,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ja.json",
-      "blob": "13b70b9615d7d3a9c506f37f5ab657bbb8bbe6cb",
+      "blob": "42d7c39df76ee5a66edd41ba2a0a436c251ace29",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -2761,7 +2761,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ko.json",
-      "blob": "0fe945b6f804b9eb5c06937b107b58ef76db5e6e",
+      "blob": "d7018f0d955f233db45e9a5c3c18db417fdc25f0",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -2780,7 +2780,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/pt-BR.json",
-      "blob": "5cb894d7498aeb41ca3bde00d8725b8a5380c217",
+      "blob": "74bdc45ca96433c9de712119899fb6d26c060ac3",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -2799,7 +2799,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ru.json",
-      "blob": "00618e4ccefab89373938a429644c6da520c37e8",
+      "blob": "de6ed105147e2f8d1f838c5668b51c57a7ef6a1d",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -2818,7 +2818,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/sv.json",
-      "blob": "d3fcbf4b249595db2e8315677e1ec1dd278a1fe7",
+      "blob": "29802c23980b66344dcfd55c6f9987662de216b0",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -2837,7 +2837,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/zh.json",
-      "blob": "02b3400154da40f6140d3d1650aa26c027203b6e",
+      "blob": "5aca9114211c0e4bcca4731bce4a336a2411af40",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -2935,7 +2935,7 @@
     },
     {
       "upstream": "apps/server/src/provider/ClaudeModelCatalog.ts",
-      "blob": "0eef865fa56c5e58ecb8148a69592302ecba65a8",
+      "blob": "54402a2307ef0be0c623a37445568b340285de90",
       "reason": "Auto thinking level: every Claude model with an effort choice also offers Auto, as the default",
       "edits": [
         {
@@ -3131,7 +3131,7 @@
     },
     {
       "upstream": "apps/web/src/composerDraftStore.ts",
-      "blob": "50c116b2f8056d750b1c35c49c36efe4ee7809e6",
+      "blob": "97c833421c28805422d21d5155ddd7b95505ae73",
       "reason": "thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads",
       "edits": [
         {
@@ -3150,7 +3150,7 @@
     },
     {
       "upstream": "packages/shared/src/t3McpToolPresentation.ts",
-      "blob": "860f28c44f0a163cc1433c89f0b71099141ba508",
+      "blob": "a3eb68b72c91f5e0faf967017595eaedab9de957",
       "reason": "The Asana card tool has a name in the activity feed",
       "edits": [
         {
@@ -3453,7 +3453,7 @@
     },
     {
       "upstream": "apps/web/src/speech/useEnvironmentSpeechInput.ts",
-      "blob": "c7915685727b62d5c4f63021f9248f87c43b919c",
+      "blob": "526eabe6be4debca54cfda4f0e2a6d066bda92c3",
       "reason": "Durable voice recording recovery without losing audio",
       "edits": [
         {
@@ -3654,7 +3654,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/ComposerModelEffort.tsx",
-      "blob": "76da3cbbe4ccb93d19037d58411b7f809f55e20e",
+      "blob": "2ce1fcce94a5503293d0366cae8e359b994295a7",
       "reason": "thinking-effort: Auto-capable drivers use the dedicated thinking chip for their label and levels",
       "edits": [
         {
@@ -3776,7 +3776,7 @@
     },
     {
       "upstream": "apps/web/src/components/ChatView.tsx",
-      "blob": "787cfa2703f53c3397fa429b523314a657a6180f",
+      "blob": "77a98aa69d5acea3949b9f722fd80ce65ff312b4",
       "reason": "Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.",
       "edits": [
         {
@@ -3803,7 +3803,7 @@
     },
     {
       "upstream": "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
-      "blob": "e5aee635cc4eaab72c4519fb8744270aa3d92315",
+      "blob": "af8ed9e0224f78d4e9014ea9b869e4e5b7d0f13d",
       "reason": "project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide",
       "edits": [
         {
@@ -3947,7 +3947,7 @@
     },
     {
       "upstream": "apps/web/src/index.css",
-      "blob": "7b7f83e80b2a701e7a3afa10f7b847a447967278",
+      "blob": "8c54ae7d5017f05a344d4e99651a5fc4477c72ee",
       "reason": "Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height",
       "edits": [
         {
@@ -4024,7 +4024,7 @@
     },
     {
       "upstream": "apps/server/src/attachmentStore.ts",
-      "blob": "a2b531e3fa5b02b5d0a9e05c86431111dcb3f763",
+      "blob": "dfa491d79beee25d4d11ad179c9b26ba875a8bc0",
       "reason": "Server-synced new-task drafts",
       "edits": [
         {
@@ -4152,7 +4152,7 @@
     },
     {
       "upstream": "apps/server/src/mcp/toolkits/core.test.ts",
-      "blob": "c4c67c02b7cbbb79252ca9ca2f54b8a04e2b06a4",
+      "blob": "6f7a059d98226552dac448ad3a7c2dcda38c0352",
       "reason": "Server-synced new-task drafts",
       "edits": [
         {
@@ -4362,7 +4362,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/ModelListRow.tsx",
-      "blob": "006484b65c7a642d9b52b0adc5263040df89d1a6",
+      "blob": "9102a9ee0c8bfcc34fd2b8af271b5a5da282d423",
       "reason": "model-default: a Default tag on the model new threads start with and a Set default button on the other rows",
       "edits": [
         {
