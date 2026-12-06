@@ -676,10 +676,10 @@ const streamStaticFile = (file: FileSystem.File, size: bigint) =>
     }),
   );
 
-// The app can approve agents and start threads in one click, so no other site may frame it.
+// The app can approve agents and start threads in one click, so no website may frame it. Browser
+// extension pages (the Slub extension's side panel) may; a web page cannot have that origin.
 const SPA_FRAME_HEADERS = {
-  "Content-Security-Policy": "frame-ancestors 'none'",
-  "X-Frame-Options": "DENY",
+  "Content-Security-Policy": "frame-ancestors chrome-extension:",
 };
 
 const handleStaticAndDevRequest = Effect.fn("handleStaticAndDevRequest")(
