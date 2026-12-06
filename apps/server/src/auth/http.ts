@@ -37,6 +37,7 @@ import * as HttpApiBuilder from "effect/http-api/HttpApiBuilder";
 
 import * as EnvironmentAuth from "./EnvironmentAuth.ts";
 import * as SessionStore from "./SessionStore.ts";
+import * as SlubAccountSignIn from "./SlubAccountSignIn.ts";
 import { traceAuthenticatedRelayRequest, traceRelayRequest } from "../cloud/traceRelayRequest.ts";
 import { deriveAuthClientMetadata } from "./utils.ts";
 import { checkRequestDpopProof } from "./dpop.ts";
@@ -289,6 +290,22 @@ export const layer = HttpApiBuilder.group(
   Effect.fnUntraced(function* (handlers) {
     const serverAuth = yield* EnvironmentAuth.EnvironmentAuth;
     const sessions = yield* SessionStore.SessionStore;
+    const slubAccountSignIn = yield* SlubAccountSignIn.SlubAccountSignIn;
+    const exchangeSlubAccountToken = Effect.fn("environment.auth.exchangeSlubAccountToken")(
+      function* (token: string) {
+        yield* slubAccountSignIn
+          .verifyOwner(token)
+          .pipe(Effect.catch(() => failEnvironmentAuthInvalid("invalid_credential")));
+        const issued = yield* serverAuth
+          .issuePairingCredential({ label: "Slub account" })
+          .pipe(
+            Effect.catch((error) =>
+              failEnvironmentInternal("browser_session_issuance_failed", error),
+            ),
+          );
+        return issued.credential;
+      },
+    );
 
     return handlers
       .handle(
@@ -335,8 +352,12 @@ export const layer = HttpApiBuilder.group(
               sessions.cookieName,
               sessions.legacyCookieName,
             );
+            // A Slub account session token from the account that owns this environment stands in for a pairing token.
+            const credential = SlubAccountSignIn.isSlubAccountToken(args.payload.credential)
+              ? yield* exchangeSlubAccountToken(args.payload.credential)
+              : args.payload.credential;
             const result = yield* serverAuth.createBrowserSession(
-              args.payload.credential,
+              credential,
               deriveAuthClientMetadata({ request }),
               previousCredential &&
                 EnvironmentAuth.isBrowserCookieCredential(previousCredential.source)

@@ -1422,6 +1422,21 @@
       ]
     },
     {
+      "upstream": "apps/web/src/components/auth/PairingRouteSurface.tsx",
+      "blob": "f6ec70432ad8beed32ef81041c4ef57be106a203",
+      "reason": "Sign in with the Slub account that owns this environment instead of pasting a pairing token",
+      "edits": [
+        {
+          "before": "import { readHostedPairingRequest }",
+          "after": "import { SlubAccountPair } from \"../../../../slub/SlubAccountPair\";\nimport { readHostedPairingRequest }"
+        },
+        {
+          "before": "      <form className=\"mt-6 space-y-4\" onSubmit",
+          "after": "      <SlubAccountPair\n        disabled={isSubmitting}\n        onPaired={() => startTransition(() => onAuthenticated())}\n      />\n\n      <form className=\"mt-6 space-y-4\" onSubmit"
+        }
+      ]
+    },
+    {
       "upstream": "packages/contracts/src/relay.ts",
       "blob": "503959bfbf7c5752838af7d923cc0d8e2c3ac87b",
       "reason": "Slub account onboarding and one-time iPhone sign-in",

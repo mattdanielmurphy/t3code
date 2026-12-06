@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 46 features covering 195 upstream overrides.
+Pinned to T3 v0.1.13: 46 features covering 196 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -344,24 +344,27 @@ Settings rows show a dot and "Default: …" when changed; the owner can make a v
 
 ## Slub account and iPhone sign-in
 
-A top-level account item, skippable first-run sign-in, and authenticated one-time iPhone QR tickets that expire after two minutes.
+A top-level account item, skippable first-run sign-in, and authenticated one-time iPhone QR tickets that expire after two minutes. Signing in with the owner's account also pairs a browser session on the pairing screen, no token needed.
 
 - **ID:** `slub-account`
 - **Overlaps upstream:** Web/desktop Clerk sign-in and relay client API
-- **Slub files:** `SlubAccount.tsx`, `phoneSignIn.ts`
+- **Slub files:** `SlubAccount.tsx`, `SlubAccountPair.tsx`, `phoneSignIn.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/settings/SettingsSidebarNav.tsx`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in; an Asana entry that opens its setup.
   - `apps/web/src/components/clerk/BrowserManagedAuthShell.tsx`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
   - `apps/web/src/components/clerk/ElectronManagedAuthShell.tsx`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
+  - `apps/web/src/components/auth/PairingRouteSurface.tsx`: 2 exact edits. Sign in with the Slub account that owns this environment instead of pasting a pairing token.
   - `packages/contracts/src/relay.ts`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
   - `infra/relay/src/http/Api.ts`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
 - **Upstream code it imports:**
   - `apps/web/src/cloud/publicConfig.ts`: `hasCloudPublicConfig`, `resolveCloudPublicConfig`, `resolveRelayClerkTokenOptions`
   - `apps/web/src/components/clerk/useT3ConnectAuthPrompt.tsx`: `useT3ConnectAuthPrompt`
+  - `apps/web/src/components/ui/alert.tsx`: `Alert`, `AlertDescription`
   - `apps/web/src/components/ui/button.tsx`: `Button`
   - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogPopup`, `DialogTitle`, `DialogDescription`, `DialogHeader`
   - `apps/web/src/components/ui/qr-code.tsx`: `QRCodeSvg`
   - `apps/web/src/components/ui/sidebar.tsx`: `SidebarMenu`, `SidebarMenuButton`, `SidebarMenuItem`
+  - `apps/web/src/environments/primary/index.ts`: `submitServerAuthCredential`
 - **Keywords the audit matches:** Clerk, account, QR, sign-in, sign in
 
 ## Slub iPhone account remote control
@@ -567,7 +570,7 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
   - `apps/server/src/ws.ts`: 18 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/server.ts`: 11 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card; lists threads that wait on the user or hold an unseen reply for the Mac Bottom Bar.
   - `packages/client-runtime/src/state/server.ts`: 7 exact edits. Slub's settings-defaults commands on the environment server atoms.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 4 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 5 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 3 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; dragging the thread dismisses the keyboard.
   - `apps/web/src/i18n/translations/de.json`: 6 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
@@ -660,7 +663,7 @@ Claude and Codex effort gains Auto: at send time a small fast model (Groq gpt-os
   - `apps/web/src/components/chat/useComposerSend.ts`: 13 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
   - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 7 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread; model and effort share one neutral chip (same surface as the Settle pill) with two hit areas.
   - `apps/web/src/composerDraftStore.ts`: 3 exact edits. thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 4 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 5 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 3 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; dragging the thread dismisses the keyboard.
   - `apps/mobile/src/i18n/translations/de.json`: 3 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/es.json`: 3 exact edits. chain-rotation divider label; thinking-effort strings.
@@ -1076,7 +1079,7 @@ Type /new (or /new <focus>) in a thread's composer: the box clears at once and a
   - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 9 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project.
   - `apps/server/src/mcp/toolkits/thread/tools.ts`: 8 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 4 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 5 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 2 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`

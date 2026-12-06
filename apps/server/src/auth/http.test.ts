@@ -27,6 +27,7 @@ import * as EnvironmentAuth from "./EnvironmentAuth.ts";
 import { makeDpopKey } from "./dpop.testkit.ts";
 import * as ServerSecretStore from "./ServerSecretStore.ts";
 import * as AuthHttp from "./http.ts";
+import * as SlubAccountSignIn from "./SlubAccountSignIn.ts";
 import * as ManagedPolicy from "../policy/ManagedPolicy.ts";
 
 const DEV_TOKEN = "reusable-dev-auth-token-that-is-long-enough";
@@ -52,19 +53,21 @@ const layerEnvironmentAuth = EnvironmentAuth.layer.pipe(
   Layer.provide(ServerEnvironment.layerIdentity),
   Layer.provide(layerConfig),
 );
-const layerRoutes = HttpApiBuilder.layer(AuthTestApi).pipe(
-  Layer.provide(AuthHttp.layer),
-  Layer.provide(AuthHttp.layerAuthenticatedAuth),
-  Layer.provideMerge(layerEnvironmentAuth),
-  Layer.provide(layerConfig),
-  Layer.provideMerge(
-    HttpPlatform.layer.pipe(
-      Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
-      Layer.provideMerge(Etag.layerWeak),
+const makeRoutes = (signIn: Layer.Layer<SlubAccountSignIn.SlubAccountSignIn>) =>
+  HttpApiBuilder.layer(AuthTestApi).pipe(
+    Layer.provide(AuthHttp.layer.pipe(Layer.provide(signIn))),
+    Layer.provide(AuthHttp.layerAuthenticatedAuth),
+    Layer.provideMerge(layerEnvironmentAuth),
+    Layer.provide(layerConfig),
+    Layer.provideMerge(
+      HttpPlatform.layer.pipe(
+        Layer.provideMerge(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+        Layer.provideMerge(Etag.layerWeak),
+      ),
     ),
-  ),
-  Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
-);
+    Layer.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer)),
+  );
+const layerRoutes = makeRoutes(SlubAccountSignIn.layerDisabled);
 
 const encodeJson = Schema.encodeSync(Schema.fromJsonString(Schema.Unknown));
 const postJson = (path: string, body: unknown, headers?: Readonly<Record<string, string>>) =>
@@ -260,6 +263,98 @@ it.live("checks token-endpoint DPoP proofs without writing replay state", () =>
           expect(badProof.status).toBe(401);
           expect(badProof.headers.get("www-authenticate")).toBe("DPoP");
           expect(written).toEqual([]);
+        }),
+      (environment) => Effect.promise(() => environment.dispose()),
+    );
+  }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+
+const OWNER_JWT = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJvd25lciJ9.c2ln";
+const OTHER_JWT = "eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJvdGhlciJ9.c2ln";
+const layerOwnerOnlySignIn = Layer.succeed(
+  SlubAccountSignIn.SlubAccountSignIn,
+  SlubAccountSignIn.SlubAccountSignIn.of({
+    verifyOwner: (token) =>
+      token === OWNER_JWT
+        ? Effect.void
+        : Effect.fail(new SlubAccountSignIn.SlubAccountSignInError({ reason: "not_owner" })),
+  }),
+);
+
+it.effect("pairs a browser session from the owner's Slub account token and nobody else's", () =>
+  Effect.gen(function* () {
+    const random = yield* SecureRandom.SecureRandom;
+    const requestContext = Context.make(SecureRandom.SecureRandom, random).pipe(
+      Context.add(
+        ServerSecretStore.ServerSecretStore,
+        ServerSecretStore.ServerSecretStore.of({
+          get: () => Effect.succeedNone,
+          set: () => Effect.void,
+          create: () => Effect.void,
+          getOrCreateRandom: () => Effect.die("Not used by these routes."),
+          remove: () => Effect.void,
+        }),
+      ),
+    );
+    return yield* Effect.acquireUseRelease(
+      Effect.sync(() =>
+        HttpRouter.toWebHandler(makeRoutes(layerOwnerOnlySignIn), { disableLogger: true }),
+      ),
+      (environment) =>
+        Effect.promise(async () => {
+          const owner = await environment.handler(
+            postJson("/api/auth/browser-session", { credential: OWNER_JWT }),
+            requestContext,
+          );
+          expect(owner.status).toBe(200);
+          const cookies = owner.headers.getSetCookie();
+          expect(cookies).toHaveLength(1);
+          expect(cookies[0]).toMatch(/^t3_session_/);
+          expect(cookies[0]).toContain("HttpOnly");
+          const sessionResponse = await environment.handler(
+            new Request("http://127.0.0.1/api/auth/session", {
+              headers: { cookie: cookies[0]!.split(";")[0]! },
+            }),
+            requestContext,
+          );
+          expect(await sessionResponse.json()).toMatchObject({ authenticated: true });
+
+          const other = await environment.handler(
+            postJson("/api/auth/browser-session", { credential: OTHER_JWT }),
+            requestContext,
+          );
+          expect(other.status).toBe(401);
+          expect(other.headers.getSetCookie()).toHaveLength(0);
+        }),
+      (environment) => Effect.promise(() => environment.dispose()),
+    );
+  }).pipe(Effect.provide(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))),
+);
+
+it.effect("refuses a Slub account token when sign-in is unavailable", () =>
+  Effect.gen(function* () {
+    const random = yield* SecureRandom.SecureRandom;
+    const requestContext = Context.make(SecureRandom.SecureRandom, random).pipe(
+      Context.add(
+        ServerSecretStore.ServerSecretStore,
+        ServerSecretStore.ServerSecretStore.of({
+          get: () => Effect.succeedNone,
+          set: () => Effect.void,
+          create: () => Effect.void,
+          getOrCreateRandom: () => Effect.die("Not used by these routes."),
+          remove: () => Effect.void,
+        }),
+      ),
+    );
+    return yield* Effect.acquireUseRelease(
+      Effect.sync(() => HttpRouter.toWebHandler(layerRoutes, { disableLogger: true })),
+      (environment) =>
+        Effect.promise(async () => {
+          const response = await environment.handler(
+            postJson("/api/auth/browser-session", { credential: OWNER_JWT }),
+            requestContext,
+          );
+          expect(response.status).toBe(401);
         }),
       (environment) => Effect.promise(() => environment.dispose()),
     );

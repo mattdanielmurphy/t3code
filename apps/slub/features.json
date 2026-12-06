@@ -378,13 +378,14 @@
     {
       "id": "slub-account",
       "name": "Slub account and iPhone sign-in",
-      "summary": "A top-level account item, skippable first-run sign-in, and authenticated one-time iPhone QR tickets that expire after two minutes.",
+      "summary": "A top-level account item, skippable first-run sign-in, and authenticated one-time iPhone QR tickets that expire after two minutes. Signing in with the owner's account also pairs a browser session on the pairing screen, no token needed.",
       "area": "Web/desktop Clerk sign-in and relay client API",
-      "files": ["SlubAccount.tsx", "phoneSignIn.ts"],
+      "files": ["SlubAccount.tsx", "SlubAccountPair.tsx", "phoneSignIn.ts"],
       "upstream": [
         "apps/web/src/components/settings/SettingsSidebarNav.tsx",
         "apps/web/src/components/clerk/BrowserManagedAuthShell.tsx",
         "apps/web/src/components/clerk/ElectronManagedAuthShell.tsx",
+        "apps/web/src/components/auth/PairingRouteSurface.tsx",
         "packages/contracts/src/relay.ts",
         "infra/relay/src/http/Api.ts"
       ],

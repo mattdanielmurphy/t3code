@@ -8,6 +8,7 @@
     "./useBottomBarPresence": "./useBottomBarPresence.ts",
     "./SelectionSendTarget": "./SelectionSendTarget.tsx",
     "./SlubAccount": "./SlubAccount.tsx",
+    "./SlubAccountPair": "./SlubAccountPair.tsx",
     "./Bootstrap": "./Bootstrap.tsx",
     "./RecentVoiceRecordings": "./RecentVoiceRecordings.tsx",
     "./voiceRecordingCopy": "./voiceRecordingCopy.ts",
