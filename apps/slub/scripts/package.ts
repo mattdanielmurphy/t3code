@@ -3,14 +3,48 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeModule from "node:module";
 import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
+import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
 
 import { selectDesktopRuntimeExternalDependencies } from "../../../scripts/lib/desktop-external-packages.ts";
 import { selectCliRuntimeExternalDependencies } from "../../../scripts/lib/cli-external-packages.ts";
 import { app, repo, slub } from "./paths.ts";
+import { WEB_STAMP_FILE } from "../webLane.ts";
 
 // oxlint-disable-next-line t3code/no-global-process-runtime -- The local packager needs macOS signing tools.
 if (process.platform !== "darwin") throw new Error("Slub currently packages macOS only");
+// Packaging only copies dist/app, so a build from an older commit (or before uncommitted code edits)
+// would ship silently. On 2026-12-05 three installs in a row shipped a 3:57 pm build this way.
+function builtFrom(): string | undefined {
+  try {
+    return JSON.parse(
+      NodeFS.readFileSync(NodePath.resolve(app, "apps/server/dist/client", WEB_STAMP_FILE), "utf8"),
+    ).commit;
+  } catch {
+    return undefined;
+  }
+}
+const git = (...args: string[]) =>
+  NodeChildProcess.execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
+const uncommittedCode = git("status", "--porcelain", "--untracked-files=no")
+  .split("\n")
+  .filter((line) => line && !line.endsWith(".md"));
+const head = git("rev-parse", "HEAD");
+const built = builtFrom();
+if (built !== head || uncommittedCode.length > 0) {
+  console.log(
+    built !== head
+      ? `dist/app was built from ${built?.slice(0, 10) ?? "nothing"}, not ${head.slice(0, 10)}: rebuilding first.`
+      : "Uncommitted code changes may be missing from dist/app: rebuilding first.",
+  );
+  const result = NodeChildProcess.spawnSync(
+    process.execPath,
+    [NodePath.resolve(slub, "scripts/build.ts")],
+    { stdio: "inherit", cwd: slub },
+  );
+  if (result.status !== 0) throw new Error("Build failed, so nothing was packaged");
+}
+
 const requireDesktop = NodeModule.createRequire(
   NodePath.resolve(repo, "apps/desktop/package.json"),
 );
