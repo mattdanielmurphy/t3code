@@ -671,3 +671,42 @@ Chat pieces are built as hud-kit components first (Mac + iPhone + iPad), the `~/
 **Idea (Matt):** when a message or steer is queued because the thread is busy, offer to hand it to a side chat that answers right away, at the cost of extra tokens. "it's not something we're going to do right now, but save it". Came up from the one-home-thread-per-project idea, where a busy home thread makes you wait (Matt is fine with that wait).
 
 **Take:** Strong and small, because side chats already exist: a side chat is a fork of the thread (`lineage.sideChat`), shown as a tab in the parent's right panel. The new part is one action on a queued message, "Ask in a side chat now", that forks and sends it there. Cost is low while the parent is busy, because its cache is warm, so the fork re-reads the history at the cached price. Watch-outs: the fork sees only finished turns, not what the busy turn is doing right now, so tell the side chat a turn is running; and it could edit the same files at the same time, so side chats from a queued message should default to answering, not editing. Pairs with "Side chats in the sidebar" (2026-12-02). Size: small.
+
+## i dont like this. I already gave my message, after `/new`… t… (queued 2026-12-04)
+
+Matt: i dont like this. I already gave my message, after `/new`… that should have been sent to this new thread.
+
+Element: button “Handoff brief · your next mess…” in Assistant message in Slub Code, window “World Music Quiz / World Music video essay: 3-min structure”
+Says: “Handoff brief · your next message starts a fresh session from it”
+Details: app ca.mattmurphy.slub
+Screenshot: /Users/matt/Library/Application Support/Slub Feedback/shots/20261204-224327.png
+
+Source: Feedback button, while Slub Code was in front (2026-12-04 22:44)
+
+Priority: low
+
+Honest take: not written yet (filed from the Feedback button); add one when triaging.
+
+Size: small
+
+## 2026-12-06 · Threads that need you, or have a new reply, wait in the bottom bar
+
+**Idea (Matt):** "threads that need input pile up in the bottom menu bar (that's always how it's supposed to have worked), or threads that have a new response for me too." The sidebar lets things pile up until it feels like a chore.
+
+**Why it never worked (found 2026-12-06):** the bottom bar's "! NEEDS you" and "✓ replies" items (Hammerspoon `agent_replies.lua`, fed by ai-os `needs_you.py` / `agent_replies.py`) only accept Claude desktop Code-tab threads. Every Slub Code thread is dropped: their logs say "skipped: not a Code-tab thread" and "no thread Matt can open". Clicking an item also opens Claude, not Slub Code.
+
+**Take:** strong and medium-sized; this is the fix that makes the rest work. Slub Code's server already knows which threads wait on you (open questions, approvals) and which have an unread reply, so it should write that list itself (one small file the bar reads, like the heartbeat lease in `bottomBarPresence.ts`), and a click should open the thread in Slub Code by deep link. Replace the transcript-guessing hooks for Slub threads rather than patching them.
+
+## 2026-12-06 · One thing at a time: "Next up" instead of a pile
+
+**Idea (Matt):** simplify and make you go through things one at a time; maybe build in limits on purpose, without making you feel you can't do what you want.
+
+**Take:** good instinct, but hard limits will feel like a cage and get bypassed. Better: a "Next up" view that shows one thread at a time (needs-you first, then new replies, oldest first) with three exits only: reply, settle, or snooze until a time. The sidebar stays, but the default way through the day is Next. One soft limit is worth trying: past about 8 unsettled threads, starting a new one asks "settle one first?" with a plain "start anyway". Builds on Settle and the 2026-12-02 attention lanes. Size: medium, after the bottom-bar fix.
+
+## 2026-12-06 · Feedback box: queue it or do it now, in Slub Code's own look
+
+**Idea (Matt):** the ⌃⌥-click box should make two paths obvious: put it in the queue with a priority, or do it right now with a chosen agent, project and thinking level. On the Mac it's a Slub Code thing, so it should look like Slub Code and reuse the main composer's pieces and icons. Also: the element's name sometimes doesn't give confidence it picked the right thing.
+
+**Take:** strong; fast "this is wrong" capture is the highest-leverage tool for the app's many small edge cases. For confidence, show the cropped element picture in the box itself (it's already taken); a name alone will never be reliable. The "do it now" path needs Slub Code's model/effort/project pickers, so the box should become a small Slub Code window (or a page served by Slub Code) instead of Hammerspoon HTML. Needs UI options first. Size: medium.
+
+**Shipped 2026-12-06:** every ⌃⌥-click now also attaches a shot of the whole window, always on. The whole screen is captured in the same instant; "Whole screen instead" (⌘⇧S) in the box swaps it in and the unused one is deleted.
