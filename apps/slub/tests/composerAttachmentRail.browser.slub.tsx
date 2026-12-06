@@ -103,4 +103,13 @@ it.each([1, 5])("the attachment rail matches the composer box with %i image(s)",
   );
   await vi.waitFor(expectFlush);
   await page.screenshot({ path: `../../slub/tmp/rail-${count}-5lines.png` });
+
+  // After sending, no empty box is left beside the next message's composer.
+  await userEvent.keyboard("{Enter}");
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  await userEvent.keyboard("next message");
+  await new Promise((resolve) => setTimeout(resolve, 800));
+  const leftover = document.querySelector<HTMLElement>('[data-slub-composer-attachments="true"]');
+  if (leftover) expect(getComputedStyle(leftover).visibility).toBe("hidden");
+  await page.screenshot({ path: `../../slub/tmp/rail-${count}-after-send.png` });
 });

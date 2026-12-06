@@ -36,6 +36,8 @@ function RailBox(props: { readonly children: ReactNode }) {
         rail.style.removeProperty("top");
         rail.style.removeProperty("height");
         rail.style.removeProperty("max-width");
+        rail.style.removeProperty("width");
+        rail.style.removeProperty("visibility");
         return;
       }
       const box = surface.getBoundingClientRect();
@@ -54,11 +56,17 @@ function RailBox(props: { readonly children: ReactNode }) {
       rail.style.removeProperty("width");
       const railBox = rail.getBoundingClientRect();
       let contentRight = railBox.left;
+      let visibleItems = 0;
       for (const row of Array.from(rail.children)) {
         for (const item of Array.from(row.children)) {
-          contentRight = Math.max(contentRight, item.getBoundingClientRect().right);
+          const itemBox = item.getBoundingClientRect();
+          if (itemBox.width === 0 || getComputedStyle(item).visibility === "hidden") continue;
+          visibleItems += 1;
+          contentRight = Math.max(contentRight, itemBox.right);
         }
       }
+      // Right after sending, rows can linger with only hidden or empty tiles: show no empty box.
+      rail.style.visibility = visibleItems === 0 ? "hidden" : "";
       const style = getComputedStyle(rail);
       const trailing = parseFloat(style.paddingRight) + parseFloat(style.borderRightWidth);
       if (contentRight > railBox.left) {
