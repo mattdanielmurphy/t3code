@@ -2,7 +2,7 @@ import { type ProviderDriverKind, type ProviderInstanceId } from "@t3tools/contr
 import { T, useGT } from "gt-react";
 import { memo } from "react";
 import { CheckIcon, StarIcon } from "lucide-react";
-import { getDisplayModelName } from "./providerIconUtils";
+import { getTriggerDisplayModelName } from "./providerIconUtils";
 import { ComboboxItem } from "../ui/combobox";
 import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
@@ -36,11 +36,11 @@ export const ModelListRow = memo(function ModelListRow(props: {
   onToggleFavorite: (instanceId: ProviderInstanceId, slug: string) => void;
 }) {
   const gt = useGT();
-  const model = {
-    slug: props.slug,
-    name: props.name,
-    subProvider: props.subProvider,
-  };
+  // The logo already names the family, so rows drop it ("Opus 5.5", not "Claude Opus 5.5").
+  const displayName = getTriggerDisplayModelName(
+    { slug: props.slug, name: props.name, subProvider: props.subProvider },
+    props.driverKind,
+  );
 
   const row = (
     <ComboboxItem
@@ -74,10 +74,10 @@ export const ModelListRow = memo(function ModelListRow(props: {
           // Names the row in full on hover only when it is cut off.
           onPointerEnter={(event) => {
             const name = event.currentTarget;
-            name.title = name.scrollWidth > name.clientWidth ? getDisplayModelName(model) : "";
+            name.title = name.scrollWidth > name.clientWidth ? displayName : "";
           }}
         >
-          {getDisplayModelName(model)}
+          {displayName}
           {/* The logo is decorative, so name the provider for screen readers. */}
           <span className="sr-only">, {props.providerDisplayName}</span>
         </div>

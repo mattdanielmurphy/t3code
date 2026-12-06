@@ -340,6 +340,6 @@ it("keeps the touch keyboard down while choosing a provider", async () => {
   await vi.waitFor(() => expect(document.activeElement).toBe(popup));
 
   await page.getByRole("button", { name: /^Claude/ }).click();
-  await expect.element(page.getByRole("option", { name: /Claude model/ })).toBeVisible();
+  await expect.element(page.getByRole("option", { name: / model , Claude/ })).toBeVisible();
   await expect.element(search).not.toHaveFocus();
 });
