@@ -1,10 +1,12 @@
 import { useEffect } from "react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
 import type { ThreadRunSummary } from "@t3tools/client-runtime/state/models";
 import * as Option from "effect/Option";
 import type { ChatMessage } from "../types";
 import { useEnvironmentPresentation } from "../state/presentation";
 import { usePreparedConnection } from "../state/session";
+import { environmentThreadDetails } from "../state/threads";
+import { appAtomRegistry } from "../rpc/atomRegistry";
 import { consumeReadAloudSend, startReadAloud, useReadAloud, stopReadAloud } from "../readAloud";
 
 export function useAutoReadAloud(
@@ -38,11 +40,17 @@ export function useAutoReadAloud(
       !prepared
     )
       return;
-    const reply = messages.findLast(
-      (message) => message.role === "assistant" && message.runId === run.runId,
+    // ChatView's messages omit assistant text (see ThreadStructure), so read the reply once here
+    // rather than subscribing to every streamed token.
+    const projection = appAtomRegistry.get(
+      environmentThreadDetails.threadAtom({ environmentId, threadId: threadId as ThreadId }),
+    )?.projection;
+    const reply = projection?.turnItems.findLast(
+      (item) =>
+        item.type === "assistant_message" && item.runId === run.runId && item.delivery !== "async",
     );
     const user = messages.find((message) => message.role === "user" && message.runId === run.runId);
-    if (!reply || reply.streaming || !user) return;
+    if (reply?.type !== "assistant_message" || reply.streaming || !user) return;
     useReadAloud.setState({ completion: null });
     const own = consumeReadAloudSend(environmentId, threadId, user.id);
     if (
@@ -52,6 +60,6 @@ export function useAutoReadAloud(
       document.visibilityState === "visible" &&
       document.hasFocus()
     )
-      startReadAloud(prepared, reply.id, reply.text, true);
+      startReadAloud(prepared, reply.messageId, reply.text, true);
   }, [environmentId, threadId, run, messages, prepared, active, completion, configured]);
 }
