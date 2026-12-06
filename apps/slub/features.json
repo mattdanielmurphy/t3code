@@ -120,6 +120,15 @@
       "keywords": ["groq", "rate limit", "rate-limit", "openrouter whisper"]
     },
     {
+      "id": "extension-theme-bridge",
+      "name": "Browser extension side panel follows the theme",
+      "summary": "When the app is framed by the Slub browser extension's side panel, it posts its current palette (the app theme and font variables, plus light or dark) to the panel whenever they change, so the panel's own header and settings match the app live. The server allows only browser-extension pages to frame the app.",
+      "area": "Slub browser extension",
+      "files": ["extensionThemeBridge.ts"],
+      "upstream": [],
+      "keywords": ["side panel", "sidebar", "extension", "iframe", "theme"]
+    },
+    {
       "id": "first-run-dictation",
       "name": "Dictation works on first launch",
       "summary": "On first run, picks a dictation engine automatically (saved Groq key, then OpenRouter, then Apple Speech, then any other saved key or installed engine) unless you already chose or opted out.",

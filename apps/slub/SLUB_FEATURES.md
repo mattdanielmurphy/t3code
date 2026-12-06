@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 45 features covering 195 upstream overrides.
+Pinned to T3 v0.1.13: 46 features covering 195 upstream overrides.
 
 ## Automatic local branch updates
 
@@ -131,6 +131,15 @@ On destination failure, reuses saved audio with a configured Groq key, a configu
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
 - **Keywords the audit matches:** groq, rate limit, rate-limit, openrouter whisper
 
+## Browser extension side panel follows the theme
+
+When the app is framed by the Slub browser extension's side panel, it posts its current palette (the app theme and font variables, plus light or dark) to the panel whenever they change, so the panel's own header and settings match the app live. The server allows only browser-extension pages to frame the app.
+
+- **ID:** `extension-theme-bridge`
+- **Overlaps upstream:** Slub browser extension
+- **Slub files:** `extensionThemeBridge.ts`
+- **Keywords the audit matches:** side panel, sidebar, extension, iframe, theme
+
 ## Dictation works on first launch
 
 On first run, picks a dictation engine automatically (saved Groq key, then OpenRouter, then Apple Speech, then any other saved key or installed engine) unless you already chose or opted out.
@@ -141,7 +150,7 @@ On first run, picks a dictation engine automatically (saved Groq key, then OpenR
 - **Upstream overrides:**
   - `apps/web/src/routes/__root.tsx`: 4 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
 - **Upstream code it imports:**
-  - `apps/web/src/hooks/useTheme.ts`: `refreshTheme`
+  - `apps/web/src/hooks/useTheme.ts`: `refreshTheme`, `default`
   - `apps/web/src/speech/appleSpeech.ts`: `useAppleSpeechLocales`
   - `apps/web/src/speech/runEnvironmentSpeech.ts`: `runEnvironmentSpeech`
   - `apps/web/src/speech/voiceConsent.ts`: `chooseAudioDestination`, `useAudioChoice`
