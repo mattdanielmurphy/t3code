@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-/** Slub's own model icons: quill, column, fox and frog for Claude; stars, sun, earth and moon for ChatGPT. */
+/** Slub's own model icons: quill, column, fox and frog for Claude; sun, earth and moon for ChatGPT. One colour only: they sit on tinted hover surfaces. */
 function Svg(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
@@ -41,11 +41,6 @@ export function OpusIcon(props: SVGProps<SVGSVGElement>) {
 export function FableIcon(props: SVGProps<SVGSVGElement>) {
   return (
     <Svg {...props}>
-      <path
-        d="M4.5 3 9.5 7h5l5-4 .3 5L12 10.5 4.2 8Z"
-        fill="var(--chart-5, #a32384)"
-        stroke="none"
-      />
       <path d="M4.5 3 9.5 7h5l5-4 .5 7.5 1.5 2-5 2-4.5 7-4.5-7-5-2 1.5-2Z" />
       <path d="M8.8 12.8h.01" />
       <path d="M15.2 12.8h.01" />
@@ -60,19 +55,6 @@ export function HaikuIcon(props: SVGProps<SVGSVGElement>) {
       <path d="M5 9.2A2.8 2.8 0 1 1 10 8.2c1.3-.3 2.7-.3 4 0A2.8 2.8 0 1 1 19 9.2c1.4 1.3 2 3 2 4.8 0 3.5-4 6-9 6s-9-2.5-9-6c0-1.8.6-3.5 2-4.8Z" />
       <path d="M7.5 7.8h.01M16.5 7.8h.01" />
       <path d="M8 14.5c2.4 1.6 5.6 1.6 8 0" />
-    </Svg>
-  );
-}
-
-const SPARK =
-  "M10 3.5c.7 5.3 2.2 6.8 7.5 7.5-5.3.7-6.8 2.2-7.5 7.5-.7-5.3-2.2-6.8-7.5-7.5 5.3-.7 6.8-2.2 7.5-7.5Z";
-
-export function AstraIcon(props: SVGProps<SVGSVGElement>) {
-  return (
-    <Svg {...props}>
-      <path d={SPARK} fill="var(--chart-4, #9e6bbc)" stroke="none" />
-      <path d={SPARK} />
-      <path d="M18.5 15.5c.3 1.8 1 2.5 2.8 2.8-1.8.3-2.5 1-2.8 2.8-.3-1.8-1-2.5-2.8-2.8 1.8-.3 2.5-1 2.8-2.8Z" />
     </Svg>
   );
 }
@@ -113,7 +95,6 @@ const FAMILIES = {
     [/haiku/i, HaikuIcon],
   ],
   codex: [
-    [/\bastra\b/i, AstraIcon],
     [/\bsol\b/i, SolIcon],
     [/\bterra\b/i, TerraIcon],
     [/\bluna\b/i, LunaIcon],

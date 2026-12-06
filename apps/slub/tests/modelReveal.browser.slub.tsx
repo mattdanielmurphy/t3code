@@ -5,6 +5,7 @@ import { ComposerControl } from "../../web/src/components/chat/ComposerControl";
 import { SlubModelChip } from "../ModelChip";
 import { SlubModelReveal } from "../ModelReveal";
 import { modelFamilyIcon } from "../ModelIcons";
+import "../../web/src/index.css";
 
 type Tunable = { tune: (t: Record<string, number>) => void };
 const reveal = () => (window as unknown as { HUDReveal: Tunable }).HUDReveal;
@@ -54,7 +55,7 @@ it("picks family icons for Claude and ChatGPT models only", () => {
   expect(modelFamilyIcon("claudeAgent", "claude-fable-5-2")).not.toBeNull();
   expect(modelFamilyIcon("claudeAgent", { name: "Claude Sonnet 5.5" })).not.toBeNull();
   expect(modelFamilyIcon("claudeAgent", "claude-haiku-5-5")).not.toBeNull();
-  for (const slug of ["gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-luna"])
+  for (const slug of ["gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-luna"])
     expect(modelFamilyIcon("codex", slug)).not.toBeNull();
   expect(modelFamilyIcon("codex", "gpt-6.1-console")).toBeNull();
   expect(modelFamilyIcon("opencode", "gpt-6-luna")).toBeNull();
@@ -112,4 +113,23 @@ it("keeps the whole name, descenders included, inside the revealed label", async
   expect(glyphs.top).toBeGreaterThanOrEqual(clip.top - 1);
   expect(glyphs.bottom).toBeLessThanOrEqual(clip.bottom + 1);
   expect(Math.ceil(glyphs.width)).toBeLessThanOrEqual(Math.ceil(clip.width));
+});
+
+it("keeps the box's outer corners round while an open menu adds focus guards beside a button", async () => {
+  await using screen = await render(
+    <SlubModelChip>
+      <span data-guard />
+      <ComposerControl data-testid="model-part">M</ComposerControl>
+      <ComposerControl data-testid="effort-part">Auto</ComposerControl>
+      <span data-guard />
+    </SlubModelChip>,
+  );
+  const part = (id: string) =>
+    getComputedStyle(screen.container.querySelector(`[data-testid="${id}"]`)!);
+  expect(part("model-part").borderStartStartRadius).not.toBe("0px");
+  expect(part("model-part").borderStartEndRadius).toBe("0px");
+  expect(part("effort-part").borderEndEndRadius).not.toBe("0px");
+  expect(part("effort-part").borderEndStartRadius).toBe("0px");
+  // The model button hugs its icon instead of centring it in a wider box.
+  expect(part("model-part").minWidth).toBe("0px");
 });

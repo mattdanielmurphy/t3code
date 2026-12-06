@@ -20,7 +20,10 @@ export function SlubModelChip(props: { children: ReactNode; className?: string }
       data-slub-model-chip="true"
       className={cn(
         "flex min-w-0 shrink items-center rounded-(--control-radius) hover:bg-message-action/16 has-[[data-popup-open]]:bg-message-action/16",
-        "[&>button:not(:last-child)]:rounded-e-none [&>button:not(:first-child)]:rounded-s-none",
+        // of-type, not child: an open menu puts focus-guard spans beside its button.
+        "[&>button:not(:last-of-type)]:rounded-e-none [&>button:not(:first-of-type)]:rounded-s-none",
+        // The model button hugs its icon, so the resting icon sits beside the level like the mic does.
+        "[&>button:first-of-type:not(:last-of-type)]:min-w-0 [&>button:first-of-type:not(:last-of-type)]:pe-1",
         props.className,
       )}
     >
