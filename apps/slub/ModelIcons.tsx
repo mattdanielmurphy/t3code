@@ -1,6 +1,6 @@
 import type { SVGProps } from "react";
 
-/** Slub's own icons for Claude's three model families (quill, Ionic column, fox), drawn by the designer. */
+/** Slub's own model icons: quill, column, fox and frog for Claude; stars, sun, earth and moon for ChatGPT. */
 function Svg(props: SVGProps<SVGSVGElement>) {
   return (
     <svg
@@ -54,15 +54,78 @@ export function FableIcon(props: SVGProps<SVGSVGElement>) {
   );
 }
 
-/** The family icon for a Claude model, or null for any other model (which keeps its provider icon). */
-export function claudeFamilyIcon(
+export function HaikuIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props}>
+      <path d="M5 9.2A2.8 2.8 0 1 1 10 8.2c1.3-.3 2.7-.3 4 0A2.8 2.8 0 1 1 19 9.2c1.4 1.3 2 3 2 4.8 0 3.5-4 6-9 6s-9-2.5-9-6c0-1.8.6-3.5 2-4.8Z" />
+      <path d="M7.5 7.8h.01M16.5 7.8h.01" />
+      <path d="M8 14.5c2.4 1.6 5.6 1.6 8 0" />
+    </Svg>
+  );
+}
+
+const SPARK =
+  "M10 3.5c.7 5.3 2.2 6.8 7.5 7.5-5.3.7-6.8 2.2-7.5 7.5-.7-5.3-2.2-6.8-7.5-7.5 5.3-.7 6.8-2.2 7.5-7.5Z";
+
+export function AstraIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props}>
+      <path d={SPARK} fill="var(--chart-4, #9e6bbc)" stroke="none" />
+      <path d={SPARK} />
+      <path d="M18.5 15.5c.3 1.8 1 2.5 2.8 2.8-1.8.3-2.5 1-2.8 2.8-.3-1.8-1-2.5-2.8-2.8 1.8-.3 2.5-1 2.8-2.8Z" />
+    </Svg>
+  );
+}
+
+export function SolIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+      <path d="m5.6 5.6 1.1 1.1M17.3 17.3l1.1 1.1M5.6 18.4l1.1-1.1M17.3 6.7l1.1-1.1" />
+    </Svg>
+  );
+}
+
+export function TerraIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M4 8.5c1.8-.3 3 .6 3.2 2.2.2 1.4 1.3 2 2.6 1.9 1.6-.1 2.4 1.3 1.8 2.8-.6 1.4-.4 3.2.6 4.6" />
+      <path d="M14.5 3.3c-.6 1.6.2 3.2 1.8 3.6 1.4.4 2.1 1.6 4.4 1.4" />
+    </Svg>
+  );
+}
+
+export function LunaIcon(props: SVGProps<SVGSVGElement>) {
+  return (
+    <Svg {...props}>
+      <path d="M15.5 3.5A8.5 8.5 0 1 0 20.5 16 7 7 0 0 1 15.5 3.5Z" />
+    </Svg>
+  );
+}
+
+const FAMILIES = {
+  claudeAgent: [
+    [/sonnet/i, SonnetIcon],
+    [/opus/i, OpusIcon],
+    [/fable/i, FableIcon],
+    [/haiku/i, HaikuIcon],
+  ],
+  codex: [
+    [/\bastra\b/i, AstraIcon],
+    [/\bsol\b/i, SolIcon],
+    [/\bterra\b/i, TerraIcon],
+    [/\bluna\b/i, LunaIcon],
+  ],
+} as const;
+
+/** Slub's icon for a Claude or ChatGPT model family, or null for any other model (which keeps its provider icon). */
+export function modelFamilyIcon(
   driverKind: string | null | undefined,
   model: { slug?: string | undefined; name?: string | undefined } | string | null | undefined,
 ) {
-  if (driverKind !== "claudeAgent" || !model) return null;
+  if (!model || (driverKind !== "claudeAgent" && driverKind !== "codex")) return null;
   const text = typeof model === "string" ? model : `${model.slug ?? ""} ${model.name ?? ""}`;
-  if (/sonnet/i.test(text)) return SonnetIcon;
-  if (/opus/i.test(text)) return OpusIcon;
-  if (/fable/i.test(text)) return FableIcon;
-  return null;
+  return FAMILIES[driverKind].find(([pattern]) => pattern.test(text))?.[1] ?? null;
 }

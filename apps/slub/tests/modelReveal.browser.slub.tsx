@@ -4,7 +4,7 @@ import { render } from "../../web/test/render";
 import { ComposerControl } from "../../web/src/components/chat/ComposerControl";
 import { SlubModelChip } from "../ModelChip";
 import { SlubModelReveal } from "../ModelReveal";
-import { claudeFamilyIcon } from "../ModelIcons";
+import { modelFamilyIcon } from "../ModelIcons";
 
 type Tunable = { tune: (t: Record<string, number>) => void };
 const reveal = () => (window as unknown as { HUDReveal: Tunable }).HUDReveal;
@@ -49,12 +49,16 @@ it("reveals on arrival once, keeps the name readable, and opens on hover", async
   expect(open(root)).toBe("false");
 });
 
-it("picks the quill, column and fox for Claude families only", () => {
-  expect(claudeFamilyIcon("claudeAgent", { slug: "claude-opus-5-5" })).not.toBeNull();
-  expect(claudeFamilyIcon("claudeAgent", "claude-fable-5-2")).not.toBeNull();
-  expect(claudeFamilyIcon("claudeAgent", { name: "Claude Sonnet 5.5" })).not.toBeNull();
-  expect(claudeFamilyIcon("claudeAgent", "claude-haiku-5-5")).toBeNull();
-  expect(claudeFamilyIcon("codex", "claude-opus-5-5")).toBeNull();
+it("picks family icons for Claude and ChatGPT models only", () => {
+  expect(modelFamilyIcon("claudeAgent", { slug: "claude-opus-5-5" })).not.toBeNull();
+  expect(modelFamilyIcon("claudeAgent", "claude-fable-5-2")).not.toBeNull();
+  expect(modelFamilyIcon("claudeAgent", { name: "Claude Sonnet 5.5" })).not.toBeNull();
+  expect(modelFamilyIcon("claudeAgent", "claude-haiku-5-5")).not.toBeNull();
+  for (const slug of ["gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-luna"])
+    expect(modelFamilyIcon("codex", slug)).not.toBeNull();
+  expect(modelFamilyIcon("codex", "gpt-6.1-console")).toBeNull();
+  expect(modelFamilyIcon("opencode", "gpt-6-luna")).toBeNull();
+  expect(modelFamilyIcon("codex", "claude-opus-5-5")).toBeNull();
 });
 
 function Chip() {
