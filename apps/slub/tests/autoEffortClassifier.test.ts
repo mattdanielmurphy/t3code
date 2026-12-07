@@ -53,7 +53,31 @@ it("uses the model's tier and reason from a good JSON reply", async () => {
 
 it("lets the model pick low", async () => {
   const { fetch } = mockFetch(() => answer('{"tier":"low","reason":"just thanks"}'));
-  expect((await classifyAutoEffort({ text: "thanks!", keys: groqOnly, fetch })).tier).toBe("low");
+  expect((await classifyAutoEffort({ text: "Good morning!", keys: groqOnly, fetch })).tier).toBe(
+    "low",
+  );
+});
+
+it("decides plain thanks locally and still classifies thanks with an attachment or a request", async () => {
+  const { fetch, calls } = mockFetch(() => answer('{"tier":"normal","reason":"more context"}'));
+  let keyReads = 0;
+  const keys = async () => {
+    keyReads++;
+    return groqOnly();
+  };
+  expect(await classifyAutoEffort({ text: "Thank you so much!", keys, fetch })).toMatchObject({
+    tier: "low",
+    source: "local",
+  });
+  expect(keyReads).toBe(0);
+  expect(calls).toHaveLength(0);
+  for (const input of [
+    { text: "Thanks!", attachments: [{ type: "image" }] },
+    { text: "Thanks! Can you check the logs too?" },
+  ]) {
+    expect(await classifyAutoEffort({ ...input, keys, fetch })).toMatchObject({ source: "model" });
+  }
+  expect(calls).toHaveLength(2);
 });
 
 it("falls back to normal, never low, on a bad JSON reply", async () => {
@@ -97,6 +121,28 @@ it("lets the rules raise the fallback to high, never lower it", async () => {
   const { fetch } = mockFetch(() => new Response("down", { status: 503 }));
   const list = "ideas:\n- fix the dark mode line\n- make the sync musical\n- add a sync jingle";
   expect((await classifyAutoEffort({ text: list, keys: groqOnly, fetch })).tier).toBe("high");
+});
+
+it("falls back to high for an explicit go-ahead after a substantial request", async () => {
+  const { fetch } = mockFetch(() => new Response("limit", { status: 429 }));
+  const classify = (text: string, earlier: string) =>
+    classifyAutoEffort({
+      text,
+      history: [
+        { role: "user", text: earlier },
+        { role: "assistant", text: "I can do that. Shall I go ahead?" },
+      ],
+      keys: groqOnly,
+      fetch,
+    });
+  const substantial = "Please debug and investigate the job queue failures.";
+  expect(await classify("Okay, go ahead!", substantial)).toMatchObject({
+    tier: "high",
+    source: "fallback",
+    reason: "continuing earlier work",
+  });
+  expect((await classify("Do it", "Rename the button.")).tier).toBe("normal");
+  expect((await classify("How many days are in January?", substantial)).tier).toBe("normal");
 });
 
 it("short-circuits think-hard phrases to top without a call", async () => {

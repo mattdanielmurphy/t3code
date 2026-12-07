@@ -76,8 +76,7 @@ export interface AutoEffortClassifierInput {
 export interface AutoEffortDecision {
   readonly tier: AutoEffortTier;
   readonly reason: string;
-  /** model: the classifier answered; phrase: "think hard" and friends; fallback: text rules. */
-  readonly source: "model" | "phrase" | "fallback";
+  readonly source: "model" | "phrase" | "local" | "fallback";
   readonly provider?: AutoEffortProvider | undefined;
   /** Why the classifier was not used, for the server log. */
   readonly failure?: string | undefined;
@@ -85,17 +84,40 @@ export interface AutoEffortDecision {
 }
 
 const TIERS: ReadonlyArray<AutoEffortTier> = ["low", "normal", "high", "top"];
+const THANKS = /^(?:thanks|thank you)(?: so much)?[.!]*$/i;
+const CONTINUE =
+  /^(?:(?:ok(?:ay)?|yes)[, ]+)?(?:go ahead|do it|proceed|continue|keep going)[.!]*$/i;
 
-/** "think hard" needs no call. Returns null when the classifier must decide. */
-export function phraseDecision(text: string): AutoEffortDecision | null {
-  return TOP_PHRASES.test(text)
-    ? { tier: "top", reason: "asked to think hard", source: "phrase", ms: 0 }
-    : null;
+export function localAutoEffortDecision(
+  input: AutoEffortClassifierInput,
+): AutoEffortDecision | null {
+  if (TOP_PHRASES.test(input.text)) {
+    return { tier: "top", reason: "asked to think hard", source: "phrase", ms: 0 };
+  }
+  if (!input.attachments?.length && THANKS.test(input.text.trim())) {
+    return { tier: "low", reason: "just thanks", source: "local", ms: 0 };
+  }
+  return null;
 }
 
 /** What Auto uses when the classifier cannot answer: the text rules, never below normal. */
-export function fallbackDecision(text: string, failure: string, ms = 0): AutoEffortDecision {
-  const { tier, reasons } = scoreAutoEffort({ text });
+export function fallbackDecision(
+  input: AutoEffortClassifierInput,
+  failure: string,
+  ms = 0,
+): AutoEffortDecision {
+  const { tier, reasons } = scoreAutoEffort(input);
+  if (tier === "normal" && CONTINUE.test(input.text.trim())) {
+    const earlier = input.history?.findLast(
+      (message) => message.role === "user" && !message.streaming && message.text.trim() !== "",
+    );
+    if (earlier !== undefined) {
+      const earlierTier = scoreAutoEffort(earlier).tier;
+      if (earlierTier === "high" || earlierTier === "top") {
+        return { tier: "high", reason: "continuing earlier work", source: "fallback", failure, ms };
+      }
+    }
+  }
   return {
     tier: tier === "low" ? "normal" : tier,
     reason: reasons.length > 0 ? reasons.join(", ") : "default level",
@@ -206,7 +228,7 @@ async function askProvider(
 }
 
 /**
- * Picks the tier for a prompt. Never throws: "think hard" short-circuits, then Groq is asked,
+ * Picks the tier for a prompt. Never throws: clear local decisions short-circuit, then Groq is asked,
  * then OpenRouter (when Groq has no key or fails and time is left), all inside one time budget;
  * anything else lands on the fallback, which is never low.
  */
@@ -219,8 +241,8 @@ export async function classifyAutoEffort(
     readonly now?: (() => number) | undefined;
   },
 ): Promise<AutoEffortDecision> {
-  const phrase = phraseDecision(input.text);
-  if (phrase !== null) return phrase;
+  const local = localAutoEffortDecision(input);
+  if (local !== null) return local;
   const now = input.now ?? (() => performance.now());
   const started = now();
   const elapsed = () => Math.round(now() - started);
@@ -231,7 +253,7 @@ export async function classifyAutoEffort(
   const attempt = async (): Promise<AutoEffortDecision> => {
     const keys = await input.keys();
     const providers = keyedProviders(keys);
-    if (providers.length === 0) return fallbackDecision(input.text, "no key", elapsed());
+    if (providers.length === 0) return fallbackDecision(input, "no key", elapsed());
     const prompt = buildClassifierPrompt(input);
     const failures: string[] = [];
     for (const { provider, key } of providers) {
@@ -245,11 +267,11 @@ export async function classifyAutoEffort(
         failures.push(describeFailure(provider, error, signal.aborted));
       }
     }
-    return fallbackDecision(input.text, failures.join("; ") || "timeout", elapsed());
+    return fallbackDecision(input, failures.join("; ") || "timeout", elapsed());
   };
   const result = await Promise.race([
-    attempt().catch(() => fallbackDecision(input.text, "error", elapsed())),
+    attempt().catch(() => fallbackDecision(input, "error", elapsed())),
     timedOut,
   ]);
-  return result === "timeout" ? fallbackDecision(input.text, "timeout", elapsed()) : result;
+  return result === "timeout" ? fallbackDecision(input, "timeout", elapsed()) : result;
 }

@@ -3,7 +3,7 @@ import type * as ServerSettings from "../server/src/serverSettings.ts";
 import {
   classifyAutoEffort,
   fallbackDecision,
-  phraseDecision,
+  localAutoEffortDecision,
   type AutoEffortClassifierInput,
   type AutoEffortDecision,
 } from "./autoEffortClassifier.ts";
@@ -21,14 +21,17 @@ export const makeSlubAutoEffortClassifier = Effect.fn("SlubAutoEffort.make")(fun
   const readKeys = yield* makeClassifierKeyReader(settings);
 
   return (input: AutoEffortClassifierInput): Effect.Effect<AutoEffortDecision> => {
-    const phrase = phraseDecision(input.text);
-    if (phrase !== null) return Effect.succeed(phrase);
-    return readKeys().pipe(
-      // classifyAutoEffort never rejects and keeps its own time budget.
-      Effect.flatMap((keys) =>
-        Effect.promise(() => classifyAutoEffort({ ...input, keys: async () => keys })),
-      ),
-      Effect.orElseSucceed(() => fallbackDecision(input.text, "error")),
+    const local = localAutoEffortDecision(input);
+    const decide =
+      local !== null
+        ? Effect.succeed(local)
+        : readKeys().pipe(
+            Effect.flatMap((keys) =>
+              Effect.promise(() => classifyAutoEffort({ ...input, keys: async () => keys })),
+            ),
+            Effect.orElseSucceed(() => fallbackDecision(input, "error")),
+          );
+    return decide.pipe(
       Effect.tap((decision) =>
         Effect.logInfo("Auto thinking tier").pipe(
           Effect.annotateLogs({
