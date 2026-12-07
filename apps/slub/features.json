@@ -316,7 +316,8 @@
         "relay/db.ts.template",
         "relay/observability.ts.template",
         "relay/.env.example",
-        "assets/mobile-icon.png"
+        "assets/mobile-icon.png",
+        "assets/mobile-splash.png"
       ],
       "upstream": [
         "apps/mobile/app.config.ts",

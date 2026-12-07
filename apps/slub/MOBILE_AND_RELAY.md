@@ -207,7 +207,9 @@ Changing relay/Clerk config requires rebuilding, not merely updating the env fil
 
 Install the repository-supported Xcode/SDK, CocoaPods and Bun. The current Slub
 icon is derived from assets/icon.png as assets/mobile-icon.png, a square
-1024×1024 PNG flattened onto white without alpha, for iOS and splash.
+1024×1024 PNG flattened onto white without alpha, for the iOS icon. The launch
+screen uses assets/mobile-splash.png, the same mark cut out with alpha, on the
+icon's tile green in both light and dark.
 There is no Expo owner, EAS project ID, Expo update URL, or OTA update service.
 
 For a credentials-free native configuration check only:
