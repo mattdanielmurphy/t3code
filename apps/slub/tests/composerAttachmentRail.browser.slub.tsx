@@ -84,6 +84,17 @@ it.each([1, 5])("the attachment rail matches the composer box with %i image(s)",
   if (count === 5) {
     const rail = document.querySelector<HTMLElement>('[data-slub-composer-attachments="true"]')!;
     expect(rail.getBoundingClientRect().width).toBeGreaterThanOrEqual(200);
+
+    await page.viewport(900, 900);
+    await vi.waitFor(() => {
+      const editor = page.getByTestId("composer-editor").element().getBoundingClientRect();
+      const previews = rail.getBoundingClientRect();
+      expect(getComputedStyle(rail).position).toBe("static");
+      expect(previews.width).toBeGreaterThanOrEqual(editor.width);
+      expect(previews.bottom).toBeLessThanOrEqual(editor.top);
+    });
+    await page.viewport(1600, 900);
+    await vi.waitFor(expectFlush);
   }
   // No blank strip after the last column of previews.
   {
