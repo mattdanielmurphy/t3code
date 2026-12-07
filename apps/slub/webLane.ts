@@ -1,4 +1,4 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Runs at startup in the desktop main process and the server, before any Effect layer.
+// @effect-diagnostics nodeBuiltinImport:off -- Shared by the server, Electron protocol and release tooling.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
@@ -25,20 +25,30 @@ export function readWebStamp(dir: string): WebStamp | undefined {
 /** `<home>/web/current`, a link `ship-web` flips to the newest bundle. */
 export const shippedWebDir = (home: string) => NodePath.join(home, "web", "current");
 
-/**
- * The shipped web folder when it was built for this exact app, else the app's own copy.
- * Returns the link itself, not its target, so files are read through it on every request
- * and a later flip reaches open windows without a restart.
- */
-export function selectWebDir(bundled: string, home: string | undefined): string {
-  if (!home) return bundled;
-  const shipped = shippedWebDir(home);
+export function makeWebDirResolver(bundled: string, home: string): () => string {
   const own = readWebStamp(bundled);
-  const next = readWebStamp(shipped);
-  return own &&
-    next &&
-    own.key === next.key &&
-    NodeFS.existsSync(NodePath.join(shipped, "index.html"))
-    ? shipped
-    : bundled;
+  if (!own) return () => bundled;
+  const shipped = shippedWebDir(home);
+  let lastTarget: string | undefined;
+  let selected = bundled;
+  return () => {
+    let target: string;
+    try {
+      target = NodeFS.readlinkSync(shipped);
+    } catch {
+      lastTarget = undefined;
+      selected = bundled;
+      return bundled;
+    }
+    if (target !== lastTarget) {
+      // ship-web publishes immutable directories through an atomic symlink flip.
+      const next = NodePath.resolve(NodePath.dirname(shipped), target);
+      selected =
+        readWebStamp(next)?.key === own.key && NodeFS.existsSync(NodePath.join(next, "index.html"))
+          ? next
+          : bundled;
+      lastTarget = target;
+    }
+    return selected;
+  };
 }

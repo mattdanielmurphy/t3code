@@ -8,7 +8,7 @@ import manifest from "../overrides.json" with { type: "json" };
 import { compatKey, nonWebOverrideFiles } from "../scripts/compatKey.ts";
 import type { Override } from "../scripts/overlay.ts";
 import { repo, slub } from "../scripts/paths.ts";
-import { WEB_STAMP_FILE, selectWebDir, shippedWebDir } from "../webLane.ts";
+import { WEB_STAMP_FILE, makeWebDirResolver, shippedWebDir } from "../webLane.ts";
 
 const root = NodePath.join(slub, "tmp", `web-lane-test-${process.pid}`);
 afterAll(() => NodeFS.rmSync(root, { recursive: true, force: true }));
@@ -19,22 +19,29 @@ const bundle = (dir: string, key: string) => {
   NodeFS.writeFileSync(NodePath.join(dir, WEB_STAMP_FILE), JSON.stringify({ stamp: key, key }));
 };
 
-it("uses the shipped bundle only when it was built for this app", () => {
+it("serves compatible shipments and rollbacks after startup", () => {
   const bundled = NodePath.join(root, "app/client");
   const home = NodePath.join(root, "home");
   bundle(bundled, "same");
-  expect(selectWebDir(bundled, home)).toBe(bundled);
-  expect(selectWebDir(bundled, undefined)).toBe(bundled);
+  const resolve = makeWebDirResolver(bundled, home);
+  expect(resolve()).toBe(bundled);
 
-  bundle(NodePath.join(home, "web/1"), "same");
-  NodeFS.symlinkSync("1", shippedWebDir(home));
-  // The link itself, so later flips are read through on every request.
-  expect(selectWebDir(bundled, home)).toBe(shippedWebDir(home));
-
-  bundle(NodePath.join(home, "web/2"), "other");
-  NodeFS.rmSync(shippedWebDir(home));
-  NodeFS.symlinkSync("2", shippedWebDir(home));
-  expect(selectWebDir(bundled, home)).toBe(bundled);
+  const ship = (id: string, key: string) => {
+    const dir = NodePath.join(home, "web", id);
+    bundle(dir, key);
+    const next = NodePath.join(home, "web/current.next");
+    NodeFS.symlinkSync(id, next);
+    NodeFS.renameSync(next, shippedWebDir(home));
+    return dir;
+  };
+  const first = ship("1", "same");
+  expect(resolve()).toBe(first);
+  const second = ship("2", "same");
+  expect(resolve()).toBe(second);
+  ship("3", "other");
+  expect(resolve()).toBe(bundled);
+  ship("1", "same");
+  expect(resolve()).toBe(first);
 });
 
 const overrides = manifest.overrides as Override[];

@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 47 features covering 200 upstream overrides.
+Pinned to T3 v0.1.13: 47 features covering 202 upstream overrides.
 
 ## ChatGPT Voice panel on Mac
 
@@ -211,7 +211,7 @@ Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (
   - `apps/web/src/components/T3Wordmark.tsx`: replaced by `overrides/T3Wordmark.tsx`. Replace the protected upstream wordmark.
   - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 1 exact edit. Sidebar shows only a small Slub mark, no app name text.
   - `packages/shared/src/themePalettes.ts`: 2 exact edits. Built-in Slub theme in the icon's green and straw.
-  - `apps/desktop/src/app/DesktopEnvironment.ts`: 5 exact edits. Unofficial identity and own app ID; windows load a shipped web bundle when it matches this app.
+  - `apps/desktop/src/app/DesktopEnvironment.ts`: 3 exact edits. Unofficial identity and own app ID.
 - **Also touches:** `apps/web/index.html`, `apps/web/public`, `apps/web/src`, `apps/server/src`, `apps/desktop/src`, `packages` (outside overrides.json)
 - **Upstream code it imports:**
   - `packages/shared/src/themePalettes.ts`: `ThemeAppearance`, `ThemeColors`, `ThemeDefinition`
@@ -290,7 +290,9 @@ Thread cards in the sidebar show the project icon as a large side column, and le
 - **Overlaps upstream:** Desktop asset folder, server static folder, web root bootstrap, Slub build scripts
 - **Slub files:** `webLane.ts`, `useWebUpdate.ts`, `scripts/compatKey.ts`, `scripts/webClient.ts`, `scripts/ship-web.ts`
 - **Upstream overrides:**
-  - `apps/server/src/config.ts`: 2 exact edits. Browsers and phones get the same shipped web bundle as the desktop window.
+  - `apps/desktop/src/app/DesktopApp.ts`: 2 exact edits. Use an asset resolver that follows compatible shipments without restarting Electron.
+  - `apps/desktop/src/electron/ElectronProtocol.ts`: 2 exact edits. Select the compatible asset folder when Electron serves the request.
+  - `apps/server/src/http.ts`: 6 exact edits. Resolve the compatible web bundle for each static request so late shipments reach connected browsers.
 - **Upstream code it imports:**
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
   - `apps/web/src/i18n/messages.ts`: `m`

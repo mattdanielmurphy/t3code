@@ -94,7 +94,7 @@
     {
       "upstream": "apps/desktop/src/app/DesktopEnvironment.ts",
       "blob": "d012b5afe6f345f95bcd352f007e30dd00cf76d7",
-      "reason": "Unofficial identity and own app ID; windows load a shipped web bundle when it matches this app",
+      "reason": "Unofficial identity and own app ID",
       "edits": [
         {
           "before": "const APP_BASE_NAME = \"T3 Code\";",
@@ -107,29 +107,67 @@
         {
           "before": "isDevelopment ? \"com.t3tools.t3code.dev\" : \"com.t3tools.t3code\"",
           "after": "\"ca.mattmurphy.slub\""
-        },
-        {
-          "before": "import { resolveDesktopBaseDir, resolveDesktopStateDir } from \"./DesktopStatePaths.ts\";",
-          "after": "import { resolveDesktopBaseDir, resolveDesktopStateDir } from \"./DesktopStatePaths.ts\";\nimport { selectWebDir } from \"../../../slub/webLane.ts\";"
-        },
-        {
-          "before": "clientAssetsDir: path.join(serverRoot, \"apps/server/dist/client\"),",
-          "after": "clientAssetsDir: selectWebDir(path.join(serverRoot, \"apps/server/dist/client\"), baseDir),"
         }
       ]
     },
     {
-      "upstream": "apps/server/src/config.ts",
-      "blob": "c1ee36ea1c48536aef349e13e81722eb50b7caab",
-      "reason": "Browsers and phones get the same shipped web bundle as the desktop window",
+      "upstream": "apps/desktop/src/app/DesktopApp.ts",
+      "blob": "e5d95fbaee295f7597cc3947a73feee65dc564df",
+      "reason": "Use an asset resolver that follows compatible shipments without restarting Electron",
       "edits": [
         {
-          "before": "import packageJson from \"../package.json\" with { type: \"json\" };",
-          "after": "import packageJson from \"../package.json\" with { type: \"json\" };\nimport { selectWebDir } from \"../../slub/webLane.ts\";"
+          "before": "import * as DesktopEnvironment from \"./DesktopEnvironment.ts\";",
+          "after": "import * as DesktopEnvironment from \"./DesktopEnvironment.ts\";\nimport { makeWebDirResolver } from \"../../../slub/webLane.ts\";"
         },
         {
-          "before": "    return bundledClient;",
-          "after": "    // oxlint-disable-next-line t3code/no-global-process-runtime -- Slub: the desktop passes its home here.\n    return selectWebDir(bundledClient, process.env.T3CODE_HOME);"
+          "before": ": { assetDirectory: environment.clientAssetsDir }),",
+          "after": ": { assetDirectory: makeWebDirResolver(environment.clientAssetsDir, environment.baseDir) }),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/desktop/src/electron/ElectronProtocol.ts",
+      "blob": "43208638f12d81d2a4b26f33ea46aa24777fdaba",
+      "reason": "Select the compatible asset folder when Electron serves the request",
+      "edits": [
+        {
+          "before": "readonly assetDirectory: string",
+          "after": "readonly assetDirectory: string | (() => string)"
+        },
+        {
+          "before": "await runPromise(serveDesktopAsset(request, input.assetDirectory)),",
+          "after": "await runPromise(\n                    serveDesktopAsset(request, typeof input.assetDirectory === \"string\" ? input.assetDirectory : input.assetDirectory()),\n                  ),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/http.ts",
+      "blob": "c4e21a768bc48f6beacec1635baa0879f38b24e5",
+      "reason": "Resolve the compatible web bundle for each static request so late shipments reach connected browsers",
+      "edits": [
+        {
+          "before": "import * as ServerConfig from \"./config.ts\";",
+          "after": "import * as ServerConfig from \"./config.ts\";\nimport { makeWebDirResolver } from \"../../slub/webLane.ts\";"
+        },
+        {
+          "before": "const loadImmutableBuildAssets = Effect.gen(function* () {",
+          "after": "const loadImmutableBuildAssets = Effect.fn(\"loadImmutableBuildAssets\")(function* (resolveWebDir: (() => string) | undefined) {"
+        },
+        {
+          "before": "  const staticDir =\n    config.staticDir ?? (config.devUrl ? yield* ServerConfig.resolveStaticDir() : undefined);",
+          "after": "  const staticDir =\n    resolveWebDir?.() ?? (config.devUrl ? yield* ServerConfig.resolveStaticDir() : undefined);"
+        },
+        {
+          "before": "  function* (immutableBuildAssets: ReadonlySet<string>) {",
+          "after": "  function* (immutableBuildAssets: ReadonlySet<string>, resolveWebDir: (() => string) | undefined) {"
+        },
+        {
+          "before": "    const staticDir =\n      config.staticDir ?? (config.devUrl ? yield* ServerConfig.resolveStaticDir() : undefined);",
+          "after": "    const staticDir =\n      resolveWebDir?.() ?? (config.devUrl ? yield* ServerConfig.resolveStaticDir() : undefined);"
+        },
+        {
+          "before": "  loadImmutableBuildAssets.pipe(\n    Effect.map((assets) => HttpRouter.add(\"GET\", \"*\", handleStaticAndDevRequest(assets))),\n  ),",
+          "after": "  Effect.gen(function* () {\n    const config = yield* ServerConfig.ServerConfig;\n    const resolveWebDir = config.staticDir === undefined\n      ? undefined\n      : makeWebDirResolver(config.staticDir, config.baseDir);\n    const assets = yield* loadImmutableBuildAssets(resolveWebDir);\n    return HttpRouter.add(\"GET\", \"*\", handleStaticAndDevRequest(assets, resolveWebDir));\n  }),"
         }
       ]
     },

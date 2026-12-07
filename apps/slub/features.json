@@ -288,7 +288,11 @@
         "scripts/webClient.ts",
         "scripts/ship-web.ts"
       ],
-      "upstream": ["apps/server/src/config.ts"],
+      "upstream": [
+        "apps/desktop/src/app/DesktopApp.ts",
+        "apps/desktop/src/electron/ElectronProtocol.ts",
+        "apps/server/src/http.ts"
+      ],
       "keywords": [
         "self-update",
         "hot update",

@@ -70,9 +70,8 @@ if (args.includes("--rollback")) {
   process.exit(0);
 }
 
-const installed = readWebStamp(
-  NodePath.join(appPath, "Contents/Resources/app/apps/server/dist/client"),
-);
+const bundled = NodePath.join(appPath, "Contents/Resources/app/apps/server/dist/client");
+const installed = readWebStamp(bundled);
 if (!installed)
   fail(
     `${appPath} was built before web updates existed. Install one full build first:\n` +
@@ -100,14 +99,19 @@ checkBuiltBranding(stageApp);
 
 // Windows still on the old bundle lazy-load chunks by hashed name until they reload.
 const previous = live();
-if (previous) {
-  const oldAssets = NodePath.join(webRoot, previous, "assets");
-  const newAssets = NodePath.join(stage, "assets");
-  if (NodeFS.existsSync(oldAssets))
-    for (const name of NodeFS.readdirSync(oldAssets)) {
-      const target = NodePath.join(newAssets, name);
-      if (!NodeFS.existsSync(target)) NodeFS.copyFileSync(NodePath.join(oldAssets, name), target);
-    }
+const previousBundle = previous ? NodePath.join(webRoot, previous) : undefined;
+const oldBundles =
+  previousBundle && readWebStamp(previousBundle)?.key === key
+    ? [previousBundle, bundled]
+    : [bundled];
+const newAssets = NodePath.join(stage, "assets");
+for (const dir of oldBundles) {
+  const oldAssets = NodePath.join(dir, "assets");
+  if (!NodeFS.existsSync(oldAssets)) continue;
+  for (const name of NodeFS.readdirSync(oldAssets)) {
+    const target = NodePath.join(newAssets, name);
+    if (!NodeFS.existsSync(target)) NodeFS.copyFileSync(NodePath.join(oldAssets, name), target);
+  }
 }
 
 const name = String(Date.now());
