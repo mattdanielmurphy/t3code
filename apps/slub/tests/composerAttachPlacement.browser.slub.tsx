@@ -91,14 +91,8 @@ it.each([
       const s = sendEl.getBoundingClientRect();
       const e = editorEl.getBoundingClientRect();
       const v = (save.query() ?? saveSlot).getBoundingClientRect();
-      const surface = editorEl.closest("[data-slub-composer-action-strip]")!;
-      const strip = getComputedStyle(surface, "::before");
-      const stripStart = surface.getBoundingClientRect().right - parseFloat(strip.width);
       const describe = JSON.stringify({ a, s, e, v });
       const textEnd = e.right - parseFloat(getComputedStyle(editorEl).paddingRight);
-      expect(strip.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
-      expect(stripStart - s.right).toBeGreaterThanOrEqual(7);
-      expect(a.left).toBeGreaterThan(stripStart);
       expect(a.bottom).toBeLessThanOrEqual(s.top);
       expect(Math.abs(a.left + a.width / 2 - (v.left + v.width / 2)), describe).toBeLessThanOrEqual(
         1,

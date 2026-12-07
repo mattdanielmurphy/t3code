@@ -2167,7 +2167,7 @@
     {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
       "blob": "f4c7cce869896153aebf12e48621b2d6c7453ea0",
-      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, group the paperclip and Save as draft in a shaded strip, with a gap beside Send.",
+      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send.",
       "edits": [
         {
           "before": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";\n",
@@ -2175,7 +2175,7 @@
         },
         {
           "before": "                    {composerControls}\n                  </div>\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n",
-          "after": "                    {composerControls}\n                    {speechInput.available ? (\n                      <ComposerMicControl\n                        state={speechInput.state}\n                        shortcutLabel={dictationShortcutLabel}\n                        disabled={dictationDisabled}\n                        onStart={() => void speechInput.start()}\n                      />\n                    ) : null}\n                  </div>\n                  <ComposerFinishSlots\n                    separateSave={showComposerActionStrip}\n                    settle={\n                      routeKind === \"server\" &&\n                      activeThreadId !== null &&\n                      canOperateThread &&\n                      hasMessageToSend &&\n                      !dictationTakesFooter ? (\n                        <SettleWithNoteButton\n                          environmentId={environmentId}\n                          threadId={activeThreadId}\n                          text={prompt}\n                          attachments={[...composerImages, ...composerFiles]}\n                          usesAttachmentUploads={supportsAttachmentUploads}\n                          draftTarget={composerDraftTarget}\n                          disabled={isSendBusy || openQuestions.length > 0}\n                          onSettled={() => setPrompt(\"\")}\n                        />\n                      ) : null\n                    }\n                    save={\n                      hasMessageToSend &&\n                      !voiceInputActive &&\n                      pendingUserInputs.length === 0 &&\n                      !projectSelectionRequired &&\n                      activePendingProgress === null ? (\n                        <FinishSaveDraftButton\n                          shortcutLabel={shortcutLabelForCommand(keybindings, \"composer.saveDraft\", {\n                            context: { terminalFocus: false, terminalOpen, modelPickerOpen: false },\n                          })}\n                          onSaveDraft={saveDraft}\n                        />\n                      ) : null\n                    }\n                  >\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n"
+          "after": "                    {composerControls}\n                    {speechInput.available ? (\n                      <ComposerMicControl\n                        state={speechInput.state}\n                        shortcutLabel={dictationShortcutLabel}\n                        disabled={dictationDisabled}\n                        onStart={() => void speechInput.start()}\n                      />\n                    ) : null}\n                  </div>\n                  <ComposerFinishSlots\n                    settle={\n                      routeKind === \"server\" &&\n                      activeThreadId !== null &&\n                      canOperateThread &&\n                      hasMessageToSend &&\n                      !dictationTakesFooter ? (\n                        <SettleWithNoteButton\n                          environmentId={environmentId}\n                          threadId={activeThreadId}\n                          text={prompt}\n                          attachments={[...composerImages, ...composerFiles]}\n                          usesAttachmentUploads={supportsAttachmentUploads}\n                          draftTarget={composerDraftTarget}\n                          disabled={isSendBusy || openQuestions.length > 0}\n                          onSettled={() => setPrompt(\"\")}\n                        />\n                      ) : null\n                    }\n                    save={\n                      hasMessageToSend &&\n                      !voiceInputActive &&\n                      pendingUserInputs.length === 0 &&\n                      !projectSelectionRequired &&\n                      activePendingProgress === null ? (\n                        <FinishSaveDraftButton\n                          shortcutLabel={shortcutLabelForCommand(keybindings, \"composer.saveDraft\", {\n                            context: { terminalFocus: false, terminalOpen, modelPickerOpen: false },\n                          })}\n                          onSaveDraft={saveDraft}\n                        />\n                      ) : null\n                    }\n                  >\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n"
         },
         {
           "before": "                          onStart={() => void speechInput.start()}\n                          onStop=",
@@ -2238,24 +2238,12 @@
           "after": ""
         },
         {
-          "before": "  ) : null;\n  return (\n    <form\n      id=",
-          "after": "  ) : null;\n  const showComposerActionStrip =\n    composerAttachButton !== null && !dictationTakesFooter && !isComposerCollapsedMobile;\n  return (\n    <form\n      id="
-        },
-        {
-          "before": "            data-chat-composer-surface=\"true\"\n",
-          "after": "            data-chat-composer-surface=\"true\"\n            data-slub-composer-action-strip={showComposerActionStrip ? \"\" : undefined}\n"
-        },
-        {
-          "before": "              \"rounded-2xl transition-[background-color] duration-200\",\n",
-          "after": "              \"rounded-2xl transition-[background-color] duration-200\",\n              showComposerActionStrip &&\n                \"relative isolate before:pointer-events-none before:absolute before:inset-y-0 before:end-0 before:-z-10 before:w-12 before:rounded-e-2xl before:border-s before:border-border/60 before:bg-foreground/6\",\n"
-        },
-        {
           "before": "                  \"relative transition-opacity duration-150\",\n                  composerSendHeld && \"opacity-65\",",
-          "after": "                  \"relative transition-opacity duration-150\",\n                  // Match the Send width plus the footer inset and its reserved Save slot.\n                  showComposerActionStrip && \"min-h-8 pe-22 sm:pe-21\",\n                  composerSendHeld && \"opacity-65\","
+          "after": "                  \"relative transition-opacity duration-150\",\n                  // Match the Send width plus the footer inset and its reserved Save slot.\n                  composerAttachButton && !dictationTakesFooter && \"min-h-8 pe-20 sm:pe-19\",\n                  composerSendHeld && \"opacity-65\","
         },
         {
           "before": "                </ComposerContextActionsContext>\n                {showMobilePendingAnswerActions ? (",
-          "after": "                </ComposerContextActionsContext>\n                {showComposerActionStrip ? (\n                  <div className=\"absolute -end-2 top-0 flex h-8 w-10 items-center justify-center\">\n                    {composerAttachButton}\n                  </div>\n                ) : null}\n                {showMobilePendingAnswerActions ? ("
+          "after": "                </ComposerContextActionsContext>\n                {composerAttachButton && !dictationTakesFooter ? (\n                  <div className=\"absolute -end-2 top-0 flex h-8 w-10 items-center justify-center\">\n                    {composerAttachButton}\n                  </div>\n                ) : null}\n                {showMobilePendingAnswerActions ? ("
         }
       ]
     },
@@ -3996,7 +3984,7 @@
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
-          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] pe-22 sm:pe-21 -end-2 before:pointer-events-none before:absolute before:inset-y-0 before:end-0 before:-z-10 before:w-12 before:rounded-e-2xl before:border-s before:border-border/60 before:bg-foreground/6 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size]\");"
+          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] pe-20 sm:pe-19 -end-2 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size]\");"
         }
       ]
     },

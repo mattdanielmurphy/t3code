@@ -10,21 +10,18 @@ import { cn } from "../web/src/lib/utils";
  * Settle and Save as draft, handed from the composer to the Send button so the three render as
  * one control. Either is null while there is nothing to finish.
  */
-interface FinishActions {
+const FinishSlots = createContext<{ readonly settle: ReactNode; readonly save: ReactNode } | null>(
+  null,
+);
+
+export function ComposerFinishSlots(props: {
   readonly settle: ReactNode;
   readonly save: ReactNode;
-  readonly separateSave: boolean;
-}
-
-const FinishSlots = createContext<FinishActions | null>(null);
-
-export function ComposerFinishSlots(
-  props: FinishActions & {
-    readonly children: ReactNode;
-  },
-) {
-  const { settle, save, separateSave, children } = props;
-  return <FinishSlots value={{ settle, save, separateSave }}>{children}</FinishSlots>;
+  readonly children: ReactNode;
+}) {
+  return (
+    <FinishSlots value={{ settle: props.settle, save: props.save }}>{props.children}</FinishSlots>
+  );
 }
 
 /** Wraps the Send button; Settle grows out of its left side and Save out of its right. */
@@ -35,16 +32,12 @@ export function ComposerFinishPill(props: {
   const slots = use(FinishSlots);
   const settle = props.showSegments === false ? null : (slots?.settle ?? null);
   const save = props.showSegments === false ? null : (slots?.save ?? null);
-  const separateSave = slots?.separateSave === true;
   return (
-    <span
-      data-slub-finish-pill="true"
-      className={cn("inline-flex shrink-0 items-center", separateSave && "gap-2")}
-    >
+    <span data-slub-finish-pill="true" className="inline-flex shrink-0 items-center">
       <span
         className={cn(
           "inline-flex items-center rounded-s-full",
-          (save === null || separateSave) && "rounded-e-full",
+          save === null && "rounded-e-full",
           (settle !== null || save !== null) && "bg-message-action/16",
         )}
       >
@@ -53,14 +46,7 @@ export function ComposerFinishPill(props: {
       </span>
       <span className="inline-flex w-10 shrink-0">
         {save !== null ? (
-          <Segment
-            className={cn(
-              "bg-message-action/16",
-              separateSave ? "rounded-full [&_button]:rounded-full" : "rounded-e-full",
-            )}
-          >
-            {save}
-          </Segment>
+          <Segment className="rounded-e-full bg-message-action/16">{save}</Segment>
         ) : null}
       </span>
     </span>
