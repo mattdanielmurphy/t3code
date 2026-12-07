@@ -179,6 +179,14 @@
         {
           "before": "import { SnapShotCoordinator } from \"../components/desktop/SnapShotCoordinator\";\n",
           "after": "import { SnapShotCoordinator } from \"../components/desktop/SnapShotCoordinator\";\nimport { AsanaDialogHost } from \"../../../slub/AsanaBoard\";\n"
+        },
+        {
+          "before": "import { AsanaDialogHost } from \"../../../slub/AsanaBoard\";",
+          "after": "import { AsanaDialogHost } from \"../../../slub/AsanaBoard\";\nimport { ChatGptVoicePanel } from \"../../../slub/ChatGptVoicePanel\";"
+        },
+        {
+          "before": "      <ThemeEditorHost />",
+          "after": "      <ThemeEditorHost />\n      <ChatGptVoicePanel />"
         }
       ]
     },
@@ -1712,6 +1720,14 @@
         {
           "before": "            click: checkForUpdatesClick,\n          },\n          { type: \"separator\" },",
           "after": "            click: checkForUpdatesClick,\n          },\n          {\n            label: \"Update Slub Code Now\",\n            click: () => runMenuEffect(\"update-slub-now\", Effect.gen(function* () {\n              const dialog = yield* ElectronDialog.ElectronDialog;\n              yield* updateNowFromMenu(dialog);\n            })),\n          },\n          { type: \"separator\" },"
+        },
+        {
+          "before": "import { updateNowFromMenu } from \"../../../slub/rebuildMenu.ts\";",
+          "after": "import { updateNowFromMenu } from \"../../../slub/rebuildMenu.ts\";\nimport { CHATGPT_VOICE_ACTION } from \"../../../slub/chatGptVoiceConfig.ts\";"
+        },
+        {
+          "before": "          { role: \"services\", label:",
+          "after": "          {\n            label: m(msg(\"ChatGPT Voice\")),\n            click: () => runMenuEffect(CHATGPT_VOICE_ACTION, dispatchMenuAction(CHATGPT_VOICE_ACTION)),\n          },\n          { type: \"separator\" },\n          { role: \"services\", label:"
         }
       ]
     },
@@ -3259,6 +3275,14 @@
         {
           "before": "        wc.on(\"before-mouse-event\", beforeMouse);",
           "after": "        wc.on(\"before-mouse-event\", beforeMouse);\n        wc.on(\"will-navigate\", slubNavigation as never);"
+        },
+        {
+          "before": "import { isSlubLink } from \"../../../slub/asanaLinks.ts\";",
+          "after": "import { isSlubLink } from \"../../../slub/asanaLinks.ts\";\nimport { CHATGPT_VOICE_TAB } from \"../../../slub/chatGptVoiceConfig.ts\";"
+        },
+        {
+          "before": "          if (action === \"popup\") {",
+          "after": "          if (action === \"popup\" || (tabId === CHATGPT_VOICE_TAB && action === \"new-tab\")) {"
         }
       ]
     },
@@ -4384,6 +4408,59 @@
         {
           "before": "      <div className=\"flex shrink-0 items-center gap-1.5\">\n",
           "after": "      <div className=\"flex shrink-0 items-center gap-1.5\">\n        {props.onSetDefault ? (\n          <SlubDefaultModelControls\n            isDefault={props.isDefault === true}\n            disabled={Boolean(props.disabledReason) || props.unavailable === true}\n            onSetDefault={() => props.onSetDefault?.(props.instanceId, props.slug)}\n          />\n        ) : null}\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/AppSidebarLayout.tsx",
+      "blob": "11e7ac81e4eda9aef72a9671cbd887f9c66d7bda",
+      "reason": "Give the warm ChatGPT Voice panel a Mac toolbar entry point.",
+      "edits": [
+        {
+          "before": "import { SharedTooltipTrigger } from \"./ui/shared-tooltip\";",
+          "after": "import { SharedTooltipTrigger } from \"./ui/shared-tooltip\";\nimport { ChatGptVoiceButton } from \"../../../slub/ChatGptVoicePanel\";"
+        },
+        {
+          "before": "      ) : null}\n    </div>\n  );\n}\n\nexport function AppSidebarLayout",
+          "after": "      ) : null}\n      {showSidebar ? <ChatGptVoiceButton /> : null}\n    </div>\n  );\n}\n\nexport function AppSidebarLayout"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/browser/HostedBrowserWebview.tsx",
+      "blob": "572e8d926955ef1202a516a1ccedf50aa49bd04b",
+      "reason": "Keep the standalone Voice browser local, without reporting its URL or title to a thread.",
+      "edits": [
+        {
+          "before": "  readonly serverDriven?: boolean;",
+          "after": "  readonly serverDriven?: boolean;\n  readonly localOnly?: boolean;"
+        },
+        {
+          "before": "    serverDriven = false,",
+          "after": "    serverDriven = false,\n    localOnly = false,"
+        },
+        {
+          "before": "  usePreviewBridge({ threadRef, tabId, runtimeTabId, serverDriven });",
+          "after": "  usePreviewBridge({ threadRef, tabId, runtimeTabId, serverDriven, localOnly });"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/preview/usePreviewBridge.ts",
+      "blob": "294e93147a9c82b06b12bfef6ed1e1c86078ea0e",
+      "reason": "The standalone Voice tab is never attached to a Slub thread.",
+      "edits": [
+        {
+          "before": "  serverDriven?: boolean;\n}): void {",
+          "after": "  serverDriven?: boolean;\n  localOnly?: boolean;\n}): void {"
+        },
+        {
+          "before": "    if (!previewBridge || typeof window === \"undefined\") return;",
+          "after": "    if (input.localOnly || !previewBridge || typeof window === \"undefined\") return;"
+        },
+        {
+          "before": "    runtimeTabId,\n    // oxlint-disable-next-line react/exhaustive-effect-dependencies",
+          "after": "    runtimeTabId,\n    input.localOnly,\n    // oxlint-disable-next-line react/exhaustive-effect-dependencies"
         }
       ]
     }

@@ -6,7 +6,32 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 46 features covering 196 upstream overrides.
+Pinned to T3 v0.1.13: 47 features covering 199 upstream overrides.
+
+## ChatGPT Voice panel on Mac
+
+Opens ChatGPT in a dedicated panel from the toolbar or macOS app menu. Sign-in lives in a persistent browser profile. Hiding keeps the page and an ongoing call open, while closing the page releases the microphone and turns off preloading. After first use, Slub warms the page at idle on later launches. The panel can open ChatGPT in the default browser if the embedded page fails.
+
+- **ID:** `chatgpt-voice`
+- **Overlaps upstream:** macOS application menu and integrated browser
+- **Slub files:** `ChatGptVoicePanel.tsx`, `chatGptVoiceConfig.ts`
+- **Upstream overrides:**
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 4 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu..
+  - `apps/desktop/src/preview/Manager.ts`: 6 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page.
+  - `apps/web/src/routes/__root.tsx`: 6 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
+  - `apps/web/src/components/AppSidebarLayout.tsx`: 2 exact edits. Give the warm ChatGPT Voice panel a Mac toolbar entry point..
+  - `apps/web/src/browser/HostedBrowserWebview.tsx`: 3 exact edits. Keep the standalone Voice browser local, without reporting its URL or title to a thread..
+  - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone Voice tab is never attached to a Slub thread..
+- **Upstream code it imports:**
+  - `apps/web/src/browser/BrowserSurfaceSlot.tsx`: `BrowserSurfaceSlot`
+  - `apps/web/src/browser/HostedBrowserWebview.tsx`: `HostedBrowserWebview`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
+  - `apps/web/src/components/ui/sheet.tsx`: `Sheet`, `SheetHeader`, `SheetPopup`, `SheetTitle`
+  - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
+  - `apps/web/src/lib/utils.ts`: `isMacPlatform`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`, `FILL_PREVIEW_VIEWPORT`, `ThreadId`
+- **Keywords the audit matches:** ChatGPT Voice, live voice, warm webview
 
 ## Automatic local branch updates
 
@@ -148,7 +173,7 @@ On first run, picks a dictation engine automatically (saved Groq key, then OpenR
 - **Overlaps upstream:** Voice settings defaults and onboarding
 - **Slub files:** `Bootstrap.tsx`, `firstRun.ts`, `useFirstRunDictation.ts`
 - **Upstream overrides:**
-  - `apps/web/src/routes/__root.tsx`: 4 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
+  - `apps/web/src/routes/__root.tsx`: 6 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
 - **Upstream code it imports:**
   - `apps/web/src/hooks/useTheme.ts`: `refreshTheme`, `default`
   - `apps/web/src/speech/appleSpeech.ts`: `useAppleSpeechLocales`
@@ -406,7 +431,7 @@ The macOS app menu item installs the newest prebuilt local update, building it f
 - **Overlaps upstream:** Desktop macOS app menu and local build/install workflow
 - **Slub files:** `rebuildMenu.ts`, `scripts/rebuild.sh`
 - **Upstream overrides:**
-  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 2 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu..
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 4 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu..
 - **Upstream code it imports:**
   - `apps/desktop/src/electron/ElectronDialog.ts`: `ElectronDialog`
 - **Keywords the audit matches:** rebuild, restart, macOS menu, local update
@@ -711,7 +736,7 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
 - **Slub files:** `asanaLinks.ts`, `asanaCore.ts`, `asanaContract.ts`, `asanaApi.ts`, `asanaServer.ts`, `asanaStore.ts`, `asanaPending.ts`, `AsanaBoard.tsx`, `mobile/AsanaHeader.tsx`
 - **Upstream overrides:**
   - `apps/desktop/src/app/DesktopClerk.ts`: 3 exact edits. slubcode:// links behave like t3code:// links.
-  - `apps/desktop/src/preview/Manager.ts`: 4 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page.
+  - `apps/desktop/src/preview/Manager.ts`: 6 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page.
   - `packages/contracts/src/rpc.ts`: 26 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 7 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 7 exact edits. Slub's settings-defaults methods are traced as server methods.
