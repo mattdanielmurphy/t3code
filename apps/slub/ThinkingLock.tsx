@@ -1,13 +1,14 @@
-import type {
-  EnvironmentId,
-  ModelSelection,
-  ProjectId,
-  ScopedThreadRef,
-  ServerSettings,
+import {
+  AuthOrchestrationOperateScope,
+  AuthSettingsWriteScope,
+  type EnvironmentId,
+  type ModelSelection,
+  type ProjectId,
+  type ScopedThreadRef,
+  type ServerSettings,
 } from "@t3tools/contracts";
-import { FolderLockIcon, LockIcon, LockOpenIcon } from "lucide-react";
+import { FolderLockIcon, LockIcon, Settings2Icon } from "lucide-react";
 import { useGT } from "gt-react";
-import type { SyntheticEvent } from "react";
 
 import { ComposerControl, ComposerControlIcon } from "../web/src/components/chat/ComposerControl";
 import { modelChipPartClassName } from "./ModelChip";
@@ -18,10 +19,16 @@ import {
 } from "../web/src/components/chat/TraitsPicker";
 import {
   Menu,
+  MenuGroup,
+  MenuGroupLabel,
   MenuPopup,
   MenuRadioGroup,
   MenuRadioItem,
   MenuRadioItemIndicator,
+  MenuSeparator,
+  MenuSub,
+  MenuSubPopup,
+  MenuSubTrigger,
   MenuTrigger,
 } from "../web/src/components/ui/menu";
 import { ScopedSwitch } from "../web/src/components/settings/ScopedSwitch";
@@ -39,6 +46,7 @@ import {
 import { useEnvironmentSettings } from "../web/src/hooks/useSettings";
 import { cn } from "../web/src/lib/utils";
 import { serverEnvironment } from "../web/src/state/server";
+import { useEnvironmentScopeDenied } from "../web/src/state/session";
 import { useThreadShell } from "../web/src/state/entities";
 import { threadEnvironment } from "../web/src/state/threads";
 import { useAtomCommand } from "../web/src/state/use-atom-command";
@@ -46,13 +54,12 @@ import { useOrchestrationCommand } from "../web/src/state/use-orchestration-comm
 import {
   AUTO_EFFORT,
   type EffortLockLayer,
+  effortDefaultLevel,
   effortLockState,
   effortOptionValue,
   isEffortPick,
-  lockRowState,
   modelEffortChoicesFor,
-  nextLockStep,
-  projectLockLevel,
+  projectDefaultLevel,
   supportsAutoEffort,
   threadLockLevel,
   withEffortPick,
@@ -63,24 +70,69 @@ import {
 type EffortSettings = {
   readonly slubEffortManualLocksThread?: boolean;
   readonly slubEffortProjectLocks?: Readonly<Record<string, string>>;
+  readonly slubEffortProjectDefaults?: Readonly<Record<string, string>>;
+  readonly slubEffortAppDefault?: string;
 };
 
-function LockGlyph(props: { layer: EffortLockLayer; size: "sm" | "xs" }) {
+const DEFAULT_ICONS: Record<EffortLockLayer, typeof LockIcon> = {
+  thread: LockIcon,
+  project: FolderLockIcon,
+  app: Settings2Icon,
+};
+const INHERIT = "inherit";
+
+function EffortRow({ value, label }: { value: string; label: string }) {
   return (
-    <ComposerControlIcon
-      icon={props.layer === "thread" ? LockIcon : FolderLockIcon}
-      size={props.size}
-    />
+    <MenuRadioItem value={value} closeOnClick>
+      <span className="flex items-center gap-2">
+        <span className="flex-1">{label}</span>
+        <MenuRadioItemIndicator />
+      </span>
+    </MenuRadioItem>
   );
 }
 
-/** Keeps a press on the row's lock button from also choosing the row. */
-const stop = (event: SyntheticEvent) => event.stopPropagation();
+function EffortDefaultMenu(props: {
+  layer: EffortLockLayer;
+  label: string;
+  value: string | null;
+  levels: readonly string[];
+  disabled?: boolean | undefined;
+  onChange: (value: string | null) => void;
+}) {
+  const gt = useGT();
+  const Icon = DEFAULT_ICONS[props.layer];
+  const choices =
+    props.value !== null && !props.levels.includes(props.value)
+      ? [...props.levels, props.value]
+      : props.levels;
+  const valueLabel = (value: string) =>
+    value === INHERIT ? gt("Inherit") : value === AUTO_EFFORT ? gt("Auto") : value;
+  return (
+    <MenuSub>
+      <MenuSubTrigger disabled={props.disabled}>
+        <Icon aria-hidden="true" />
+        <span>{props.label}</span>
+        <span className="ms-auto text-xs text-muted-foreground">
+          {valueLabel(props.value ?? INHERIT)}
+        </span>
+      </MenuSubTrigger>
+      <MenuSubPopup className="min-w-32">
+        <MenuRadioGroup
+          aria-label={props.label}
+          value={props.value ?? INHERIT}
+          onValueChange={(value) => props.onChange(value === INHERIT ? null : String(value))}
+        >
+          {props.layer !== "app" && <EffortRow value={INHERIT} label={valueLabel(INHERIT)} />}
+          {choices.map((level) => (
+            <EffortRow key={level} value={level} label={valueLabel(level)} />
+          ))}
+        </MenuRadioGroup>
+      </MenuSubPopup>
+    </MenuSub>
+  );
+}
 
-/**
- * The composer's thinking level: Auto (a small model picks per message), a level for the next
- * message only, or a lock for this thread or this project. Locks only change here, by a person.
- */
 export function ThinkingLock(props: {
   environmentId: EnvironmentId;
   routeKind: "server" | "draft";
@@ -110,7 +162,15 @@ export function ThinkingLock(props: {
   const setThreadSelection = useOrchestrationCommand(threadEnvironment.setModelSelection, {
     label: "change thinking lock",
   });
-  const updateSettings = useAtomCommand(serverEnvironment.updateSettings, "change project lock");
+  const settingsDenied = useEnvironmentScopeDenied(props.environmentId, AuthSettingsWriteScope);
+  const threadDenied = useEnvironmentScopeDenied(
+    props.environmentId,
+    AuthOrchestrationOperateScope,
+  );
+  const updateSettings = useAtomCommand(
+    serverEnvironment.updateSettings,
+    "change thinking default",
+  );
 
   if (!supportsAutoEffort(driver)) return null;
 
@@ -118,19 +178,19 @@ export function ThinkingLock(props: {
   const threadSelection = isServer
     ? (props.threadSelection ?? shell?.modelSelection ?? null)
     : props.selection;
-  const projectLock = projectLockLevel(settings.slubEffortProjectLocks, projectId);
-  const lock = effortLockState({ thread: threadSelection, projectLock });
+  const projectDefault = projectDefaultLevel(settings, projectId);
+  const appDefault = effortDefaultLevel(settings.slubEffortAppDefault) ?? AUTO_EFFORT;
+  const lock = effortLockState({ thread: threadSelection, projectDefault, appDefault });
   const threadLock = threadLockLevel(threadSelection);
   const pickValue = isEffortPick(props.selection)
     ? effortOptionValue(props.selection, driver)
     : undefined;
   const pick = typeof pickValue === "string" ? pickValue : null;
   const choices = modelEffortChoicesFor(props.models, props.model, driver);
-  const levels = [...choices.available];
+  const levels = [AUTO_EFFORT, ...choices.available];
   const manualLocks = settings.slubEffortManualLocksThread === true;
-  // What the next message runs at: its own pick, else the lock, else Auto.
+
   const nextMode = pick ?? lock?.level ?? AUTO_EFFORT;
-  const pickedLevel = pick !== null && pick !== AUTO_EFFORT ? pick : null;
 
   const releasePick = () => {
     const held = draft.activeProvider ? draft.modelSelectionByProvider[draft.activeProvider] : null;
@@ -167,86 +227,50 @@ export function ThinkingLock(props: {
         replaceOptions: true,
       });
   };
-  const setProjectLock = (level: string | null) => {
+  const setProjectDefault = (level: string | null) => {
     if (projectId === null) return;
-    // Settings patches merge, so unlocking writes Auto rather than removing the key.
     void updateSettings({
       environmentId: props.environmentId,
-      input: { patch: { slubEffortProjectLocks: { [projectId]: level ?? AUTO_EFFORT } } as never },
+      input: { patch: { slubEffortProjectDefaults: { [projectId]: level ?? "" } } as never },
     });
   };
-  const pickNext = (level: string) => {
+  const setAppDefault = (level: string | null) => {
+    void updateSettings({
+      environmentId: props.environmentId,
+      input: { patch: { slubEffortAppDefault: level ?? AUTO_EFFORT } as never },
+    });
+  };
+  const choose = (level: string) => {
+    if (manualLocks) {
+      setThreadLock(level);
+      return;
+    }
+    const base = isServer ? withThreadLock(props.selection, driver, null) : props.selection;
     useComposerDraftStore
       .getState()
-      .setModelSelection(draftTarget, withEffortPick(props.selection, driver, level), {
+      .setModelSelection(draftTarget, withEffortPick(base, driver, level), {
         explicit: true,
         replaceOptions: true,
       });
   };
-  const choose = (level: string) => {
-    if (level === AUTO_EFFORT) {
-      // Auto clears this thread's lock. Under a project lock, Auto runs the next message only.
-      if (threadLock !== null) setThreadLock(null);
-      if (projectLock !== null) pickNext(AUTO_EFFORT);
-      else if (threadLock === null) releasePick();
-      return;
-    }
-    // A new thread's draft holds one selection, so a level picked under its lock moves the lock.
-    if (manualLocks || (!isServer && threadLock !== null)) setThreadLock(level);
-    else pickNext(level);
-  };
-  const pressLock = (level: string) => {
-    const step = nextLockStep(
-      level,
-      { thread: threadLock, project: projectLock },
-      projectId !== null,
-    );
-    if (step.thread !== undefined) setThreadLock(step.thread);
-    if (step.project !== undefined) setProjectLock(step.project);
-  };
 
-  const backTo =
-    lock === null
-      ? gt("Auto")
-      : lock.layer === "thread"
-        ? gt("the thread's {level} lock", { level: lock.level })
-        : gt("the project's {level} lock", { level: lock.level });
+  const modeLabel = (level: string) => (level === AUTO_EFFORT ? gt("Auto") : level);
+  const scopeLabel = {
+    thread: gt("Thread default"),
+    project: gt("Project default"),
+    app: gt("App default"),
+  };
+  const pickScope = manualLocks ? scopeLabel.thread : gt("Next message");
   const chipTooltip =
-    pickedLevel !== null
-      ? gt("{level} for your next message only, then back to {backTo}.", {
-          level: pickedLevel,
-          backTo,
-        })
-      : pick === AUTO_EFFORT && lock?.layer === "project"
-        ? gt("Auto for your next message only, then back to {backTo}.", { backTo })
-        : lock?.layer === "thread"
-          ? gt("Locked to {level} for this thread. Choose Auto to unlock.", { level: lock.level })
-          : lock?.layer === "project"
-            ? gt(
-                "Locked to {level} for every thread in this project. Click the lock in this menu to unlock.",
-                { level: lock.level },
-              )
-            : gt(
-                "Auto: a small model picks the thinking level for each message. Pick a level for the next message, or lock one.",
-              );
-  const shownLock = pick === null ? lock : null;
-
-  const lockTooltip = (level: string) => {
-    const state = lockRowState(level, { thread: threadLock, project: projectLock });
-    const now =
-      state === "thread"
-        ? gt("Locked for this thread.")
-        : state === "project"
-          ? gt("Locked for this project.")
-          : gt("Not locked.");
-    const next =
-      state === "off"
-        ? gt("Click to lock {level} for this thread.", { level })
-        : state === "thread" && projectId !== null
-          ? gt("Click to lock it for every thread in this project instead.")
-          : gt("Click to unlock.");
-    return `${now} ${next} ${gt("Each click steps: off, this thread, this project, off.")}`;
-  };
+    pick !== null
+      ? gt("Next message: {level}", { level: modeLabel(pick) })
+      : lock?.layer === "thread"
+        ? gt("Thread default: {level}", { level: modeLabel(nextMode) })
+        : lock?.layer === "project"
+          ? gt("Project default: {level}", { level: modeLabel(nextMode) })
+          : gt("App default: {level}", { level: modeLabel(nextMode) });
+  const shownLock =
+    pick === null && (lock?.layer !== "app" || nextMode !== AUTO_EFFORT) ? lock : null;
 
   return (
     <Menu>
@@ -259,84 +283,63 @@ export function ThinkingLock(props: {
                   size={size}
                   data-composer-shortcut="composer.effort"
                   aria-label={gt("Thinking level")}
-                  data-effort-lock={shownLock?.layer ?? (pickedLevel !== null ? "next" : "auto")}
+                  data-effort-lock={shownLock?.layer ?? (pick !== null ? "next" : "auto")}
                   className={cn("px-1.5", modelChipPartClassName)}
                 />
               }
             />
           }
         >
-          {shownLock ? <LockGlyph layer={shownLock.layer} size={size} /> : null}
-          <span data-composer-control-label>{pickedLevel ?? shownLock?.level ?? gt("Auto")}</span>
+          {shownLock ? (
+            <ComposerControlIcon icon={DEFAULT_ICONS[shownLock.layer]} size={size} />
+          ) : null}
+          <span data-composer-control-label>{modeLabel(nextMode)}</span>
         </TooltipTrigger>
         <TooltipPopup side="top" className="max-w-72">
           {chipTooltip}
         </TooltipPopup>
       </Tooltip>
       <MenuPopup align="start" className="min-w-40" {...menuProps}>
-        <MenuRadioGroup
-          value={nextMode}
-          onValueChange={(value) => choose(String(value))}
-          aria-label={gt("Thinking level")}
-        >
-          <MenuRadioItem value={AUTO_EFFORT} closeOnClick disabled={traits.modelIsUnavailable}>
-            <span className="flex items-center gap-2">
-              <span className="flex-1">{gt("Auto")}</span>
-              <MenuRadioItemIndicator />
-            </span>
-          </MenuRadioItem>
-          {levels.map((level) => {
-            const state = lockRowState(level, { thread: threadLock, project: projectLock });
-            const Icon =
-              state === "thread" ? LockIcon : state === "project" ? FolderLockIcon : LockOpenIcon;
-            return (
-              <MenuRadioItem
-                key={level}
-                value={level}
-                closeOnClick
-                disabled={traits.modelIsUnavailable}
-                className="group/effort-row"
-              >
-                <span className="flex items-center gap-2">
-                  <span className="flex-1">{level}</span>
-                  <MenuRadioItemIndicator />
-                  <Tooltip>
-                    <TooltipTrigger
-                      render={
-                        <button
-                          type="button"
-                          data-effort-lock-button={state}
-                          aria-label={lockTooltip(level)}
-                          onPointerDown={stop}
-                          onPointerUp={stop}
-                          onMouseDown={stop}
-                          onMouseUp={stop}
-                          onKeyDown={stop}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            event.preventDefault();
-                            pressLock(level);
-                          }}
-                          className={cn(
-                            "-me-1 flex size-6 items-center justify-center rounded-sm transition-opacity hover:bg-foreground/10 focus-visible:opacity-100",
-                            state === "off"
-                              ? "text-muted-foreground opacity-0 group-hover/effort-row:opacity-100 group-data-[highlighted]/effort-row:opacity-100"
-                              : "text-foreground opacity-100",
-                          )}
-                        />
-                      }
-                    >
-                      <Icon className="size-3.5" />
-                    </TooltipTrigger>
-                    <TooltipPopup side="right" className="max-w-64">
-                      {lockTooltip(level)}
-                    </TooltipPopup>
-                  </Tooltip>
-                </span>
-              </MenuRadioItem>
-            );
-          })}
-        </MenuRadioGroup>
+        <MenuGroup>
+          <MenuGroupLabel>{pickScope}</MenuGroupLabel>
+          <MenuRadioGroup
+            value={nextMode}
+            onValueChange={(value) => choose(String(value))}
+            aria-label={pickScope}
+            disabled={traits.modelIsUnavailable || threadDenied}
+          >
+            {levels.map((level) => (
+              <EffortRow key={level} value={level} label={modeLabel(level)} />
+            ))}
+          </MenuRadioGroup>
+        </MenuGroup>
+        <MenuSeparator />
+        <EffortDefaultMenu
+          layer="thread"
+          label={scopeLabel.thread}
+          value={threadLock}
+          levels={levels}
+          disabled={traits.modelIsUnavailable || threadDenied}
+          onChange={setThreadLock}
+        />
+        {projectId !== null && (
+          <EffortDefaultMenu
+            layer="project"
+            label={scopeLabel.project}
+            value={projectDefault}
+            levels={levels}
+            disabled={settingsDenied}
+            onChange={setProjectDefault}
+          />
+        )}
+        <EffortDefaultMenu
+          layer="app"
+          label={scopeLabel.app}
+          value={appDefault}
+          levels={levels}
+          disabled={settingsDenied}
+          onChange={setAppDefault}
+        />
       </MenuPopup>
     </Menu>
   );
@@ -348,6 +351,8 @@ const LOCK_SETTING_KEYS = [
 
 /** Off by default: a picked thinking level applies to the next message only. */
 export function SlubEffortLockSetting() {
+  const gt = useGT();
+  const title = gt("Manual level locks for the thread");
   const settings = useScopedSettings() as unknown as {
     readonly slubEffortManualLocksThread?: boolean;
   };
@@ -358,8 +363,10 @@ export function SlubEffortLockSetting() {
     <SettingsRow
       serverScoped
       settingKeys={LOCK_SETTING_KEYS}
-      title="Manual level locks for the thread"
-      description="When on, picking a thinking level in the composer locks it for that thread. When off, a picked level applies to the next message only, then the thread goes back to Auto (or its lock)."
+      title={title}
+      description={gt(
+        "Use the thinking level you pick in the composer as the thread default. Turn this off to apply each pick to the next message only.",
+      )}
       control={
         <ScopedSwitch
           settingKeys={LOCK_SETTING_KEYS}
@@ -367,7 +374,7 @@ export function SlubEffortLockSetting() {
           onCheckedChange={(checked) =>
             updateSettings({ slubEffortManualLocksThread: Boolean(checked) })
           }
-          aria-label="Manual level locks for the thread"
+          aria-label={title}
         />
       }
     />

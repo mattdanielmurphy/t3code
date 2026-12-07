@@ -17,10 +17,9 @@ export function applyMobileOverlay(target: string) {
     if (/\.tsx?$/.test(name))
       NodeFS.copyFileSync(NodePath.join(slub, "mobile", name), NodePath.join(ownSources, name));
   }
-  NodeFS.copyFileSync(
-    NodePath.join(slub, "slubTheme.ts"),
-    NodePath.join(ownSources, "slubTheme.ts"),
-  );
+  for (const name of ["slubTheme.ts", "thinkingEffort.ts"]) {
+    NodeFS.copyFileSync(NodePath.join(slub, name), NodePath.join(ownSources, name));
+  }
   const translations = NodePath.join(target, "src/i18n/translations");
   const english = JSON.parse(
     NodeFS.readFileSync(NodePath.join(translations, "en.json"), "utf8"),
