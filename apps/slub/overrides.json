@@ -2151,7 +2151,7 @@
     {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
       "blob": "f4c7cce869896153aebf12e48621b2d6c7453ea0",
-      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Send, and reserve space for Save beside Send.",
+      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send.",
       "edits": [
         {
           "before": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";\n",
@@ -2227,7 +2227,7 @@
         },
         {
           "before": "                </ComposerContextActionsContext>\n                {showMobilePendingAnswerActions ? (",
-          "after": "                </ComposerContextActionsContext>\n                {composerAttachButton && !dictationTakesFooter ? (\n                  <div className=\"absolute end-8 top-0 flex h-8 w-12 items-center justify-center sm:w-11\">\n                    {composerAttachButton}\n                  </div>\n                ) : null}\n                {showMobilePendingAnswerActions ? ("
+          "after": "                </ComposerContextActionsContext>\n                {composerAttachButton && !dictationTakesFooter ? (\n                  <div className=\"absolute -end-2 top-0 flex h-8 w-10 items-center justify-center\">\n                    {composerAttachButton}\n                  </div>\n                ) : null}\n                {showMobilePendingAnswerActions ? ("
         }
       ]
     },
@@ -3956,7 +3956,7 @@
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
-          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] pe-20 sm:pe-19 end-8 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size]\");"
+          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] pe-20 sm:pe-19 -end-2 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size]\");"
         }
       ]
     },

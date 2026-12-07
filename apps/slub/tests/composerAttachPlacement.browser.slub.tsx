@@ -44,7 +44,7 @@ it.each([
   { width: 640, projectless: false },
   { width: 1280, projectless: true },
 ])(
-  "the paperclip aligns above Send at $width px (projectless: $projectless)",
+  "the paperclip aligns above Save as draft at $width px (projectless: $projectless)",
   async ({ width, projectless }) => {
     const thread = threadWithHistory("attach-placement", 1);
     const scratchProject = ProjectId.make("scratch");
@@ -86,13 +86,15 @@ it.each([
       const editorEl = editor.element();
       const attachEl = attach.element();
       const sendEl = editorEl.closest("form")!.querySelector('button[type="submit"]')!;
+      const saveSlot = sendEl.closest('[data-slub-finish-pill="true"]')!.lastElementChild!;
       const a = attachEl.getBoundingClientRect();
       const s = sendEl.getBoundingClientRect();
       const e = editorEl.getBoundingClientRect();
-      const describe = JSON.stringify({ a, s, e });
+      const v = (save.query() ?? saveSlot).getBoundingClientRect();
+      const describe = JSON.stringify({ a, s, e, v });
       const textEnd = e.right - parseFloat(getComputedStyle(editorEl).paddingRight);
       expect(a.bottom).toBeLessThanOrEqual(s.top);
-      expect(Math.abs(a.left + a.width / 2 - (s.left + s.width / 2)), describe).toBeLessThanOrEqual(
+      expect(Math.abs(a.left + a.width / 2 - (v.left + v.width / 2)), describe).toBeLessThanOrEqual(
         1,
       );
       expect(Math.abs(textEnd - s.left), describe).toBeLessThanOrEqual(1);
