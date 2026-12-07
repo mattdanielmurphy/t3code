@@ -5,6 +5,7 @@ export interface ProjectTag {
   readonly blockId: string;
   readonly projectId: string;
   readonly name: string;
+  readonly continuation?: true;
 }
 
 export function projectTagSource(tag: ProjectTag): string {
@@ -30,7 +31,12 @@ export function projectTagTokens(text: string) {
       tokens.push({
         start: match.index,
         end: match.index + match[0].length,
-        tag: { blockId: tag.blockId, projectId: tag.projectId, name: tag.name },
+        tag: {
+          blockId: tag.blockId,
+          projectId: tag.projectId,
+          name: tag.name,
+          ...("continuation" in tag && tag.continuation === true ? { continuation: true } : {}),
+        },
         source: match[0],
       });
     } catch {

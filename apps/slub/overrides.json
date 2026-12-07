@@ -3063,7 +3063,11 @@
         },
         {
           "before": "      const startPromise = startThreadTurn({",
-          "after": "      const startPromise = dispatchProjectPlan({\n        plan: projectSendPlan,\n        draftKey: routeThreadKey,\n        createdAt: messageCreatedAt,\n        current: () => startThreadTurn({"
+          "after": "      const messageContext = buildOutgoingMessageContext(\n        boundAttachmentIds(turnAttachmentsResult.value, composerAttachmentsSnapshot),\n      );\n      const startPromise = dispatchProjectPlan({\n        plan: projectSendPlan,\n        draftKey: routeThreadKey,\n        createdAt: messageCreatedAt,\n        attachments: turnAttachmentsResult.value,\n        context: messageContext,\n        current: () => startThreadTurn({"
+        },
+        {
+          "before": "              context: buildOutgoingMessageContext(\n                boundAttachmentIds(turnAttachmentsResult.value, composerAttachmentsSnapshot),\n              ),",
+          "after": "              context: messageContext,"
         },
         {
           "before": "    const title = deriveComposerSendTitle(sendSnapshot);",

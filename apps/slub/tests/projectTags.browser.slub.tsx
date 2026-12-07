@@ -1,6 +1,12 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { ORCHESTRATION_V2_WS_METHODS, ProjectId } from "@t3tools/contracts";
+import {
+  ORCHESTRATION_V2_WS_METHODS,
+  ProjectId,
+  WS_METHODS,
+  type OrchestrationMessageContext,
+} from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import { projectComposerContextForProvider } from "@t3tools/shared/composerContextReferences";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vite-plus/test";
@@ -65,24 +71,27 @@ it("opens the project menu only for # plus a letter, and Escape closes it", asyn
   expect(chips(editor)).toHaveLength(0);
 });
 
-it("a picked project becomes a chip; Enter extends its block and Enter on the empty line ends it", async () => {
-  const { editor, app, environment } = await openComposer("chip");
-  using _environment = environment;
-  await using _app = app;
-  await userEvent.keyboard("#mc");
-  await expect.element(page.getByRole("option", { name: "Music Connect" })).toBeVisible();
-  await userEvent.keyboard("{Enter}");
-  await expect.poll(() => chips(editor).length).toBe(1);
-  await userEvent.keyboard("fix audio{Enter}");
-  await expect.poll(() => chips(editor).length).toBe(2);
-  await userEvent.keyboard("and levels{Enter}");
-  await expect.poll(() => chips(editor).length).toBe(3);
-  await userEvent.keyboard("{Enter}");
-  await expect.poll(() => chips(editor).length).toBe(2);
-  await userEvent.keyboard("for me");
-  expect(editor.element().textContent).toContain("for me");
-  expect(editor.element().querySelectorAll("[data-project-tag-block]")).toHaveLength(2);
-});
+it.each(["Enter", "Tab"])(
+  "%s accepts a project and Enter extends or ends the block",
+  async (key) => {
+    const { editor, app, environment } = await openComposer(`chip-${key}`);
+    using _environment = environment;
+    await using _app = app;
+    await userEvent.keyboard("#mc");
+    await expect.element(page.getByRole("option", { name: "Music Connect" })).toBeVisible();
+    await userEvent.keyboard(`{${key}}`);
+    await expect.poll(() => chips(editor).length).toBe(1);
+    await userEvent.keyboard("fix audio{Enter}");
+    await expect.poll(() => chips(editor).length).toBe(2);
+    await userEvent.keyboard("and levels{Enter}");
+    await expect.poll(() => chips(editor).length).toBe(3);
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => chips(editor).length).toBe(2);
+    await userEvent.keyboard("for me");
+    expect(editor.element().textContent).toContain("for me");
+    expect(editor.element().querySelectorAll("[data-project-tag-block]")).toHaveLength(2);
+  },
+);
 
 it("sends the tagged part to a new thread in its project and marks it in the current thread", async () => {
   const { editor, app, environment } = await openComposer("send");
@@ -106,6 +115,64 @@ it("sends the tagged part to a new thread in its project and marks it in the cur
       text: "fix audio\n\n[Context from the rest of the message]\nhello there\nbye",
     },
   });
+});
+
+it("routes Shift+Enter lines and their pasted screenshot together", async () => {
+  const { editor, app, environment } = await openComposer("screenshot");
+  using _environment = environment;
+  await using _app = app;
+  using _mint = answerRpc(WS_METHODS.attachmentsCreateUploadUrl, () =>
+    Effect.succeed({
+      attachmentId: "pending-screenshot",
+      relativeUrl: "/upload",
+      expiresAt: 4_102_444_800_000,
+    }),
+  );
+  using _verify = answerRpc(WS_METHODS.assetsCreateUrl, () =>
+    Effect.succeed({ relativeUrl: "/pending-screenshot", expiresAt: 0 }),
+  );
+  using _status = vi.spyOn(XMLHttpRequest.prototype, "status", "get").mockReturnValue(200);
+  using _upload = vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(function (
+    this: XMLHttpRequest,
+  ) {
+    queueMicrotask(() => this.dispatchEvent(new ProgressEvent("load")));
+  });
+  const launches: Array<{
+    initialMessage: {
+      text: string;
+      attachments: Array<{ id: string; name: string; type: string }>;
+      context?: OrchestrationMessageContext;
+    };
+  }> = [];
+  using _launch = answerRpc(ORCHESTRATION_V2_WS_METHODS.launchThread, (input) => {
+    launches.push(input);
+    return Effect.never;
+  });
+  await userEvent.keyboard("#mc");
+  await expect.element(page.getByRole("option", { name: "Music Connect" })).toBeVisible();
+  await userEvent.keyboard("{Tab}fix audio{Shift>}{Enter}{/Shift}see ");
+  const canvas = document.createElement("canvas");
+  canvas.getContext("2d")!.fillRect(0, 0, 20, 20);
+  const png = await new Promise<Blob>((resolve) => canvas.toBlob((blob) => resolve(blob!)));
+  const data = new DataTransfer();
+  data.items.add(new File([png], "screenshot.png", { type: "image/png" }));
+  editor
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  await expect.element(editor.getByText("screenshot.png")).toBeVisible();
+  expect(chips(editor)).toHaveLength(1);
+  await userEvent.keyboard("{Enter}{Enter}{Enter}");
+  await vi.waitFor(() => expect(launches).toHaveLength(1));
+  const { text, attachments, context } = launches[0]!.initialMessage;
+  expect(attachments).toHaveLength(1);
+  expect(attachments[0]?.name).toBe("screenshot.png");
+  expect(attachments[0]?.type).toBe("image");
+  expect(context?.records).toMatchObject([{ kind: "image", attachmentId: attachments[0]?.id }]);
+  const projected = projectComposerContextForProvider({ text, records: context?.records ?? [] });
+  expect(projected).toContain("fix audio\nsee [Image: screenshot.png; ref=");
+  expect(projected).not.toContain('unavailable="true"');
 });
 
 it("sends an untagged message exactly as before", async () => {

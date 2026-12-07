@@ -13,7 +13,12 @@ import { useGT } from "gt-react";
 import { ProjectFavicon } from "../web/src/components/ProjectFavicon";
 import { readProjects, readThreadShells, useProjects } from "../web/src/state/entities";
 import { randomUUID } from "../web/src/lib/utils";
-import { projectTagQuery, projectTagSource, searchTagProjects } from "./projectTags";
+import {
+  projectTagQuery,
+  projectTagSource,
+  searchTagProjects,
+  type ProjectTag,
+} from "./projectTags";
 
 const NODE = "composer-project-tag";
 
@@ -23,6 +28,9 @@ function ProjectTagChip({ node, extension }: NodeViewProps) {
     (entry) =>
       entry.id === node.attrs.projectId && entry.environmentId === extension.options.environmentId,
   );
+  if (node.attrs.continuation) {
+    return <NodeViewWrapper as="span" className="inline-block w-0" aria-hidden="true" />;
+  }
   return (
     <NodeViewWrapper
       as="span"
@@ -108,9 +116,14 @@ export const ProjectTagExtension = Node.create<{ environmentId: EnvironmentId | 
     projectId: { default: "" },
     name: { default: "" },
     source: { default: "" },
+    continuation: { default: false },
   }),
   parseHTML: () => [{ tag: "span[data-project-tag]" }],
-  renderHTML: ({ node }) => ["span", { "data-project-tag": "" }, `#${String(node.attrs.name)}`],
+  renderHTML: ({ node }) => [
+    "span",
+    { "data-project-tag": "" },
+    node.attrs.continuation ? "" : `#${String(node.attrs.name)}`,
+  ],
   renderText: ({ node }) => String(node.attrs.source),
   addNodeView: () => ReactNodeViewRenderer(ProjectTagChip),
   addProseMirrorPlugins() {
@@ -166,7 +179,8 @@ export const ProjectTagExtension = Node.create<{ environmentId: EnvironmentId | 
           },
           handleDOMEvents: {
             keydown: (view, event) => {
-              if (event.isComposing) return false;
+              if (event.isComposing || event.keyCode === 229) return false;
+              if (event.metaKey || event.ctrlKey || event.altKey) return false;
               if (renderer && projects.length) {
                 if (event.key === "Escape") {
                   dismissed = activeQuery;
@@ -185,34 +199,53 @@ export const ProjectTagExtension = Node.create<{ environmentId: EnvironmentId | 
                   event.preventDefault();
                   return true;
                 }
-                if (event.key === "Enter" || event.key === "Tab") {
+                if (!event.shiftKey && (event.key === "Enter" || event.key === "Tab")) {
                   event.preventDefault();
+                  event.stopPropagation();
                   choose(view, projects[selected]!);
                   return true;
                 }
+                if (event.shiftKey && event.key === "Enter") {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  close();
+                  return splitBlock(view.state, (tr) => view.dispatch(tr.scrollIntoView()));
+                }
               }
               const tag = lineTag(view);
-              if (!tag || event.key !== "Enter" || event.metaKey || event.ctrlKey || event.altKey)
-                return false;
+              if (!tag || event.key !== "Enter") return false;
               event.preventDefault();
+              event.stopPropagation();
               const { $from } = view.state.selection;
-              if ($from.parent.textContent.trim() === "" && $from.parent.childCount === 1) {
+              if (
+                !event.shiftKey &&
+                $from.parent.textContent.trim() === "" &&
+                $from.parent.childCount === 1
+              ) {
                 view.dispatch(
                   view.state.tr.delete($from.start() + tag.offset, $from.start() + tag.offset + 1),
                 );
                 return true;
               }
               splitBlock(view.state, (tr) => {
-                const start = tr.selection.$from.start();
+                const { $from: nextLine } = tr.selection;
+                if (nextLine.parent.firstChild?.type.name === NODE) {
+                  view.dispatch(tr.scrollIntoView());
+                  return;
+                }
+                const start = nextLine.start();
+                const nextTag: ProjectTag = event.shiftKey
+                  ? { ...tag.tag, continuation: true }
+                  : tag.tag;
                 tr.insert(
                   start,
                   tr.doc.type.schema.nodes[NODE]!.create({
-                    ...tag.tag,
-                    source: projectTagSource(tag.tag),
+                    ...nextTag,
+                    source: projectTagSource(nextTag),
                   }),
                 );
                 tr.setSelection(TextSelection.create(tr.doc, start + 1));
-                view.dispatch(tr);
+                view.dispatch(tr.scrollIntoView());
               });
               return true;
             },

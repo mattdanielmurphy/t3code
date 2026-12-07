@@ -1,6 +1,13 @@
 import { useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ProjectId, ThreadId, type EnvironmentId, type RuntimeMode } from "@t3tools/contracts";
+import {
+  ProjectId,
+  ThreadId,
+  type EnvironmentId,
+  type OrchestrationMessageContext,
+  type RuntimeMode,
+} from "@t3tools/contracts";
+import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { stackedThreadToast, toastManager } from "../web/src/components/ui/toast";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import {
@@ -16,7 +23,11 @@ import { useOrchestrationCommand } from "../web/src/state/use-orchestration-comm
 import { newMessageId } from "../web/src/lib/utils";
 import { buildThreadRouteParams } from "../web/src/threadRoutes";
 import { DEFAULT_INTERACTION_MODE } from "../web/src/types";
-import { startFanoutThread } from "../web/src/components/chat/chatViewSend";
+import { withMessageContext } from "../web/src/components/ChatView.logic";
+import {
+  startFanoutThread,
+  type prepareTurnAttachments,
+} from "../web/src/components/chat/chatViewSend";
 import { dispatchSendPlan, type SendComponent } from "./projectTags";
 
 export function useProjectTagSend(defaultEnvironmentId: EnvironmentId, runtimeMode: RuntimeMode) {
@@ -32,6 +43,8 @@ export function useProjectTagSend(defaultEnvironmentId: EnvironmentId, runtimeMo
     readonly createdAt: string;
     readonly environmentId?: EnvironmentId;
     readonly notifyStarted?: boolean;
+    readonly attachments?: Awaited<ReturnType<typeof prepareTurnAttachments>>;
+    readonly context?: OrchestrationMessageContext | undefined;
   }) => {
     const environmentId = input.environmentId ?? defaultEnvironmentId;
     if (input.plan.length === 1 && input.plan[0]?.target === "current") return input.current();
@@ -67,17 +80,36 @@ export function useProjectTagSend(defaultEnvironmentId: EnvironmentId, runtimeMo
             return;
           }
           const title = component.text.split("\n")[0]!.trim().slice(0, 120);
+          // Each destination claims its own copy of the uploads its text references.
+          const referencedIds = new Set(
+            collectComposerContextReferences(component.text).map(
+              (reference) => reference.contextId,
+            ),
+          );
+          const records = (input.context?.records ?? []).flatMap((record) =>
+            (record.kind === "image" || record.kind === "file") &&
+            "attachmentId" in record &&
+            referencedIds.has(record.contextId)
+              ? [record]
+              : [],
+          );
+          const attachmentIds = new Set(records.map((record) => record.attachmentId));
+          const attachments = (input.attachments ?? []).filter(
+            (attachment) => attachment.id !== undefined && attachmentIds.has(attachment.id),
+          );
           const start = (threadId: ThreadId) =>
             startTurn({
               environmentId,
               input: {
                 threadId,
-                // Attachments and context belong to the whole message and stay with the current thread.
                 message: {
                   messageId: newMessageId(),
                   role: "user" as const,
-                  attachments: [],
-                  text: component.text,
+                  attachments,
+                  ...withMessageContext({
+                    text: component.text,
+                    context: records.length > 0 ? { version: 1, records } : undefined,
+                  }),
                 },
                 modelSelection: component.modelSelection,
                 runtimeMode,
