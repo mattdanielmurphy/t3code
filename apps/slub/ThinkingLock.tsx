@@ -25,7 +25,6 @@ import {
   MenuRadioGroup,
   MenuRadioItem,
   MenuRadioItemIndicator,
-  MenuSeparator,
   MenuSub,
   MenuSubPopup,
   MenuSubTrigger,
@@ -112,8 +111,8 @@ function EffortDefaultMenu(props: {
     <MenuSub>
       <MenuSubTrigger disabled={props.disabled}>
         <Icon aria-hidden="true" />
-        <span>{props.label}</span>
-        <span className="ms-auto text-xs text-muted-foreground">
+        <span className="min-w-0 wrap-anywhere">{props.label}</span>
+        <span className="ms-auto shrink-0 text-xs text-muted-foreground">
           {valueLabel(props.value ?? INHERIT)}
         </span>
       </MenuSubTrigger>
@@ -299,47 +298,50 @@ export function ThinkingLock(props: {
           {chipTooltip}
         </TooltipPopup>
       </Tooltip>
-      <MenuPopup align="start" className="min-w-40" {...menuProps}>
-        <MenuGroup>
-          <MenuGroupLabel>{pickScope}</MenuGroupLabel>
-          <MenuRadioGroup
-            value={nextMode}
-            onValueChange={(value) => choose(String(value))}
-            aria-label={pickScope}
-            disabled={traits.modelIsUnavailable || threadDenied}
-          >
-            {levels.map((level) => (
-              <EffortRow key={level} value={level} label={modeLabel(level)} />
-            ))}
-          </MenuRadioGroup>
-        </MenuGroup>
-        <MenuSeparator />
-        <EffortDefaultMenu
-          layer="thread"
-          label={scopeLabel.thread}
-          value={threadLock}
-          levels={levels}
-          disabled={traits.modelIsUnavailable || threadDenied}
-          onChange={setThreadLock}
-        />
-        {projectId !== null && (
-          <EffortDefaultMenu
-            layer="project"
-            label={scopeLabel.project}
-            value={projectDefault}
-            levels={levels}
-            disabled={settingsDenied}
-            onChange={setProjectDefault}
-          />
-        )}
-        <EffortDefaultMenu
-          layer="app"
-          label={scopeLabel.app}
-          value={appDefault}
-          levels={levels}
-          disabled={settingsDenied}
-          onChange={setAppDefault}
-        />
+      <MenuPopup align="start" side="top" width="content" {...menuProps}>
+        <div className="flex items-end gap-1">
+          <MenuGroup className="min-w-24 grow shrink-0">
+            <MenuGroupLabel>{pickScope}</MenuGroupLabel>
+            <MenuRadioGroup
+              value={nextMode}
+              onValueChange={(value) => choose(String(value))}
+              aria-label={pickScope}
+              disabled={traits.modelIsUnavailable || threadDenied}
+            >
+              {levels.map((level) => (
+                <EffortRow key={level} value={level} label={modeLabel(level)} />
+              ))}
+            </MenuRadioGroup>
+          </MenuGroup>
+          <div className="flex min-w-0 flex-col border-s border-border/70 ps-1">
+            <EffortDefaultMenu
+              layer="app"
+              label={scopeLabel.app}
+              value={appDefault}
+              levels={levels}
+              disabled={settingsDenied}
+              onChange={setAppDefault}
+            />
+            {projectId !== null && (
+              <EffortDefaultMenu
+                layer="project"
+                label={scopeLabel.project}
+                value={projectDefault}
+                levels={levels}
+                disabled={settingsDenied}
+                onChange={setProjectDefault}
+              />
+            )}
+            <EffortDefaultMenu
+              layer="thread"
+              label={scopeLabel.thread}
+              value={threadLock}
+              levels={levels}
+              disabled={traits.modelIsUnavailable || threadDenied}
+              onChange={setThreadLock}
+            />
+          </div>
+        </div>
       </MenuPopup>
     </Menu>
   );

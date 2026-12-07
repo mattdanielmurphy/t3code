@@ -714,7 +714,7 @@ Claude and Codex support Auto and fixed effort levels. The web composer offers a
   - `apps/web/src/components/settings/ScopedSwitch.tsx`: `ScopedSwitch`
   - `apps/web/src/components/settings/settingsLayout.tsx`: `SettingsRow`
   - `apps/web/src/components/settings/useScopedSettings.ts`: `useScopedSettings`, `useUpdateScopedSettings`
-  - `apps/web/src/components/ui/menu.tsx`: `Menu`, `MenuGroup`, `MenuGroupLabel`, `MenuPopup`, `MenuRadioGroup`, `MenuRadioItem`, `MenuRadioItemIndicator`, `MenuSeparator`, `MenuSub`, `MenuSubPopup`, `MenuSubTrigger`, `MenuTrigger`
+  - `apps/web/src/components/ui/menu.tsx`: `Menu`, `MenuGroup`, `MenuGroupLabel`, `MenuPopup`, `MenuRadioGroup`, `MenuRadioItem`, `MenuRadioItemIndicator`, `MenuSub`, `MenuSubPopup`, `MenuSubTrigger`, `MenuTrigger`
   - `apps/web/src/components/ui/tooltip.tsx`: `Tooltip`, `TooltipPopup`, `TooltipTrigger`
   - `apps/web/src/composerDraftStore.ts`: `useComposerDraftStore`, `DraftId`, `useComposerThreadDraft`
   - `apps/web/src/hooks/useSettings.ts`: `useEnvironmentSettings`
