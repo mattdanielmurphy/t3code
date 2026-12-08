@@ -122,6 +122,8 @@ export function stageUpstream(kind: "mobile" | "relay") {
       if (
         name.endsWith("Contract.ts") ||
         [
+          "ambiguityCheck.ts",
+          "classifierModels.ts",
           "taskDraftBridge.ts",
           "taskDraftTransport.ts",
           "taskDraftNotice.ts",
