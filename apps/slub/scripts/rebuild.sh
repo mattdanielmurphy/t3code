@@ -7,24 +7,26 @@ if [[ "${1:-}" != --worker ]]; then
     exec /bin/zsh -l "$SCRIPT" --worker "$@"
   fi
   if [[ "${1:-}" == --foreground ]]; then
-    # Manual fallback: same steps, with the output in this terminal as well as the log.
-    mkdir -p "$HOME/.slub"
-    /bin/zsh -l "$SCRIPT" --worker 2>&1 | tee -a "$HOME/.slub/rebuild.log"
-    exit ${pipestatus[1]}
+    exec /bin/zsh -l "$SCRIPT" --worker --foreground
   fi
   if (( $# )); then
     echo "Usage: $0 [--foreground | --dry-run [--fail-build|--fail-package]]" >&2
     exit 2
   fi
   mkdir -p "$HOME/.slub"
-  nohup /usr/bin/perl -e 'use POSIX "setsid"; setsid() >= 0 or die "setsid: $!"; exec @ARGV or die "exec: $!"' -- /bin/zsh -l "$SCRIPT" --worker >>"$HOME/.slub/rebuild.log" 2>&1 </dev/null &!
+  nohup /usr/bin/perl -e 'use POSIX "setsid"; setsid() >= 0 or die "setsid: $!"; exec @ARGV or die "exec: $!"' -- /bin/zsh -l "$SCRIPT" --worker >/dev/null 2>&1 </dev/null &!
   echo "Rebuilding Slub Code in the background. Log: ~/.slub/rebuild.log"
   exit 0
 fi
 shift
 
 DRY_RUN=false
+FOREGROUND=false
 FAIL_STEP=""
+if [[ "${1:-}" == --foreground ]]; then
+  FOREGROUND=true
+  shift
+fi
 if [[ "${1:-}" == --dry-run ]]; then
   DRY_RUN=true
   shift
@@ -43,6 +45,17 @@ zmodload zsh/system
 if ! zsystem flock -t 0 -f lock_fd "$HOME/.slub/rebuild.lock"; then
   echo "A Slub Code rebuild is already running. See ~/.slub/rebuild.log"
   exit 0
+fi
+
+if ! $DRY_RUN; then
+  source "${SCRIPT:h}/bound-log.sh"
+  LOG="$HOME/.slub/rebuild.log"
+  slub_bound_log "$LOG" || echo "Could not trim the Slub rebuild log" >&2
+  if $FOREGROUND; then
+    exec > >(/usr/bin/tee -a "$LOG") 2>&1
+  else
+    exec >> "$LOG" 2>&1
+  fi
 fi
 
 notify() {

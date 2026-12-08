@@ -41,6 +41,7 @@
     "features": "bun scripts/features.ts",
     "icon": "bun scripts/icon.ts",
     "smoke": "bun scripts/smoke.ts",
+    "setup-search": "bun scripts/setup-qmd.ts",
     "seed-groq-key": "node scripts/seed-groq-key.ts"
   },
   "dependencies": {

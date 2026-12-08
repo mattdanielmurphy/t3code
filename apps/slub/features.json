@@ -2,6 +2,76 @@
   "$comment": "Every Slub feature. scripts/features.ts renders SLUB_FEATURES.md from this file, overrides.json and the overlay source imports; tests/features.test.ts fails when an override or overlay source file belongs to no feature.",
   "features": [
     {
+      "id": "qmd-document-search",
+      "name": "Local document search for agents",
+      "summary": "Slub checks for QMD on desktop launch and first search, refreshes its local index, and exposes the selected Markdown collections to agents running on the host.",
+      "area": "Host agent tools and setup",
+      "files": ["qmdSearchMcp.ts", "scripts/setup-qmd.ts"],
+      "upstream": ["apps/server/src/mcp/McpHttpServer.ts"],
+      "keywords": ["QMD", "local search", "document collections"]
+    },
+    {
+      "id": "ambiguity-review",
+      "name": "Draft wording check",
+      "summary": "Check wording reads the whole draft and offers two ways to clarify a single consequential ambiguity. The quoted phrase is underlined. The draft changes only when you pick a reading.",
+      "area": "Web and desktop composer",
+      "files": ["AmbiguityReview.tsx", "ambiguityCheck.ts", "ambiguityCheckServer.ts"],
+      "upstream": [
+        "apps/web/src/components/chat/ChatComposer.tsx",
+        "apps/web/src/index.css",
+        "apps/server/src/ws.ts",
+        "apps/server/src/observability/RpcInstrumentation.ts",
+        "packages/client-runtime/src/state/server.ts",
+        "packages/contracts/src/rpc.ts",
+        "packages/contracts/src/clientRpcPermissions.ts"
+      ],
+      "keywords": ["ambiguity", "wording check", "clarify"]
+    },
+    {
+      "id": "settle-after-reply",
+      "name": "Settle after a completed reply",
+      "summary": "An action below the latest completed reply settles the thread using the same action as the shortcut. It appears only when the thread is clear of active work and questions.",
+      "area": "Web and desktop conversation",
+      "files": [],
+      "upstream": ["apps/web/src/components/ChatView.tsx"],
+      "keywords": ["settle after reply", "conversation footer"]
+    },
+    {
+      "id": "visible-provider-install",
+      "name": "Visible agent installation",
+      "summary": "Agent setup scrolls into view, shows whether the command is waiting or running, and refreshes the agent status when it ends. An explicit recheck leaves terminal output available.",
+      "area": "First-run agent setup",
+      "files": [],
+      "upstream": [
+        "apps/web/src/components/onboarding/WelcomePage.tsx",
+        "apps/server/src/provider/Drivers/ClaudeHome.ts",
+        "apps/web/src/onboarding/providerReadiness.logic.ts"
+      ],
+      "keywords": ["agent installation", "onboarding terminal"]
+    },
+    {
+      "id": "inline-claude-images",
+      "name": "Inline screenshots in Claude messages",
+      "summary": "Screenshots pasted at the cursor are sent next to their label, even when names match. Claude skill commands retain their required attachment order.",
+      "area": "Claude agent messages on all clients",
+      "files": ["inlineClaudeImages.ts"],
+      "upstream": ["apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts"],
+      "keywords": ["screenshots", "inline attachments", "image chips"]
+    },
+    {
+      "id": "diagnostic-log-retention",
+      "name": "Bounded diagnostic logs",
+      "summary": "Provider event logs use a shared 128 MiB and seven-day budget. Desktop and server trace writers keep three rotations by default. Conversation history and drafts stay in the database and use their own retention rules.",
+      "area": "Server and desktop logging",
+      "files": [],
+      "upstream": [
+        "apps/server/src/provider/EventNdjsonLogger.ts",
+        "apps/server/src/cli/config.ts",
+        "apps/desktop/src/app/DesktopObservability.ts"
+      ],
+      "keywords": ["diagnostic logs", "log retention", "trace rotation"]
+    },
+    {
       "id": "chatgpt-voice",
       "name": "ChatGPT Voice panel on Mac",
       "summary": "Opens ChatGPT in a dedicated panel from the toolbar or macOS app menu. Sign-in lives in a persistent browser profile. Hiding keeps the page and an ongoing call open, while closing the page releases the microphone and turns off preloading. After first use, Slub warms the page at idle on later launches. The panel can open ChatGPT in the default browser if the embedded page fails.",
@@ -20,10 +90,11 @@
     {
       "id": "local-self-update",
       "name": "Automatic local branch updates",
-      "summary": "An opt-in launch agent (a branch change or every five minutes) builds each new commit on the local slub branch in a dedicated detached worktree once the branch has been still for a minute, replacing a stale or older package. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer. The existing sidebar update pill shows progress and errors and installs the prebuilt package (or queues the install while building), confirming only when threads are running. When nothing is running, a one-tap Restart now offer appears on returning to the window or starting a thread. Failed updates open a dialog from the sidebar or slubcode://update-failure, with a bounded log excerpt, copy and dismiss actions, and a remembered fix thread in the owner checkout.",
+      "summary": "An opt-in launch agent (a branch change or every five minutes) builds each new commit on the local slub branch in a dedicated detached worktree once the branch has been still for a minute, replacing a stale or older package. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer. The existing sidebar update pill shows progress and errors and installs the prebuilt package (or queues the install while building), confirming only when threads are running. When nothing is running, a one-tap Restart now offer appears on returning to the window or starting a thread. Failed updates open a dialog from the sidebar or slubcode://update-failure, with a bounded log excerpt, copy and dismiss actions, and a remembered fix thread in the owner checkout. Update and rebuild logs retain their recent tail once they cross 4 MiB.",
       "area": "Local macOS build and install workflow",
       "files": [
         "scripts/self-update.sh",
+        "scripts/bound-log.sh",
         "scripts/switch-over.sh",
         "selfUpdateContract.ts",
         "selfUpdateServer.ts",
@@ -861,9 +932,10 @@
       "name": "Chat code actions",
       "summary": "Copy inline code on hover or keyboard focus, run standalone command spans with the existing compact command block, and copy code-only selections without Markdown markers. Project tags own the composer hash trigger.",
       "area": "Chat Markdown and composer project tags",
-      "files": ["InlineCode.tsx"],
+      "files": ["InlineCode.tsx", "snippetCommand.ts"],
       "upstream": [
         "apps/web/src/components/ChatMarkdown.tsx",
+        "apps/web/src/components/chat/MarkdownCodeBlock.tsx",
         "apps/web/src/index.css",
         "apps/web/src/markdown-clipboard.ts",
         "packages/shared/src/composerTrigger.ts"

@@ -89,6 +89,8 @@ zsystem flock -t $LOCK_WAIT -f update_fd "$SLUB_HOME/self-update.lock" || {
 }
 : >> "$SLUB_HOME/rebuild.lock"
 zsystem flock -t 0 -f rebuild_fd "$SLUB_HOME/rebuild.lock" || exit 0
+source "${SCRIPT:h}/bound-log.sh"
+slub_bound_log "$SLUB_HOME/self-update.log" || echo "Could not trim the Slub update log" >&2
 exec >> "$SLUB_HOME/self-update.log" 2>&1
 COMMIT=""
 TRAPEXIT() {

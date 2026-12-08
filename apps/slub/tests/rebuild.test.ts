@@ -49,6 +49,26 @@ function dryRun(env: NodeJS.ProcessEnv, ...args: string[]) {
   });
 }
 
+it("bounds the updater log and starts the retained copy on a complete line", () => {
+  const { home } = fixture();
+  const log = NodePath.join(home, ".slub/self-update.log");
+  const line = `${"test line ".repeat(64)}\n`;
+  NodeFS.writeFileSync(log, line.repeat(9000) + "Last update marker\n");
+  const result = NodeChildProcess.spawnSync("/bin/zsh", [
+    "-c",
+    'source "$1" && slub_bound_log "$2"',
+    "test-log-trimming",
+    NodePath.join(slub, "scripts/bound-log.sh"),
+    log,
+  ]);
+  expect(result.status).toBe(0);
+  const bytes = NodeFS.statSync(log).size;
+  const retained = NodeFS.readFileSync(log, "utf8");
+  expect(bytes).toBeLessThanOrEqual(2 * 1024 * 1024);
+  expect(retained.startsWith(line)).toBe(true);
+  expect(retained.endsWith("Last update marker\n")).toBe(true);
+});
+
 it("loads the login PATH, puts the working Node first and prints the ordered steps without running them", () => {
   const { env, bin } = fixture();
   const result = dryRun(env);

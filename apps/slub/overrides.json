@@ -1149,6 +1149,22 @@
         {
           "before": "  WsServerSlubProjectGuessRpc,\n",
           "after": "  WsServerSlubProjectGuessRpc,\n  WsServerSlubQuestionCheckRpc,\n"
+        },
+        {
+          "before": "} from \"../../../apps/slub/questionAnswerCheckContract.ts\";\n",
+          "after": "} from \"../../../apps/slub/questionAnswerCheckContract.ts\";\nimport { AmbiguityCheckInput, AmbiguityCheckResult } from \"../../../apps/slub/ambiguityCheck.ts\";\n"
+        },
+        {
+          "before": "  serverSlubQuestionCheck: \"server.slubQuestionCheck\",\n",
+          "after": "  serverSlubQuestionCheck: \"server.slubQuestionCheck\",\n  serverSlubAmbiguityCheck: \"server.slubAmbiguityCheck\",\n"
+        },
+        {
+          "before": "const WsServerSlubQuestionCheckRpc = Rpc.make(",
+          "after": "const WsServerSlubAmbiguityCheckRpc = Rpc.make(WS_METHODS.serverSlubAmbiguityCheck, {\n  payload: AmbiguityCheckInput,\n  success: AmbiguityCheckResult,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubQuestionCheckRpc = Rpc.make("
+        },
+        {
+          "before": "  WsServerSlubQuestionCheckRpc,\n",
+          "after": "  WsServerSlubQuestionCheckRpc,\n  WsServerSlubAmbiguityCheckRpc,\n"
         }
       ]
     },
@@ -1184,6 +1200,10 @@
         {
           "before": "  [WS_METHODS.serverSlubProjectGuess]: AuthOrchestrationOperateScope,\n",
           "after": "  [WS_METHODS.serverSlubProjectGuess]: AuthOrchestrationOperateScope,\n  // A check sends the typed message to a model service, so it needs the same scope as writing one.\n  [WS_METHODS.serverSlubQuestionCheck]: AuthOrchestrationOperateScope,\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubQuestionCheck]: AuthOrchestrationOperateScope,\n",
+          "after": "  [WS_METHODS.serverSlubQuestionCheck]: AuthOrchestrationOperateScope,\n  [WS_METHODS.serverSlubAmbiguityCheck]: AuthOrchestrationOperateScope,\n"
         }
       ]
     },
@@ -1219,6 +1239,10 @@
         {
           "before": "  [WS_METHODS.serverSlubProjectGuess]: \"server\",\n",
           "after": "  [WS_METHODS.serverSlubProjectGuess]: \"server\",\n  [WS_METHODS.serverSlubQuestionCheck]: \"server\",\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubQuestionCheck]: \"server\",\n",
+          "after": "  [WS_METHODS.serverSlubQuestionCheck]: \"server\",\n  [WS_METHODS.serverSlubAmbiguityCheck]: \"server\",\n"
         }
       ]
     },
@@ -1298,6 +1322,14 @@
         {
           "before": "        [WS_METHODS.serverSlubProjectGuess]: (input) => slubProjectGuessEffect(input),\n",
           "after": "        [WS_METHODS.serverSlubProjectGuess]: (input) => slubProjectGuessEffect(input),\n        [WS_METHODS.serverSlubQuestionCheck]: (input) => slubQuestionCheckEffect(input, serverSettings),\n"
+        },
+        {
+          "before": "import { slubQuestionCheckEffect } from \"../../slub/questionAnswerCheckServer.ts\";\n",
+          "after": "import { slubQuestionCheckEffect } from \"../../slub/questionAnswerCheckServer.ts\";\nimport { slubAmbiguityCheckEffect } from \"../../slub/ambiguityCheckServer.ts\";\n"
+        },
+        {
+          "before": "        [WS_METHODS.serverSlubQuestionCheck]: (input) => slubQuestionCheckEffect(input, serverSettings),\n",
+          "after": "        [WS_METHODS.serverSlubQuestionCheck]: (input) => slubQuestionCheckEffect(input, serverSettings),\n        [WS_METHODS.serverSlubAmbiguityCheck]: (input) => slubAmbiguityCheckEffect(input, serverSettings),\n"
         }
       ]
     },
@@ -1333,6 +1365,10 @@
         {
           "before": "      tag: WS_METHODS.serverSlubProjectGuess,\n    }),\n",
           "after": "      tag: WS_METHODS.serverSlubProjectGuess,\n    }),\n    slubQuestionCheck: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-question-check\",\n      tag: WS_METHODS.serverSlubQuestionCheck,\n    }),\n"
+        },
+        {
+          "before": "    slubQuestionCheck: createEnvironmentRpcCommand(runtime, {",
+          "after": "    slubAmbiguityCheck: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-ambiguity-check\",\n      tag: WS_METHODS.serverSlubAmbiguityCheck,\n    }),\n    slubQuestionCheck: createEnvironmentRpcCommand(runtime, {"
         }
       ]
     },
@@ -2322,6 +2358,14 @@
         {
           "before": "                </ComposerContextActionsContext>\n                {showMobilePendingAnswerActions ? (",
           "after": "                </ComposerContextActionsContext>\n                {composerAttachButton && !dictationTakesFooter ? (\n                  <div className=\"absolute -end-2 top-0 flex h-8 w-10 items-center justify-center\">\n                    {composerAttachButton}\n                  </div>\n                ) : null}\n                {showMobilePendingAnswerActions ? ("
+        },
+        {
+          "before": "import { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\n",
+          "after": "import { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\nimport { AmbiguityReview } from \"../../../../slub/AmbiguityReview\";\n"
+        },
+        {
+          "before": "            <ComposerPromptLengthValidation\n",
+          "after": "            {canOperateThread && !isComposerCollapsedMobile && !activePendingProgress ? (\n              <AmbiguityReview\n                key={composerDraftTargetKey}\n                draft={prompt}\n                environmentId={environmentId}\n                apply={(start, end, replacement, excerpt) =>\n                  applyPromptReplacementStable(start, end, replacement, { expectedText: excerpt })\n                }\n              />\n            ) : null}\n            <ComposerPromptLengthValidation\n"
         }
       ]
     },
@@ -3995,6 +4039,34 @@
         {
           "before": "\"pointer-events-none absolute inset-0 z-20 flex items-center [@media(max-height:34rem)]:items-end\"",
           "after": "\"pointer-events-none absolute inset-0 z-20 flex items-center sm:grid sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:items-end [@media(max-height:34rem)]:flex [@media(max-height:34rem)]:items-end\""
+        },
+        {
+          "before": "  const timelineFooter =\n",
+          "after": "  const offerSettle =\n    !embedded &&\n    isServerThread &&\n    canOperateThread &&\n    activeLatestRun?.status === \"completed\" &&\n    !isWorking &&\n    !hasThreadNow &&\n    activeThreadShell?.settledOverride !== \"settled\" &&\n    activePendingApproval === null &&\n    activePendingUserInput === null &&\n    !activeThreadShell?.hasPendingUserInput &&\n    (activeThread?.openQuestions?.length ?? 0) === 0 &&\n    pendingBackgroundTasks.length === 0 &&\n    pendingHandoff === null &&\n    pendingGuestMessageCount === 0 &&\n    !hasQueuedTurns;\n  const timelineFooter =\n"
+        },
+        {
+          "before": "    pendingGuestMessageCount === 0 &&\n    !hasQueuedTurns ? null : (",
+          "after": "    pendingGuestMessageCount === 0 &&\n    !hasQueuedTurns &&\n    !offerSettle ? null : ("
+        },
+        {
+          "before": "        {hasQueuedTurns ? queuedRunsControl : null}\n",
+          "after": "        {hasQueuedTurns ? queuedRunsControl : null}\n        {offerSettle ? (\n          <div className=\"chat-content-lane\">\n            <Button\n              type=\"button\"\n              size=\"xs\"\n              variant=\"outline\"\n              onClick={() => threadLifecycleShortcuts[\"thread.settle\"]()}\n            >\n              {gt(\"Settle thread\")}\n            </Button>\n          </div>\n        ) : null}\n"
+        },
+        {
+          "before": "import { ThreadNow } from \"./chat/ThreadNow\";\n",
+          "after": "import { ThreadNow } from \"./chat/ThreadNow\";\nimport { Button } from \"./ui/button\";\n"
+        },
+        {
+          "before": "import { Button } from \"./ui/button\";\n",
+          "after": "import { CircleCheckIcon } from \"lucide-react\";\nimport { Button } from \"./ui/button\";\n"
+        },
+        {
+          "before": "              {gt(\"Settle thread\")}\n",
+          "after": "              <CircleCheckIcon aria-hidden=\"true\" />\n              {gt(\"Settle thread\")}\n"
+        },
+        {
+          "before": "    canOperateThread &&\n    activeLatestRun?.status === \"completed\" &&",
+          "after": "    canOperateThread &&\n    serverConfig !== null &&\n    activeLatestRun?.status === \"completed\" &&"
         }
       ]
     },
@@ -4150,6 +4222,10 @@
         {
           "before": "@import \"tailwindcss\";",
           "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] pe-20 sm:pe-19 -end-2 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size]\");"
+        },
+        {
+          "before": "@source \"../../slub/InlineCode.tsx\";\n",
+          "after": "@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/AmbiguityReview.tsx\";\n"
         }
       ]
     },
@@ -4306,6 +4382,14 @@
         {
           "before": "export const layerTools = Layer.mergeAll(",
           "after": "import * as SlubTaskDraftMcp from \"../../../slub/taskDraftMcp.ts\";\n\nexport const layerSlubTaskDraftToolkit = toolkitRegistration(SlubTaskDraftMcp.TaskDraftToolkit, SlubTaskDraftMcp.layer);\n\nexport const layerTools = Layer.mergeAll(\n  layerSlubTaskDraftToolkit,"
+        },
+        {
+          "before": "import * as SlubTaskDraftMcp from \"../../../slub/taskDraftMcp.ts\";\n",
+          "after": "import * as SlubTaskDraftMcp from \"../../../slub/taskDraftMcp.ts\";\nimport * as SlubQmdSearch from \"../../../slub/qmdSearchMcp.ts\";\n"
+        },
+        {
+          "before": "export const layerTools = Layer.mergeAll(\n  layerSlubTaskDraftToolkit,",
+          "after": "const layerSlubQmdSearch = toolkitRegistration(SlubQmdSearch.QmdSearchToolkit, SlubQmdSearch.layer);\n\nexport const layerTools = Layer.mergeAll(\n  layerSlubTaskDraftToolkit,\n  layerSlubQmdSearch,"
         }
       ]
     },
@@ -4626,6 +4710,154 @@
         {
           "before": "    runtimeTabId,\n    // oxlint-disable-next-line react/exhaustive-effect-dependencies",
           "after": "    runtimeTabId,\n    input.localOnly,\n    // oxlint-disable-next-line react/exhaustive-effect-dependencies"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/provider/EventNdjsonLogger.ts",
+      "blob": "5a7b3578578f126759665b8c7c67fd6e825816fd",
+      "reason": "Keep enough diagnostics to investigate a failure without letting high-volume logs consume hundreds of megabytes.",
+      "edits": [
+        {
+          "before": "const DEFAULT_MAX_TOTAL_BYTES = 512 * MEBIBYTE;",
+          "after": "const DEFAULT_MAX_TOTAL_BYTES = 128 * MEBIBYTE;"
+        },
+        {
+          "before": "const DEFAULT_MAX_AGE_MS = 14 * DAY_MS;",
+          "after": "const DEFAULT_MAX_AGE_MS = 7 * DAY_MS;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/cli/config.ts",
+      "blob": "3f0d2c4ef3f4ffad5ff869f155794c1089d38ba5",
+      "reason": "Keep enough diagnostics to investigate a failure without letting high-volume logs consume hundreds of megabytes.",
+      "edits": [
+        {
+          "before": "export const traceMaxFilesConfig = Config.Int(\"T3CODE_TRACE_MAX_FILES\").pipe(\n  Config.withDefault(10),",
+          "after": "export const traceMaxFilesConfig = Config.Int(\"T3CODE_TRACE_MAX_FILES\").pipe(\n  Config.withDefault(3),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/desktop/src/app/DesktopObservability.ts",
+      "blob": "16192fff46de84d303f070effc4ee0a5cc971b7b",
+      "reason": "Keep enough diagnostics to investigate a failure without letting high-volume logs consume hundreds of megabytes.",
+      "edits": [
+        {
+          "before": "const DESKTOP_LOG_FILE_MAX_FILES = 10;",
+          "after": "const DESKTOP_LOG_FILE_MAX_FILES = 3;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/MarkdownCodeBlock.tsx",
+      "blob": "470a8e0904e8a59df4166d8376e44507edf12004",
+      "reason": "Run explicitly fenced Python and JavaScript in the existing user-invoked terminal surface.",
+      "edits": [
+        {
+          "before": "export function MarkdownCodeBlock({",
+          "after": "import { snippetCommand } from \"../../../../slub/snippetCommand\";\n\nexport function MarkdownCodeBlock({"
+        },
+        {
+          "before": "  const command = code.trim();\n  const canRun =",
+          "after": "  const command = code.trim();\n  const interpreterCommand = snippetCommand(language, code);\n  const canRun ="
+        },
+        {
+          "before": "    isRunnableCommandLanguage(language, command) &&\n    code.endsWith(\"\\n\") &&\n    command.length > 0 &&\n    !command.endsWith(\"\\\\\") &&\n    // Control and invisible format characters (bidi overrides, zero-width) can\n    // make the rendered command differ from what the terminal would receive.\n    !/[\\p{Cc}\\p{Cf}]/u.test(code.slice(0, -1));",
+          "after": "    (interpreterCommand !== null ||\n      (isRunnableCommandLanguage(language, command) &&\n        code.endsWith(\"\\n\") &&\n        command.length > 0 &&\n        !command.endsWith(\"\\\\\") &&\n        // Keep hidden characters out of literal shell commands.\n        !/[\\p{Cc}\\p{Cf}]/u.test(code.slice(0, -1))));"
+        },
+        {
+          "before": "onClick={() => onRunShellCommand(command)}\n                aria-label={gt(\"Run in terminal\")}",
+          "after": "onClick={() => onRunShellCommand(interpreterCommand ?? command)}\n                aria-label={gt(\"Run in terminal\")}"
+        },
+        {
+          "before": "onClick={() => onRunShellCommand(command)}\n                  aria-label={gt(\"Run in terminal\")}",
+          "after": "onClick={() => onRunShellCommand(interpreterCommand ?? command)}\n                  aria-label={gt(\"Run in terminal\")}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/onboarding/WelcomePage.tsx",
+      "blob": "a5a46efb19d17e3d99980efbef0eeb919934e548",
+      "reason": "Keep provider setup and the post-install check visible without restarting the app.",
+      "edits": [
+        {
+          "before": "          onCommandFinished={() =>\n            void refreshProviders({\n              environmentId,\n              input: { instanceId: terminalSession.providerInstanceId },\n            })\n          }",
+          "after": "          onCommandFinished={async () => {\n            const result = await refreshProviders({\n              environmentId,\n              input: { instanceId: terminalSession.providerInstanceId },\n            });\n            return result._tag === \"Success\";\n          }}"
+        },
+        {
+          "before": "  readonly onCommandFinished: () => void;",
+          "after": "  readonly onCommandFinished: () => Promise<boolean>;"
+        },
+        {
+          "before": "  const commandStartedRef = useRef(false);\n  const handleCommandFinished = useEffectEvent(onCommandFinished);",
+          "after": "  const commandStartedRef = useRef(false);\n  const [recheck, setRecheck] = useState<\"idle\" | \"checking\" | \"checked\" | \"failed\">(\"idle\");\n  const checkAgent = async () => {\n    setRecheck(\"checking\");\n    try {\n      setRecheck(await onCommandFinished() ? \"checked\" : \"failed\");\n    } catch {\n      setRecheck(\"failed\");\n    }\n  };\n  const handleCommandFinished = useEffectEvent(checkAgent);"
+        },
+        {
+          "before": "      handleCommandFinished();",
+          "after": "      void handleCommandFinished();"
+        },
+        {
+          "before": "    <div\n      data-thread-terminal-drawer\n      className=\"mt-4 overflow-hidden rounded-lg border border-border/70 bg-background text-foreground\"\n    >",
+          "after": "    <div\n      ref={revealOnMount}\n      data-thread-terminal-drawer\n      className=\"mt-4 overflow-hidden rounded-lg border border-border/70 bg-background text-foreground\"\n    >"
+        },
+        {
+          "before": "        <span className=\"text-2xs font-medium text-muted-foreground\">\n          {!canOperateTerminal ? (\n            gt(\"This connection cannot control terminals.\")\n          ) : setupState === \"writeFailed\" ? (",
+          "after": "        <span role=\"status\" className=\"text-xs font-medium text-muted-foreground\">\n          {!canOperateTerminal ? (\n            gt(\"This connection cannot control terminals.\")\n          ) : commandRunning ? (\n            gt(\"Running setup… Output appears below.\")\n          ) : recheck === \"checking\" ? (\n            gt(\"Checking the agent…\")\n          ) : recheck === \"checked\" ? (\n            gt(\"Check complete. See the agent status above.\")\n          ) : recheck === \"failed\" ? (\n            gt(\"Could not refresh the agent status.\")\n          ) : setupState === \"writeFailed\" ? ("
+        },
+        {
+          "before": "          <Button size=\"xs\" variant=\"ghost-muted\" onClick={onClose}>",
+          "after": "          {terminalReady && !commandRunning && recheck !== \"idle\" ? (\n            <Button\n              size=\"xs\"\n              variant=\"ghost\"\n              disabled={recheck === \"checking\" || !canOperateTerminal}\n              onClick={() => void checkAgent()}\n            >\n              <T>Check again</T>\n            </Button>\n          ) : null}\n          <Button size=\"xs\" variant=\"ghost-muted\" onClick={onClose}>"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/provider/Drivers/ClaudeHome.ts",
+      "blob": "d5931a9f0f9682a01fb8e285302e09166d27b661",
+      "reason": "Find Claude’s native installer directory even when the desktop login PATH has not been reloaded.",
+      "edits": [
+        {
+          "before": "  const resolvedBaseEnv = baseEnv ?? process.env;\n",
+          "after": "  const base = baseEnv ?? process.env;\n  const platform = yield* HostProcess.Platform;\n  const home = yield* HostProcess.HomeDirectory;\n  const nativeInstallerBin = `${home}/.local/bin`;\n  const currentPath = base.PATH ?? \"/usr/bin:/bin\";\n  const resolvedBaseEnv =\n    platform === \"win32\" || currentPath.split(\":\").includes(nativeInstallerBin)\n      ? base\n      : { ...base, PATH: `${currentPath}:${nativeInstallerBin}` };\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
+      "blob": "194ff5572c207fad96a684798206d79b801e2bc3",
+      "reason": "Send native Claude screenshots directly after their inline composer labels, preserving skill dispatch ordering.",
+      "edits": [
+        {
+          "before": "import { isWorkspaceImagePreviewPath } from \"@t3tools/shared/filePreview\";\n",
+          "after": "import { isWorkspaceImagePreviewPath } from \"@t3tools/shared/filePreview\";\nimport { inlineClaudeImagePlacements } from \"../../../../slub/inlineClaudeImages.ts\";\n"
+        },
+        {
+          "before": "  const images = new Map<number, ClaudeUserContentBlock>();\n",
+          "after": "  const placements = dispatch ? [] : inlineClaudeImagePlacements(textWithAttachmentPaths);\n  const inlineIds = new Set(placements.map(({ id }) => id));\n  const attachedInlineImages = new Map<string, ClaudeUserContentBlock>();\n  const images = new Map<number, ClaudeUserContentBlock>();\n"
+        },
+        {
+          "before": "  input.pdfReservation.budget.pending.bytes += textBytes;\n  input.pdfReservation.bytes += textBytes;\n",
+          "after": "  // Each inline image can split one text block into two SDK blocks.\n  const reservedTextBytes = textBytes + placements.length * 40;\n  input.pdfReservation.budget.pending.bytes += reservedTextBytes;\n  input.pdfReservation.bytes += reservedTextBytes;\n"
+        },
+        {
+          "before": "    const image = images.get(index);\n    if (image !== undefined) content.push(image);\n",
+          "after": "    const image = images.get(index);\n    if (image === undefined) continue;\n    if (inlineIds.has(attachment.id)) attachedInlineImages.set(attachment.id, image);\n    else content.push(image);\n"
+        },
+        {
+          "before": "    content.push({ type: \"text\", text: textWithAttachmentPaths });\n",
+          "after": "    let cursor = 0;\n    for (const { id, after } of placements) {\n      const image = attachedInlineImages.get(id);\n      if (image === undefined) continue;\n      content.push({ type: \"text\", text: textWithAttachmentPaths.slice(cursor, after) }, image);\n      cursor = after;\n    }\n    const trailingText = textWithAttachmentPaths.slice(cursor);\n    if (trailingText.length > 0) content.push({ type: \"text\", text: trailingText });\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/onboarding/providerReadiness.logic.ts",
+      "blob": "43b0102d8816faf26b258a92d6e3dc59e8445195",
+      "reason": "Claude sign-in finds the native installer binary without reopening the desktop app.",
+      "edits": [
+        {
+          "before": "    return `${quoteProviderBinary(binaryPath, \"claude\", platform)} auth login`;",
+          "after": "    const cli = quoteProviderBinary(binaryPath, \"claude\", platform);\n    if (cli === \"claude\" && (platform === \"darwin\" || platform === \"linux\")) {\n      return `PATH=\"$PATH:$HOME/.local/bin\" claude auth login`;\n    }\n    return `${cli} auth login`;"
         }
       ]
     }

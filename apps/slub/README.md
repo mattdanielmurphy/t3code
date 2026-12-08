@@ -130,6 +130,17 @@ refuses when its key differs from the installed app's; then the change needs a f
 does not match its own, so a newer app never runs an older web bundle. `--home` and
 `--app` point it at a test home and package instead of `~/.slub` and `/Applications`.
 
+## Local document search
+
+Slub Code checks for QMD in the background when the desktop host starts. The
+`t3_qmd_search` agent tool returns paths and titles from its own `slub-code`
+index. Only folders explicitly added to that index are searchable. It uses
+keyword search and refreshes the index at startup and during later searches.
+
+From `apps/slub`, add a Markdown folder with
+`bun run setup-search collection-name /path/to/docs`. Run `bun run setup-search`
+to see the local index status. Each host has its own collections.
+
 ## Automatic updates from your local branch
 
 From `apps/slub`, opt in with `bun run self-update --install`. The launch agent runs
