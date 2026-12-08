@@ -22,18 +22,22 @@ it("copies inline code with a keyboard reachable overlay without changing its wi
   expect(write).toHaveBeenCalledWith("hello world");
 });
 
-it("runs a standalone inline command through the compact block but leaves sentences inline", async () => {
+it.each([false, true])("runs commands on their own line with lineBreaks=%s", async (lineBreaks) => {
+  const openCommand = "open https://study.slub.cc/";
   const run = vi.fn();
   await using screen = await render(
     <ChatMarkdown
       cwd="/project"
-      text={'`git status`\n\nUse `git diff` here.\n\n`a value`\n\n`bumblebee "hello there"`'}
+      lineBreaks={lineBreaks}
+      text={`\`git status\`\n\nUse \`git diff\` here.\n\nFable built the UI and animation.\n\`${openCommand}\`\nSee the result above.\n\n\`a value\`\n\n\`bumblebee "hello there"\``}
       onRunShellCommand={run}
     />,
   );
-  await userEvent.click(screen.getByRole("button", { name: "Run in terminal" }).first());
-  expect(run).toHaveBeenCalledExactlyOnceWith("git status");
-  expect(screen.container.querySelectorAll("[data-codeblock-line]")).toHaveLength(2);
+  const runButtons = screen.getByRole("button", { name: "Run in terminal" });
+  await userEvent.click(runButtons.first());
+  await userEvent.click(runButtons.nth(1));
+  expect(run.mock.calls).toEqual([["git status"], [openCommand]]);
+  expect(screen.container.querySelectorAll("[data-codeblock-line]")).toHaveLength(3);
   expect(screen.container.querySelectorAll("p code")).toHaveLength(2);
 });
 

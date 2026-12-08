@@ -4215,7 +4215,11 @@
       "edits": [
         {
           "before": "import { m } from \"../i18n/messages\";",
-          "after": "import { InlineCode, isStandaloneInlineCommand } from \"../../../slub/InlineCode\";\nimport { m } from \"../i18n/messages\";"
+          "after": "import { InlineCode, isStandaloneInlineCommand, withInlineCommandBlocks } from \"../../../slub/InlineCode\";\nimport { m } from \"../i18n/messages\";"
+        },
+        {
+          "before": "? renderHastWithIslands(entry.tree, markdownIslandOptions(islandState))",
+          "after": "? renderHastWithIslands(\n            islandState.onRunShellCommand && !islandState.isStreaming\n              ? withInlineCommandBlocks(entry.tree)\n              : entry.tree,\n            markdownIslandOptions(islandState),\n          )"
         },
         {
           "before": "p: function MarkdownParagraph({ node: _node, children, ...props }) {\n    const { skills, threadRef, environmentId } = use(ChatMarkdownRendererContext);",
