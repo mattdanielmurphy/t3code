@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 55 features covering 212 upstream overrides.
+Pinned to T3 v0.1.13: 56 features covering 214 upstream overrides.
 
 ## Local document search for agents
 
@@ -506,6 +506,17 @@ Settings rows show a dot and "Default: …" when changed; the owner can make a v
   - `packages/contracts/src/index.ts`: `DEFAULT_UNIFIED_SETTINGS`, `ServerSettings`, `EnvironmentId`
   - `packages/contracts/src/settings.ts`: `ClientSettingsSchema`, `ServerSettings`
 - **Keywords the audit matches:** default, vote, changed dot, make this the default, feedback, settings row
+
+## Same-origin MCP approval
+
+The app setup wizard offers a scoped approval code. OAuth approval stays on the selected Slub environment, including its managed tunnel.
+
+- **ID:** `mcp-local-approval`
+- **Overlaps upstream:** MCP authorization redirect and server capabilities
+- **Upstream overrides:**
+  - `apps/server/src/auth/mcpOAuthHttp.ts`: 5 exact edits. Keep MCP approval on the Slub environment that received the validated request.
+  - `apps/server/src/environment/ServerEnvironment.ts`: 1 exact edit. Offer a scoped pairing code in the MCP setup wizard.
+- **Keywords the audit matches:** MCP, OAuth, pairing, approval
 
 ## Slub account and iPhone sign-in
 

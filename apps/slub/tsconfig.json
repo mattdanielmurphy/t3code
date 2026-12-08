@@ -26,6 +26,7 @@
     "taskDraftServer.ts",
     "taskDraftMcp.ts",
     "tests/taskDraftServer.slub.ts",
+    "tests/mcpApproval.slub.ts",
     "tests/taskDraftMcp.slub.ts",
     "tmp",
     "dist",

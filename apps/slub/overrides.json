@@ -2,6 +2,44 @@
   "baseTag": "v0.1.13",
   "overrides": [
     {
+      "upstream": "apps/server/src/auth/mcpOAuthHttp.ts",
+      "blob": "c9ffde0ecda999c1e5da327d9762d9587dc169c4",
+      "reason": "Keep MCP approval on the Slub environment that received the validated request",
+      "edits": [
+        {
+          "before": "import * as Option from \"effect/Option\";\n",
+          "after": ""
+        },
+        {
+          "before": "import { DEFAULT_HOSTED_APP_URL } from \"@t3tools/shared/connectAuth\";\n\nimport * as CloudLink from \"../cloud/CloudLink.ts\";\nimport { agentApprovalAppUrlConfig } from \"../cloud/publicConfig.ts\";\nimport * as ServerEnvironment from \"../environment/ServerEnvironment.ts\";\n",
+          "after": ""
+        },
+        {
+          "before": "const HOSTED_APPROVAL_PATH = \"/approve-agent\";\n",
+          "after": ""
+        },
+        {
+          "before": "    const cloudLink = yield* CloudLink.CloudLink;\n    const serverEnvironment = yield* ServerEnvironment.ServerEnvironmentIdentity;\n    const hostedAppUrl = yield* agentApprovalAppUrlConfig.pipe(\n      Effect.orElseSucceed(() => DEFAULT_HOSTED_APP_URL),\n    );\n    // T3 Connect serves this host, so the owner can approve on the hosted app by signing in there.\n    const hostedApprovalUrl = (issuer: string, search: string) =>\n      cloudLink.linkState().pipe(\n        Effect.flatMap((state) =>\n          state.linked && !state.linkRevoked && state.tunnelHostname === new URL(issuer).hostname\n            ? serverEnvironment.getEnvironmentId.pipe(\n                Effect.map((environmentId) => {\n                  const url = new URL(HOSTED_APPROVAL_PATH, hostedAppUrl);\n                  url.search = search;\n                  url.searchParams.set(\"environment\", environmentId);\n                  return Option.some(url.toString());\n                }),\n              )\n            : Effect.succeedNone,\n        ),\n        Effect.orElseSucceed(Option.none),\n      );\n",
+          "after": ""
+        },
+        {
+          "before": "            // A link needs a plain pairing code, so it stays on this environment's own page.\n            const hosted = authorization.success.client.peerLink\n              ? Option.none()\n              : yield* hostedApprovalUrl(urls.issuer, url.search);\n            return HttpServerResponse.redirect(\n              Option.getOrElse(hosted, () => `${APPROVAL_PAGE_PATH}${url.search}`),\n              { headers },\n            );\n",
+          "after": "            return HttpServerResponse.redirect(`${APPROVAL_PAGE_PATH}${url.search}`, { headers });\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/environment/ServerEnvironment.ts",
+      "blob": "a340037016270d7bbe30577cc0992a0185d5dab9",
+      "reason": "Offer a scoped pairing code in the MCP setup wizard",
+      "edits": [
+        {
+          "before": "mcpHostedApproval: true",
+          "after": "mcpHostedApproval: false"
+        }
+      ]
+    },
+    {
       "upstream": "apps/web/src/speech/browserPcmCapture.ts",
       "blob": "72b4f73dd6e6963cf0522fdb6c0e7eb146e51cb5",
       "reason": "Bounded background transcription without a five-minute capture stop",

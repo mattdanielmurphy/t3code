@@ -6,6 +6,7 @@
     "taskDraftMcp.ts",
     "taskDraftContract.ts",
     "tests/taskDraftServer.slub.ts",
+    "tests/mcpApproval.slub.ts",
     "tests/taskDraftMcp.slub.ts",
     "threadSummaryServer.ts",
     "autoEffortClassifierServer.ts",
