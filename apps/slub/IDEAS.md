@@ -720,3 +720,7 @@ Matt: redesign Slub Code for macOS and iOS so the Slub cotton shirt runs through
 **Take:** strong, and cheap if it stays a look (colour roles, a texture or drawn seams, type) and not a layout change; layout overrides cost hand review on every weekly upgrade. The hidden lining is the best part. Risks: small text on real cloth reads worse than on flat dye, and the olive sidebar reverses the grey one chosen 2026-11-29. Palette sampled from the photos: olive `#4b4433`, sage `#8a816e`, cream `#d8cdb6`, rose `#b8857a`, navy `#1f2933`, lining mauve `#957b89`.
 
 **Status:** round 1 of X-or-Y picks shown 2026-12-07 (material vs tailoring, lining underneath vs inside). Nothing built.
+
+**Round 1 picks (2026-12-07):** tailoring over real cloth, but the stitching was "way too busy"; lining goes inside menus, palettes and sheets. Round 2 shown: one-dye weave (herringbone vs slub) and how far it reaches.
+
+**Also from Matt (2026-12-07):** the composer covers the content behind it. Take: fair; it floats see-through over the timeline. Fold into the redesign as a solid composer the content stops above.
