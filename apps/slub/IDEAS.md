@@ -712,3 +712,11 @@ Size: small
 **Shipped 2026-12-06:** every ⌃⌥-click now also attaches a shot of the whole window, always on. The whole screen is captured in the same instant; "Whole screen instead" (⌘⇧S) in the box swaps it in and the unused one is deleted.
 
 **Shipped 2026-12-06 (later):** the box opens at once (the ~3 s pause was PNG writes before it opened; now only the sent picture is written, at Send). The window or screen shot has the element outlined in blue. The element's picture shows in the box at real size (scaled down only if wider than the box); click it or ⌘M to mark it up with the hud-kit annotator, and the marked-up copy plus the mark notes go with the note.
+
+## 2026-12-07 · Shirt redesign: the Banana Republic jacket carried through Mac and iPhone
+
+Matt: redesign Slub Code for macOS and iOS so the Slub cotton shirt runs through both apps. The purple lining should live somewhere hidden, something you reveal, or failing that an accent.
+
+**Take:** strong, and cheap if it stays a look (colour roles, a texture or drawn seams, type) and not a layout change; layout overrides cost hand review on every weekly upgrade. The hidden lining is the best part. Risks: small text on real cloth reads worse than on flat dye, and the olive sidebar reverses the grey one chosen 2026-11-28. Palette sampled from the photos: olive `#4b4433`, sage `#8a816e`, cream `#d8cdb6`, rose `#b8857a`, navy `#1f2933`, lining mauve `#957b89`.
+
+**Status:** round 1 of X-or-Y picks shown 2026-12-07 (material vs tailoring, lining underneath vs inside). Nothing built.
