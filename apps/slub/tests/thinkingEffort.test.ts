@@ -313,15 +313,18 @@ it("reads old thread locks and preserves an explicit Auto default under a one-sh
 });
 
 it.each([
-  ["normal", "low", undefined, "medium"],
-  ["high", "low", undefined, "xhigh"],
-  ["top", "low", undefined, "max"],
-  ["normal", "low", "low", "low"],
-  ["top", "max", undefined, "max"],
+  ["gpt-6.2-sol", "low", "low", undefined, "medium"],
+  ["gpt-6.2-sol", "normal", "low", undefined, "high"],
+  ["gpt-6.1-sol", "normal", "low", undefined, "high"],
+  ["gpt-6.2-sol", undefined, undefined, undefined, "high"],
+  ["gpt-6.2-sol", "high", "low", undefined, "xhigh"],
+  ["gpt-6.2-sol", "top", "max", undefined, "xhigh"],
+  ["gpt-6.2-sol", "normal", "low", "low", "low"],
+  ["gpt-6.1-terra", "normal", "medium", undefined, "medium"],
 ] as const)(
-  "raises Sol 6.2 Auto at %s with model default %s and manual default %s",
-  (tier, defaultLevel, appDefault, level) => {
-    const sent = { ...codex(), model: "gpt-6.2-sol" };
+  "%s at Auto tier %s with catalog default %s and app default %s resolves to %s",
+  (model, tier, defaultLevel, appDefault, level) => {
+    const sent = { ...codex(), model };
     const result = resolveSendSelection({
       driver: "codex",
       sent,

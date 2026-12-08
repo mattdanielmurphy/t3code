@@ -487,12 +487,13 @@ const clampLevel = (level: string, available: ReadonlyArray<string> | undefined)
   );
 };
 
-function raiseAutoEffort(level: string, available: ReadonlyArray<string> | undefined): string {
-  const rank = rankOf(level);
-  if (rank === null) return level;
-  const choices = available?.length ? available : EFFORT_RANK;
-  return EFFORT_RANK.slice(rank + 1).find((candidate) => choices.includes(candidate)) ?? level;
-}
+// Sol's Auto levels follow the task tier independently of the provider's catalog default.
+const SOL_AUTO_EFFORT: Readonly<Record<AutoEffortTier, string>> = {
+  low: "medium",
+  normal: "high",
+  high: "xhigh",
+  top: "xhigh",
+};
 
 /**
  * Resolves a send. `selection` is what the run uses; `threadSelection` is what the thread keeps.
@@ -531,8 +532,8 @@ export function resolveSendSelection<S extends SelectionLike>(input: {
   });
   const turnSelection = sideChatAutoModel({ ...input, sent: bare, auto: true });
   const level =
-    picked !== null && driver === "codex" && turnSelection.model === "gpt-6.2-sol"
-      ? raiseAutoEffort(picked.level, input.choices?.available)
+    picked !== null && driver === "codex" && /^gpt-[\d.]+-sol(?:-|$)/iu.test(turnSelection.model)
+      ? clampLevel(SOL_AUTO_EFFORT[picked.tier], input.choices?.available)
       : picked?.level;
   const reason =
     turnSelection.model === sent.model
