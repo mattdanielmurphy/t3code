@@ -223,6 +223,12 @@ Risks: the server serving a swappable web folder is an upstream change (needs an
 - **Next:** a launchd tick that runs the web lane from origin/slub by itself.
 - **Then, app lane:** hud-kit `selfupdate.sh` builds and swaps the whole app, only while no thread is mid-turn (`su_busy`), and rolls back if the new app doesn't come up.
 
+**Follow-up (2026-12-08):**
+
+> I hate that I can't do an update when threads are ongoing though. Is't there an easy enough way to do that, since we're just controlling like codex and claude via command line anyway
+
+**Take:** For backend updates, add an install request that temporarily holds new turn starts, keeps accepting messages into the durable queue, and updates when the currently executing turns finish. Keep Stop and replies to pending prompts available during the wait. Resume the queue after the new backend is ready or after a rollback. The current updater waits for all running and queued work to disappear on its own. The existing restart continuation can recover eligible interrupted turns, but it starts another turn and cannot preserve a tool call mid-execution. Keeping the backend alive independently is still the path for native desktop updates while a turn streams. Keeping turns alive through changes to the backend itself would also require the worker that owns each provider conversation and its tool calls to survive the backend restart.
+
 ## 2026-11-29 · Every code snippet is runnable, including inline code and Python/JS
 
 **Idea (Matt):** All code snippets should be runnable (his screenshot: inline `mc play --id 787464206` had no Run button). If a snippet is plain Python or JavaScript, Run should run it with `python3` / `bun` automatically.
