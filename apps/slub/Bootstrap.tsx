@@ -1,4 +1,5 @@
 import "./extensionThemeBridge";
+import "./shirt/shirt.css";
 import { refreshTheme } from "../web/src/hooks/useTheme";
 import { seedSlubTheme } from "./slubTheme";
 import { useFirstRunDictation } from "./useFirstRunDictation";

@@ -1,0 +1,124 @@
+/* The Slub shirt: olive herringbone sidebar, plain paper to read on, a mauve lining inside
+   whatever opens. Colours that have a theme role live in shirtTheme.ts; this sheet holds only
+   what roles cannot say. Every rule is scoped to the Slub theme. */
+
+html[data-theme-id="slub"] {
+  /* Paper is plain: no grain in the reading area. */
+  --surface-grain: none;
+  --slub-cloth: url("./cloth-light.webp");
+  --slub-lining: #ece3e8;
+  --slub-lining-rib: #e5dae1;
+  --slub-lining-ink: #35262f;
+  --slub-lining-muted: #7f6876;
+  --slub-lining-on: #ddd0d8;
+  --slub-lining-edge: #c9b6c1;
+  --slub-composer-edge: #cfd0c0;
+}
+
+html.dark[data-theme-id="slub"] {
+  --slub-cloth: url("./cloth-dark.webp");
+  --slub-lining: #372a33;
+  --slub-lining-rib: #3d2f39;
+  --slub-lining-ink: #f1e6ec;
+  --slub-lining-muted: #b39ba9;
+  --slub-lining-on: #4b3a45;
+  --slub-lining-edge: #5b4653;
+  --slub-composer-edge: #3b382b;
+}
+
+/* Sidebar cloth: the real render, anchored top-left at about 1:1 on a 2x screen. `cover` keeps a
+   tall or wide sidebar seamless (the render does not tile). */
+html[data-theme-id="slub"]
+  :is(
+    [data-app-sidebar] [data-slot="sidebar-inner"],
+    [data-slot="sidebar"][data-mobile="true"],
+    [data-workspace-area="settings-nav"]
+  ) {
+  background-color: var(--sidebar);
+  background-image: var(--slub-cloth);
+  background-position: top left;
+  background-size: cover;
+  background-repeat: no-repeat;
+}
+
+/* The app is light but the cloth is dark, so plain tokens inside the sidebar read as cream too. */
+html[data-theme-id="slub"]
+  :is(
+    [data-app-sidebar],
+    [data-slot="sidebar"][data-mobile="true"],
+    [data-workspace-area="settings-nav"]
+  ) {
+  --foreground: var(--app-theme-sidebar-foreground);
+  --muted-foreground: var(--app-theme-sidebar-muted-foreground);
+  --secondary-label: var(--app-theme-sidebar-muted-foreground);
+  --icon-muted: var(--app-theme-sidebar-muted-foreground);
+  --muted: var(--app-theme-sidebar-control-surface);
+  --accent: var(--app-theme-sidebar-row-hover);
+  --accent-foreground: var(--app-theme-sidebar-foreground);
+  --border: var(--app-theme-sidebar-border);
+  --input: var(--app-theme-sidebar-border);
+  --contrast-foreground: var(--app-theme-sidebar-foreground);
+  --contrast-muted-foreground: var(--app-theme-sidebar-muted-foreground);
+  --contrast-secondary-label: var(--app-theme-sidebar-muted-foreground);
+  --contrast-icon-muted: var(--app-theme-sidebar-muted-foreground);
+  --contrast-accent-foreground: var(--app-theme-sidebar-foreground);
+  --contrast-border: var(--app-theme-sidebar-border);
+  text-shadow: 0 1px 1px rgb(0 0 0 / 35%);
+}
+
+/* The lining: menus, pickers, popovers and the command palette open onto mauve. */
+html[data-theme-id="slub"]
+  :is(
+    [data-slot="menu-popup"],
+    [data-slot="select-popup"],
+    [data-slot="combobox-popup"],
+    [data-slot="autocomplete-popup"],
+    [data-slot="popover-popup"].dropdown-glass,
+    [data-slot="command-dialog-popup"]
+  ) {
+  --popover: var(--slub-lining);
+  --background: var(--slub-lining);
+  --accent: var(--slub-lining-on);
+  --accent-foreground: var(--slub-lining-ink);
+  --foreground: var(--slub-lining-ink);
+  --popover-foreground: var(--slub-lining-ink);
+  --muted-foreground: var(--slub-lining-muted);
+  --border: var(--slub-lining-edge);
+  --contrast-foreground: var(--slub-lining-ink);
+  --contrast-popover-foreground: var(--slub-lining-ink);
+  --contrast-accent-foreground: var(--slub-lining-ink);
+  --contrast-muted-foreground: var(--slub-lining-muted);
+  --contrast-border: var(--slub-lining-edge);
+  --glass-opacity: 100%;
+}
+
+html[data-theme-id="slub"]
+  :is(
+    [data-slot="menu-popup"],
+    [data-slot="select-popup"] .dropdown-glass,
+    [data-slot="combobox-popup"],
+    [data-slot="autocomplete-popup"],
+    [data-slot="popover-popup"].dropdown-glass,
+    [data-slot="command-dialog-popup"]
+  ) {
+  background-color: var(--slub-lining);
+  /* A faint corduroy rib, drawn once. */
+  background-image: repeating-linear-gradient(
+    90deg,
+    transparent 0 10px,
+    var(--slub-lining-rib) 10px 11.5px
+  );
+  border-color: var(--slub-lining-edge);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* The composer is solid, and the thread stops at its top edge instead of running under it. */
+html[data-theme-id="slub"] [data-slot="composer-shell"] {
+  --glass-opacity: 100%;
+  --chat-composer-outline: var(--slub-composer-edge);
+}
+
+html[data-theme-id="slub"] [data-chat-composer-overlay="true"]:not(.inset-0) {
+  background-color: var(--background);
+}

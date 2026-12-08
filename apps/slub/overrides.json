@@ -5032,6 +5032,32 @@
           "after": "          (main) =>\n            (Option.isSome(main) &&\n              main.value.webContents.id === event.sender.id &&\n              main.value.webContents.mainFrame === event.senderFrame) ||\n            isAlphaWindowSender(event),\n"
         }
       ]
+    },
+    {
+      "upstream": "apps/web/src/themePalette.ts",
+      "blob": "d04e7e167183553aa81aa391e58621a8543b5f18",
+      "reason": "The web client dresses the Slub theme in the shirt (olive cloth sidebar, paper, navy send) without touching the server's copy, so it ships to the alpha lane",
+      "edits": [
+        {
+          "before": "import { themeServerEnvironmentThemesAtom } from \"./state/server\";",
+          "after": "import { themeServerEnvironmentThemesAtom } from \"./state/server\";\nimport { wearShirt } from \"../../slub/shirt/shirtTheme\";"
+        },
+        {
+          "before": "const BUILT_IN_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = BUILT_IN_THEMES;",
+          "after": "const BUILT_IN_THEME_DEFINITIONS: ReadonlyArray<ThemeDefinition> = BUILT_IN_THEMES.map(wearShirt);"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/CommandPaletteThemeItems.tsx",
+      "blob": "4fde126c8c4b9e60633a501fee6428f7ce6d972a",
+      "reason": "Theme cards show the Slub theme in its shirt, matching what the theme paints",
+      "edits": [
+        {
+          "before": "import { BUILT_IN_THEMES } from \"@t3tools/shared/themePalettes\";",
+          "after": "import { BUILT_IN_THEMES as UPSTREAM_BUILT_IN_THEMES } from \"@t3tools/shared/themePalettes\";\nimport { wearShirt } from \"../../../slub/shirt/shirtTheme\";\n\nconst BUILT_IN_THEMES = UPSTREAM_BUILT_IN_THEMES.map(wearShirt);"
+        }
+      ]
     }
   ]
 }

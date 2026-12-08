@@ -685,6 +685,20 @@ The composer's Stop button uses the same message-action colours as Send, so it r
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 9 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
 - **Keywords the audit matches:** stop, interrupt, send, composer, colour
 
+## Shirt look for the Slub theme
+
+In the web client the Slub theme wears the shirt: an olive herringbone cloth sidebar (a real render, light and dark), plain paper to read on, a navy Send button, a mauve lining inside menus, pickers and the command palette, and a solid composer the thread stops above. It lives in the web client only, so it can ship to the alpha window without a full app update.
+
+- **ID:** `shirt-theme`
+- **Overlaps upstream:** Theme colours, sidebar, menus, composer
+- **Slub files:** `shirt/shirtTheme.ts`, `shirt/shirt.css`, `shirt/cloth-light.webp`, `shirt/cloth-dark.webp`
+- **Upstream overrides:**
+  - `apps/web/src/themePalette.ts`: 2 exact edits. The web client dresses the Slub theme in the shirt (olive cloth sidebar, paper, navy send) without touching the server's copy, so it ships to the alpha lane.
+  - `apps/web/src/components/CommandPaletteThemeItems.tsx`: 1 exact edit. Theme cards show the Slub theme in its shirt, matching what the theme paints.
+- **Upstream code it imports:**
+  - `packages/shared/src/themePalettes.ts`: `ThemeAppearance`, `ThemeColors`, `ThemeDefinition`
+- **Keywords the audit matches:** theme, shirt, cloth, herringbone, olive, paper, navy, mauve, lining, redesign
+
 ## Live thread summaries
 
 Each thread keeps a rolling summary, updated with the text-generation model when a turn settles (skipped under 3 turns, incremental, rewritten shorter when long). View it from the thread menu's Summary item; agents get it from t3_thread_read. On by default, with a switch in Settings.

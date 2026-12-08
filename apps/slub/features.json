@@ -648,6 +648,34 @@
       "keywords": ["stop", "interrupt", "send", "composer", "colour"]
     },
     {
+      "id": "shirt-theme",
+      "name": "Shirt look for the Slub theme",
+      "summary": "In the web client the Slub theme wears the shirt: an olive herringbone cloth sidebar (a real render, light and dark), plain paper to read on, a navy Send button, a mauve lining inside menus, pickers and the command palette, and a solid composer the thread stops above. It lives in the web client only, so it can ship to the alpha window without a full app update.",
+      "area": "Theme colours, sidebar, menus, composer",
+      "files": [
+        "shirt/shirtTheme.ts",
+        "shirt/shirt.css",
+        "shirt/cloth-light.webp",
+        "shirt/cloth-dark.webp"
+      ],
+      "upstream": [
+        "apps/web/src/themePalette.ts",
+        "apps/web/src/components/CommandPaletteThemeItems.tsx"
+      ],
+      "keywords": [
+        "theme",
+        "shirt",
+        "cloth",
+        "herringbone",
+        "olive",
+        "paper",
+        "navy",
+        "mauve",
+        "lining",
+        "redesign"
+      ]
+    },
+    {
       "id": "thread-summaries",
       "name": "Live thread summaries",
       "summary": "Each thread keeps a rolling summary, updated with the text-generation model when a turn settles (skipped under 3 turns, incremental, rewritten shorter when long). View it from the thread menu's Summary item; agents get it from t3_thread_read. On by default, with a switch in Settings.",

@@ -64,6 +64,7 @@ export function overlaySourceFiles(root = slub): string[] {
     ...list("", /\.(ts|tsx)$/),
     ...list("overrides", /./),
     ...list("assets", /./),
+    ...list("shirt", /./),
     ...list("scripts", /./),
     ...list("feedback", /\.(?:ts|sql)$|^\.env\.example$/),
     ...list("relay", /\.(?:ts|cjs)(?:\.template)?$|^\.env\.example$/),
