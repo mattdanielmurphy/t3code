@@ -26,8 +26,8 @@ html.dark[data-theme-id="slub"] {
   --slub-composer-edge: #3b382b;
 }
 
-/* Sidebar cloth: the real render, anchored top-left at about 1:1 on a 2x screen. `cover` keeps a
-   tall or wide sidebar seamless (the render does not tile). */
+/* Sidebar cloth: a seamless tile cut from the real render (3 herringbone repeats wide), shown
+   at half the render's size so the weave stays fine at any window height. */
 html[data-theme-id="slub"]
   :is(
     [data-app-sidebar] [data-slot="sidebar-inner"],
@@ -37,8 +37,8 @@ html[data-theme-id="slub"]
   background-color: var(--sidebar);
   background-image: var(--slub-cloth);
   background-position: top left;
-  background-size: cover;
-  background-repeat: no-repeat;
+  background-size: 168px auto;
+  background-repeat: repeat;
 }
 
 /* The app is light but the cloth is dark, so plain tokens inside the sidebar read as cream too. */
