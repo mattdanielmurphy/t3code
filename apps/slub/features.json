@@ -656,7 +656,11 @@
         "shirt/shirtTheme.ts",
         "shirt/shirt.css",
         "shirt/cloth-light.webp",
-        "shirt/cloth-dark.webp"
+        "shirt/cloth-dark.webp",
+        "shirt/cloth-light-mauve.webp",
+        "shirt/cloth-dark-mauve.webp",
+        "shirt/cloth-light-sage.webp",
+        "shirt/cloth-dark-sage.webp"
       ],
       "upstream": [
         "apps/web/src/themePalette.ts",

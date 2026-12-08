@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 56 features covering 214 upstream overrides.
+Pinned to T3 v0.1.13: 57 features covering 216 upstream overrides.
 
 ## Local document search for agents
 
@@ -691,7 +691,7 @@ In the web client the Slub theme wears the shirt: an olive herringbone cloth sid
 
 - **ID:** `shirt-theme`
 - **Overlaps upstream:** Theme colours, sidebar, menus, composer
-- **Slub files:** `shirt/shirtTheme.ts`, `shirt/shirt.css`, `shirt/cloth-light.webp`, `shirt/cloth-dark.webp`
+- **Slub files:** `shirt/shirtTheme.ts`, `shirt/shirt.css`, `shirt/cloth-light.webp`, `shirt/cloth-dark.webp`, `shirt/cloth-light-mauve.webp`, `shirt/cloth-dark-mauve.webp`, `shirt/cloth-light-sage.webp`, `shirt/cloth-dark-sage.webp`
 - **Upstream overrides:**
   - `apps/web/src/themePalette.ts`: 2 exact edits. The web client dresses the Slub theme in the shirt (olive cloth sidebar, paper, navy send) without touching the server's copy, so it ships to the alpha lane.
   - `apps/web/src/components/CommandPaletteThemeItems.tsx`: 1 exact edit. Theme cards show the Slub theme in its shirt, matching what the theme paints.
