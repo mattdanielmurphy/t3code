@@ -724,3 +724,11 @@ Matt: redesign Slub Code for macOS and iOS so the Slub cotton shirt runs through
 **Round 1 picks (2026-12-07):** tailoring over real cloth, but the stitching was "way too busy"; lining goes inside menus, palettes and sheets. Round 2 shown: one-dye weave (herringbone vs slub) and how far it reaches.
 
 **Also from Matt (2026-12-07):** the composer covers the content behind it. Take: fair; it floats see-through over the timeline. Fold into the redesign as a solid composer the content stops above.
+
+## 2026-12-08 · Alpha window: a second window that shows an experimental build
+
+Matt: mockups are hard to judge (wrong zoom, wrong window size). He wants a second Slub Code window running an alpha version, with his normal window untouched, that agents can change and reload freely.
+
+**Take:** strong, and cheap because the web lane already exists. A second lane (`~/.slub/web/alpha`) served to one extra window gives real threads at real size with no second server. Its own storage keeps alpha bugs out of the stable window. Risk: alpha code talks to the live server, so a bad alpha build could still send a wrong action on real threads; keep alpha work to looks and layout unless told otherwise. Needs one full app update to install. Desktop only.
+
+**Status:** being built 2026-12-08. Redesign rounds so far (2026-12-07/08): slub then heather picked from browser-drawn textures, then rejected as unlike the icons; real Blender cloth at icon detail shown as a full-screen render. The redesign continues in the alpha window.
