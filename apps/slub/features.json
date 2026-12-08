@@ -72,6 +72,26 @@
       "keywords": ["diagnostic logs", "log retention", "trace rotation"]
     },
     {
+      "id": "dot-pane",
+      "name": "Dot chat pane",
+      "summary": "Open your own Dot beside the Slub workspace through the desktop sidebar, command palette, or View menu. The pane loads ChatGPT’s account-aware Dots page using the ChatGPT Voice sign-in profile. Its webview stays mounted when switching threads or hiding the pane, and Slub remembers whether the pane was open.",
+      "area": "Desktop workspace and integrated browser",
+      "files": ["DotPane.tsx", "dotChatConfig.ts"],
+      "upstream": [
+        "apps/desktop/src/preview/Manager.ts",
+        "apps/desktop/src/window/DesktopApplicationMenu.ts",
+        "apps/web/src/browser/ElectronBrowserHost.tsx",
+        "apps/web/src/browser/HostedBrowserWebview.tsx",
+        "apps/web/src/components/AppRouteModal.tsx",
+        "apps/web/src/components/AppSidebarLayout.tsx",
+        "apps/web/src/components/CommandPalette.tsx",
+        "apps/web/src/components/preview/usePreviewBridge.ts",
+        "apps/web/src/components/sidebar/SidebarChrome.tsx",
+        "apps/web/src/index.css"
+      ],
+      "keywords": ["ChatGPT", "Dot", "pinned chat", "browser guest"]
+    },
+    {
       "id": "chatgpt-voice",
       "name": "ChatGPT Voice panel on Mac",
       "summary": "Opens ChatGPT in a dedicated panel from the toolbar or macOS app menu. Sign-in lives in a persistent browser profile. Hiding keeps the page and an ongoing call open, while closing the page releases the microphone and turns off preloading. After first use, Slub warms the page at idle on later launches. The panel can open ChatGPT in the default browser if the embedded page fails.",

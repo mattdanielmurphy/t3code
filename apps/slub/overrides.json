@@ -68,11 +68,23 @@
     {
       "upstream": "apps/web/src/components/sidebar/SidebarChrome.tsx",
       "blob": "637921f1f91003578bf0bc5acf1a89ea113227b8",
-      "reason": "Sidebar shows only a small Slub mark, no app name text",
+      "reason": "Use the Slub mark and place Dot alongside other app-wide sidebar actions.",
       "edits": [
         {
           "before": "      <T3Wordmark aria-label=\"T3\" className=\"h-[1cap] w-auto shrink-0\" />\n      <span\n        className={cn(\n          \"truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1\",\n          onBackdrop ? \"text-white/70\" : \"text-muted-foreground\",\n        )}\n      >\n        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}\n        {\"Code\"}\n      </span>\n",
           "after": "      <T3Wordmark className=\"h-4 w-auto shrink-0 self-center opacity-70\" />\n"
+        },
+        {
+          "before": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";",
+          "after": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";\nimport { showDotPane, supportsDotPane } from \"../../../../slub/DotPane\";"
+        },
+        {
+          "before": "import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from \"lucide-react\";",
+          "after": "import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, PanelRightOpenIcon, SettingsIcon } from \"lucide-react\";"
+        },
+        {
+          "before": "      <SidebarThreadUndoNotice />\n      <SidebarUpdatePill />",
+          "after": "      {supportsDotPane() ? (\n        <SidebarUtilityItem\n          icon={<PanelRightOpenIcon />}\n          label={gt(\"Open Dot\")}\n          onClick={() => {\n            closeMobileSidebar();\n            showDotPane();\n          }}\n        />\n      ) : null}\n      <SidebarThreadUndoNotice />\n      <SidebarUpdatePill />"
         }
       ]
     },
@@ -1825,7 +1837,7 @@
     {
       "upstream": "apps/desktop/src/window/DesktopApplicationMenu.ts",
       "blob": "6c9cb3fe02bf08624cab33c4ef0dbbb984705bf4",
-      "reason": "Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu.",
+      "reason": "Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu.",
       "edits": [
         {
           "before": "import * as DesktopWindow from \"./DesktopWindow.ts\";",
@@ -1842,6 +1854,14 @@
         {
           "before": "          { role: \"services\", label:",
           "after": "          {\n            label: m(msg(\"ChatGPT Voice\")),\n            click: () => runMenuEffect(CHATGPT_VOICE_ACTION, dispatchMenuAction(CHATGPT_VOICE_ACTION)),\n          },\n          { type: \"separator\" },\n          { role: \"services\", label:"
+        },
+        {
+          "before": "import { CHATGPT_VOICE_ACTION } from \"../../../slub/chatGptVoiceConfig.ts\";",
+          "after": "import { CHATGPT_VOICE_ACTION } from \"../../../slub/chatGptVoiceConfig.ts\";\nimport { DOT_CHAT_ACCELERATOR, DOT_CHAT_ACTION } from \"../../../slub/dotChatConfig.ts\";"
+        },
+        {
+          "before": "        label: m(msg(\"View\", { $context: \"menu bar title\" })),\n        submenu: [",
+          "after": "        label: m(msg(\"View\", { $context: \"menu bar title\" })),\n        submenu: [\n          {\n            label: m(msg(\"Open Dot\")),\n            accelerator: DOT_CHAT_ACCELERATOR,\n            click: () => runMenuEffect(DOT_CHAT_ACTION, dispatchMenuAction(DOT_CHAT_ACTION)),\n          },\n          { type: \"separator\" },"
         }
       ]
     },
@@ -3452,7 +3472,7 @@
     {
       "upstream": "apps/web/src/browser/ElectronBrowserHost.tsx",
       "blob": "e818b4b400dc1fb9ae2f615092c70cc2c4609b26",
-      "reason": "Asana: board button and card chip, Settings rows, link routing",
+      "reason": "Asana: board button and card chip, Settings rows, link routing. Route Slub links from the local Dot guest without associating it with a thread.",
       "edits": [
         {
           "before": "import { useBrowserPointerStore } from \"./browserPointerStore\";",
@@ -3461,13 +3481,21 @@
         {
           "before": "  void openUrlInPreview({\n    threadRef: source.threadRef,\n    url,\n    openPreview: (input) => runAtomCommand(appAtomRegistry, previewEnvironment.open, input),\n    profileId: source.snapshot.profileId,\n    background,\n  });",
           "after": "  // A card's link to a thread or a new thread opens in the app, not as a page in the pane.\n  void routeSlubLink(url).then((handled) =>\n    handled\n      ? undefined\n      : openUrlInPreview({\n          threadRef: source.threadRef,\n          url,\n          openPreview: (input) => runAtomCommand(appAtomRegistry, previewEnvironment.open, input),\n          profileId: source.snapshot.profileId,\n          background,\n        }),\n  );"
+        },
+        {
+          "before": "import { routeSlubLink } from \"../../../slub/AsanaBoard\";",
+          "after": "import { routeSlubLink } from \"../../../slub/AsanaBoard\";\nimport { DOT_CHAT_TAB } from \"../../../slub/dotChatConfig\";"
+        },
+        {
+          "before": "function openLinkInPreview({ tabId, url, background }: DesktopPreviewOpenLinkEvent): void {",
+          "after": "function openLinkInPreview({ tabId, url, background }: DesktopPreviewOpenLinkEvent): void {\n  if (tabId === DOT_CHAT_TAB) {\n    void routeSlubLink(url);\n    return;\n  }"
         }
       ]
     },
     {
       "upstream": "apps/desktop/src/preview/Manager.ts",
       "blob": "eaa2f51d52af4859f02b4b314f7dfbce98e7b3eb",
-      "reason": "A card's thread link clicked in the side pane opens in the app instead of loading the bounce page",
+      "reason": "A card's thread link clicked in the side pane opens in the app instead of loading the bounce page. Route Dot’s thread links in Slub and keep its menu shortcut available inside a guest.",
       "edits": [
         {
           "before": "import { DEFAULT_RECORDING_INPUT_OPTIONS, type RecordingInputOptions } from \"./RecordingInput.ts\";",
@@ -3492,6 +3520,18 @@
         {
           "before": "          if (action === \"popup\") {",
           "after": "          if (action === \"popup\" || (tabId === CHATGPT_VOICE_TAB && action === \"new-tab\")) {"
+        },
+        {
+          "before": "import { CHATGPT_VOICE_TAB } from \"../../../slub/chatGptVoiceConfig.ts\";",
+          "after": "import { CHATGPT_VOICE_TAB } from \"../../../slub/chatGptVoiceConfig.ts\";\nimport { DOT_CHAT_TAB, isDotChatShortcut } from \"../../../slub/dotChatConfig.ts\";"
+        },
+        {
+          "before": "        !isPreviewEditingShortcut(input, hostPlatform) || !holdsKeyboardFocus(contents),",
+          "after": "        !(isPreviewEditingShortcut(input, hostPlatform) || isDotChatShortcut(input, hostPlatform)) ||\n          !holdsKeyboardFocus(contents),"
+        },
+        {
+          "before": "          if (action === \"popup\" || (tabId === CHATGPT_VOICE_TAB && action === \"new-tab\")) {",
+          "after": "          if (tabId === DOT_CHAT_TAB && isSlubLink(details.url)) {\n            runFork(emitOpenLink({ tabId, url: details.url, background: false }));\n            return { action: \"deny\" };\n          }\n          if (action === \"popup\" || ((tabId === CHATGPT_VOICE_TAB || tabId === DOT_CHAT_TAB) && action === \"new-tab\")) {"
         }
       ]
     },
@@ -4202,7 +4242,7 @@
     {
       "upstream": "apps/web/src/components/CommandPalette.tsx",
       "blob": "b0b042f3a6cbbcb9c4dd7259fe121682a9f758c4",
-      "reason": "Selection toolbar destinations reuse side chats and project sending",
+      "reason": "Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette.",
       "edits": [
         {
           "before": "  const openAddedProject = async (projectRef: ScopedProjectRef): Promise<void> => {",
@@ -4211,13 +4251,21 @@
         {
           "before": "  const moveDraftToAddedProject = async (project: EnvironmentProject): Promise<boolean> => {",
           "after": "  const moveDraftToAddedProject = async (project: EnvironmentProject): Promise<boolean> => {\n    if (props.openIntent?.kind === \"add-project\" && props.openIntent.onProjectPicked) {\n      await props.openIntent.onProjectPicked(scopeProjectRef(project.environmentId, project.id));\n      return true;\n    }"
+        },
+        {
+          "before": "import { msg, T, useGT, useMessages, Var } from \"gt-react\";",
+          "after": "import { msg, T, useGT, useMessages, Var } from \"gt-react\";\nimport { showDotPane, supportsDotPane } from \"../../../slub/DotPane\";"
+        },
+        {
+          "before": "  const actionItems: Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> = [];",
+          "after": "  const actionItems: Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> = [];\n  if (supportsDotPane()) {\n    actionItems.push({\n      kind: \"action\",\n      value: \"action:open-dot\",\n      title: gt(\"Open Dot\"),\n      searchTerms: [\"chatgpt\", \"dot\"],\n      icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,\n      run: async () => showDotPane(),\n    });\n  }"
         }
       ]
     },
     {
       "upstream": "apps/web/src/index.css",
       "blob": "8c54ae7d5017f05a344d4e99651a5fc4477c72ee",
-      "reason": "Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height",
+      "reason": "Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan.",
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
@@ -4226,6 +4274,14 @@
         {
           "before": "@source \"../../slub/InlineCode.tsx\";\n",
           "after": "@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/AmbiguityReview.tsx\";\n"
+        },
+        {
+          "before": "@source \"../../slub/InlineCode.tsx\";",
+          "after": "@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/DotPane.tsx\";"
+        },
+        {
+          "before": "@custom-variant dark (&:is(.dark, .dark *));",
+          "after": "[data-slot=\"sheet-viewport\"]:has([data-slub-dot-over-modal]),\n[data-slot=\"sheet-backdrop\"]:has(+ [data-slot=\"sheet-viewport\"] [data-slub-dot-over-modal]) {\n  --z-sheet: 52;\n}\n\n@custom-variant dark (&:is(.dark, .dark *));"
         }
       ]
     },
@@ -4661,9 +4717,24 @@
       ]
     },
     {
+      "upstream": "apps/web/src/components/AppRouteModal.tsx",
+      "blob": "b86453c13693146633b4aae73ff75fe69ad2344f",
+      "reason": "Open Dot from Settings and Usage without leaving the current page.",
+      "edits": [
+        {
+          "before": "import { Button } from \"./ui/button\";",
+          "after": "import { Button } from \"./ui/button\";\nimport { DotPaneButton } from \"../../../slub/DotPane\";"
+        },
+        {
+          "before": "export function AppRouteModalClose() {\n  const gt = useGT();\n  return (\n    <SharedTooltipTrigger\n      render={\n        <DialogPrimitive.Close\n          aria-label={gt(\"Close\")}\n          render={<Button size=\"icon-sm\" variant=\"ghost\" />}\n        />\n      }\n      label={\n        <>\n          <T>Close (Esc)</T>\n        </>\n      }\n      side=\"bottom\"\n    >\n      <XIcon />\n    </SharedTooltipTrigger>\n  );\n}",
+          "after": "export function AppRouteModalClose() {\n  const gt = useGT();\n  return (\n    <>\n      <DotPaneButton />\n      <SharedTooltipTrigger\n        render={\n          <DialogPrimitive.Close\n            aria-label={gt(\"Close\")}\n            render={<Button size=\"icon-sm\" variant=\"ghost\" />}\n          />\n        }\n        label={\n          <>\n            <T>Close (Esc)</T>\n          </>\n        }\n        side=\"bottom\"\n      >\n        <XIcon />\n      </SharedTooltipTrigger>\n    </>\n  );\n}"
+        }
+      ]
+    },
+    {
       "upstream": "apps/web/src/components/AppSidebarLayout.tsx",
       "blob": "11e7ac81e4eda9aef72a9671cbd887f9c66d7bda",
-      "reason": "Give the warm ChatGPT Voice panel a Mac toolbar entry point.",
+      "reason": "Give the warm ChatGPT Voice panel a Mac toolbar entry point. Mount the Dot chat beside the workspace so thread and project navigation retain one guest.",
       "edits": [
         {
           "before": "import { SharedTooltipTrigger } from \"./ui/shared-tooltip\";",
@@ -4672,13 +4743,21 @@
         {
           "before": "      ) : null}\n    </div>\n  );\n}\n\nexport function AppSidebarLayout",
           "after": "      ) : null}\n      {showSidebar ? <ChatGptVoiceButton /> : null}\n    </div>\n  );\n}\n\nexport function AppSidebarLayout"
+        },
+        {
+          "before": "import { ChatGptVoiceButton } from \"../../../slub/ChatGptVoicePanel\";",
+          "after": "import { ChatGptVoiceButton } from \"../../../slub/ChatGptVoicePanel\";\nimport { DotPane } from \"../../../slub/DotPane\";"
+        },
+        {
+          "before": "        {children}\n        <BackgroundThreadAnnouncer />",
+          "after": "        {children}\n        {showSidebar ? <DotPane appModalPath={isAppModalPage(pathname) ? pathname : undefined} /> : null}\n        <BackgroundThreadAnnouncer />"
         }
       ]
     },
     {
       "upstream": "apps/web/src/browser/HostedBrowserWebview.tsx",
       "blob": "572e8d926955ef1202a516a1ccedf50aa49bd04b",
-      "reason": "Keep the standalone Voice browser local, without reporting its URL or title to a thread.",
+      "reason": "Keep the standalone ChatGPT Voice and Dot browsers local, without reporting their URLs or titles to a thread.",
       "edits": [
         {
           "before": "  readonly serverDriven?: boolean;",
@@ -4697,7 +4776,7 @@
     {
       "upstream": "apps/web/src/components/preview/usePreviewBridge.ts",
       "blob": "294e93147a9c82b06b12bfef6ed1e1c86078ea0e",
-      "reason": "The standalone Voice tab is never attached to a Slub thread.",
+      "reason": "The standalone ChatGPT Voice and Dot tabs are never attached to a Slub thread.",
       "edits": [
         {
           "before": "  serverDriven?: boolean;\n}): void {",

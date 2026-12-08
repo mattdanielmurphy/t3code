@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 53 features covering 210 upstream overrides.
+Pinned to T3 v0.1.13: 54 features covering 211 upstream overrides.
 
 ## Local document search for agents
 
@@ -35,7 +35,7 @@ Check wording reads the whole draft and offers two ways to clarify a single cons
 - **Slub files:** `AmbiguityReview.tsx`, `ambiguityCheck.ts`, `ambiguityCheckServer.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ChatComposer.tsx`: 21 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
-  - `apps/web/src/index.css`: 2 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height.
+  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
   - `apps/server/src/ws.ts`: 20 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
@@ -95,6 +95,37 @@ Provider event logs use a shared 128 MiB and seven-day budget. Desktop and serve
   - `apps/desktop/src/app/DesktopObservability.ts`: 1 exact edit. Keep enough diagnostics to investigate a failure without letting high-volume logs consume hundreds of megabytes..
 - **Keywords the audit matches:** diagnostic logs, log retention, trace rotation
 
+## Dot chat pane
+
+Open your own Dot beside the Slub workspace through the desktop sidebar, command palette, or View menu. The pane loads ChatGPT’s account-aware Dots page using the ChatGPT Voice sign-in profile. Its webview stays mounted when switching threads or hiding the pane, and Slub remembers whether the pane was open.
+
+- **ID:** `dot-pane`
+- **Overlaps upstream:** Desktop workspace and integrated browser
+- **Slub files:** `DotPane.tsx`, `dotChatConfig.ts`
+- **Upstream overrides:**
+  - `apps/desktop/src/preview/Manager.ts`: 9 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page. Route Dot’s thread links in Slub and keep its menu shortcut available inside a guest..
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 6 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu..
+  - `apps/web/src/browser/ElectronBrowserHost.tsx`: 4 exact edits. Asana: board button and card chip, Settings rows, link routing. Route Slub links from the local Dot guest without associating it with a thread..
+  - `apps/web/src/browser/HostedBrowserWebview.tsx`: 3 exact edits. Keep the standalone ChatGPT Voice and Dot browsers local, without reporting their URLs or titles to a thread..
+  - `apps/web/src/components/AppRouteModal.tsx`: 2 exact edits. Open Dot from Settings and Usage without leaving the current page..
+  - `apps/web/src/components/AppSidebarLayout.tsx`: 4 exact edits. Give the warm ChatGPT Voice panel a Mac toolbar entry point. Mount the Dot chat beside the workspace so thread and project navigation retain one guest..
+  - `apps/web/src/components/CommandPalette.tsx`: 4 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette..
+  - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone ChatGPT Voice and Dot tabs are never attached to a Slub thread..
+  - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 4 exact edits. Use the Slub mark and place Dot alongside other app-wide sidebar actions..
+  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
+- **Upstream code it imports:**
+  - `apps/web/src/browser/BrowserSurfaceSlot.tsx`: `BrowserSurfaceSlot`
+  - `apps/web/src/browser/HostedBrowserWebview.tsx`: `HostedBrowserWebview`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
+  - `apps/web/src/components/ui/sheet.tsx`: `Sheet`, `SheetPopup`, `SheetTitle`
+  - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
+  - `apps/web/src/hooks/useLocalStorage.ts`: `useLocalStorage`
+  - `apps/web/src/hooks/useViewportSize.ts`: `useViewportSize`
+  - `apps/web/src/lib/utils.ts`: `isMacPlatform`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`, `FILL_PREVIEW_VIEWPORT`, `ThreadId`
+- **Keywords the audit matches:** ChatGPT, Dot, pinned chat, browser guest
+
 ## ChatGPT Voice panel on Mac
 
 Opens ChatGPT in a dedicated panel from the toolbar or macOS app menu. Sign-in lives in a persistent browser profile. Hiding keeps the page and an ongoing call open, while closing the page releases the microphone and turns off preloading. After first use, Slub warms the page at idle on later launches. The panel can open ChatGPT in the default browser if the embedded page fails.
@@ -103,12 +134,12 @@ Opens ChatGPT in a dedicated panel from the toolbar or macOS app menu. Sign-in l
 - **Overlaps upstream:** macOS application menu and integrated browser
 - **Slub files:** `ChatGptVoicePanel.tsx`, `chatGptVoiceConfig.ts`
 - **Upstream overrides:**
-  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 4 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu..
-  - `apps/desktop/src/preview/Manager.ts`: 6 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page.
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 6 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu..
+  - `apps/desktop/src/preview/Manager.ts`: 9 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page. Route Dot’s thread links in Slub and keep its menu shortcut available inside a guest..
   - `apps/web/src/routes/__root.tsx`: 6 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
-  - `apps/web/src/components/AppSidebarLayout.tsx`: 2 exact edits. Give the warm ChatGPT Voice panel a Mac toolbar entry point..
-  - `apps/web/src/browser/HostedBrowserWebview.tsx`: 3 exact edits. Keep the standalone Voice browser local, without reporting its URL or title to a thread..
-  - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone Voice tab is never attached to a Slub thread..
+  - `apps/web/src/components/AppSidebarLayout.tsx`: 4 exact edits. Give the warm ChatGPT Voice panel a Mac toolbar entry point. Mount the Dot chat beside the workspace so thread and project navigation retain one guest..
+  - `apps/web/src/browser/HostedBrowserWebview.tsx`: 3 exact edits. Keep the standalone ChatGPT Voice and Dot browsers local, without reporting their URLs or titles to a thread..
+  - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone ChatGPT Voice and Dot tabs are never attached to a Slub thread..
 - **Upstream code it imports:**
   - `apps/web/src/browser/BrowserSurfaceSlot.tsx`: `BrowserSurfaceSlot`
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: `HostedBrowserWebview`
@@ -296,7 +327,7 @@ Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (
 - **Upstream overrides:**
   - `apps/web/src/branding.ts`: 2 exact edits. Own app name (Slub Code), clearly not the official app.
   - `apps/web/src/components/T3Wordmark.tsx`: replaced by `overrides/T3Wordmark.tsx`. Replace the protected upstream wordmark.
-  - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 1 exact edit. Sidebar shows only a small Slub mark, no app name text.
+  - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 4 exact edits. Use the Slub mark and place Dot alongside other app-wide sidebar actions..
   - `packages/shared/src/themePalettes.ts`: 2 exact edits. Built-in Slub theme in the icon's green and straw.
   - `apps/desktop/src/app/DesktopEnvironment.ts`: 3 exact edits. Unofficial identity and own app ID.
 - **Also touches:** `apps/web/index.html`, `apps/web/public`, `apps/web/src`, `apps/server/src`, `apps/desktop/src`, `packages` (outside overrides.json)
@@ -520,7 +551,7 @@ The macOS app menu item installs the newest prebuilt local update, building it f
 - **Overlaps upstream:** Desktop macOS app menu and local build/install workflow
 - **Slub files:** `rebuildMenu.ts`, `scripts/rebuild.sh`
 - **Upstream overrides:**
-  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 4 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu..
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 6 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu..
 - **Upstream code it imports:**
   - `apps/desktop/src/electron/ElectronDialog.ts`: `ElectronDialog`
 - **Keywords the audit matches:** rebuild, restart, macOS menu, local update
@@ -605,7 +636,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
   - `apps/web/src/components/chat/ChatComposer.tsx`: 21 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 9 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
-  - `apps/web/src/index.css`: 2 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height.
+  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerControl.tsx`: `ComposerControl`, `ComposerControlIcon`
   - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
@@ -827,7 +858,7 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
 - **Slub files:** `asanaLinks.ts`, `asanaCore.ts`, `asanaContract.ts`, `asanaApi.ts`, `asanaServer.ts`, `asanaStore.ts`, `asanaPending.ts`, `AsanaBoard.tsx`, `mobile/AsanaHeader.tsx`
 - **Upstream overrides:**
   - `apps/desktop/src/app/DesktopClerk.ts`: 3 exact edits. slubcode:// links behave like t3code:// links.
-  - `apps/desktop/src/preview/Manager.ts`: 6 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page.
+  - `apps/desktop/src/preview/Manager.ts`: 9 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page. Route Dot’s thread links in Slub and keep its menu shortcut available inside a guest..
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
@@ -845,7 +876,7 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
   - `apps/web/src/components/chat/ChatHeader.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
   - `apps/web/src/components/settings/ProjectSettingsPanel.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
   - `apps/web/src/components/desktop/DesktopWebLinkCoordinator.tsx`: 3 exact edits. Asana: board button and card chip, Settings rows, link routing.
-  - `apps/web/src/browser/ElectronBrowserHost.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
+  - `apps/web/src/browser/ElectronBrowserHost.tsx`: 4 exact edits. Asana: board button and card chip, Settings rows, link routing. Route Slub links from the local Dot guest without associating it with a thread..
   - `apps/mobile/src/features/threads/ThreadHeader.tsx`: 4 exact edits. The thread header shows the project's Asana board and the thread's card as buttons that open them.
   - `apps/mobile/src/features/threads/ThreadRouteScreen.tsx`: 1 exact edit. The thread header needs the thread's project to find its Asana board.
 - **Upstream code it imports:**
@@ -1065,7 +1096,7 @@ Copy inline code on hover or keyboard focus, run standalone command spans with t
 - **Upstream overrides:**
   - `apps/web/src/components/ChatMarkdown.tsx`: 6 exact edits. Inline code copy and runnable commands; preserve code selections and project tag triggers.
   - `apps/web/src/components/chat/MarkdownCodeBlock.tsx`: 5 exact edits. Run explicitly fenced Python and JavaScript in the existing user-invoked terminal surface..
-  - `apps/web/src/index.css`: 2 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height.
+  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
   - `apps/web/src/markdown-clipboard.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
   - `packages/shared/src/composerTrigger.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
 - **Upstream code it imports:**
@@ -1088,7 +1119,7 @@ The floating selection toolbar keeps Cite first, adds Side agent with a citation
   - `apps/web/src/components/ChatView.tsx`: 11 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
   - `apps/web/src/commandPaletteBus.ts`: 2 exact edits. Selection toolbar destinations reuse side chats and project sending.
   - `apps/web/src/components/CommandPalette.logic.ts`: 4 exact edits. Selection toolbar destinations reuse side chats and project sending.
-  - `apps/web/src/components/CommandPalette.tsx`: 2 exact edits. Selection toolbar destinations reuse side chats and project sending.
+  - `apps/web/src/components/CommandPalette.tsx`: 4 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette..
 - **Upstream code it imports:**
   - `apps/web/src/commandPaletteBus.ts`: `openCommandPalette`
   - `apps/web/src/components/chat/useSideChat.ts`: `SideChatMessage`
