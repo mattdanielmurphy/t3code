@@ -122,3 +122,15 @@ html[data-theme-id="slub"] [data-slot="composer-shell"] {
 html[data-theme-id="slub"] [data-chat-composer-overlay="true"]:not(.inset-0) {
   background-color: var(--background);
 }
+
+/* Rows press into the cloth (a shade darker, weave intact) instead of sitting under a pale veil.
+   A draft is unfinished work: a basting stitch around bare cloth, no amber wash. */
+html[data-theme-id="slub"] [data-app-sidebar] :is(.bg-warning\/4, .hover\:bg-warning\/8) {
+  background-color: transparent;
+  outline: 1px dashed color-mix(in srgb, var(--app-theme-sidebar-foreground) 38%, transparent);
+  outline-offset: -1px;
+}
+
+html[data-theme-id="slub"] [data-app-sidebar] .hover\:bg-warning\/8:hover {
+  background-color: var(--app-theme-sidebar-row-hover);
+}
