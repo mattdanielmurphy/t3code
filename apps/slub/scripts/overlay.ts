@@ -81,6 +81,11 @@ export function slubOverlay(): Plugin {
                 background: #4a4435 url("/slub-launch-cloth.jpg") center / cover no-repeat;
                 color: #f8eedb;
               }
+              html.dark #boot-shell:has(> #boot-shell-card) {
+                background:
+                  linear-gradient(#17150ead, #17150ead),
+                  #2c291d url("/slub-launch-cloth.jpg") center / cover no-repeat;
+              }
               #boot-shell-card {
                 position: static;
               }
