@@ -72,7 +72,26 @@ export function slubOverlay(): Plugin {
       handler(html) {
         return html
           .replace(/<title>[^<]*<\/title>/, "<title>Slub Code</title>")
-          .replace('src="/apple-touch-icon.png"', 'src="/slub-icon.svg"')
+          .replace(/<img id="boot-shell-logo"[^>]*>/, "")
+          .replace('aria-label="T3 Code splash screen"', 'aria-label="Slub Code splash screen"')
+          .replace(
+            "</head>",
+            `<style>
+              #boot-shell:has(> #boot-shell-card) {
+                background: #4a4435 url("/slub-launch-cloth.jpg") center / cover no-repeat;
+                color: #f8eedb;
+              }
+              #boot-shell-card {
+                position: static;
+              }
+              #boot-shell-progress {
+                top: auto;
+                bottom: max(1rem, env(safe-area-inset-bottom));
+                opacity: 1;
+                text-shadow: 0 1px 3px #211e16;
+              }
+            </style></head>`,
+          )
           .replace(/<link[^>]+rel="manifest"[^>]*>/g, "")
           .replace(/<link[^>]+rel="(?:icon|apple-touch-icon)"[^>]*>/g, "")
           .replace("</head>", '<link rel="icon" href="/slub-icon.svg"></head>');
@@ -83,6 +102,11 @@ export function slubOverlay(): Plugin {
         type: "asset",
         fileName: "slub-icon.svg",
         source: NodeFS.readFileSync(NodePath.resolve(slub, "assets/icon.svg"), "utf8"),
+      });
+      this.emitFile({
+        type: "asset",
+        fileName: "slub-launch-cloth.jpg",
+        source: NodeFS.readFileSync(NodePath.resolve(slub, "assets/launch-cloth.jpg")),
       });
     },
   };
