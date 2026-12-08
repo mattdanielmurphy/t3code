@@ -19,7 +19,7 @@ const localRef = {
   threadId: ThreadId.make(CHATGPT_VOICE_TAB),
 };
 
-function supportsPanel() {
+export function supportsChatGptVoicePanel() {
   return (
     typeof window !== "undefined" &&
     !!window.desktopBridge?.preview &&
@@ -29,7 +29,7 @@ function supportsPanel() {
 
 export function ChatGptVoiceButton() {
   const gt = useGT();
-  if (!supportsPanel()) return null;
+  if (!supportsChatGptVoicePanel()) return null;
   const label = gt("Open ChatGPT Voice");
   return (
     <SharedTooltipTrigger
@@ -38,9 +38,9 @@ export function ChatGptVoiceButton() {
       render={
         <Button
           aria-label={label}
-          className="pointer-events-auto"
+          className="pointer-events-auto [-webkit-app-region:no-drag]"
           onClick={() => window.dispatchEvent(new Event(CHATGPT_VOICE_ACTION))}
-          size="icon"
+          size="icon-sm"
           variant="ghost"
         >
           <AudioLinesIcon />
@@ -51,7 +51,7 @@ export function ChatGptVoiceButton() {
 }
 
 export function ChatGptVoicePanel() {
-  return supportsPanel() ? <VoiceSheet /> : null;
+  return supportsChatGptVoicePanel() ? <VoiceSheet /> : null;
 }
 
 function VoiceSheet() {

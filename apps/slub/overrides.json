@@ -68,11 +68,31 @@
     {
       "upstream": "apps/web/src/components/sidebar/SidebarChrome.tsx",
       "blob": "637921f1f91003578bf0bc5acf1a89ea113227b8",
-      "reason": "Use the Slub mark and place Dot alongside other app-wide sidebar actions.",
+      "reason": "Keep the sidebar header clear for ChatGPT Voice and place Dot alongside the app-wide sidebar actions.",
       "edits": [
         {
-          "before": "      <T3Wordmark aria-label=\"T3\" className=\"h-[1cap] w-auto shrink-0\" />\n      <span\n        className={cn(\n          \"truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1\",\n          onBackdrop ? \"text-white/70\" : \"text-muted-foreground\",\n        )}\n      >\n        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}\n        {\"Code\"}\n      </span>\n",
-          "after": "      <T3Wordmark className=\"h-4 w-auto shrink-0 self-center opacity-70\" />\n"
+          "before": "import { Link, useLocation, useNavigate } from \"@tanstack/react-router\";",
+          "after": "import { useLocation, useNavigate } from \"@tanstack/react-router\";"
+        },
+        {
+          "before": "import { T3Wordmark } from \"../T3Wordmark\";\n",
+          "after": ""
+        },
+        {
+          "before": "className=\"relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5\"",
+          "after": "className=\"relative z-10 flex h-8 min-w-0 flex-1 flex-wrap content-start items-center gap-x-2 overflow-hidden py-0.5 md:ml-[var(--workspace-titlebar-content-left)]\""
+        },
+        {
+          "before": "        <div className=\"flex shrink-0 items-center gap-1\">\n          <SidebarBrand onBackdrop={backdropVariant !== null} />\n          {isElectron ? (\n            <div className=\"hidden items-center md:flex\">\n              <HistoryNavigationButton direction=\"back\" onBackdrop={backdropVariant !== null} />\n              <HistoryNavigationButton direction=\"forward\" onBackdrop={backdropVariant !== null} />\n            </div>\n          ) : null}\n        </div>\n",
+          "after": "        {isElectron ? (\n          <div className=\"hidden shrink-0 items-center md:flex\">\n            <HistoryNavigationButton direction=\"back\" onBackdrop={backdropVariant !== null} />\n            <HistoryNavigationButton direction=\"forward\" onBackdrop={backdropVariant !== null} />\n          </div>\n        ) : null}\n"
+        },
+        {
+          "before": "      <div className=\"ml-[var(--workspace-titlebar-content-left)] flex gap-1\">\n        <SidebarBrandMark onBackdrop={false} />\n",
+          "after": "      <div className=\"ml-[var(--workspace-titlebar-content-left)]\">\n"
+        },
+        {
+          "before": "function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {\n  const gt = useGT();\n  return (\n    <Link\n      aria-label={gt(\"T3 Code home\")}\n      className={cn(\n        \"relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:flex\",\n        onBackdrop ? \"text-white\" : \"text-foreground\",\n      )}\n      to=\"/\"\n    >\n      <SidebarBrandMark onBackdrop={onBackdrop} />\n    </Link>\n  );\n}\n\nfunction SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {\n  return (\n    <span className=\"inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight\">\n      <T3Wordmark aria-label=\"T3\" className=\"h-[1cap] w-auto shrink-0\" />\n      <span\n        className={cn(\n          \"truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1\",\n          onBackdrop ? \"text-white/70\" : \"text-muted-foreground\",\n        )}\n      >\n        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}\n        {\"Code\"}\n      </span>\n    </span>\n  );\n}\n\n",
+          "after": ""
         },
         {
           "before": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";",
@@ -4309,7 +4329,7 @@
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
-          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] pe-20 sm:pe-19 -end-2 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size]\");"
+          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] pe-20 sm:pe-19 -end-2 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size] md:ml-[var(--workspace-titlebar-content-left)]\");"
         },
         {
           "before": "@source \"../../slub/InlineCode.tsx\";\n",
@@ -4778,19 +4798,23 @@
       "edits": [
         {
           "before": "import { SharedTooltipTrigger } from \"./ui/shared-tooltip\";",
-          "after": "import { SharedTooltipTrigger } from \"./ui/shared-tooltip\";\nimport { ChatGptVoiceButton } from \"../../../slub/ChatGptVoicePanel\";"
+          "after": "import { SharedTooltipTrigger } from \"./ui/shared-tooltip\";\nimport { ChatGptVoiceButton, supportsChatGptVoicePanel } from \"../../../slub/ChatGptVoicePanel\";"
         },
         {
           "before": "      ) : null}\n    </div>\n  );\n}\n\nexport function AppSidebarLayout",
           "after": "      ) : null}\n      {showSidebar ? <ChatGptVoiceButton /> : null}\n    </div>\n  );\n}\n\nexport function AppSidebarLayout"
         },
         {
-          "before": "import { ChatGptVoiceButton } from \"../../../slub/ChatGptVoicePanel\";",
-          "after": "import { ChatGptVoiceButton } from \"../../../slub/ChatGptVoicePanel\";\nimport { DotPane } from \"../../../slub/DotPane\";"
+          "before": "import { ChatGptVoiceButton, supportsChatGptVoicePanel } from \"../../../slub/ChatGptVoicePanel\";",
+          "after": "import { ChatGptVoiceButton, supportsChatGptVoicePanel } from \"../../../slub/ChatGptVoicePanel\";\nimport { DotPane } from \"../../../slub/DotPane\";"
         },
         {
           "before": "        {children}\n        <BackgroundThreadAnnouncer />",
           "after": "        {children}\n        {showSidebar ? <DotPane appModalPath={isAppModalPage(pathname) ? pathname : undefined} /> : null}\n        <BackgroundThreadAnnouncer />"
+        },
+        {
+          "before": "    ...windowControlsInsetStyle,\n  } as CSSProperties;",
+          "after": "    ...windowControlsInsetStyle,\n    ...(showSidebar && supportsChatGptVoicePanel()\n      ? {\n          \"--workspace-titlebar-content-left\":\n            \"calc(var(--workspace-controls-left) + 2 * var(--workspace-titlebar-control-size) + var(--workspace-titlebar-control-gap))\",\n        }\n      : {}),\n  } as CSSProperties;"
         }
       ]
     },
