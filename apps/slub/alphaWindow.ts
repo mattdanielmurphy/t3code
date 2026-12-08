@@ -41,6 +41,12 @@ export function isAlphaWindowSender(event: {
   );
 }
 
+/** The alpha window when it sent this IPC event, for handlers that act on the sender's window. */
+export const alphaWindowForSender = (event: { readonly sender: { readonly id: number } }) => {
+  const window = liveAlphaWindow();
+  return window !== undefined && window.webContents.id === event.sender.id ? window : undefined;
+};
+
 export const isAlphaWindowLink = (url: string) =>
   /^(?:slubcode|t3code|t3code-dev):\/\/alpha\/?$/i.test(url.trim());
 

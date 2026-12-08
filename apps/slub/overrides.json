@@ -4994,6 +4994,21 @@
           "after": "          (main) =>\n            (Option.isSome(main) &&\n              main.value.webContents.id === event.sender.id &&\n              main.value.webContents.mainFrame === event.senderFrame) ||\n            isAlphaWindowSender(event),\n"
         }
       ]
+    },
+    {
+      "upstream": "apps/desktop/src/ipc/methods/snapShot.ts",
+      "blob": "1a37882f4871effd365b7a8b1d7b1a6c4355df9c",
+      "reason": "Snapshots work from the alpha window as they do from the main window",
+      "edits": [
+        {
+          "before": "import * as DesktopIpc from \"../DesktopIpc.ts\";",
+          "after": "import * as DesktopIpc from \"../DesktopIpc.ts\";\nimport { alphaWindowForSender } from \"../../../../slub/alphaWindow.ts\";"
+        },
+        {
+          "before": "    const main = yield* (yield* ElectronWindow.ElectronWindow).main;\n    if (",
+          "after": "    const main = yield* (yield* ElectronWindow.ElectronWindow).main;\n    const alpha = event === undefined ? undefined : alphaWindowForSender(event);\n    if (alpha !== undefined) return alpha;\n    if ("
+        }
+      ]
     }
   ]
 }

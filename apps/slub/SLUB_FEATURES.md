@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 55 features covering 212 upstream overrides.
+Pinned to T3 v0.1.13: 55 features covering 213 upstream overrides.
 
 ## Local document search for agents
 
@@ -425,6 +425,7 @@ A second desktop window (app menu **Open Alpha Window**, or `open -g slubcode://
 - **Slub files:** `alphaWindow.ts`, `AlphaTag.tsx`
 - **Upstream overrides:**
   - `apps/desktop/src/ipc/DesktopIpc.ts`: 2 exact edits. Trust the alpha window's renderer like the main window's.
+  - `apps/desktop/src/ipc/methods/snapShot.ts`: 2 exact edits. Snapshots work from the alpha window as they do from the main window.
   - `apps/desktop/src/app/DesktopClerk.ts`: 5 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
   - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 8 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu..
   - `apps/web/src/components/Sidebar.tsx`: 16 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.

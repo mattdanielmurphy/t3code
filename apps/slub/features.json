@@ -402,6 +402,7 @@
       "files": ["alphaWindow.ts", "AlphaTag.tsx"],
       "upstream": [
         "apps/desktop/src/ipc/DesktopIpc.ts",
+        "apps/desktop/src/ipc/methods/snapShot.ts",
         "apps/desktop/src/app/DesktopClerk.ts",
         "apps/desktop/src/window/DesktopApplicationMenu.ts",
         "apps/web/src/components/Sidebar.tsx"
