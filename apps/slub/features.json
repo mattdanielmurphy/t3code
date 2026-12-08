@@ -377,7 +377,8 @@
         "useWebUpdate.ts",
         "scripts/compatKey.ts",
         "scripts/webClient.ts",
-        "scripts/ship-web.ts"
+        "scripts/ship-web.ts",
+        "scripts/webShipments.ts"
       ],
       "upstream": [
         "apps/desktop/src/app/DesktopApp.ts",
@@ -392,6 +393,20 @@
         "update without restart",
         "rollback"
       ]
+    },
+    {
+      "id": "alpha-window",
+      "name": "Alpha window",
+      "summary": "A second desktop window (app menu **Open Alpha Window**, or `open -g slubcode://alpha`) runs the web lane `bun run ship-web --alpha` ships to, with its own origin and storage, against the same local backend. It reloads by itself on every alpha ship; its sidebar tag shows the build, or \"same as stable\" while there is no compatible alpha bundle.",
+      "area": "Desktop protocol, IPC trust, app menu and deep links, sidebar header, Slub build scripts",
+      "files": ["alphaWindow.ts", "AlphaTag.tsx"],
+      "upstream": [
+        "apps/desktop/src/ipc/DesktopIpc.ts",
+        "apps/desktop/src/app/DesktopClerk.ts",
+        "apps/desktop/src/window/DesktopApplicationMenu.ts",
+        "apps/web/src/components/Sidebar.tsx"
+      ],
+      "keywords": ["alpha", "experimental window", "second lane", "try builds", "ship web alpha"]
     },
     {
       "id": "mobile-relay",

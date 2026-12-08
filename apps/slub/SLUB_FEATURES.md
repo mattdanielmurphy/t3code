@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 54 features covering 211 upstream overrides.
+Pinned to T3 v0.1.13: 55 features covering 212 upstream overrides.
 
 ## Local document search for agents
 
@@ -104,7 +104,7 @@ Open your own Dot beside the Slub workspace through the desktop sidebar, command
 - **Slub files:** `DotPane.tsx`, `dotChatConfig.ts`
 - **Upstream overrides:**
   - `apps/desktop/src/preview/Manager.ts`: 9 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page. Route Dot’s thread links in Slub and keep its menu shortcut available inside a guest..
-  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 6 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu..
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 8 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu..
   - `apps/web/src/browser/ElectronBrowserHost.tsx`: 4 exact edits. Asana: board button and card chip, Settings rows, link routing. Route Slub links from the local Dot guest without associating it with a thread..
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: 3 exact edits. Keep the standalone ChatGPT Voice and Dot browsers local, without reporting their URLs or titles to a thread..
   - `apps/web/src/components/AppRouteModal.tsx`: 2 exact edits. Open Dot from Settings and Usage without leaving the current page..
@@ -134,7 +134,7 @@ Opens ChatGPT in a dedicated panel from the toolbar or macOS app menu. Sign-in l
 - **Overlaps upstream:** macOS application menu and integrated browser
 - **Slub files:** `ChatGptVoicePanel.tsx`, `chatGptVoiceConfig.ts`
 - **Upstream overrides:**
-  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 6 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu..
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 8 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu..
   - `apps/desktop/src/preview/Manager.ts`: 9 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page. Route Dot’s thread links in Slub and keep its menu shortcut available inside a guest..
   - `apps/web/src/routes/__root.tsx`: 6 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
   - `apps/web/src/components/AppSidebarLayout.tsx`: 4 exact edits. Give the warm ChatGPT Voice panel a Mac toolbar entry point. Mount the Dot chat beside the workspace so thread and project navigation retain one guest..
@@ -167,7 +167,7 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 20 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
-  - `apps/desktop/src/app/DesktopClerk.ts`: 3 exact edits. slubcode:// links behave like t3code:// links.
+  - `apps/desktop/src/app/DesktopClerk.ts`: 5 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
 - **Upstream code it imports:**
   - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`
   - `apps/web/src/components/ui/button.tsx`: `Button`
@@ -382,7 +382,7 @@ Keeps the app's data in ~/.slub instead of ~/.t3 and opens slubcode:// links the
 - **Overlaps upstream:** Desktop data location and app links
 - **Upstream overrides:**
   - `apps/desktop/src/app/DesktopStatePaths.ts`: 1 exact edit. Slub keeps its data in ~/.slub.
-  - `apps/desktop/src/app/DesktopClerk.ts`: 3 exact edits. slubcode:// links behave like t3code:// links.
+  - `apps/desktop/src/app/DesktopClerk.ts`: 5 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
 - **Keywords the audit matches:** slub home, .slub, T3CODE_HOME, slubcode, url scheme, deep link
 
 ## Sidebar cards with large project icons
@@ -394,7 +394,7 @@ Thread cards in the sidebar show the project icon as a large side column, and le
 - **Slub files:** `projectDisplayName.ts`, `projectIconBox.ts`, `sharedProvider.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/ProjectFavicon.tsx`: 7 exact edits. Project icons fill the same box whatever their kind: image margins are trimmed and glyph icons can sit on a tile.
-  - `apps/web/src/components/Sidebar.tsx`: 14 exact edits. Sidebar rows leave out a machine or provider that every row shares.
+  - `apps/web/src/components/Sidebar.tsx`: 16 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
   - `apps/web/src/components/sidebar/SidebarThreadRow.tsx`: 7 exact edits. Sidebar thread cards show the project icon as a large side column with a tight name and title pair, and can leave out a shared provider icon.
   - `apps/web/src/sidebarProjectGrouping.ts`: 2 exact edits. Project groups named after a repository slug show in title case.
   - `apps/web/src/state/projects.ts`: 2 exact edits. Project names that are slugs show in title case everywhere the web client reads a project.
@@ -406,15 +406,35 @@ Thread cards in the sidebar show the project icon as a large side column, and le
 
 - **ID:** `web-hot-update`
 - **Overlaps upstream:** Desktop asset folder, server static folder, web root bootstrap, Slub build scripts
-- **Slub files:** `webLane.ts`, `useWebUpdate.ts`, `scripts/compatKey.ts`, `scripts/webClient.ts`, `scripts/ship-web.ts`
+- **Slub files:** `webLane.ts`, `useWebUpdate.ts`, `scripts/compatKey.ts`, `scripts/webClient.ts`, `scripts/ship-web.ts`, `scripts/webShipments.ts`
 - **Upstream overrides:**
-  - `apps/desktop/src/app/DesktopApp.ts`: 2 exact edits. Use an asset resolver that follows compatible shipments without restarting Electron.
-  - `apps/desktop/src/electron/ElectronProtocol.ts`: 2 exact edits. Select the compatible asset folder when Electron serves the request.
+  - `apps/desktop/src/app/DesktopApp.ts`: 2 exact edits. Serve the stable and alpha web lanes, following compatible shipments without restarting Electron.
+  - `apps/desktop/src/electron/ElectronProtocol.ts`: 6 exact edits. Serve the stable and alpha web lanes from their own hosts, picking the compatible folder per request.
   - `apps/server/src/http.ts`: 6 exact edits. Resolve the compatible web bundle for each static request so late shipments reach connected browsers.
 - **Upstream code it imports:**
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
   - `apps/web/src/i18n/messages.ts`: `m`
 - **Keywords the audit matches:** self-update, hot update, ship web, reload, update without restart, rollback
+
+## Alpha window
+
+A second desktop window (app menu **Open Alpha Window**, or `open -g slubcode://alpha`) runs the web lane `bun run ship-web --alpha` ships to, with its own origin and storage, against the same local backend. It reloads by itself on every alpha ship; its sidebar tag shows the build, or "same as stable" while there is no compatible alpha bundle.
+
+- **ID:** `alpha-window`
+- **Overlaps upstream:** Desktop protocol, IPC trust, app menu and deep links, sidebar header, Slub build scripts
+- **Slub files:** `alphaWindow.ts`, `AlphaTag.tsx`
+- **Upstream overrides:**
+  - `apps/desktop/src/ipc/DesktopIpc.ts`: 2 exact edits. Trust the alpha window's renderer like the main window's.
+  - `apps/desktop/src/app/DesktopClerk.ts`: 5 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 8 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu..
+  - `apps/web/src/components/Sidebar.tsx`: 16 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+- **Upstream code it imports:**
+  - `apps/desktop/src/electron/ElectronProtocol.ts`: `getDesktopScheme`
+  - `apps/desktop/src/electron/ElectronShell.ts`: `parseSafeExternalUrl`, `parseWebExternalUrl`
+  - `apps/desktop/src/electron/ElectronWindow.ts`
+  - `apps/desktop/src/settings/DesktopAppSettings.ts`: `MIN_MAIN_WINDOW_SIZE`
+  - `apps/web/src/components/ui/badge.tsx`: `Badge`
+- **Keywords the audit matches:** alpha, experimental window, second lane, try builds, ship web alpha
 
 ## Slub iOS app and private relay
 
@@ -551,7 +571,7 @@ The macOS app menu item installs the newest prebuilt local update, building it f
 - **Overlaps upstream:** Desktop macOS app menu and local build/install workflow
 - **Slub files:** `rebuildMenu.ts`, `scripts/rebuild.sh`
 - **Upstream overrides:**
-  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 6 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu..
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 8 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu..
 - **Upstream code it imports:**
   - `apps/desktop/src/electron/ElectronDialog.ts`: `ElectronDialog`
 - **Keywords the audit matches:** rebuild, restart, macOS menu, local update
@@ -593,7 +613,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `apps/web/src/components/chat/ThreadStatusLine.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 4 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 21 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
-  - `apps/web/src/components/Sidebar.tsx`: 14 exact edits. Sidebar rows leave out a machine or provider that every row shares.
+  - `apps/web/src/components/Sidebar.tsx`: 16 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Also touches:** `apps/web/src/i18n/translations` (outside overrides.json)
 - **Upstream code it imports:**
   - `apps/web/src/assets/assetUrls.ts`: `useAssetUrls`
@@ -673,7 +693,7 @@ Each thread keeps a rolling summary, updated with the text-generation model when
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
   - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog; and the Asana board, card, link and setup items.
-  - `apps/web/src/components/Sidebar.tsx`: 14 exact edits. Sidebar rows leave out a machine or provider that every row shares.
+  - `apps/web/src/components/Sidebar.tsx`: 16 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/Orchestrator.ts`
@@ -857,7 +877,7 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
 - **Overlaps upstream:** Server service and worker, websocket method, MCP thread tools, thread header, thread menu, Settings, desktop link handling, iPhone thread header
 - **Slub files:** `asanaLinks.ts`, `asanaCore.ts`, `asanaContract.ts`, `asanaApi.ts`, `asanaServer.ts`, `asanaStore.ts`, `asanaPending.ts`, `AsanaBoard.tsx`, `mobile/AsanaHeader.tsx`
 - **Upstream overrides:**
-  - `apps/desktop/src/app/DesktopClerk.ts`: 3 exact edits. slubcode:// links behave like t3code:// links.
+  - `apps/desktop/src/app/DesktopClerk.ts`: 5 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
   - `apps/desktop/src/preview/Manager.ts`: 9 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page. Route Dot’s thread links in Slub and keep its menu shortcut available inside a guest..
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
@@ -964,7 +984,7 @@ Right-click a thread in the sidebar and choose Move to project… to pick anothe
   - `apps/web/src/hooks/showThreadUndoNotice.ts`: 6 exact edits. Move a thread to another project (Slub thread move).
   - `apps/web/src/components/sidebar/SidebarThreadUndoNotice.tsx`: 2 exact edits. Move a thread to another project (Slub thread move).
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
-  - `apps/web/src/components/Sidebar.tsx`: 14 exact edits. Sidebar rows leave out a machine or provider that every row shares.
+  - `apps/web/src/components/Sidebar.tsx`: 16 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: `threadHasUnfinishedWork`
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`

@@ -125,30 +125,46 @@
     {
       "upstream": "apps/desktop/src/app/DesktopApp.ts",
       "blob": "e5d95fbaee295f7597cc3947a73feee65dc564df",
-      "reason": "Use an asset resolver that follows compatible shipments without restarting Electron",
+      "reason": "Serve the stable and alpha web lanes, following compatible shipments without restarting Electron",
       "edits": [
         {
           "before": "import * as DesktopEnvironment from \"./DesktopEnvironment.ts\";",
-          "after": "import * as DesktopEnvironment from \"./DesktopEnvironment.ts\";\nimport { makeWebDirResolver } from \"../../../slub/webLane.ts\";"
+          "after": "import * as DesktopEnvironment from \"./DesktopEnvironment.ts\";\nimport { makeDesktopWebLanes } from \"../../../slub/webLane.ts\";"
         },
         {
           "before": ": { assetDirectory: environment.clientAssetsDir }),",
-          "after": ": { assetDirectory: makeWebDirResolver(environment.clientAssetsDir, environment.baseDir) }),"
+          "after": ": { assetDirectory: makeDesktopWebLanes(environment.clientAssetsDir, environment.baseDir) }),"
         }
       ]
     },
     {
       "upstream": "apps/desktop/src/electron/ElectronProtocol.ts",
       "blob": "43208638f12d81d2a4b26f33ea46aa24777fdaba",
-      "reason": "Select the compatible asset folder when Electron serves the request",
+      "reason": "Serve the stable and alpha web lanes from their own hosts, picking the compatible folder per request",
       "edits": [
         {
-          "before": "readonly assetDirectory: string",
-          "after": "readonly assetDirectory: string | (() => string)"
+          "before": "import * as Electron from \"electron\";",
+          "after": "import * as Electron from \"electron\";\nimport type { DesktopWebLanes } from \"../../../slub/webLane.ts\";"
         },
         {
-          "before": "await runPromise(serveDesktopAsset(request, input.assetDirectory)),",
-          "after": "await runPromise(\n                    serveDesktopAsset(request, typeof input.assetDirectory === \"string\" ? input.assetDirectory : input.assetDirectory()),\n                  ),"
+          "before": "readonly assetDirectory: string",
+          "after": "readonly assetDirectory: string | DesktopWebLanes"
+        },
+        {
+          "before": "  assetDirectory: string,\n) {",
+          "after": "  assetDirectory: string | DesktopWebLanes,\n) {"
+        },
+        {
+          "before": "  if (url.host !== DESKTOP_HOST) return new Response(null, { status: 404 });",
+          "after": "  const lane =\n    typeof assetDirectory === \"string\"\n      ? url.host === DESKTOP_HOST\n        ? { directory: assetDirectory, headers: {} }\n        : undefined\n      : assetDirectory(url.host);\n  if (lane === undefined) return new Response(null, { status: 404 });"
+        },
+        {
+          "before": "  const root = path.resolve(assetDirectory);",
+          "after": "  const root = path.resolve(lane.directory);"
+        },
+        {
+          "before": "      \"content-type\": Option.getOrElse(Mime.getType(filePath), () => \"application/octet-stream\"),\n",
+          "after": "      ...lane.headers,\n      \"content-type\": Option.getOrElse(Mime.getType(filePath), () => \"application/octet-stream\"),\n"
         }
       ]
     },
@@ -782,7 +798,7 @@
     {
       "upstream": "apps/desktop/src/app/DesktopClerk.ts",
       "blob": "e84dea47208e950afef1beb2a83077acaa850fb8",
-      "reason": "slubcode:// links behave like t3code:// links",
+      "reason": "slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window",
       "edits": [
         {
           "before": "if (handleOpenUrl(url)) event.preventDefault();",
@@ -795,6 +811,14 @@
         {
           "before": "import { readPairingAppLink } from \"@t3tools/shared/remote\";",
           "after": "import { readPairingAppLink } from \"@t3tools/shared/remote\";\nimport { isSlubLink } from \"../../../slub/asanaLinks.ts\";"
+        },
+        {
+          "before": "import { isSlubLink } from \"../../../slub/asanaLinks.ts\";",
+          "after": "import { isSlubLink } from \"../../../slub/asanaLinks.ts\";\nimport {\n  openAlphaWindow,\n  openAlphaWindowLink,\n  setAlphaWindowOpener,\n} from \"../../../slub/alphaWindow.ts\";"
+        },
+        {
+          "before": "      handleOpenUrl = (url) =>\n        startProviderAuthHandoff(url) ||",
+          "after": "      setAlphaWindowOpener((focus) => {\n        void runPromise(\n          openAlphaWindow({\n            isDevelopment: environment.isDevelopment,\n            platform: environment.platform,\n            preloadPath: environment.preloadPath,\n            openExternal: (url) => void runPromise(shell.openExternal(url)),\n            focus,\n          }).pipe(\n            Effect.catchCause((cause) => Effect.logWarning(\"Could not open the alpha window\", cause)),\n          ),\n        );\n      });\n      handleOpenUrl = (url) =>\n        openAlphaWindowLink(url) ||\n        startProviderAuthHandoff(url) ||"
         }
       ]
     },
@@ -836,7 +860,7 @@
     {
       "upstream": "apps/web/src/components/Sidebar.tsx",
       "blob": "5d9e0310afd53005c0cea77293ba67c90ec86ad9",
-      "reason": "Sidebar rows leave out a machine or provider that every row shares",
+      "reason": "Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header",
       "edits": [
         {
           "before": "  const environmentLabelById = new Map(\n    environments.map((environment) => [environment.environmentId, environment.label] as const),\n  );",
@@ -893,6 +917,14 @@
         {
           "before": "      <SettleNoteField />\n      <SidebarChromeFooter />",
           "after": "      <SettleNoteField />\n      <MoveThreadDialog />\n      <SidebarChromeFooter />"
+        },
+        {
+          "before": "import { SidebarChromeFooter, SidebarChromeHeader } from \"./sidebar/SidebarChrome\";",
+          "after": "import { SidebarChromeFooter, SidebarChromeHeader } from \"./sidebar/SidebarChrome\";\nimport { AlphaTag } from \"../../../slub/AlphaTag\";"
+        },
+        {
+          "before": "      <SidebarChromeHeader isElectron={isElectron} />\n",
+          "after": "      <SidebarChromeHeader isElectron={isElectron} />\n      <AlphaTag />\n"
         }
       ]
     },
@@ -1837,7 +1869,7 @@
     {
       "upstream": "apps/desktop/src/window/DesktopApplicationMenu.ts",
       "blob": "6c9cb3fe02bf08624cab33c4ef0dbbb984705bf4",
-      "reason": "Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu.",
+      "reason": "Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu.",
       "edits": [
         {
           "before": "import * as DesktopWindow from \"./DesktopWindow.ts\";",
@@ -1862,6 +1894,14 @@
         {
           "before": "        label: m(msg(\"View\", { $context: \"menu bar title\" })),\n        submenu: [",
           "after": "        label: m(msg(\"View\", { $context: \"menu bar title\" })),\n        submenu: [\n          {\n            label: m(msg(\"Open Dot\")),\n            accelerator: DOT_CHAT_ACCELERATOR,\n            click: () => runMenuEffect(DOT_CHAT_ACTION, dispatchMenuAction(DOT_CHAT_ACTION)),\n          },\n          { type: \"separator\" },"
+        },
+        {
+          "before": "import { DOT_CHAT_ACCELERATOR, DOT_CHAT_ACTION } from \"../../../slub/dotChatConfig.ts\";",
+          "after": "import { DOT_CHAT_ACCELERATOR, DOT_CHAT_ACTION } from \"../../../slub/dotChatConfig.ts\";\nimport { requestAlphaWindow } from \"../../../slub/alphaWindow.ts\";"
+        },
+        {
+          "before": "              yield* updateNowFromMenu(dialog);\n            })),\n          },\n",
+          "after": "              yield* updateNowFromMenu(dialog);\n            })),\n          },\n          {\n            label: \"Open Alpha Window\",\n            click: () => requestAlphaWindow(true),\n          },\n"
         }
       ]
     },
@@ -4937,6 +4977,21 @@
         {
           "before": "    return `${quoteProviderBinary(binaryPath, \"claude\", platform)} auth login`;",
           "after": "    const cli = quoteProviderBinary(binaryPath, \"claude\", platform);\n    if (cli === \"claude\" && (platform === \"darwin\" || platform === \"linux\")) {\n      return `PATH=\"$PATH:$HOME/.local/bin\" claude auth login`;\n    }\n    return `${cli} auth login`;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/desktop/src/ipc/DesktopIpc.ts",
+      "blob": "69d4f70c15a0ec16cf0596313a8044b799aa1aaf",
+      "reason": "Trust the alpha window's renderer like the main window's",
+      "edits": [
+        {
+          "before": "import * as ElectronWindow from \"../electron/ElectronWindow.ts\";",
+          "after": "import * as ElectronWindow from \"../electron/ElectronWindow.ts\";\nimport { isAlphaWindowSender } from \"../../../slub/alphaWindow.ts\";"
+        },
+        {
+          "before": "          (main) =>\n            Option.isSome(main) &&\n            main.value.webContents.id === event.sender.id &&\n            main.value.webContents.mainFrame === event.senderFrame,\n",
+          "after": "          (main) =>\n            (Option.isSome(main) &&\n              main.value.webContents.id === event.sender.id &&\n              main.value.webContents.mainFrame === event.senderFrame) ||\n            isAlphaWindowSender(event),\n"
         }
       ]
     }

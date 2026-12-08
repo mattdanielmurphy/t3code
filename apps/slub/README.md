@@ -130,6 +130,31 @@ refuses when its key differs from the installed app's; then the change needs a f
 does not match its own, so a newer app never runs an older web bundle. `--home` and
 `--app` point it at a test home and package instead of `~/.slub` and `/Applications`.
 
+## Alpha window
+
+A second desktop window for trying web changes before every window gets them. It runs
+its own web lane, `~/.slub/web/alpha`, against the same local backend, on its own origin
+(`t3code://alpha`), so its local storage is separate from the main window's.
+
+- **Open it:** app menu → **Open Alpha Window** (brings an open one forward), or
+  `open -g slubcode://alpha` (opens it behind your current app and leaves an open one
+  alone). Closing it touches nothing else, and it is not reopened after a restart.
+- **Ship to it:** `bun run ship-web --alpha` builds the checkout you run it in and flips
+  only the alpha link. The alpha window reloads by itself within a few seconds, even
+  when visible. Stable windows keep their bundle.
+- **Roll back:** `bun run ship-web --rollback --alpha` goes back to the previous alpha
+  bundle; with none left it removes the alpha link.
+
+With no compatible alpha bundle (none shipped, or its compatibility key differs from the
+app's), the window shows whatever stable shows, and its sidebar tag says
+"Alpha · same as stable"; otherwise the tag shows the alpha build time. The same
+compatibility-key refusal, `--home` and `--app` apply. Pruning keeps three bundles per
+lane and never deletes one either link points to.
+
+Not in the alpha window: previews (they attach to the main window), file drag-in, paste
+as text, saving or copying media, and menu actions such as Settings and zoom, which act
+on the main window.
+
 ## Local document search
 
 Slub Code checks for QMD in the background when the desktop host starts. The

@@ -8,7 +8,15 @@ import manifest from "../overrides.json" with { type: "json" };
 import { compatKey, nonWebOverrideFiles } from "../scripts/compatKey.ts";
 import type { Override } from "../scripts/overlay.ts";
 import { repo, slub } from "../scripts/paths.ts";
-import { WEB_STAMP_FILE, makeWebDirResolver, shippedWebDir } from "../webLane.ts";
+import {
+  WEB_ALPHA_HOST,
+  WEB_LANE_HEADER,
+  WEB_STAMP_FILE,
+  type WebLaneLink,
+  makeDesktopWebLanes,
+  makeWebDirResolver,
+  shippedWebDir,
+} from "../webLane.ts";
 
 const root = NodePath.join(slub, "tmp", `web-lane-test-${process.pid}`);
 afterAll(() => NodeFS.rmSync(root, { recursive: true, force: true }));
@@ -42,6 +50,66 @@ it("serves compatible shipments and rollbacks after startup", () => {
   expect(resolve()).toBe(bundled);
   ship("1", "same");
   expect(resolve()).toBe(first);
+});
+
+const shipTo = (home: string, link: WebLaneLink, id: string, key: string) => {
+  const dir = NodePath.join(home, "web", id);
+  if (!NodeFS.existsSync(dir)) bundle(dir, key);
+  const next = NodePath.join(home, `web/${link}.next`);
+  NodeFS.symlinkSync(id, next);
+  NodeFS.renameSync(next, shippedWebDir(home, link));
+  return dir;
+};
+
+it("falls back to whatever stable serves while alpha is missing or incompatible", () => {
+  const bundled = NodePath.join(root, "lanes-fallback/client");
+  const home = NodePath.join(root, "lanes-fallback/home");
+  bundle(bundled, "same");
+  const lanes = makeDesktopWebLanes(bundled, home);
+  const sameAsStable = { [WEB_LANE_HEADER]: "same-as-stable" };
+
+  expect(lanes(WEB_ALPHA_HOST)).toEqual({ directory: bundled, headers: sameAsStable });
+  const stable = shipTo(home, "current", "1", "same");
+  expect(lanes(WEB_ALPHA_HOST)).toEqual({ directory: stable, headers: sameAsStable });
+
+  shipTo(home, "alpha", "2", "other");
+  expect(lanes(WEB_ALPHA_HOST)).toEqual({ directory: stable, headers: sameAsStable });
+  const alpha = shipTo(home, "alpha", "3", "same");
+  expect(lanes(WEB_ALPHA_HOST)).toEqual({ directory: alpha, headers: {} });
+
+  NodeFS.rmSync(shippedWebDir(home, "alpha"));
+  const nextStable = shipTo(home, "current", "4", "same");
+  expect(lanes(WEB_ALPHA_HOST)).toEqual({ directory: nextStable, headers: sameAsStable });
+});
+
+it("keeps the stable and alpha lanes independent", () => {
+  const bundled = NodePath.join(root, "lanes-independent/client");
+  const home = NodePath.join(root, "lanes-independent/home");
+  bundle(bundled, "same");
+  const lanes = makeDesktopWebLanes(bundled, home);
+
+  const alpha = shipTo(home, "alpha", "1", "same");
+  expect(lanes("app")?.directory).toBe(bundled);
+  expect(lanes(WEB_ALPHA_HOST)?.directory).toBe(alpha);
+
+  const stable = shipTo(home, "current", "2", "same");
+  expect(lanes("app")).toEqual({ directory: stable, headers: {} });
+  expect(lanes(WEB_ALPHA_HOST)?.directory).toBe(alpha);
+
+  shipTo(home, "current", "3", "other");
+  expect(lanes("app")?.directory).toBe(bundled);
+  expect(lanes(WEB_ALPHA_HOST)?.directory).toBe(alpha);
+});
+
+it("routes only the stable and alpha protocol hosts", () => {
+  const bundled = NodePath.join(root, "lanes-hosts/client");
+  bundle(bundled, "same");
+  const lanes = makeDesktopWebLanes(bundled, NodePath.join(root, "lanes-hosts/home"));
+  expect(lanes("app")?.directory).toBe(bundled);
+  expect(lanes(WEB_ALPHA_HOST)?.directory).toBe(bundled);
+  expect(lanes("evil")).toBeUndefined();
+  expect(lanes("")).toBeUndefined();
+  expect(lanes("alpha.app")).toBeUndefined();
 });
 
 const overrides = manifest.overrides as Override[];

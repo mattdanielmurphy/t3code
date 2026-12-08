@@ -12,6 +12,8 @@ export type WebStamp = {
   readonly key: string;
   /** Full commit the bundle was built from; older builds only carry the short hash in `stamp`. */
   readonly commit?: string;
+  /** Set on bundles `ship-web --alpha` shipped. */
+  readonly lane?: "alpha";
 };
 
 export function readWebStamp(dir: string): WebStamp | undefined {
@@ -22,23 +24,38 @@ export function readWebStamp(dir: string): WebStamp | undefined {
   return undefined;
 }
 
-/** `<home>/web/current`, a link `ship-web` flips to the newest bundle. */
-export const shippedWebDir = (home: string) => NodePath.join(home, "web", "current");
+/** The links `ship-web` flips: `current` feeds every window, `alpha` only the alpha window. */
+export type WebLaneLink = "current" | "alpha";
 
-export function makeWebDirResolver(bundled: string, home: string): () => string {
+/** The desktop protocol host the alpha window loads; its own origin keeps its storage apart. */
+export const WEB_ALPHA_HOST = "alpha";
+
+/** Set to `same-as-stable` on alpha responses that fall back to the stable lane. */
+export const WEB_LANE_HEADER = "x-slub-web-lane";
+
+/** `<home>/web/<link>`, a link `ship-web` flips to the newest bundle. */
+export const shippedWebDir = (home: string, link: WebLaneLink = "current") =>
+  NodePath.join(home, "web", link);
+
+export function makeWebDirResolver(
+  bundled: string,
+  home: string,
+  link: WebLaneLink = "current",
+  fallback: () => string = () => bundled,
+): () => string {
   const own = readWebStamp(bundled);
-  if (!own) return () => bundled;
-  const shipped = shippedWebDir(home);
+  if (!own) return fallback;
+  const shipped = shippedWebDir(home, link);
   let lastTarget: string | undefined;
-  let selected = bundled;
+  let selected: string | undefined;
   return () => {
     let target: string;
     try {
       target = NodeFS.readlinkSync(shipped);
     } catch {
       lastTarget = undefined;
-      selected = bundled;
-      return bundled;
+      selected = undefined;
+      return fallback();
     }
     if (target !== lastTarget) {
       // ship-web publishes immutable directories through an atomic symlink flip.
@@ -46,9 +63,31 @@ export function makeWebDirResolver(bundled: string, home: string): () => string 
       selected =
         readWebStamp(next)?.key === own.key && NodeFS.existsSync(NodePath.join(next, "index.html"))
           ? next
-          : bundled;
+          : undefined;
       lastTarget = target;
     }
-    return selected;
+    return selected ?? fallback();
+  };
+}
+
+export type DesktopWebLane = {
+  readonly directory: string;
+  readonly headers: Readonly<Record<string, string>>;
+};
+
+/** Which folder each desktop protocol host serves: `app` the stable lane, `alpha` the alpha lane. */
+export type DesktopWebLanes = (host: string) => DesktopWebLane | undefined;
+
+export function makeDesktopWebLanes(bundled: string, home: string): DesktopWebLanes {
+  const stable = makeWebDirResolver(bundled, home);
+  const alpha = makeWebDirResolver(bundled, home, "alpha", stable);
+  return (host) => {
+    if (host === "app") return { directory: stable(), headers: {} };
+    if (host !== WEB_ALPHA_HOST) return undefined;
+    const directory = alpha();
+    return {
+      directory,
+      headers: directory === stable() ? { [WEB_LANE_HEADER]: "same-as-stable" } : {},
+    };
   };
 }

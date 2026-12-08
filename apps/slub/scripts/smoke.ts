@@ -106,6 +106,65 @@ try {
   console.log("SHORTCUTS", { dictationLabel, diffLabel });
   await assertBranding();
   await page.screenshot({ path: NodePath.resolve(slub, "tmp/smoke.png") });
+
+  // Alpha window: a deep link opens it once, the menu reuses it, and an alpha ship reloads only it.
+  const mainUrl = page.url();
+  await page.evaluate(() => localStorage.setItem("slub:smoke-main-only", "1"));
+  const alphaPromise = app.waitForEvent("window", { timeout: 30_000 });
+  await app.evaluate(({ app }) => {
+    app.emit("open-url", { preventDefault: () => {} }, "slubcode://alpha");
+  });
+  const alpha = await alphaPromise;
+  alpha.on("pageerror", (error) => console.error("Alpha renderer error:", error.message));
+  await alpha.waitForLoadState("domcontentloaded");
+  if (!alpha.url().startsWith("t3code://alpha/")) throw new Error(`Alpha URL: ${alpha.url()}`);
+  const alphaTag = alpha.getByText(/^Alpha · /);
+  await alphaTag.waitFor({ timeout: 60_000 });
+  if ((await alphaTag.innerText()) !== "Alpha · same as stable")
+    throw new Error(`Alpha tag without an alpha lane: ${await alphaTag.innerText()}`);
+  const tagShows = await alphaTag.evaluate((tag) => {
+    const box = tag.getBoundingClientRect();
+    return tag.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+  });
+  if (!tagShows) throw new Error("The alpha tag is clipped or covered");
+  const alphaTitle = await app.evaluate(({ BrowserWindow }) =>
+    BrowserWindow.getAllWindows()
+      .find((window) => window.webContents.getURL().startsWith("t3code://alpha/"))
+      ?.getTitle(),
+  );
+  if (alphaTitle !== "Slub Code Alpha") throw new Error(`Alpha window title: ${alphaTitle}`);
+  if (await alpha.evaluate(() => localStorage.getItem("slub:smoke-main-only") !== null))
+    throw new Error("Alpha window shares the main window's storage");
+  await app.evaluate(({ app, Menu }) => {
+    app.emit("open-url", { preventDefault: () => {} }, "slubcode://alpha");
+    const find = (menu: Electron.Menu | null): Electron.MenuItem | undefined =>
+      menu?.items
+        .map((item) => (item.label === "Open Alpha Window" ? item : find(item.submenu ?? null)))
+        .find((item) => item !== undefined);
+    find(Menu.getApplicationMenu())?.click();
+  });
+  if (app.windows().length !== 2)
+    throw new Error(`Expected 2 windows, got ${app.windows().length}`);
+
+  const bundled = NodePath.resolve(builtApp, "apps/server/dist/client");
+  const stamp = JSON.parse(await NodeFSP.readFile(NodePath.join(bundled, "slub-web.json"), "utf8"));
+  const shipped = NodePath.join(t3Home, "web", "1");
+  await NodeFSP.cp(bundled, shipped, { recursive: true });
+  await NodeFSP.writeFile(
+    NodePath.join(shipped, "slub-web.json"),
+    JSON.stringify({ ...stamp, stamp: "Jan 2 03:04 · smoke", lane: "alpha" }),
+  );
+  await NodeFSP.symlink("1", NodePath.join(t3Home, "web", "alpha"));
+  await alpha.getByText("Alpha · Jan 2 03:04").waitFor({ timeout: 30_000 });
+  if (
+    page.url() !== mainUrl ||
+    !(await page.evaluate(() => localStorage.getItem("slub:smoke-main-only")))
+  )
+    throw new Error("The main window changed when alpha shipped");
+  await alpha.screenshot({ path: NodePath.resolve(slub, "tmp/smoke-alpha.png") });
+  await alpha.emulateMedia({ colorScheme: "dark" });
+  await alpha.screenshot({ path: NodePath.resolve(slub, "tmp/smoke-alpha-dark.png") });
+  console.log("ALPHA", await alpha.getByText(/^Alpha · /).innerText());
 } catch (error) {
   // Keep the last frame so a failed run can be diagnosed without a visible window.
   const page = app.windows()[0];
