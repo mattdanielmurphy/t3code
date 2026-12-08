@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 55 features covering 213 upstream overrides.
+Pinned to T3 v0.1.13: 55 features covering 215 upstream overrides.
 
 ## Local document search for agents
 
@@ -319,7 +319,7 @@ The dictation cleanup prompts, Apple Speech and the Groq and OpenRouter Whisper 
 
 ## Unofficial Slub name and icon
 
-Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (a thread with a slub in it, in the stamp style shared with Mattinee and Muzak), so it never looks like the official app. The sidebar shows only a small Slub mark, no name. A built-in Slub theme in the icon's green and straw (light and dark) is picked on first launch. In it, your own message bubbles are Mattinee's pale green.
+Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (a thread with a slub in it, in the stamp style shared with Mattinee and Muzak), so it never looks like the official app. Chat timeline rows for built-in tools and newly created threads use action icons. A built-in Slub theme in the icon's green and straw (light and dark) is picked on first launch. In it, your own message bubbles are Mattinee's pale green.
 
 - **ID:** `unofficial-branding`
 - **Overlaps upstream:** App name, wordmark, icon, theme, desktop identity
@@ -328,6 +328,8 @@ Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (
   - `apps/web/src/branding.ts`: 2 exact edits. Own app name (Slub Code), clearly not the official app.
   - `apps/web/src/components/T3Wordmark.tsx`: replaced by `overrides/T3Wordmark.tsx`. Replace the protected upstream wordmark.
   - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 9 exact edits. Keep the sidebar header clear for ChatGPT Voice and place Dot alongside the app-wide sidebar actions..
+  - `apps/web/src/components/chat/TimelineToolActivityIcon.tsx`: 2 exact edits. Show the standard tool icon in built-in tool rows.
+  - `apps/web/src/components/chat/V2LifecycleRow.tsx`: 2 exact edits. Use the same chat icon in both created-thread layouts.
   - `packages/shared/src/themePalettes.ts`: 2 exact edits. Built-in Slub theme in the icon's green and straw.
   - `apps/desktop/src/app/DesktopEnvironment.ts`: 3 exact edits. Unofficial identity and own app ID.
 - **Also touches:** `apps/web/index.html`, `apps/web/public`, `apps/web/src`, `apps/server/src`, `apps/desktop/src`, `packages` (outside overrides.json)

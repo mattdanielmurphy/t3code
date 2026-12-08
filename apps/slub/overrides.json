@@ -66,6 +66,36 @@
       "replacement": "overrides/T3Wordmark.tsx"
     },
     {
+      "upstream": "apps/web/src/components/chat/TimelineToolActivityIcon.tsx",
+      "blob": "26728be44497caa5a09fc530e8c49a943e3a4cc2",
+      "reason": "Show the standard tool icon in built-in tool rows",
+      "edits": [
+        {
+          "before": "import { T3Wordmark } from \"../T3Wordmark\";\n",
+          "after": ""
+        },
+        {
+          "before": "      return <T3Wordmark className={className} aria-hidden />;",
+          "after": "      return <WrenchIcon className={className} aria-hidden />;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/V2LifecycleRow.tsx",
+      "blob": "161def82094c9daf06cdf19151b6bb118ad4d3d6",
+      "reason": "Use the same chat icon in both created-thread layouts",
+      "edits": [
+        {
+          "before": "import { T3Wordmark } from \"../T3Wordmark\";\n",
+          "after": ""
+        },
+        {
+          "before": "icon={<T3Wordmark className=\"size-4 text-icon-muted\" aria-hidden />}",
+          "after": "icon={<MessageSquareIcon className=\"size-4 text-icon-muted\" aria-hidden />}"
+        }
+      ]
+    },
+    {
       "upstream": "apps/web/src/components/sidebar/SidebarChrome.tsx",
       "blob": "637921f1f91003578bf0bc5acf1a89ea113227b8",
       "reason": "Keep the sidebar header clear for ChatGPT Voice and place Dot alongside the app-wide sidebar actions.",
