@@ -123,14 +123,40 @@ html[data-theme-id="slub"] [data-chat-composer-overlay="true"]:not(.inset-0) {
   background-color: var(--background);
 }
 
-/* Rows press into the cloth (a shade darker, weave intact) instead of sitting under a pale veil.
-   A draft is unfinished work: a basting stitch around bare cloth, no amber wash. */
+/* A highlight on cloth is dye, not a glass panel: the mauve lining bleeds through as a stain with
+   a soft uneven edge. Static images, drawn once. A draft is unfinished work: a basting stitch. */
+html[data-theme-id="slub"] {
+  --slub-stain: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 64%22 preserveAspectRatio=%22none%22%3E%3Cfilter id=%22f%22 x=%22-10%25%22 y=%22-30%25%22 width=%22120%25%22 height=%22160%25%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.035 0.09%22 numOctaves=%222%22 seed=%227%22/%3E%3CfeDisplacementMap in=%22SourceGraphic%22 scale=%2211%22/%3E%3CfeGaussianBlur stdDeviation=%221.6%22/%3E%3C/filter%3E%3Crect x=%227%22 y=%227%22 width=%22306%22 height=%2250%22 rx=%2216%22 fill=%22%23957b89%22 fill-opacity=%220.62%22 filter=%22url%28%23f%29%22/%3E%3C/svg%3E");
+  --slub-stain-faint: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 64%22 preserveAspectRatio=%22none%22%3E%3Cfilter id=%22f%22 x=%22-10%25%22 y=%22-30%25%22 width=%22120%25%22 height=%22160%25%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.035 0.09%22 numOctaves=%222%22 seed=%223%22/%3E%3CfeDisplacementMap in=%22SourceGraphic%22 scale=%2211%22/%3E%3CfeGaussianBlur stdDeviation=%221.6%22/%3E%3C/filter%3E%3Crect x=%227%22 y=%227%22 width=%22306%22 height=%2250%22 rx=%2216%22 fill=%22%23957b89%22 fill-opacity=%220.3%22 filter=%22url%28%23f%29%22/%3E%3C/svg%3E");
+}
+
+html.dark[data-theme-id="slub"] {
+  --slub-stain: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 64%22 preserveAspectRatio=%22none%22%3E%3Cfilter id=%22f%22 x=%22-10%25%22 y=%22-30%25%22 width=%22120%25%22 height=%22160%25%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.035 0.09%22 numOctaves=%222%22 seed=%227%22/%3E%3CfeDisplacementMap in=%22SourceGraphic%22 scale=%2211%22/%3E%3CfeGaussianBlur stdDeviation=%221.6%22/%3E%3C/filter%3E%3Crect x=%227%22 y=%227%22 width=%22306%22 height=%2250%22 rx=%2216%22 fill=%22%23957b89%22 fill-opacity=%220.42%22 filter=%22url%28%23f%29%22/%3E%3C/svg%3E");
+  --slub-stain-faint: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 320 64%22 preserveAspectRatio=%22none%22%3E%3Cfilter id=%22f%22 x=%22-10%25%22 y=%22-30%25%22 width=%22120%25%22 height=%22160%25%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.035 0.09%22 numOctaves=%222%22 seed=%223%22/%3E%3CfeDisplacementMap in=%22SourceGraphic%22 scale=%2211%22/%3E%3CfeGaussianBlur stdDeviation=%221.6%22/%3E%3C/filter%3E%3Crect x=%227%22 y=%227%22 width=%22306%22 height=%2250%22 rx=%2216%22 fill=%22%23957b89%22 fill-opacity=%220.2%22 filter=%22url%28%23f%29%22/%3E%3C/svg%3E");
+}
+
+html[data-theme-id="slub"]
+  [data-app-sidebar]
+  :is(.bg-sidebar-row-selected, .bg-sidebar-row-active) {
+  background-image: var(--slub-stain);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
+html[data-theme-id="slub"]
+  [data-app-sidebar]
+  :is(
+    .bg-sidebar-row-hover,
+    .hover\:bg-sidebar-row-hover:hover,
+    .focus-within\:bg-sidebar-row-hover:focus-within
+  ):not(.bg-sidebar-row-selected, .bg-sidebar-row-active) {
+  background-image: var(--slub-stain-faint);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+
 html[data-theme-id="slub"] [data-app-sidebar] :is(.bg-warning\/4, .hover\:bg-warning\/8) {
   background-color: transparent;
   outline: 1px dashed color-mix(in srgb, var(--app-theme-sidebar-foreground) 38%, transparent);
   outline-offset: -1px;
-}
-
-html[data-theme-id="slub"] [data-app-sidebar] .hover\:bg-warning\/8:hover {
-  background-color: var(--app-theme-sidebar-row-hover);
 }
