@@ -717,6 +717,6 @@ Size: small
 
 Matt: redesign Slub Code for macOS and iOS so the Slub cotton shirt runs through both apps. The purple lining should live somewhere hidden, something you reveal, or failing that an accent.
 
-**Take:** strong, and cheap if it stays a look (colour roles, a texture or drawn seams, type) and not a layout change; layout overrides cost hand review on every weekly upgrade. The hidden lining is the best part. Risks: small text on real cloth reads worse than on flat dye, and the olive sidebar reverses the grey one chosen 2026-11-28. Palette sampled from the photos: olive `#4b4433`, sage `#8a816e`, cream `#d8cdb6`, rose `#b8857a`, navy `#1f2933`, lining mauve `#957b89`.
+**Take:** strong, and cheap if it stays a look (colour roles, a texture or drawn seams, type) and not a layout change; layout overrides cost hand review on every weekly upgrade. The hidden lining is the best part. Risks: small text on real cloth reads worse than on flat dye, and the olive sidebar reverses the grey one chosen 2026-11-29. Palette sampled from the photos: olive `#4b4433`, sage `#8a816e`, cream `#d8cdb6`, rose `#b8857a`, navy `#1f2933`, lining mauve `#957b89`.
 
 **Status:** round 1 of X-or-Y picks shown 2026-12-07 (material vs tailoring, lining underneath vs inside). Nothing built.
