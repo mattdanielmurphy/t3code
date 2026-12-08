@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 55 features covering 215 upstream overrides.
+Pinned to T3 v0.1.13: 56 features covering 216 upstream overrides.
 
 ## Local document search for agents
 
@@ -109,7 +109,7 @@ Open your own Dot beside the Slub workspace through the desktop sidebar, command
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: 3 exact edits. Keep the standalone ChatGPT Voice and Dot browsers local, without reporting their URLs or titles to a thread..
   - `apps/web/src/components/AppRouteModal.tsx`: 2 exact edits. Open Dot from Settings and Usage without leaving the current page..
   - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Give the warm ChatGPT Voice panel a Mac toolbar entry point. Mount the Dot chat beside the workspace so thread and project navigation retain one guest..
-  - `apps/web/src/components/CommandPalette.tsx`: 4 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette..
+  - `apps/web/src/components/CommandPalette.tsx`: 6 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone ChatGPT Voice and Dot tabs are never attached to a Slub thread..
   - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 9 exact edits. Keep the sidebar header clear for ChatGPT Voice and place Dot alongside the app-wide sidebar actions..
   - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
@@ -1143,7 +1143,7 @@ The floating selection toolbar keeps Cite first, adds Side agent with a citation
   - `apps/web/src/components/ChatView.tsx`: 11 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
   - `apps/web/src/commandPaletteBus.ts`: 2 exact edits. Selection toolbar destinations reuse side chats and project sending.
   - `apps/web/src/components/CommandPalette.logic.ts`: 7 exact edits. Selection toolbar destinations reuse side chats and project sending; exact project searches list that project’s threads newest first.
-  - `apps/web/src/components/CommandPalette.tsx`: 4 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette..
+  - `apps/web/src/components/CommandPalette.tsx`: 6 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
 - **Upstream code it imports:**
   - `apps/web/src/commandPaletteBus.ts`: `openCommandPalette`
   - `apps/web/src/components/chat/useSideChat.ts`: `SideChatMessage`
@@ -1368,6 +1368,18 @@ The composer's model picker (also opened by its keyboard shortcut) is as tall as
   - `apps/web/src/lib/utils.ts`: `cn`
   - `packages/contracts/src/index.ts`: `EnvironmentId`, `ProviderInstanceId`
 - **Keywords the audit matches:** model, picker, default, height, set default, new thread, favorite
+
+## Taller command palette that keeps its size
+
+On desktop-width windows the command palette (Cmd+K, its submenus, folder browsing, and the file and content searches opened from it) is 45 rem tall and 42 rem wide instead of at most 26.25 rem by 36 rem, so a search shows about four times as many thread rows before scrolling. It keeps that size while the query changes, with the footer fixed at the bottom, and shrinks to stay a tenth of the window height away from the top and bottom edges of short windows. Windows narrower than 640 px keep the upstream size.
+
+- **ID:** `command-palette-size`
+- **Overlaps upstream:** Command palette dialog size, result panel height and file picker panel
+- **Upstream overrides:**
+  - `apps/web/src/components/CommandPalette.tsx`: 6 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
+  - `apps/web/src/components/files/ProjectFilePicker.tsx`: 2 exact edits. File search fills the taller, steady-size palette.
+  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
+- **Keywords the audit matches:** command palette, cmd+k, height, size, search results, file picker
 
 ## Tooling (not features)
 

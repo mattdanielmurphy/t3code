@@ -4348,7 +4348,7 @@
     {
       "upstream": "apps/web/src/components/CommandPalette.tsx",
       "blob": "b0b042f3a6cbbcb9c4dd7259fe121682a9f758c4",
-      "reason": "Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette.",
+      "reason": "Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop",
       "edits": [
         {
           "before": "  const openAddedProject = async (projectRef: ScopedProjectRef): Promise<void> => {",
@@ -4365,6 +4365,14 @@
         {
           "before": "  const actionItems: Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> = [];",
           "after": "  const actionItems: Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> = [];\n  if (supportsDotPane()) {\n    actionItems.push({\n      kind: \"action\",\n      value: \"action:open-dot\",\n      title: gt(\"Open Dot\"),\n      searchTerms: [\"chatgpt\", \"dot\"],\n      icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,\n      run: async () => showDotPane(),\n    });\n  }"
+        },
+        {
+          "before": "      className={cn(\"overflow-hidden\", props.mode === \"content\" && \"h-105\")}\n",
+          "after": "      className={cn(\n        \"overflow-hidden sm:h-180 sm:max-h-none sm:max-w-2xl\",\n        props.mode === \"content\" && \"h-105\",\n      )}\n"
+        },
+        {
+          "before": "      mode=\"none\"\n      items={resultRows.itemValues}\n",
+          "after": "      mode=\"none\"\n      panelSize=\"fill\"\n      items={resultRows.itemValues}\n"
         }
       ]
     },
@@ -4375,7 +4383,7 @@
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
-          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] pe-20 sm:pe-19 -end-2 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size] md:ml-[var(--workspace-titlebar-content-left)]\");"
+          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] pe-20 sm:pe-19 -end-2 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size] md:ml-[var(--workspace-titlebar-content-left)] sm:h-180 sm:max-h-none sm:max-w-2xl\");"
         },
         {
           "before": "@source \"../../slub/InlineCode.tsx\";\n",
@@ -5077,6 +5085,21 @@
         {
           "before": "    const main = yield* (yield* ElectronWindow.ElectronWindow).main;\n    if (",
           "after": "    const main = yield* (yield* ElectronWindow.ElectronWindow).main;\n    const alpha = event === undefined ? undefined : alphaWindowForSender(event);\n    if (alpha !== undefined) return alpha;\n    if ("
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/files/ProjectFilePicker.tsx",
+      "blob": "c5fea40287543e1a9c39c7c7f952a446e699a2aa",
+      "reason": "File search fills the taller, steady-size palette",
+      "edits": [
+        {
+          "before": "      mode=\"none\"\n      testId=\"project-file-picker\"\n      value=\"\"\n",
+          "after": "      mode=\"none\"\n      panelSize=\"fill\"\n      testId=\"project-file-picker\"\n      value=\"\"\n"
+        },
+        {
+          "before": "      panelSize=\"tall-list\"\n",
+          "after": "      panelSize=\"fill\"\n"
         }
       ]
     }

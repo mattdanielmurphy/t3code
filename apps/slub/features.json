@@ -1186,6 +1186,19 @@
         "apps/web/src/components/chat/ProviderModelPicker.tsx"
       ],
       "keywords": ["model", "picker", "default", "height", "set default", "new thread", "favorite"]
+    },
+    {
+      "id": "command-palette-size",
+      "name": "Taller command palette that keeps its size",
+      "summary": "On desktop-width windows the command palette (Cmd+K, its submenus, folder browsing, and the file and content searches opened from it) is 45 rem tall and 42 rem wide instead of at most 26.25 rem by 36 rem, so a search shows about four times as many thread rows before scrolling. It keeps that size while the query changes, with the footer fixed at the bottom, and shrinks to stay a tenth of the window height away from the top and bottom edges of short windows. Windows narrower than 640 px keep the upstream size.",
+      "area": "Command palette dialog size, result panel height and file picker panel",
+      "files": [],
+      "upstream": [
+        "apps/web/src/components/CommandPalette.tsx",
+        "apps/web/src/components/files/ProjectFilePicker.tsx",
+        "apps/web/src/index.css"
+      ],
+      "keywords": ["command palette", "cmd+k", "height", "size", "search results", "file picker"]
     }
   ]
 }
