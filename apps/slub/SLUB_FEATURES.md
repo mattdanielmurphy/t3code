@@ -1125,6 +1125,7 @@ Copy inline code on hover or keyboard focus, run standalone command spans with t
   - `apps/web/src/components/chat/MarkdownCodeBlock.logic.ts`: `isRunnableCommandLanguage`
   - `apps/web/src/components/ui/button.tsx`: `Button`
   - `apps/web/src/hooks/useCopyToClipboard.ts`: `useCopyToClipboard`
+  - `apps/web/src/markdown/wordsHast.ts`: `wordsHast`
 - **Keywords the audit matches:** inline code, copy, run, project tags
 
 ## Send an assistant selection to a side agent or project
@@ -1139,7 +1140,7 @@ The floating selection toolbar keeps Cite first, adds Side agent with a citation
   - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/components/ChatView.tsx`: 11 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
   - `apps/web/src/commandPaletteBus.ts`: 2 exact edits. Selection toolbar destinations reuse side chats and project sending.
-  - `apps/web/src/components/CommandPalette.logic.ts`: 4 exact edits. Selection toolbar destinations reuse side chats and project sending.
+  - `apps/web/src/components/CommandPalette.logic.ts`: 7 exact edits. Selection toolbar destinations reuse side chats and project sending; exact project searches list that project’s threads newest first.
   - `apps/web/src/components/CommandPalette.tsx`: 4 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette..
 - **Upstream code it imports:**
   - `apps/web/src/commandPaletteBus.ts`: `openCommandPalette`

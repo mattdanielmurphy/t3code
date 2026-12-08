@@ -4272,7 +4272,7 @@
     {
       "upstream": "apps/web/src/components/CommandPalette.logic.ts",
       "blob": "964a8557dd4d626354e7b4d8f75519cca4742f79",
-      "reason": "Selection toolbar destinations reuse side chats and project sending",
+      "reason": "Selection toolbar destinations reuse side chats and project sending; exact project searches list that project’s threads newest first",
       "edits": [
         {
           "before": "      readonly draftId?: DraftId;",
@@ -4289,6 +4289,18 @@
         {
           "before": "        ...(action.draftId ? { draftId: action.draftId } : {}),",
           "after": "        ...(action.draftId ? { draftId: action.draftId } : {}),\n        ...(action.onProjectPicked ? { onProjectPicked: action.onProjectPicked } : {}),"
+        },
+        {
+          "before": "    return Object.assign(\n      {\n        kind: \"action\" as const,\n        value: `thread:",
+          "after": "    const threadSearch = threadSearchSubject(\n      {\n        ...thread,\n        latestUserMessageAt: thread.latestUserMessageAt ?? null,\n        opens: thread.opens ?? null,\n      },\n      projectTitle,\n      input.environmentLabelOf?.(thread),\n    );\n\n    return Object.assign(\n      {\n        kind: \"action\" as const,\n        value: `thread:"
+        },
+        {
+          "before": "        threadSearch: threadSearchSubject(\n          {\n            ...thread,\n            latestUserMessageAt: thread.latestUserMessageAt ?? null,\n            opens: thread.opens ?? null,\n          },\n          projectTitle,\n          input.environmentLabelOf?.(thread),\n        ),\n        title: thread.title,\n        description,\n        timestamp: formatRelativeTimeLabel(\n          thread.latestUserMessageAt ?? thread.updatedAt ?? thread.createdAt,\n          undefined,\n          resolve,\n        ),\n",
+          "after": "        threadSearch,\n        title: thread.title,\n        description,\n        timestamp:\n          threadSearch.activityAt === null\n            ? \"\"\n            : formatRelativeTimeLabel(\n                new Date(threadSearch.activityAt).toISOString(),\n                undefined,\n                resolve,\n              ),\n"
+        },
+        {
+          "before": "    const items = ranked\n      .toSorted(\n        (left, right) =>\n          Number(left.item.secondary ?? false) - Number(right.item.secondary ?? false),\n      )",
+          "after": "    // Exact project matches read like the project’s thread list.\n    const items = ranked\n      .map((entry) => {\n        const thread = entry.item.threadSearch;\n        const matchesProject =\n          thread?.projectTitle != null && foldSearchQuery(thread.projectTitle) === normalizedQuery;\n        return {\n          ...entry,\n          matchesProject,\n          activityAt: thread?.activityAt ?? Number.NEGATIVE_INFINITY,\n        };\n      })\n      .sort(\n        (left, right) =>\n          Number(right.matchesProject) - Number(left.matchesProject) ||\n          (left.matchesProject ? right.activityAt - left.activityAt : 0) ||\n          Number(left.item.secondary ?? false) - Number(right.item.secondary ?? false),\n      )"
         }
       ]
     },
