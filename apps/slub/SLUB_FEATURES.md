@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 56 features covering 216 upstream overrides.
+Pinned to T3 v0.1.13: 57 features covering 218 upstream overrides.
 
 ## Local document search for agents
 
@@ -160,7 +160,7 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
 - **Slub files:** `scripts/self-update.sh`, `scripts/bound-log.sh`, `scripts/switch-over.sh`, `selfUpdateContract.ts`, `selfUpdateServer.ts`, `newThreadSignal.ts`, `useSelfUpdate.ts`, `SelfUpdateFailureDialog.tsx`
 - **Upstream overrides:**
   - `apps/web/src/components/sidebar/SidebarUpdatePill.tsx`: 16 exact edits. Slub source updater status takes priority in the existing sidebar update control.
-  - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`: 1 exact edit. Share the running-thread count with the Slub restart offer and update pill..
+  - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`: 3 exact edits. Share the running-thread count with the Slub restart offer and update pill..
   - `apps/web/src/hooks/useHandleNewThread.ts`: 2 exact edits. Every way to start a thread passes through this handler; Slub offers a ready update from it..
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
@@ -179,11 +179,12 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
   - `apps/web/src/i18n/messages.ts`: `m`
   - `apps/web/src/lib/utils.ts`: `newProjectId`
   - `apps/web/src/localApi.ts`: `ensureLocalApi`
-  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`, `subscribeAtomChanges`
   - `apps/web/src/state/entities.ts`: `readProjects`, `readThreadShell`, `waitForProject`
   - `apps/web/src/state/environments.ts`: `usePrimaryEnvironmentId`
   - `apps/web/src/state/projects.ts`: `projectEnvironment`
   - `apps/web/src/state/server.ts`: `serverEnvironment`
+  - `apps/web/src/state/shell.ts`: `environmentShell`
   - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`
   - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `AtomCommand`
   - `packages/contracts/src/index.ts`: `EnvironmentId`, `ThreadId`
@@ -509,6 +510,17 @@ Settings rows show a dot and "Default: …" when changed; the owner can make a v
   - `packages/contracts/src/index.ts`: `DEFAULT_UNIFIED_SETTINGS`, `ServerSettings`, `EnvironmentId`
   - `packages/contracts/src/settings.ts`: `ClientSettingsSchema`, `ServerSettings`
 - **Keywords the audit matches:** default, vote, changed dot, make this the default, feedback, settings row
+
+## Same-origin MCP approval
+
+The app setup wizard offers a scoped approval code. OAuth approval stays on the selected Slub environment, including its managed tunnel.
+
+- **ID:** `mcp-local-approval`
+- **Overlaps upstream:** MCP authorization redirect and server capabilities
+- **Upstream overrides:**
+  - `apps/server/src/auth/mcpOAuthHttp.ts`: 5 exact edits. Keep MCP approval on the Slub environment that received the validated request.
+  - `apps/server/src/environment/ServerEnvironment.ts`: 1 exact edit. Offer a scoped pairing code in the MCP setup wizard.
+- **Keywords the audit matches:** MCP, OAuth, pairing, approval
 
 ## Slub account and iPhone sign-in
 

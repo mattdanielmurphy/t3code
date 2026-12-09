@@ -506,6 +506,18 @@
       ]
     },
     {
+      "id": "mcp-local-approval",
+      "name": "Same-origin MCP approval",
+      "summary": "The app setup wizard offers a scoped approval code. OAuth approval stays on the selected Slub environment, including its managed tunnel.",
+      "area": "MCP authorization redirect and server capabilities",
+      "files": [],
+      "upstream": [
+        "apps/server/src/auth/mcpOAuthHttp.ts",
+        "apps/server/src/environment/ServerEnvironment.ts"
+      ],
+      "keywords": ["MCP", "OAuth", "pairing", "approval"]
+    },
+    {
       "id": "slub-account",
       "name": "Slub account and iPhone sign-in",
       "summary": "A top-level account item, skippable first-run sign-in, and authenticated one-time iPhone QR tickets that expire after two minutes. Signing in with the owner's account also pairs a browser session on the pairing screen, no token needed.",
