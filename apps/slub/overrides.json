@@ -4508,6 +4508,10 @@
           "after": "@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/DotPane.tsx\";"
         },
         {
+          "before": "  .messages-timeline-row-frame {",
+          "after": "  /* LegendList clips paint at the row edge, where inline actions can overlap the row above. */\n  .messages-timeline-scroll div:has(> .messages-timeline-row-frame [data-slub-inline-code]:is(:hover, :focus-within)) {\n    contain: layout style !important;\n    z-index: 1;\n  }\n\n  .messages-timeline-row-frame {"
+        },
+        {
           "before": "@custom-variant dark (&:is(.dark, .dark *));",
           "after": "[data-slot=\"sheet-viewport\"]:has([data-slub-dot-over-modal]),\n[data-slot=\"sheet-backdrop\"]:has(+ [data-slot=\"sheet-viewport\"] [data-slub-dot-over-modal]) {\n  --z-sheet: 52;\n}\n\n@custom-variant dark (&:is(.dark, .dark *));"
         }

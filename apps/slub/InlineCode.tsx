@@ -115,10 +115,13 @@ export function InlineCode({
   const command = text.trim();
   const canRun = command.length > 0 && !command.endsWith("\\") && !/[\p{Cc}\p{Cf}]/u.test(text);
   return (
-    <span className="group/slub-inline-code relative">
+    <span data-slub-inline-code="" className="group/slub-inline-code relative">
       {children}
-      {canRun && onRunShellCommand ? (
-        <span data-markdown-copy="" className="inline-block align-middle select-none">
+      <span
+        data-markdown-copy=""
+        className="pointer-events-none absolute end-0 bottom-full z-10 inline-flex rounded bg-secondary opacity-0 select-none group-hover/slub-inline-code:pointer-events-auto group-hover/slub-inline-code:opacity-100 group-focus-within/slub-inline-code:pointer-events-auto group-focus-within/slub-inline-code:opacity-100"
+      >
+        {canRun && onRunShellCommand ? (
           <Button
             type="button"
             variant="ghost-muted"
@@ -132,12 +135,7 @@ export function InlineCode({
           >
             <PlayIcon className="size-3 fill-current" />
           </Button>
-        </span>
-      ) : null}
-      <span
-        data-markdown-copy=""
-        className="pointer-events-none absolute end-0 bottom-full z-10 rounded bg-secondary opacity-0 select-none group-hover/slub-inline-code:pointer-events-auto group-hover/slub-inline-code:opacity-100 group-focus-within/slub-inline-code:pointer-events-auto group-focus-within/slub-inline-code:opacity-100"
-      >
+        ) : null}
         <Button
           type="button"
           variant="ghost-muted"

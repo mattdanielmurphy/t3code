@@ -1126,7 +1126,7 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
 
 ## Chat code actions
 
-Run or copy inline code from chat and send finished terminal results to the originating agent. Errors and explicitly requested output are sent automatically. Project tags own the composer hash trigger.
+Hover over inline code in a chat sentence or focus its controls to reveal Run and Copy. Send finished terminal results to the originating agent. Errors and explicitly requested output are sent automatically. Project tags own the composer hash trigger.
 
 - **ID:** `chat-code-actions`
 - **Overlaps upstream:** Chat Markdown and composer project tags

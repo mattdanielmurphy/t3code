@@ -44,21 +44,42 @@ it.each([false, true])("runs commands on their own line with lineBreaks=%s", asy
   expect(screen.container.querySelectorAll("p code")).toHaveLength(2);
 });
 
-it("runs inline code inside prose without requiring recognizable commands", async () => {
+it("reveals Run and Copy together on inline code without shifting the prose", async () => {
   const snippets = ["open https://example.org/", "my-custom-tool", "a value"];
   const run = vi.fn();
   await using screen = await render(
-    <ChatMarkdown
-      cwd="/project"
-      text={snippets.map((snippet) => `Try it · \`${snippet}\``).join("\n\n")}
-      onRunShellCommand={run}
-    />,
+    <div className="messages-timeline-scroll">
+      <p>Previous message</p>
+      <div style={{ contain: "paint layout style", position: "relative" }}>
+        <div className="messages-timeline-row-frame">
+          <ChatMarkdown
+            cwd="/project"
+            text={`Try ${snippets.map((snippet) => `\`${snippet}\``).join(", ")} in the terminal.`}
+            onRunShellCommand={run}
+          />
+        </div>
+      </div>
+    </div>,
   );
   const runButtons = screen.getByRole("button", { name: "Run in terminal" });
+  const copyButtons = screen.getByRole("button", { name: "Copy code" });
+  const prose = screen.getByText("in the terminal.", { exact: false }).element();
+  const initialHeight = prose.getBoundingClientRect().height;
   for (const [index, snippet] of snippets.entries()) {
     const code = screen.getByText(snippet, { exact: true }).element();
+    const runButton = runButtons.nth(index);
+    const toolbar = runButton.element().parentElement!;
     expect(code.tagName).toBe("CODE");
-    await userEvent.click(runButtons.nth(index));
+    expect(toolbar).toBe(copyButtons.nth(index).element().parentElement);
+    expect(getComputedStyle(toolbar).opacity).toBe("0");
+    expect(getComputedStyle(toolbar).pointerEvents).toBe("none");
+    await userEvent.hover(code);
+    expect(getComputedStyle(toolbar).opacity).toBe("1");
+    expect(prose.getBoundingClientRect().height).toBe(initialHeight);
+    await userEvent.click(runButton);
+    await userEvent.unhover(runButton);
+    (runButton.element() as HTMLElement).blur();
+    expect(getComputedStyle(toolbar).opacity).toBe("0");
   }
   expect(run.mock.calls).toEqual(snippets.map((snippet) => [snippet]));
 });
