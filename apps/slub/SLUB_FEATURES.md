@@ -35,7 +35,7 @@ Check wording reads the whole draft and offers two ways to clarify a single cons
 - **Slub files:** `AmbiguityReview.tsx`, `ambiguityCheck.ts`, `ambiguityCheckServer.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ChatComposer.tsx`: 21 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
-  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
   - `apps/server/src/ws.ts`: 20 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
@@ -112,7 +112,7 @@ Open your own Dot beside the Slub workspace through the desktop sidebar, command
   - `apps/web/src/components/CommandPalette.tsx`: 6 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone ChatGPT Voice and Dot tabs are never attached to a Slub thread..
   - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 9 exact edits. Keep the sidebar header clear for ChatGPT Voice and place Dot alongside the app-wide sidebar actions..
-  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
 - **Upstream code it imports:**
   - `apps/web/src/browser/BrowserSurfaceSlot.tsx`: `BrowserSurfaceSlot`
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: `HostedBrowserWebview`
@@ -196,7 +196,7 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
 
 - **ID:** `long-dictation`
 - **Overlaps upstream:** Web voice input (apps/web/src/speech) and its translations
-- **Slub files:** `overrides/browserPcmCapture.ts`, `overrides/browserVoiceInput.ts`, `overrides/pcmWorklet.ts`, `overrides/voiceInputSession.ts`, `overrides/segmentedTranscription.ts`, `voiceRecordingStore.ts`, `recordingRecovery.ts`, `RecentVoiceRecordings.tsx`, `useVoiceRecordingRecovery.ts`, `voiceRecordingCopy.ts`
+- **Slub files:** `overrides/browserPcmCapture.ts`, `overrides/browserVoiceInput.ts`, `overrides/pcmWorklet.ts`, `overrides/voiceInputSession.ts`, `overrides/segmentedTranscription.ts`, `voiceRecordingStore.ts`, `recordingRecovery.ts`, `RecentVoiceRecordings.tsx`, `useVoiceRecordingRecovery.ts`, `voiceRecordingCopy.ts`, `dictationFormatContract.ts`
 - **Upstream overrides:**
   - `apps/web/src/speech/browserPcmCapture.ts`: replaced by `overrides/browserPcmCapture.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
@@ -212,7 +212,7 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
   - `apps/web/src/i18n/translations/ru.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/web/src/i18n/translations/sv.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/web/src/i18n/translations/zh.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `packages/client-runtime/src/voice-input/controller.ts`: 19 exact edits. Durable voice recording recovery without losing audio.
+  - `packages/client-runtime/src/voice-input/controller.ts`: 21 exact edits. Durable voice recording recovery and final dictation spelling.
   - `packages/client-runtime/src/voice-input/transcription.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
   - `packages/client-runtime/src/voice-input/environment.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
   - `apps/web/src/components/chat/VoiceInputErrorPill.tsx`: 9 exact edits. Durable voice recording recovery without losing audio.
@@ -671,7 +671,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
   - `apps/web/src/components/chat/ChatComposer.tsx`: 21 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 9 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
-  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerControl.tsx`: `ComposerControl`, `ComposerControlIcon`
   - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
@@ -1138,7 +1138,7 @@ Hover over inline code in a chat sentence or focus its controls to reveal Run an
   - `apps/web/src/components/chat/MarkdownCodeBlock.tsx`: 5 exact edits. Run explicitly fenced Python and JavaScript in the existing user-invoked terminal surface..
   - `apps/web/src/components/chat/useChatTerminalActions.ts`: 8 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/components/terminal/useThreadTerminalActions.ts`: 3 exact edits. Keep chat command terminal IDs unique and scoped to the launch thread.
-  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
   - `apps/web/src/lib/sideChatPane.ts`: 2 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/markdown-clipboard.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
   - `packages/shared/src/composerTrigger.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
@@ -1410,7 +1410,7 @@ On desktop-width windows the command palette (Cmd+K, its submenus, folder browsi
 - **Upstream overrides:**
   - `apps/web/src/components/CommandPalette.tsx`: 6 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/files/ProjectFilePicker.tsx`: 2 exact edits. File search fills the taller, steady-size palette.
-  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
 - **Keywords the audit matches:** command palette, cmd+k, height, size, search results, file picker
 
 ## Tooling (not features)

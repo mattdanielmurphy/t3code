@@ -46,6 +46,18 @@ function harness(
   return { controller: new VoiceInputController(dependencies), recorder, deleted, commit };
 }
 
+it("commits formatted dictation without rewriting the text already typed in the draft", async () => {
+  const { controller, commit } = harness(
+    { locale: "en-US", transcribe: async () => "slubcode etcetera." },
+    {
+      readDraft: () => ({ ownerKey: "draft", text: "slubcode ", selection: { start: 9, end: 9 } }),
+    },
+  );
+  await controller.start();
+  await controller.stop();
+  expect(commit).toHaveBeenCalledExactlyOnceWith("slubcode Slub Code etc.", { start: 23, end: 23 });
+});
+
 it("keeps failed audio and Retry re-sends it without starting capture", async () => {
   const transcribe = vi
     .fn()

@@ -150,7 +150,8 @@
         "recordingRecovery.ts",
         "RecentVoiceRecordings.tsx",
         "useVoiceRecordingRecovery.ts",
-        "voiceRecordingCopy.ts"
+        "voiceRecordingCopy.ts",
+        "dictationFormatContract.ts"
       ],
       "upstream": [
         "apps/web/src/speech/browserPcmCapture.ts",
