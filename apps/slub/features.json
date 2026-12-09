@@ -983,7 +983,7 @@
     {
       "id": "chat-code-actions",
       "name": "Chat code actions",
-      "summary": "Copy inline code on hover or keyboard focus, run standalone command spans with the existing compact command block, and copy code-only selections without Markdown markers. Project tags own the composer hash trigger.",
+      "summary": "Run or copy inline code on hover or keyboard focus, show standalone commands in the compact command block, and copy code-only selections without Markdown markers. Project tags own the composer hash trigger.",
       "area": "Chat Markdown and composer project tags",
       "files": ["InlineCode.tsx", "snippetCommand.ts"],
       "upstream": [

@@ -1,6 +1,6 @@
-import type { ComponentProps } from "react";
+import type { ReactNode } from "react";
 import { useGT } from "gt-react";
-import { CheckIcon, CopyIcon } from "lucide-react";
+import { CheckIcon, CopyIcon, PlayIcon } from "lucide-react";
 import { useCopyToClipboard } from "../web/src/hooks/useCopyToClipboard";
 import { Button } from "../web/src/components/ui/button";
 import { reportMarkdownActionFailure } from "../web/src/components/chat/markdownActionFailure";
@@ -100,21 +100,42 @@ export function withInlineCommandBlocks(tree: Root): Root {
 export function InlineCode({
   children,
   text,
-  ...props
-}: ComponentProps<"code"> & { text: string }) {
+  onRunShellCommand,
+}: {
+  children: ReactNode;
+  text: string;
+  onRunShellCommand?: ((command: string) => void) | undefined;
+}) {
   const gt = useGT();
   const { copyToClipboard, isCopied } = useCopyToClipboard({
     timeout: 1200,
     onError: (cause) => reportMarkdownActionFailure({ operation: "copy-inline-code" }, cause),
   });
   const label = isCopied ? gt("Copied") : gt("Copy code");
+  const command = text.trim();
+  const canRun = command.length > 0 && !command.endsWith("\\") && !/[\p{Cc}\p{Cf}]/u.test(text);
   return (
     <span className="group/slub-inline-code relative">
-      <code {...props}>{children}</code>
+      {children}
       <span
         data-markdown-copy=""
-        className="absolute end-0 bottom-full z-10 rounded bg-secondary opacity-0 select-none group-hover/slub-inline-code:opacity-100 group-focus-within/slub-inline-code:opacity-100"
+        className="pointer-events-none absolute end-0 bottom-full z-10 inline-flex rounded bg-secondary opacity-0 select-none group-hover/slub-inline-code:pointer-events-auto group-hover/slub-inline-code:opacity-100 group-focus-within/slub-inline-code:pointer-events-auto group-focus-within/slub-inline-code:opacity-100"
       >
+        {canRun && onRunShellCommand ? (
+          <Button
+            type="button"
+            variant="ghost-muted"
+            size="icon-xs"
+            aria-label={gt("Run in terminal")}
+            onClick={(event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              onRunShellCommand(command);
+            }}
+          >
+            <PlayIcon className="size-3 fill-current" />
+          </Button>
+        ) : null}
         <Button
           type="button"
           variant="ghost-muted"

@@ -1126,13 +1126,13 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
 
 ## Chat code actions
 
-Copy inline code on hover or keyboard focus, run standalone command spans with the existing compact command block, and copy code-only selections without Markdown markers. Project tags own the composer hash trigger.
+Run or copy inline code on hover or keyboard focus, show standalone commands in the compact command block, and copy code-only selections without Markdown markers. Project tags own the composer hash trigger.
 
 - **ID:** `chat-code-actions`
 - **Overlaps upstream:** Chat Markdown and composer project tags
 - **Slub files:** `InlineCode.tsx`, `snippetCommand.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/ChatMarkdown.tsx`: 7 exact edits. Inline code copy and runnable commands; preserve code selections and project tag triggers.
+  - `apps/web/src/components/ChatMarkdown.tsx`: 8 exact edits. Inline code copy and runnable commands; preserve code selections and project tag triggers.
   - `apps/web/src/components/chat/MarkdownCodeBlock.tsx`: 5 exact edits. Run explicitly fenced Python and JavaScript in the existing user-invoked terminal surface..
   - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
   - `apps/web/src/markdown-clipboard.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.

@@ -4339,11 +4339,15 @@
         },
         {
           "before": "p: function MarkdownParagraph({ node: _node, children, ...props }) {\n    const { skills, threadRef, environmentId } = use(ChatMarkdownRendererContext);",
-          "after": "p: function MarkdownParagraph({ node, children, ...props }) {\n    const { skills, threadRef, environmentId, resolvedTheme, isStreaming, onRunShellCommand } = use(ChatMarkdownRendererContext);\n    const codeBlock = extractCodeBlock(children);\n    const onlyNode = node?.children.length === 1 ? node.children[0] : undefined;\n    if (onlyNode?.type === \"element\" && onlyNode.tagName === \"code\" &&\n        onlyNode.properties.dataInlineCode != null && codeBlock &&\n        !codeBlock.code.includes(\"\\n\") && isStandaloneInlineCommand(codeBlock.code.trim())) {\n      return <MarkdownCodeBlock code={`${codeBlock.code}\\n`} language=\"text\" theme={resolvedTheme}\n        isStreaming={isStreaming} onRunShellCommand={onRunShellCommand}>\n        <pre><code>{codeBlock.code}</code></pre>\n      </MarkdownCodeBlock>;\n    }"
+          "after": "p: function MarkdownParagraph({ node, children, ...props }) {\n    const { skills, threadRef, environmentId, resolvedTheme, isStreaming, onRunShellCommand } = use(ChatMarkdownRendererContext);\n    const codeBlock = extractCodeBlock(children);\n    const onlyNode = node?.children.length === 1 ? node.children[0] : undefined;\n    if (onlyNode?.type === \"element\" && onlyNode.tagName === \"code\" &&\n        onlyNode.properties.dataInlineCode != null && codeBlock &&\n        !codeBlock.code.includes(\"\\n\") && isStandaloneInlineCommand(codeBlock.code.trim())) {\n      return <MarkdownCodeBlock code={`${codeBlock.code}\\n`} language=\"sh\" fenceTitle={null} theme={resolvedTheme}\n        isStreaming={isStreaming} onRunShellCommand={onRunShellCommand}>\n        <pre><code>{codeBlock.code}</code></pre>\n      </MarkdownCodeBlock>;\n    }"
         },
         {
-          "before": "      return (\n        <code {...props} className={className}>\n          {children}\n        </code>\n      );",
-          "after": "      return (\n        <InlineCode {...props} className={className} text={codeText}>\n          {children}\n        </InlineCode>\n      );"
+          "before": "const { cwd, imageBaseDir, inlineCodeFileLinkMetaByText, fileLinkChip } = use(",
+          "after": "const { cwd, imageBaseDir, inlineCodeFileLinkMetaByText, fileLinkChip, isStreaming, onRunShellCommand } = use("
+        },
+        {
+          "before": "      if (fileLinkMeta) {\n        return fileLinkChip(\n          fileLinkMeta,\n          `\\`${codeText}\\``,\n          inlineCodeFilePathCandidate(codeText) ?? codeText.trim(),\n        );\n      }\n      return (\n        <code {...props} className={className}>\n          {children}\n        </code>\n      );",
+          "after": "      const content = fileLinkMeta\n        ? fileLinkChip(\n            fileLinkMeta,\n            `\\`${codeText}\\``,\n            inlineCodeFilePathCandidate(codeText) ?? codeText.trim(),\n          )\n        : <code {...props} className={className}>{children}</code>;\n      return (\n        <InlineCode text={codeText} onRunShellCommand={isStreaming ? undefined : onRunShellCommand}>\n          {content}\n        </InlineCode>\n      );"
         },
         {
           "before": "          const codeText = hastPlainTextDeep(node);\n          return (\n            (inlineCodeFileLinkMetaByText.get(codeText.trim()) ??\n              resolveInlineCodeFileLinkMeta(codeText, cwd, imageBaseDir ?? cwd)) != null\n          );",

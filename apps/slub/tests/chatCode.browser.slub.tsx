@@ -23,7 +23,7 @@ it("copies inline code with a keyboard reachable overlay without changing its wi
 });
 
 it.each([false, true])("runs commands on their own line with lineBreaks=%s", async (lineBreaks) => {
-  const openCommand = "open https://study.slub.cc/";
+  const openCommand = "open https://example.org/";
   const run = vi.fn();
   await using screen = await render(
     <ChatMarkdown
@@ -33,12 +33,38 @@ it.each([false, true])("runs commands on their own line with lineBreaks=%s", asy
       onRunShellCommand={run}
     />,
   );
-  const runButtons = screen.getByRole("button", { name: "Run in terminal" });
-  await userEvent.click(runButtons.first());
-  await userEvent.click(runButtons.nth(1));
-  expect(run.mock.calls).toEqual([["git status"], [openCommand]]);
-  expect(screen.container.querySelectorAll("[data-codeblock-line]")).toHaveLength(3);
+  const blocks = screen.container.querySelectorAll("[data-codeblock-line]");
+  expect(blocks).toHaveLength(3);
+  for (const block of blocks) {
+    await userEvent.click(
+      block.querySelector<HTMLButtonElement>("button[aria-label='Run in terminal']")!,
+    );
+  }
+  expect(run.mock.calls).toEqual([["git status"], [openCommand], ['bumblebee "hello there"']]);
   expect(screen.container.querySelectorAll("p code")).toHaveLength(2);
+});
+
+it("runs inline code inside prose without requiring recognizable commands", async () => {
+  const snippets = ["open https://example.org/", "my-custom-tool", "a value"];
+  const run = vi.fn();
+  await using screen = await render(
+    <ChatMarkdown
+      cwd="/project"
+      text={snippets.map((snippet) => `Try it · \`${snippet}\``).join("\n\n")}
+      onRunShellCommand={run}
+    />,
+  );
+  const runButtons = screen.getByRole("button", { name: "Run in terminal" });
+  for (const [index, snippet] of snippets.entries()) {
+    const code = screen.getByText(snippet, { exact: true }).element();
+    const button = runButtons.nth(index).element();
+    expect(code.tagName).toBe("CODE");
+    expect(getComputedStyle(button.parentElement!).opacity).toBe("0");
+    await userEvent.hover(code);
+    expect(getComputedStyle(button.parentElement!).opacity).toBe("1");
+    await userEvent.click(runButtons.nth(index));
+  }
+  expect(run.mock.calls).toEqual(snippets.map((snippet) => [snippet]));
 });
 
 it.each(["inline", "block", "partial", "mixed"])(
