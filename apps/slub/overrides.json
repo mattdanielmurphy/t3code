@@ -2098,6 +2098,14 @@
         {
           "before": "    type: Schema.Literal(\"message.dispatch\"),",
           "after": "    type: Schema.Literal(\"message.dispatch\"),\n    requireIdle: Schema.optional(Schema.Boolean),"
+        },
+        {
+          "before": "    type: Schema.Literal(\"notification\"),\n    ...OrchestrationV2Notification.fields,\n  }),\n  Schema.Struct({\n    ...OrchestrationV2TurnItemBaseFields,\n",
+          "after": "    type: Schema.Literal(\"notification\"),\n    ...OrchestrationV2Notification.fields,\n    modelSwitch: Schema.optional(OrchestrationV2ModelSwitch),\n  }),\n  Schema.Struct({\n    ...OrchestrationV2TurnItemBaseFields,\n"
+        },
+        {
+          "before": "    type: Schema.Literal(\"notification\"),\n    ...OrchestrationV2Notification.fields,\n  }),\n  Schema.Struct({\n",
+          "after": "    type: Schema.Literal(\"notification\"),\n    ...OrchestrationV2Notification.fields,\n    modelSwitch: Schema.optional(OrchestrationV2ModelSwitch),\n  }),\n  Schema.Struct({\n"
         }
       ]
     },
@@ -2213,6 +2221,10 @@
         {
           "before": "    const shouldQueue = queueBehindRun !== undefined && startsOrQueuesRun;",
           "after": "    if (command.requireIdle && (queueBehindRun !== undefined || projection.runs.some((run) => isActiveRun(run) || run.status === \"queued\" || run.status === \"preparing\") || projection.runtimeRequests.some((request) => request.status === \"pending\"))) {\n      return yield* new OrchestratorDispatchError({ commandId: command.commandId, commandType: command.type, cause: \"Thread is no longer idle; use history handoff.\" });\n    }\n    const shouldQueue = queueBehindRun !== undefined && startsOrQueuesRun;"
+        },
+        {
+          "before": "          message,\n          yield* notificationTasks(command.threadId, message, projection.subagents),\n        ),\n      });\n",
+          "after": "          message,\n          yield* notificationTasks(command.threadId, message, projection.subagents),\n          command.manualContinuationOfRunId !== undefined,\n        ),\n      });\n"
         }
       ]
     },
@@ -2228,6 +2240,18 @@
         {
           "before": "    settledAt: input.state.thread.settledAt,\n    unsettledAt: input.state.thread.unsettledAt ?? null,\n",
           "after": "    settledAt: input.state.thread.settledAt,\n    unsettledAt: input.state.thread.unsettledAt ?? null,\n    ...(input.state.thread.settlements?.length ? { settlements: input.state.thread.settlements } : {}),\n"
+        },
+        {
+          "before": "} from \"@t3tools/shared/orchestrationV2ThreadError\";\nimport { threadPullRequestsOf } from \"../sourceControl/threadPullRequests.ts\";\nimport {\n  anchorsModelSwitch,\n  isModelSwitchCandidate,\n  isShownUserMessageItem,\n} from \"./modelSwitch.ts\";\nimport type {\n  OrchestrationV2AppThread,\n",
+          "after": "} from \"@t3tools/shared/orchestrationV2ThreadError\";\nimport { threadPullRequestsOf } from \"../sourceControl/threadPullRequests.ts\";\nimport { anchorsModelSwitch, isModelSwitchCandidate, modelSwitchAnchorId } from \"./modelSwitch.ts\";\nimport type {\n  OrchestrationV2AppThread,\n"
+        },
+        {
+          "before": "          FROM orchestration_v2_projection_turn_items\n            INDEXED BY orchestration_v2_projection_turn_items_thread_run_idx\n          WHERE thread_id = ${threadId} AND type = 'user_message'\n            AND run_id IN (SELECT value FROM json_each(${encodeIdList(runIds)}))\n        `.pipe(Effect.flatMap(decodeRows(decodeTurnItemPayload, threadId)));\n      const read = new Set<string>(recentRunIds);\n      for (const run of runs) if (run.freshContext === true) read.add(run.id);\n      const prompts = yield* readPrompts([...read]);\n      const shownMessageIds = new Set<string>();\n      const showPrompts = (items: ReadonlyArray<OrchestrationV2TurnItem>) => {\n        for (const item of items) {\n          if (item.type === \"user_message\" && isShownUserMessageItem(item)) {\n            shownMessageIds.add(item.messageId);\n          }\n        }\n      };\n      showPrompts(prompts);\n      const newestFirst = runs\n        .filter(isModelSwitchCandidate)\n",
+          "after": "          FROM orchestration_v2_projection_turn_items\n            INDEXED BY orchestration_v2_projection_turn_items_thread_run_idx\n          WHERE thread_id = ${threadId}\n            AND run_id IN (SELECT value FROM json_each(${encodeIdList(runIds)}))\n            AND (type = 'user_message' OR\n              (type = 'notification' AND json_type(payload_json, '$.modelSwitch') = 'object'))\n        `.pipe(Effect.flatMap(decodeRows(decodeTurnItemPayload, threadId)));\n      const read = new Set<string>(recentRunIds);\n      for (const run of runs) if (run.freshContext === true) read.add(run.id);\n      const prompts = yield* readPrompts([...read]);\n      const anchorIds = new Set<string>();\n      const indexAnchors = (items: ReadonlyArray<OrchestrationV2TurnItem>) => {\n        for (const item of items) {\n          const anchorId = modelSwitchAnchorId(item);\n          if (anchorId !== null) anchorIds.add(anchorId);\n        }\n      };\n      indexAnchors(prompts);\n      const newestFirst = runs\n        .filter(isModelSwitchCandidate)\n"
+        },
+        {
+          "before": "          for (const run of unread) read.add(run.id);\n          const more = yield* readPrompts(unread.map((run) => run.id));\n          showPrompts(more);\n          prompts.push(...more);\n        }\n        if (batch.some((run) => anchorsModelSwitch(run, shownMessageIds))) break;\n      }\n      return [...errors, ...prompts].toSorted(\n",
+          "after": "          for (const run of unread) read.add(run.id);\n          const more = yield* readPrompts(unread.map((run) => run.id));\n          indexAnchors(more);\n          prompts.push(...more);\n        }\n        if (batch.some((run) => anchorsModelSwitch(run, anchorIds))) break;\n      }\n      return [...errors, ...prompts].toSorted(\n"
         }
       ]
     },
@@ -3006,6 +3030,14 @@
         {
           "before": "          {renderFeedEntry(info, {\n            m,\n            userMessageGrouping: info.item.userMessageGrouping,",
           "after": "          {info.item.type === \"message\" &&\n          info.item.message.projectedItem?.item.type === \"user_message\" &&\n          info.item.message.projectedItem.item.autoEffort ? (\n            <ThreadContextDivider\n              label={gt(\"auto · {level}\", {\n                level: info.item.message.projectedItem.item.autoEffort,\n              })}\n              iconColor={iconSubtleColor}\n            />\n          ) : null}\n          {renderFeedEntry(info, {\n            m,\n            userMessageGrouping: info.item.userMessageGrouping,"
+        },
+        {
+          "before": "  }\n\n  if (entry.type === \"activity-group\" && isContextHandoffActivityGroup(entry)) {\n    return (\n",
+          "after": "  }\n\n  const firstActivity =\n    entry.type === \"activity-group\" ? entry.activities[0]?.projectedItem.item : undefined;\n  const notificationModelSwitch =\n    firstActivity?.type === \"notification\" ? firstActivity.modelSwitch : undefined;\n\n  if (entry.type === \"activity-group\" && isContextHandoffActivityGroup(entry)) {\n    return (\n"
+        },
+        {
+          "before": "\n  return (\n    <ThreadWorkLog\n      activities={entry.activities}\n      continuesWorkLog={entry.continuesWorkLog}\n      environmentId={props.environmentId}\n      workspaceRoot={props.workspaceRoot}\n      anchorKey={entry.id}\n      copiedRowId={props.copiedRowId}\n      expandedRows={props.expandedWorkRows}\n      rowSizing={props.workRowSizing}\n      scrollPositions={props.workGroupScrollPositions}\n      iconSubtleColor={iconSubtleColor}\n      edgeFadeColor={props.screenColor}\n      themeAppearance={props.themeAppearance}\n      onCopyRow={props.onCopyWorkRow}\n      onToggleRow={props.onToggleWorkRow}\n      renderImage={props.renderViewedImage}\n      renderReasoning={props.renderReasoning}\n      onPressPreview={props.onPressPreview}\n    />\n  );\n}\n",
+          "after": "\n  return (\n    <>\n      {notificationModelSwitch ? (\n        <ThreadModelSwitchDivider\n          environmentId={props.environmentId}\n          modelSwitch={notificationModelSwitch}\n          iconColor={iconSubtleColor}\n        />\n      ) : null}\n      <ThreadWorkLog\n        activities={entry.activities}\n        continuesWorkLog={entry.continuesWorkLog}\n        environmentId={props.environmentId}\n        workspaceRoot={props.workspaceRoot}\n        anchorKey={entry.id}\n        copiedRowId={props.copiedRowId}\n        expandedRows={props.expandedWorkRows}\n        rowSizing={props.workRowSizing}\n        scrollPositions={props.workGroupScrollPositions}\n        iconSubtleColor={iconSubtleColor}\n        edgeFadeColor={props.screenColor}\n        themeAppearance={props.themeAppearance}\n        onCopyRow={props.onCopyWorkRow}\n        onToggleRow={props.onToggleWorkRow}\n        renderImage={props.renderViewedImage}\n        renderReasoning={props.renderReasoning}\n        onPressPreview={props.onPressPreview}\n      />\n    </>\n  );\n}\n"
         }
       ]
     },
@@ -3255,6 +3287,14 @@
         {
           "before": "  return from === undefined || modelSelectionsEqual(from, to) ? {} : { modelSwitch: { from, to } };",
           "after": "  return autoEffortSwitch(from, to, modelSelectionsEqual);"
+        },
+        {
+          "before": "  run.status !== \"rolled_back\" && run.status !== \"queued\";\n\n/** A run `modelSwitchSince` can measure from: its prompt is shown, or its handoff row shows it. */\nexport const anchorsModelSwitch = (run: ModelSwitchRun, shownMessageIds: ReadonlySet<string>) =>\n  isModelSwitchCandidate(run) &&\n  (shownMessageIds.has(run.userMessageId) || run.contextHandoffId !== null);\n\n/**\n",
+          "after": "  run.status !== \"rolled_back\" && run.status !== \"queued\";\n\nexport function modelSwitchAnchorId(item: OrchestrationV2TurnItem): string | null {\n  if (item.type === \"notification\" && item.modelSwitch !== undefined) return item.runId;\n  return item.type === \"user_message\" && isShownUserMessageItem(item) ? item.messageId : null;\n}\n\n/** A run with a visible prompt, model switch, or handoff. */\nexport const anchorsModelSwitch = (run: ModelSwitchRun, anchorIds: ReadonlySet<string>) =>\n  isModelSwitchCandidate(run) &&\n  (anchorIds.has(run.userMessageId) || anchorIds.has(run.id) || run.contextHandoffId !== null);\n\n/**\n"
+        },
+        {
+          "before": "  const shown = new Set(\n    projection.turnItems.flatMap((item) =>\n      item.type === \"user_message\" && isShownUserMessageItem(item) ? [item.messageId] : [],\n    ),\n  );\n  let previous: ModelSwitchRun | undefined;\n",
+          "after": "  const shown = new Set(\n    projection.turnItems.flatMap((item) => {\n      const anchorId = modelSwitchAnchorId(item);\n      return anchorId === null ? [] : [anchorId];\n    }),\n  );\n  let previous: ModelSwitchRun | undefined;\n"
         }
       ]
     },
@@ -5146,6 +5186,36 @@
         {
           "before": "      panelSize=\"tall-list\"\n",
           "after": "      panelSize=\"fill\"\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/TimelineWorkEntryRow.tsx",
+      "blob": "234e9251e2161dd41731d2d881fb959ad19a6aba",
+      "reason": "Show manual resume model and effort changes on the timeline",
+      "edits": [
+        {
+          "before": "import { formatUpcomingTimestamp } from \"../../timestampFormat\";\nimport { FetchedToolOutput, V2ItemInspector } from \"./V2ItemInspector\";\nimport { SubagentNotificationLink } from \"./V2LifecycleRow\";\nimport {\n  TimelineRowCtx,\n",
+          "after": "import { formatUpcomingTimestamp } from \"../../timestampFormat\";\nimport { FetchedToolOutput, V2ItemInspector } from \"./V2ItemInspector\";\nimport { ModelSwitchRow, SubagentNotificationLink } from \"./V2LifecycleRow\";\nimport {\n  TimelineRowCtx,\n"
+        },
+        {
+          "before": "  const childThreadId =\n    item?.type === \"notification\" ? notificationChildThreadId(item.source) : undefined;\n  if (item?.type !== \"notification\" || childThreadId === undefined) {\n    return <WorkEntryLogRow {...props} />;\n",
+          "after": "  const childThreadId =\n    item?.type === \"notification\" ? notificationChildThreadId(item.source) : undefined;\n  if (item?.type === \"notification\" && item.modelSwitch !== undefined) {\n    return (\n      <>\n        <ModelSwitchRow\n          environmentId={ctx.activeThreadEnvironmentId}\n          modelSwitch={item.modelSwitch}\n        />\n        <WorkEntryLogRow {...props} />\n      </>\n    );\n  }\n  if (item?.type !== \"notification\" || childThreadId === undefined) {\n    return <WorkEntryLogRow {...props} />;\n"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/provider-core/src/server/notification.ts",
+      "blob": "9ccb425faf2d150a1911407a32e8efecdad39b68",
+      "reason": "Show manual resume model and effort changes on the timeline",
+      "edits": [
+        {
+          "before": "  message: Pick<OrchestrationV2ConversationMessage, \"notification\" | \"delegatedCompletion\">,\n  tasks: ReadonlyArray<OrchestrationV2Subagent>,\n): OrchestrationV2TurnItem {\n  if (item.type !== \"user_message\") return item;\n",
+          "after": "  message: Pick<OrchestrationV2ConversationMessage, \"notification\" | \"delegatedCompletion\">,\n  tasks: ReadonlyArray<OrchestrationV2Subagent>,\n  showModelSwitch = false,\n): OrchestrationV2TurnItem {\n  if (item.type !== \"user_message\") return item;\n"
+        },
+        {
+          "before": "    creationSource: _creationSource,\n    scheduledTaskId: _scheduledTaskId,\n    modelSwitch: _modelSwitch,\n    ...base\n  } = item;\n  return { ...base, type: \"notification\", ...notification };\n}\n",
+          "after": "    creationSource: _creationSource,\n    scheduledTaskId: _scheduledTaskId,\n    modelSwitch,\n    ...base\n  } = item;\n  return {\n    ...base,\n    type: \"notification\",\n    ...notification,\n    ...(showModelSwitch && modelSwitch !== undefined ? { modelSwitch } : {}),\n  };\n}\n"
         }
       ]
     }

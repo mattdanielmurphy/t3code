@@ -751,7 +751,7 @@
     {
       "id": "thinking-effort",
       "name": "Auto thinking and scoped thinking defaults",
-      "summary": "Claude and Codex support Auto and fixed effort levels. The web composer offers a pick for the next message plus thread, project and app defaults. Mobile exposes the defaults in Thread settings. An explicit Auto runs the classifier at that scope. Inherit uses the broader default. A one-message pick takes precedence, followed by thread, project and app. Project and app defaults are stored on the connected server, and legacy project locks continue to apply. Auto classifies the prompt at send time and labels the selected level below the message. Sol 6.2 runs Auto one supported level higher. Low and normal Auto turns in Opus side chats use Sonnet.",
+      "summary": "Claude and Codex support Auto and fixed effort levels. The web composer offers a pick for the next message plus thread, project and app defaults. Mobile exposes the defaults in Thread settings. An explicit Auto runs the classifier at that scope. Inherit uses the broader default. A one-message pick takes precedence, followed by thread, project and app. Project and app defaults are stored on the connected server, and legacy project locks continue to apply. Auto classifies the prompt at send time and labels the selected level below the message. Sol 6.2 runs Auto one supported level higher. Low and normal Auto turns in Opus side chats use Sonnet. A manual resume shows a divider when the model or thinking level changes.",
       "area": "Server send path (Orchestrator), provider option descriptors, composer, Settings default pickers, message rows (web, mobile), MCP send and launch",
       "files": [
         "thinkingEffort.ts",
@@ -777,6 +777,9 @@
         "packages/contracts/src/orchestratorMcp.ts",
         "apps/server/src/mcp/OrchestratorMcpService.ts",
         "apps/server/src/orchestration-v2/modelSwitch.ts",
+        "apps/server/src/orchestration-v2/ProjectionStore.ts",
+        "packages/provider-core/src/server/notification.ts",
+        "apps/web/src/components/chat/TimelineWorkEntryRow.tsx",
         "apps/server/src/claudeModelOptions.ts",
         "apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts",
         "apps/server/src/textGeneration/ClaudeTextGeneration.ts",
