@@ -983,13 +983,23 @@
     {
       "id": "chat-code-actions",
       "name": "Chat code actions",
-      "summary": "Run or copy inline code on hover or keyboard focus, show standalone commands in the compact command block, and copy code-only selections without Markdown markers. Project tags own the composer hash trigger.",
+      "summary": "Run or copy inline code from chat and send finished terminal results to the originating agent. Errors and explicitly requested output are sent automatically. Project tags own the composer hash trigger.",
       "area": "Chat Markdown and composer project tags",
-      "files": ["InlineCode.tsx", "snippetCommand.ts"],
+      "files": [
+        "InlineCode.tsx",
+        "snippetCommand.ts",
+        "ChatCommandResult.tsx",
+        "chatCommandOutput.ts"
+      ],
       "upstream": [
         "apps/web/src/components/ChatMarkdown.tsx",
+        "apps/web/src/components/ChatView.tsx",
+        "apps/web/src/components/ThreadTerminalDrawer.tsx",
         "apps/web/src/components/chat/MarkdownCodeBlock.tsx",
+        "apps/web/src/components/chat/useChatTerminalActions.ts",
+        "apps/web/src/components/terminal/useThreadTerminalActions.ts",
         "apps/web/src/index.css",
+        "apps/web/src/lib/sideChatPane.ts",
         "apps/web/src/markdown-clipboard.ts",
         "packages/shared/src/composerTrigger.ts"
       ],

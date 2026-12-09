@@ -57,11 +57,7 @@ it("runs inline code inside prose without requiring recognizable commands", asyn
   const runButtons = screen.getByRole("button", { name: "Run in terminal" });
   for (const [index, snippet] of snippets.entries()) {
     const code = screen.getByText(snippet, { exact: true }).element();
-    const button = runButtons.nth(index).element();
     expect(code.tagName).toBe("CODE");
-    expect(getComputedStyle(button.parentElement!).opacity).toBe("0");
-    await userEvent.hover(code);
-    expect(getComputedStyle(button.parentElement!).opacity).toBe("1");
     await userEvent.click(runButtons.nth(index));
   }
   expect(run.mock.calls).toEqual(snippets.map((snippet) => [snippet]));

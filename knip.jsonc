@@ -64,7 +64,7 @@
       // and ModelReveal.tsx, ModelChip.tsx, ModelIcons.tsx and hudkit/ (the composer model icon that reveals its name),
       // and DefaultModel.tsx and ModelPickerHeight.ts (the model picker's set-default button and fitted height),
       // and AlphaTag.tsx and alphaWindow.ts (the alpha window),
-      // and AmbiguityReview.tsx, ambiguityCheckServer.ts and qmdSearchMcp.ts.
+      // and AmbiguityReview.tsx, ambiguityCheckServer.ts, qmdSearchMcp.ts and ChatCommandResult.tsx.
       "ignore": [
         "mobile/*.tsx",
         "SettlementLines.tsx",
@@ -78,6 +78,7 @@
         "AlphaTag.tsx",
         "alphaWindow.ts",
         "AmbiguityReview.tsx",
+        "ChatCommandResult.tsx",
         "ambiguityCheckServer.ts",
         "qmdSearchMcp.ts",
         "ModelIcons.tsx",

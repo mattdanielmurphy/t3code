@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 57 features covering 220 upstream overrides.
+Pinned to T3 v0.1.13: 57 features covering 224 upstream overrides.
 
 ## Local document search for agents
 
@@ -57,7 +57,7 @@ An action below the latest completed reply settles the thread using the same act
 - **ID:** `settle-after-reply`
 - **Overlaps upstream:** Web and desktop conversation
 - **Upstream overrides:**
-  - `apps/web/src/components/ChatView.tsx`: 11 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
+  - `apps/web/src/components/ChatView.tsx`: 14 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
 - **Keywords the audit matches:** settle after reply, conversation footer
 
 ## Visible agent installation
@@ -667,7 +667,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
 - **Overlaps upstream:** Web composer footer, Send button and editor
 - **Slub files:** `ComposerFinishPill.tsx`, `ComposerAttachmentRail.tsx`
 - **Upstream overrides:**
-  - `apps/web/src/components/ChatView.tsx`: 11 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
+  - `apps/web/src/components/ChatView.tsx`: 14 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
   - `apps/web/src/components/chat/ChatComposer.tsx`: 21 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 9 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
@@ -1087,7 +1087,7 @@ Stable region IDs and accessible labels identify the composer, question cards, m
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ComposerQuestions.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 21 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
-  - `apps/web/src/components/ChatView.tsx`: 11 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
+  - `apps/web/src/components/ChatView.tsx`: 14 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
   - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/components/sidebar/SidebarFolderDrop.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
   - `apps/web/src/components/preview/PreviewPanelShell.tsx`: 3 exact edits. Stable semantic hooks for accessibility and the feedback picker.
@@ -1126,23 +1126,40 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
 
 ## Chat code actions
 
-Run or copy inline code on hover or keyboard focus, show standalone commands in the compact command block, and copy code-only selections without Markdown markers. Project tags own the composer hash trigger.
+Run or copy inline code from chat and send finished terminal results to the originating agent. Errors and explicitly requested output are sent automatically. Project tags own the composer hash trigger.
 
 - **ID:** `chat-code-actions`
 - **Overlaps upstream:** Chat Markdown and composer project tags
-- **Slub files:** `InlineCode.tsx`, `snippetCommand.ts`
+- **Slub files:** `InlineCode.tsx`, `snippetCommand.ts`, `ChatCommandResult.tsx`, `chatCommandOutput.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/ChatMarkdown.tsx`: 8 exact edits. Inline code copy and runnable commands; preserve code selections and project tag triggers.
+  - `apps/web/src/components/ChatMarkdown.tsx`: 11 exact edits. Inline code copy and runnable commands; preserve code selections and project tag triggers.
+  - `apps/web/src/components/ChatView.tsx`: 14 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
+  - `apps/web/src/components/ThreadTerminalDrawer.tsx`: 2 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/components/chat/MarkdownCodeBlock.tsx`: 5 exact edits. Run explicitly fenced Python and JavaScript in the existing user-invoked terminal surface..
+  - `apps/web/src/components/chat/useChatTerminalActions.ts`: 8 exact edits. Show and return results of terminal runs started from chat.
+  - `apps/web/src/components/terminal/useThreadTerminalActions.ts`: 3 exact edits. Keep chat command terminal IDs unique and scoped to the launch thread.
   - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
+  - `apps/web/src/lib/sideChatPane.ts`: 2 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/markdown-clipboard.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
   - `packages/shared/src/composerTrigger.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
 - **Upstream code it imports:**
+  - `apps/server/src/feedback/scrubFeedback.ts`: `scrubFeedbackText`
   - `apps/web/src/components/chat/markdownActionFailure.ts`: `reportMarkdownActionFailure`
   - `apps/web/src/components/chat/MarkdownCodeBlock.logic.ts`: `isRunnableCommandLanguage`
   - `apps/web/src/components/ui/button.tsx`: `Button`
   - `apps/web/src/hooks/useCopyToClipboard.ts`: `useCopyToClipboard`
+  - `apps/web/src/lib/utils.ts`: `newMessageId`
   - `apps/web/src/markdown/wordsHast.ts`: `wordsHast`
+  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/state/entities.ts`: `readThreadShell`
+  - `apps/web/src/state/session.ts`: `readEnvironmentScope`, `useEnvironmentScope`
+  - `apps/web/src/state/terminal.ts`: `terminalEnvironment`
+  - `apps/web/src/state/threads.ts`: `threadEnvironment`
+  - `packages/client-runtime/src/environment/index.ts`: `scopedThreadKey`
+  - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`
+  - `packages/client-runtime/src/state/terminal.ts`: `INITIAL_TERMINAL_OUTPUT_CURSOR`, `readTerminalOutputUpdate`, `terminalOutputReplay`
+  - `packages/contracts/src/index.ts`: `AuthOrchestrationOperateScope`, `TERMINAL_SEQUENCE_GROUND`, `ScopedThreadRef`
+  - `packages/shared/src/terminalOutput.ts`: `terminalOutputCollapseRedraws`
 - **Keywords the audit matches:** inline code, copy, run, project tags
 
 ## Send an assistant selection to a side agent or project
@@ -1155,7 +1172,7 @@ The floating selection toolbar keeps Cite first, adds Side agent with a citation
 - **Upstream overrides:**
   - `apps/web/src/components/chat/AssistantSelectionToolbar.tsx`: 12 exact edits. Selection toolbar destinations reuse side chats and project sending.
   - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
-  - `apps/web/src/components/ChatView.tsx`: 11 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
+  - `apps/web/src/components/ChatView.tsx`: 14 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
   - `apps/web/src/commandPaletteBus.ts`: 2 exact edits. Selection toolbar destinations reuse side chats and project sending.
   - `apps/web/src/components/CommandPalette.logic.ts`: 7 exact edits. Selection toolbar destinations reuse side chats and project sending; exact project searches list that project’s threads newest first.
   - `apps/web/src/components/CommandPalette.tsx`: 6 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.

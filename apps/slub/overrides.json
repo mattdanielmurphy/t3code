@@ -4283,6 +4283,18 @@
         {
           "before": "    canOperateThread &&\n    activeLatestRun?.status === \"completed\" &&",
           "after": "    canOperateThread &&\n    serverConfig !== null &&\n    activeLatestRun?.status === \"completed\" &&"
+        },
+        {
+          "before": "import { ChatTerminalDrawers } from \"./chat/ChatTerminalDrawers\";",
+          "after": "import type { ChatCommandResultTarget } from \"../../../slub/chatCommandOutput\";\nimport { ChatTerminalDrawers } from \"./chat/ChatTerminalDrawers\";"
+        },
+        {
+          "before": "  } = useChatTerminalActions({\n    environmentId,",
+          "after": "  } = useChatTerminalActions({\n    environmentId,\n    capturesChatCommandOutput:\n      serverConfig?.environment.platform.os === \"darwin\" ||\n      serverConfig?.environment.platform.os === \"linux\","
+        },
+        {
+          "before": "  const runSideChatShellCommandStable = useStableCallback((command: string) => {\n    if (activeThreadRef) useRightPanelStore.getState().setMaximized(activeThreadRef, false);\n    runShellCommandStable(command);\n  });",
+          "after": "  const runSideChatShellCommandStable = useStableCallback((command: string, result?: ChatCommandResultTarget) => {\n    if (activeThreadRef) useRightPanelStore.getState().setMaximized(activeThreadRef, false);\n    runShellCommandStable(command, result);\n  });"
         }
       ]
     },
@@ -4360,6 +4372,18 @@
         {
           "before": "  const {\n    cwd,\n    headingLevelOffset,\n    imageBaseDir,\n    inlineCodeFileLinkMetaByText,\n    onTaskListChange,\n    skills,\n  } = state;",
           "after": "  const { headingLevelOffset, onTaskListChange, skills } = state;"
+        },
+        {
+          "before": "import { m } from \"../i18n/messages\";",
+          "after": "import {\n  requestsChatCommandOutput,\n  type ChatCommandResultTarget,\n} from \"../../../slub/chatCommandOutput\";\nimport { m } from \"../i18n/messages\";"
+        },
+        {
+          "before": "  onRunShellCommand?: ((command: string) => void) | undefined;",
+          "after": "  onRunShellCommand?: ((command: string, result?: ChatCommandResultTarget) => void) | undefined;"
+        },
+        {
+          "before": "    onUseArtifactTemplate,\n    onRunShellCommand,\n    openChangeRequestLink,",
+          "after": "    onUseArtifactTemplate,\n    onRunShellCommand: onRunShellCommand && threadRef\n      ? (command: string) => onRunShellCommand(command, {\n          threadRef,\n          requested: requestsChatCommandOutput(text),\n        })\n      : onRunShellCommand,\n    openChangeRequestLink,"
         }
       ]
     },
@@ -5220,6 +5244,94 @@
         {
           "before": "    creationSource: _creationSource,\n    scheduledTaskId: _scheduledTaskId,\n    modelSwitch: _modelSwitch,\n    ...base\n  } = item;\n  return { ...base, type: \"notification\", ...notification };\n}\n",
           "after": "    creationSource: _creationSource,\n    scheduledTaskId: _scheduledTaskId,\n    modelSwitch,\n    ...base\n  } = item;\n  return {\n    ...base,\n    type: \"notification\",\n    ...notification,\n    ...(showModelSwitch && modelSwitch !== undefined ? { modelSwitch } : {}),\n  };\n}\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/ThreadTerminalDrawer.tsx",
+      "blob": "05e74f6d797b3f1b50da8e91a63ee20ab1a65ab3",
+      "reason": "Show and return results of terminal runs started from chat",
+      "edits": [
+        {
+          "before": "import { appAtomRegistry } from \"../rpc/atomRegistry\";",
+          "after": "import { ChatCommandResultBar } from \"../../../slub/ChatCommandResult\";\nimport { appAtomRegistry } from \"../rpc/atomRegistry\";"
+        },
+        {
+          "before": "  return (\n    <div\n      ref={attachContainer}\n      tabIndex={-1}\n      className=\"relative h-full w-full overflow-hidden bg-(--terminal-background)\"\n    />\n  );",
+          "after": "  return (\n    <div className=\"flex h-full min-h-0 w-full flex-col overflow-hidden bg-(--terminal-background)\">\n      <div\n        ref={attachContainer}\n        tabIndex={-1}\n        className=\"relative min-h-0 w-full flex-1 overflow-hidden\"\n      />\n      <ChatCommandResultBar threadRef={threadRef} terminalId={terminalId} />\n    </div>\n  );"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/lib/sideChatPane.ts",
+      "blob": "990f89e815c7e5f234288d0e9323f2b5f74282f7",
+      "reason": "Show and return results of terminal runs started from chat",
+      "edits": [
+        {
+          "before": "import { scopeThreadRef }",
+          "after": "import type { ChatCommandResultTarget } from \"../../../slub/chatCommandOutput\";\nimport { scopeThreadRef }"
+        },
+        {
+          "before": "readonly runShellCommand: (command: string) => void;",
+          "after": "readonly runShellCommand: (command: string, result?: ChatCommandResultTarget) => void;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/useChatTerminalActions.ts",
+      "blob": "3c83fd02bfd818bd5bb97ed6cdfae70b1d3c7495",
+      "reason": "Show and return results of terminal runs started from chat",
+      "edits": [
+        {
+          "before": "import { msg } from \"gt-react\";",
+          "after": "import { observeChatCommand } from \"../../../../slub/ChatCommandResult\";\nimport { wrapChatCommand, type ChatCommandResultTarget } from \"../../../../slub/chatCommandOutput\";\nimport { randomUUID } from \"../../lib/utils\";\nimport { msg } from \"gt-react\";"
+        },
+        {
+          "before": "interface ChatTerminalActionsInput {\n  readonly environmentId: EnvironmentId;",
+          "after": "interface ChatTerminalActionsInput {\n  readonly environmentId: EnvironmentId;\n  readonly capturesChatCommandOutput: boolean;"
+        },
+        {
+          "before": "  const {\n    environmentId,\n    composerRef,",
+          "after": "  const {\n    environmentId,\n    capturesChatCommandOutput,\n    composerRef,"
+        },
+        {
+          "before": "      shellHistory?: \"preserve\" | \"suppress\";\n    },",
+          "after": "      shellHistory?: \"preserve\" | \"suppress\";\n      chatCommandResult?: ChatCommandResultTarget;\n    },"
+        },
+        {
+          "before": "    const launched = terminalActions.launchTerminal({\n      // The drawer opens with the target already placed",
+          "after": "    const marker = options?.chatCommandResult ? randomUUID() : null;\n    const launched = terminalActions.launchTerminal({\n      ...(marker ? { terminalId: terminalActions.allocateTerminalId(true) } : {}),\n      // The drawer opens with the target already placed"
+        },
+        {
+          "before": "    const writeResult = await terminalActions.writeToTerminal(\n      targetTerminalId,\n      options?.shellHistory === \"preserve\"\n        ? `${script.command}\\r`\n        : projectScriptTerminalInput(script.command),\n    );\n    if (!writeResult) return;",
+          "after": "    const stopObserving =\n      marker && options?.chatCommandResult\n        ? observeChatCommand({\n            threadRef: activeThreadRef,\n            terminalId: targetTerminalId,\n            command: script.command,\n            marker,\n            target: options.chatCommandResult,\n          })\n        : undefined;\n    const terminalCommand = marker ? wrapChatCommand(script.command, marker) : script.command;\n    const write = terminalActions.writeToTerminal(\n      targetTerminalId,\n      options?.shellHistory === \"preserve\"\n        ? `${terminalCommand}\\r`\n        : projectScriptTerminalInput(terminalCommand),\n      activeThreadRef,\n    );\n    const writeResult = await write;\n    if (!writeResult || writeResult._tag === \"Failure\") stopObserving?.();\n    if (!writeResult) return;"
+        },
+        {
+          "before": "  const runShellCommand = (command: string) => {",
+          "after": "  const runShellCommand = (command: string, result?: ChatCommandResultTarget) => {\n    const capture = capturesChatCommandOutput && result &&\n      readEnvironmentScope(environmentId, AuthTerminalReadScope);"
+        },
+        {
+          "before": "      { rememberAsLastInvoked: false, shellHistory: \"preserve\" },",
+          "after": "      {\n        rememberAsLastInvoked: false,\n        shellHistory: \"preserve\",\n        ...(capture ? { preferNewTerminal: true, chatCommandResult: result } : {}),\n      },"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/terminal/useThreadTerminalActions.ts",
+      "blob": "de568dc9101fef661e390a09b660b18c881354c2",
+      "reason": "Keep chat command terminal IDs unique and scoped to the launch thread",
+      "edits": [
+        {
+          "before": "  const allocateTerminalId = () => {",
+          "after": "  const allocateTerminalId = (forceUnique = false) => {"
+        },
+        {
+          "before": "    return nextTerminalId([...ids], canReuse ? undefined : randomUUID());",
+          "after": "    return nextTerminalId([...ids], canReuse && !forceUnique ? undefined : randomUUID());"
+        },
+        {
+          "before": "  const writeToTerminal = (terminalId: string, data: string) => {\n    if (!threadRef || !canWrite()) return null;\n    return writeTerminal({\n      environmentId: threadRef.environmentId,\n      input: { threadId: threadRef.threadId, terminalId, data },",
+          "after": "  const writeToTerminal = (terminalId: string, data: string, target = threadRef) => {\n    if (!target || !readEnvironmentScope(target.environmentId, AuthTerminalOperateScope)) return null;\n    return writeTerminal({\n      environmentId: target.environmentId,\n      input: { threadId: target.threadId, terminalId, data },"
         }
       ]
     }

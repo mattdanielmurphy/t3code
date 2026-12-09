@@ -117,11 +117,8 @@ export function InlineCode({
   return (
     <span className="group/slub-inline-code relative">
       {children}
-      <span
-        data-markdown-copy=""
-        className="pointer-events-none absolute end-0 bottom-full z-10 inline-flex rounded bg-secondary opacity-0 select-none group-hover/slub-inline-code:pointer-events-auto group-hover/slub-inline-code:opacity-100 group-focus-within/slub-inline-code:pointer-events-auto group-focus-within/slub-inline-code:opacity-100"
-      >
-        {canRun && onRunShellCommand ? (
+      {canRun && onRunShellCommand ? (
+        <span data-markdown-copy="" className="inline-block align-middle select-none">
           <Button
             type="button"
             variant="ghost-muted"
@@ -135,7 +132,12 @@ export function InlineCode({
           >
             <PlayIcon className="size-3 fill-current" />
           </Button>
-        ) : null}
+        </span>
+      ) : null}
+      <span
+        data-markdown-copy=""
+        className="pointer-events-none absolute end-0 bottom-full z-10 rounded bg-secondary opacity-0 select-none group-hover/slub-inline-code:pointer-events-auto group-hover/slub-inline-code:opacity-100 group-focus-within/slub-inline-code:pointer-events-auto group-focus-within/slub-inline-code:opacity-100"
+      >
         <Button
           type="button"
           variant="ghost-muted"
