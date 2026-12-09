@@ -1,6 +1,6 @@
 import { runAtomCommand, type AtomCommand } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentId } from "@t3tools/contracts";
-import type { Atom } from "effect/reactivity";
+import { Atom } from "effect/reactivity";
 import { msg } from "gt-react";
 import { useEffect, useSyncExternalStore } from "react";
 import * as UpdateEverythingDialog from "../web/src/components/sidebar/UpdateEverythingDialog";
@@ -8,9 +8,10 @@ import { stackedThreadToast, toastManager } from "../web/src/components/ui/toast
 import { isElectron } from "../web/src/env";
 import { m } from "../web/src/i18n/messages";
 import { ensureLocalApi } from "../web/src/localApi";
-import { appAtomRegistry } from "../web/src/rpc/atomRegistry";
+import { appAtomRegistry, subscribeAtomChanges } from "../web/src/rpc/atomRegistry";
 import { usePrimaryEnvironmentId } from "../web/src/state/environments";
 import { serverEnvironment } from "../web/src/state/server";
+import { environmentShell } from "../web/src/state/shell";
 import { onNewThread } from "./newThreadSignal";
 import { selfUpdatePresentation, type SelfUpdateStatus } from "./selfUpdateContract.ts";
 
@@ -27,6 +28,14 @@ const runningThreadCountAtom = (
     runningThreadCountAtom: (environmentIds: string) => Atom.Atom<number>;
   }
 ).runningThreadCountAtom;
+
+const restartIdleAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make(
+    (get) =>
+      get(environmentShell.statusAtom(environmentId)) === "live" &&
+      get(runningThreadCountAtom(environmentId)) === 0,
+  ),
+);
 
 /** A window must have been away this long before coming back counts as "returning". */
 const AWAY_MS = 60_000;
@@ -86,9 +95,8 @@ async function install(environmentId: EnvironmentId) {
   }
   installing = true;
   try {
-    const running = appAtomRegistry.get(runningThreadCountAtom(environmentId));
     if (
-      running > 0 &&
+      !appAtomRegistry.get(restartIdleAtom(environmentId)) &&
       !(await ensureLocalApi().dialogs.confirm(
         m(
           msg(
@@ -124,26 +132,6 @@ async function install(environmentId: EnvironmentId) {
   }
 }
 
-// Set while an update is ready, nothing is running and this is the desktop app.
-let offerFor: EnvironmentId | null = null;
-let lastOfferAt = 0;
-function offerRestart() {
-  const environmentId = offerFor;
-  const status = snapshot?.status;
-  if (!environmentId || status?.state !== "waiting" || status.installQueued) return;
-  if (Date.now() - lastOfferAt < OFFER_COOLDOWN_MS) return;
-  lastOfferAt = Date.now();
-  toastManager.add(
-    stackedThreadToast({
-      type: "info",
-      title: m(msg("Slub Code update ready")),
-      description: m(msg("Nothing is running, so now is a good time. It takes about 15 seconds.")),
-      timeout: OFFER_TOAST_MS,
-      actionProps: { children: m(msg("Restart now")), onClick: () => void install(environmentId) },
-    }),
-  );
-}
-
 /**
  * Polls the local updater and, when an update is ready and nothing is running, offers a
  * one-tap restart when the window returns after being away or a new thread is started.
@@ -174,22 +162,47 @@ export function useSelfUpdatePoll() {
     };
   }, [environmentId]);
 
-  const current = useSyncExternalStore(subscribe, readSnapshot);
-  const state = current?.environmentId === environmentId ? current.status?.state : undefined;
-  const runningAtom = runningThreadCountAtom(environmentId ?? "");
-  const running = useSyncExternalStore(
-    (listener) => appAtomRegistry.subscribe(runningAtom, listener),
-    () => appAtomRegistry.get(runningAtom),
-  );
-  const eligible = isElectron && state === "waiting" && running === 0 ? environmentId : null;
-
   useEffect(() => {
-    offerFor = eligible;
-    // Once the update is no longer waiting, the next one starts a fresh cooldown.
-    if (state !== "waiting") lastOfferAt = 0;
-  }, [eligible, state]);
+    if (!isElectron || environmentId === null) return;
+    const idleAtom = restartIdleAtom(environmentId);
+    const readStatus = () => (snapshot?.environmentId === environmentId ? snapshot.status : null);
+    let toastId: ReturnType<typeof toastManager.add> | undefined;
+    let lastOfferAt = -Infinity;
+    const dismiss = () => {
+      if (toastId !== undefined) toastManager.close(toastId);
+      toastId = undefined;
+    };
+    const refreshOffer = () => {
+      const status = readStatus();
+      if (status?.state !== "waiting") lastOfferAt = -Infinity;
+      if (status?.state !== "waiting" || status.installQueued || !appAtomRegistry.get(idleAtom)) {
+        dismiss();
+      }
+    };
+    const offerRestart = () => {
+      const status = readStatus();
+      if (status?.state !== "waiting" || status.installQueued || !appAtomRegistry.get(idleAtom)) {
+        return;
+      }
+      const now = Date.now();
+      if (now - lastOfferAt < OFFER_COOLDOWN_MS) return;
+      lastOfferAt = now;
+      toastId = toastManager.add(
+        stackedThreadToast({
+          type: "info",
+          title: m(msg("Slub Code update ready")),
+          description: m(msg("Restarting takes about 15 seconds.")),
+          timeout: OFFER_TOAST_MS,
+          actionProps: {
+            children: m(msg("Restart now")),
+            onClick: () => void install(environmentId),
+          },
+        }),
+      );
+    };
+    const stopStatus = subscribe(refreshOffer);
+    const stopIdle = subscribeAtomChanges(idleAtom, refreshOffer);
 
-  useEffect(() => {
     let awaySince: number | null = document.hidden || !document.hasFocus() ? Date.now() : null;
     const away = () => {
       awaySince ??= Date.now();
@@ -210,8 +223,11 @@ export function useSelfUpdatePoll() {
       window.removeEventListener("blur", away);
       window.removeEventListener("focus", back);
       stopNewThread();
+      stopStatus();
+      stopIdle();
+      dismiss();
     };
-  }, []);
+  }, [environmentId]);
 }
 
 export function useSelfUpdate() {

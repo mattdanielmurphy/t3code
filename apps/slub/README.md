@@ -183,10 +183,11 @@ Trash. Failed commits are skipped until the branch advances.
 
 The sidebar update button shows build progress, ready updates and failures, and only
 installs: clicking it while an update is building queues the install for when the
-build finishes, and clicking a ready update restarts at once (a confirmation appears
-only if threads are running). When an update is ready and nothing is running, the
-desktop app also offers a one-tap "Restart now" toast when you return to the window
-after a minute away or start a new thread, at most once per ten minutes.
+build finishes, and clicking a ready update restarts at once. Slub asks for confirmation
+if the local server has unfinished turns or its thread state is still syncing. When an
+update is ready and the local server is idle, the desktop app offers a one-tap "Restart
+now" toast when you return to the window after a minute away or start a new thread, at
+most once per ten minutes. The toast closes when a turn starts.
 `--install-now` (used by the menu item) installs the pending package now, bypassing the
 idle wait; if a build is running it leaves an install-when-ready flag that the running
 tick honors, and if nothing is pending but the branch has moved it builds and installs.

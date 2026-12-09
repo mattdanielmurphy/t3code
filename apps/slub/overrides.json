@@ -2824,6 +2824,14 @@
       "reason": "Share the running-thread count with the Slub restart offer and update pill.",
       "edits": [
         {
+          "before": "  status === \"preparing\" || status === \"starting\" || status === \"running\";",
+          "after": "  status === \"queued\" || status === \"preparing\" || status === \"starting\" || status === \"running\" || status === \"waiting\";"
+        },
+        {
+          "before": "(thread) => isRunning(thread.status),",
+          "after": "(thread) => thread.activityRunStatus != null || isRunning(thread.status),"
+        },
+        {
           "before": "const runningThreadCountAtom = Atom.family(",
           "after": "export const runningThreadCountAtom = Atom.family("
         }
