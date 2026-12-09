@@ -56,6 +56,20 @@ configuration before visiting Settings, checks the displayed shortcuts, saves
 Source artifacts use links to installed workspace dependencies, so keep the
 checkout and its dependencies in place when running them.
 
+## Hosted web client
+
+`bun run hosted:build` produces the standalone Vercel Build Output in
+`tmp/hosted-web/.vercel/output`. Use this build to verify thread links on a
+preview domain. For production, `bun run hosted:build --production` writes a
+separate output under `tmp/hosted-web-production` and requires a Slub Clerk
+production key. Before linking `code.slub.cc` to the deployment, verify that the
+exact HTTPS origin is allowed by the Slub Clerk instance and that the instance
+and token claims match the relay used by installed clients.
+
+The hosted web client serves the link chooser and browser app. Pairing and
+thread reads still go through the destination environment's authorization.
+The installer and backend data are independent of this deployment.
+
 ## Package
 
 After a successful build, run this from `apps/slub`:

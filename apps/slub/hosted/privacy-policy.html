@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Privacy in Slub Code</title>
+    <link rel="icon" href="/slub-icon.svg" />
+    <style>
+      :root {
+        color-scheme: light dark;
+      }
+      body {
+        max-width: 38rem;
+        margin: 4rem auto;
+        padding: 0 1.5rem;
+        font:
+          1rem/1.6 system-ui,
+          sans-serif;
+      }
+      h1 {
+        line-height: 1.2;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Privacy in Slub Code</h1>
+      <p>
+        A thread link includes identifiers for the thread and its environment. Anyone with the link
+        can see those identifiers. Reading the thread requires an authorized connection to the
+        environment that hosts it.
+      </p>
+      <p>
+        The browser app, hosted by Vercel, connects to the environments you add. It keeps connection
+        and app settings in your browser. Signing in to a Slub account uses Clerk. The Slub relay
+        helps your devices discover and connect to registered environments.
+      </p>
+      <p>
+        Your environment stores its threads. When you send a message, the configured agent provider
+        can receive the message and the context you share. Connected apps can use the access you
+        approve for them. You can review and revoke their access in Slub Code settings.
+      </p>
+      <p>
+        When usage analytics are enabled, the server sends usage and diagnostics events to the
+        upstream analytics service. You can review the analytics setting on the server that hosts
+        your environment.
+      </p>
+    </main>
+  </body>
+</html>

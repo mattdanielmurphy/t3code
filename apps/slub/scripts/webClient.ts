@@ -11,7 +11,11 @@ import { WEB_STAMP_FILE, type WebStamp } from "../webLane.ts";
 import { loadSlubPublicEnvironment } from "./relayEnv.ts";
 
 /** Builds the Slub web client into `outDir`, with Slub icons, manifest name and its stamp. */
-export async function buildWebClient(outDir: string, stamp: WebStamp): Promise<void> {
+export async function buildWebClient(
+  outDir: string,
+  stamp: WebStamp,
+  { hosted = false }: { hosted?: boolean } = {},
+): Promise<void> {
   loadSlubPublicEnvironment();
   const webRoot = NodePath.resolve(repo, "apps/web");
   const cwd = process.cwd();
@@ -22,12 +26,15 @@ export async function buildWebClient(outDir: string, stamp: WebStamp): Promise<v
       root: webRoot,
       plugins: [slubOverlay()],
       define: {
+        "import.meta.env.VITE_HOSTED_APP_URL": JSON.stringify(""),
+        "import.meta.env.VITE_HOSTED_APP_CHANNEL": JSON.stringify(""),
+        "import.meta.env.VITE_SLUB_HOSTED_STATIC": JSON.stringify(hosted ? "1" : ""),
         "import.meta.env.VITE_RELAY_OTLP_TRACES_URL": JSON.stringify(""),
         "import.meta.env.VITE_RELAY_OTLP_TRACES_DATASET": JSON.stringify(""),
         "import.meta.env.VITE_RELAY_OTLP_TRACES_TOKEN": JSON.stringify(""),
       },
       worker: { plugins: () => [slubOverlay()] },
-      build: { outDir, emptyOutDir: true },
+      build: { outDir, emptyOutDir: true, ...(hosted ? { sourcemap: false } : {}) },
     });
   } finally {
     process.chdir(cwd);

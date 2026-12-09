@@ -32,6 +32,8 @@ export function publicEnvironment(values: Record<string, string>) {
   const template = required("SLUB_CLERK_JWT_TEMPLATE");
   return {
     T3CODE_RELAY_URL: relay,
+    VITE_T3CODE_RELAY_URL: relay,
+    VITE_CLERK_CLI_OAUTH_CLIENT_ID: required("SLUB_CLERK_CLI_OAUTH_CLIENT_ID"),
     T3CODE_CLERK_PUBLISHABLE_KEY: key,
     VITE_CLERK_PUBLISHABLE_KEY: key,
     EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY: key,

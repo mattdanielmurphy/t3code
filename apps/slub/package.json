@@ -25,6 +25,7 @@
   },
   "scripts": {
     "build": "bun scripts/build.ts",
+    "hosted:build": "bun scripts/buildHosted.ts",
     "mobile": "bun scripts/mobile.ts",
     "relay": "bun scripts/relay.ts",
     "feedback:deploy": "bun scripts/feedback.ts deploy",

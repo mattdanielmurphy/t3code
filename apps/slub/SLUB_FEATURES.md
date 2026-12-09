@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 57 features covering 224 upstream overrides.
+Pinned to T3 v0.1.13: 57 features covering 239 upstream overrides.
 
 ## Local document search for agents
 
@@ -324,15 +324,31 @@ Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (
 
 - **ID:** `unofficial-branding`
 - **Overlaps upstream:** App name, wordmark, icon, theme, desktop identity
-- **Slub files:** `overrides/T3Wordmark.tsx`, `overrides/slubMark.ts`, `assets/icon.svg`, `assets/icon.png`, `assets/icon-small.png`, `slubTheme.ts`, `scripts/branding.ts`
+- **Slub files:** `overrides/T3Wordmark.tsx`, `overrides/slubMark.ts`, `assets/icon.svg`, `assets/icon.png`, `assets/icon-small.png`, `slubTheme.ts`, `scripts/branding.ts`, `scripts/buildHosted.ts`
 - **Upstream overrides:**
-  - `apps/web/src/branding.ts`: 2 exact edits. Own app name (Slub Code), clearly not the official app.
+  - `apps/web/src/branding.ts`: 4 exact edits. Own app name (Slub Code), clearly not the official app; Direct users to published Slub builds.
   - `apps/web/src/components/T3Wordmark.tsx`: replaced by `overrides/T3Wordmark.tsx`. Replace the protected upstream wordmark.
   - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 9 exact edits. Keep the sidebar header clear for ChatGPT Voice and place Dot alongside the app-wide sidebar actions..
   - `apps/web/src/components/chat/TimelineToolActivityIcon.tsx`: 2 exact edits. Show the standard tool icon in built-in tool rows.
   - `apps/web/src/components/chat/V2LifecycleRow.tsx`: 2 exact edits. Use the same chat icon in both created-thread layouts.
-  - `packages/shared/src/themePalettes.ts`: 2 exact edits. Built-in Slub theme in the icon's green and straw.
+  - `packages/shared/src/themePalettes.ts`: 3 exact edits. Built-in Slub theme in the icon's green and straw; Give the rose palette a color label and preserve saved theme IDs.
   - `apps/desktop/src/app/DesktopEnvironment.ts`: 3 exact edits. Unofficial identity and own app ID.
+  - `packages/shared/src/connectAuth.ts`: 1 exact edit. Use the Slub-hosted app for links and connection setup.
+  - `packages/shared/src/threadLinks.ts`: 7 exact edits. Recognize canonical and previously shared HTTPS thread links.
+  - `packages/shared/src/promptLinks.ts`: 5 exact edits. Emit the Slub scheme and accept previously shared T3 URLs.
+  - `apps/server/src/auth/McpOAuth.ts`: 3 exact edits. Use the canonical Slub origin for every external connector session.
+  - `apps/web/src/lib/bootError.ts`: 2 exact edits. Offer Slub recovery and support destinations.
+  - `apps/desktop/src/app/DesktopStartupRecovery.ts`: 2 exact edits. Point recovery downloads to the published Slub build.
+  - `packages/shared/src/themePalettes.ts`: 3 exact edits. Built-in Slub theme in the icon's green and straw; Give the rose palette a color label and preserve saved theme IDs.
+  - `apps/web/src/components/clerk/T3ConnectAccountPages.tsx`: 2 exact edits. Hide the subscription integration disabled on the Slub relay.
+  - `apps/web/src/cloud/managedRelayState.ts`: 1 exact edit. Use the relay-reported tunnel cap without offering unrelated subscriptions.
+  - `apps/web/src/components/promptLinks/HostedPromptLinkLanding.tsx`: 5 exact edits. Choose the correct Slub build for the platform and expose browser setup.
+  - `apps/web/src/hostedPairing.ts`: 1 exact edit. Identify the standalone Slub web build on production and preview origins.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorModule.swift`: 1 exact edit. Recognize Slub links in pasted native composer text.
+  - `apps/web/src/legalLinks.ts`: 1 exact edit. Use the Slub-hosted privacy notice.
+  - `apps/mobile/src/features/settings/lib/legal-document-url.ts`: 2 exact edits. Open the published Slub privacy notice in mobile settings.
+  - `packages/client-runtime/src/relay/errorPresentation.ts`: 2 exact edits. Show the relay’s tunnel cap without offering an unsupported subscription.
+  - `apps/web/src/components/HostedEmptyState.tsx`: 5 exact edits. Offer the Slub download and a pairing entry point on the hosted home.
 - **Also touches:** `apps/web/index.html`, `apps/web/public`, `apps/web/src`, `apps/server/src`, `apps/desktop/src`, `packages` (outside overrides.json)
 - **Upstream code it imports:**
   - `packages/shared/src/themePalettes.ts`: `ThemeAppearance`, `ThemeColors`, `ThemeDefinition`
@@ -545,6 +561,7 @@ A top-level account item, skippable first-run sign-in, and authenticated one-tim
   - `apps/web/src/components/ui/qr-code.tsx`: `QRCodeSvg`
   - `apps/web/src/components/ui/sidebar.tsx`: `SidebarMenu`, `SidebarMenuButton`, `SidebarMenuItem`
   - `apps/web/src/environments/primary/index.ts`: `submitServerAuthCredential`
+  - `apps/web/src/hostedPairing.ts`: `isHostedStaticApp`
 - **Keywords the audit matches:** Clerk, account, QR, sign-in, sign in
 
 ## Slub iPhone account remote control
@@ -556,7 +573,7 @@ A full-screen Slub account gate with Mac QR ticket or native email sign-in, rela
 - **Slub files:** `mobile/connectOnboarding.ts.template`, `mobile/ConnectionsNewRouteScreen.tsx.template`, `mobile/T3Wordmark.tsx.template`, `mobile/SettingsAuthRouteScreen.tsx.template`, `mobile/ConnectionsRouteScreen.tsx.template`, `mobile/signIn.ts`, `mobile/SlubSignInGate.tsx`, `mobile/ConnectOnboardingRouteScreen.tsx.template`, `mobile/RelayComputers.tsx`, `scripts/mobileOverlay.ts`, `SlubAutoLink.tsx`
 - **Upstream overrides:**
   - `apps/mobile/src/features/cloud/CloudAuthProvider.tsx`: 3 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
-  - `apps/mobile/src/App.tsx`: 10 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/App.tsx`: 13 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding; Route canonical thread links and preserve the existing sign-in and pairing rules. Hand review on every upgrade.
   - `apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx`: replaced by `mobile/ConnectionsNewRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/features/settings/SettingsAuthRouteScreen.tsx`: replaced by `mobile/SettingsAuthRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/components/T3Wordmark.tsx`: replaced by `mobile/T3Wordmark.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
@@ -1210,7 +1227,7 @@ Keeps new-task drafts shared across web, desktop, and phone on their project ser
   - `apps/server/src/assets/AttachmentUpload.ts`: 2 exact edits. Server-synced new-task drafts.
   - `apps/server/src/mcp/McpHttpServer.ts`: 3 exact edits. Server-synced new-task drafts.
   - `apps/mobile/src/state/use-composer-drafts.ts`: 2 exact edits. Server-synced new-task drafts.
-  - `apps/mobile/src/App.tsx`: 10 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/App.tsx`: 13 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding; Route canonical thread links and preserve the existing sign-in and pairing rules. Hand review on every upgrade.
   - `apps/mobile/src/features/threads/NewTaskDraftScreen.tsx`: 3 exact edits. Server-synced new-task drafts.
   - `apps/mobile/src/features/home/usePendingTaskListActions.ts`: 2 exact edits. Server-synced new-task drafts.
   - `apps/web/src/components/sidebar/SidebarDraftBlock.tsx`: 4 exact edits. Server-synced new-task drafts.

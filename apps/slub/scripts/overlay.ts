@@ -21,7 +21,7 @@ export function applyEdits(source: string, entry: Override) {
   for (const edit of entry.edits ?? []) {
     if (source.split(edit.before).length !== 2)
       throw new Error(`Slub override needs review: ${entry.upstream} (${entry.reason})`);
-    source = source.replace(edit.before, edit.after);
+    source = source.replace(edit.before, () => edit.after);
   }
   return source;
 }

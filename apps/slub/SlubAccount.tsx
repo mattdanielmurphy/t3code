@@ -18,6 +18,7 @@ import {
 } from "../web/src/components/ui/dialog";
 import { QRCodeSvg } from "../web/src/components/ui/qr-code";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "../web/src/components/ui/sidebar";
+import { isHostedStaticApp } from "../web/src/hostedPairing";
 import { phoneSignInSecondsLeft, phoneSignInUrl } from "./phoneSignIn";
 import { shouldOfferSlubAccount } from "./firstRun";
 
@@ -42,7 +43,7 @@ export function SlubAccountSettingsItem() {
 }
 
 export function SlubAccountFirstRun() {
-  if (!hasCloudPublicConfig()) return null;
+  if (isHostedStaticApp() || !hasCloudPublicConfig()) return null;
   return <ConfiguredFirstRun />;
 }
 

@@ -56,6 +56,8 @@ export function stageUpstream(kind: "mobile" | "relay") {
   }
   const stagedPackages = NodePath.join(destination, "packages");
   NodeFS.mkdirSync(stagedPackages);
+  const stagesPackage = (name: string) =>
+    name === "contracts" || (kind === "mobile" && (name === "client-runtime" || name === "shared"));
   const linkDependencies = (sourceModules: string, outputModules: string) => {
     NodeFS.mkdirSync(outputModules);
     for (const dependency of NodeFS.readdirSync(sourceModules)) {
@@ -68,9 +70,7 @@ export function stageUpstream(kind: "mobile" | "relay") {
       NodeFS.mkdirSync(output);
       for (const name of NodeFS.readdirSync(source)) {
         NodeFS.symlinkSync(
-          name === "contracts" || (kind === "mobile" && name === "client-runtime")
-            ? NodePath.join(stagedPackages, name)
-            : NodePath.join(source, name),
+          stagesPackage(name) ? NodePath.join(stagedPackages, name) : NodePath.join(source, name),
           NodePath.join(output, name),
         );
       }
@@ -79,7 +79,7 @@ export function stageUpstream(kind: "mobile" | "relay") {
   for (const entry of NodeFS.readdirSync(NodePath.join(repo, "packages"))) {
     const source = NodePath.join(repo, "packages", entry);
     const output = NodePath.join(stagedPackages, entry);
-    if (entry !== "contracts" && !(kind === "mobile" && entry === "client-runtime")) {
+    if (!stagesPackage(entry)) {
       NodeFS.symlinkSync(source, output);
       continue;
     }
@@ -89,16 +89,24 @@ export function stageUpstream(kind: "mobile" | "relay") {
     });
     linkDependencies(NodePath.join(source, "node_modules"), NodePath.join(output, "node_modules"));
     for (const override of manifest.overrides.filter((item) =>
-      entry === "client-runtime"
-        ? item.upstream.startsWith("packages/client-runtime/src/voice-input/") ||
-          (kind === "mobile" &&
-            [
-              "packages/client-runtime/src/state/server.ts",
-              "packages/client-runtime/src/rpc/client.ts",
-            ].includes(item.upstream))
-        : kind === "mobile"
-          ? item.upstream.startsWith("packages/contracts/src/")
-          : item.upstream === "packages/contracts/src/relay.ts",
+      entry === "shared"
+        ? [
+            "packages/shared/src/connectAuth.ts",
+            "packages/shared/src/promptLinks.ts",
+            "packages/shared/src/threadLinks.ts",
+            "packages/shared/src/themePalettes.ts",
+          ].includes(item.upstream)
+        : entry === "client-runtime"
+          ? item.upstream.startsWith("packages/client-runtime/src/voice-input/") ||
+            (kind === "mobile" &&
+              [
+                "packages/client-runtime/src/relay/errorPresentation.ts",
+                "packages/client-runtime/src/state/server.ts",
+                "packages/client-runtime/src/rpc/client.ts",
+              ].includes(item.upstream))
+          : kind === "mobile"
+            ? item.upstream.startsWith("packages/contracts/src/")
+            : item.upstream === "packages/contracts/src/relay.ts",
     )) {
       NodeFS.writeFileSync(
         NodePath.join(destination, override.upstream),

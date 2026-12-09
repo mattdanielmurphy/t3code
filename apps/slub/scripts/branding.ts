@@ -150,12 +150,12 @@ export const outputAllowlist = [
   },
   {
     text: "$context:`a T3 Code server to pick`",
-    files: /^apps\/server\/dist\/client\/assets\/_chat\.workflows-[\w-]+\.js$/,
+    files: /^(?:apps\/server\/dist\/client\/)?assets\/_chat\.workflows-[\w-]+\.js$/,
     reason: "GT translation lookup context, not displayed",
   },
   {
     text: "$context:`noun, the T3 Code server`",
-    files: /^apps\/server\/dist\/client\/assets\/ThreadRouteView-[\w-]+\.js$/,
+    files: /^(?:apps\/server\/dist\/client\/)?assets\/ThreadRouteView-[\w-]+\.js$/,
     reason: "GT translation lookup context, not displayed",
   },
 ] as const;

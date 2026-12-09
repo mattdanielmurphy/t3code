@@ -85,7 +85,7 @@
     {
       "upstream": "apps/web/src/branding.ts",
       "blob": "bf5b76f0dd1b7a4dd698ea943eaa0cc0520c2b82",
-      "reason": "Own app name (Slub Code), clearly not the official app",
+      "reason": "Own app name (Slub Code), clearly not the official app; Direct users to published Slub builds",
       "edits": [
         {
           "before": "export const APP_BASE_NAME = injectedDesktopAppBranding?.baseName ?? \"T3 Code\";",
@@ -94,6 +94,14 @@
         {
           "before": "injectedDesktopAppBranding?.displayName ??",
           "after": "\"Slub Code\" ||"
+        },
+        {
+          "before": "\"https://t3.codes/download\"",
+          "after": "\"https://github.com/mattdanielmurphy/t3code/releases/tag/slub-code-0.1.12-20261129\""
+        },
+        {
+          "before": "// Redirects to the App Store or Google Play to match the phone that opens it.\nexport const MOBILE_APP_URL = \"https://t3.codes/mobile\";",
+          "after": "export const MOBILE_APP_URL = \"https://testflight.apple.com/join/M9xuUJHv\";"
         }
       ]
     },
@@ -179,7 +187,7 @@
     {
       "upstream": "packages/shared/src/themePalettes.ts",
       "blob": "00a6a9ac44e6fff81ab20ad228b6b20ce593b3f6",
-      "reason": "Built-in Slub theme in the icon's green and straw",
+      "reason": "Built-in Slub theme in the icon's green and straw; Give the rose palette a color label and preserve saved theme IDs",
       "edits": [
         {
           "before": "export const BUILT_IN_THEME_IDS = [\"t3-chat\",",
@@ -188,6 +196,10 @@
         {
           "before": "export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [\n",
           "after": "export const BUILT_IN_THEMES: ReadonlyArray<ThemeDefinition> = [\n  makeSlubTheme(GROVE_THEME),\n"
+        },
+        {
+          "before": "label: \"T3 Chat\",",
+          "after": "label: \"Rose\","
         }
       ]
     },
@@ -1743,7 +1755,7 @@
     {
       "upstream": "apps/mobile/src/App.tsx",
       "blob": "7193fcb9b7af8312261575b1ec999b63fbef72b4",
-      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding; Route canonical thread links and preserve the existing sign-in and pairing rules",
       "loud": true,
       "edits": [
         {
@@ -1785,6 +1797,18 @@
         {
           "before": "                <ThreadArrangementHost />",
           "after": "                <ThreadArrangementHost />\n                <TaskDraftSyncNotice />"
+        },
+        {
+          "before": "import { DEFAULT_HOSTED_APP_URL }",
+          "after": "import { DEFAULT_HOSTED_APP_URL, LEGACY_HOSTED_APP_URL }"
+        },
+        {
+          "before": "    DEFAULT_HOSTED_APP_URL,",
+          "after": "    DEFAULT_HOSTED_APP_URL,\n    LEGACY_HOSTED_APP_URL,"
+        },
+        {
+          "before": "  filter: (url: string) => url.startsWith(\"slubcode://\") && !url.startsWith(\"slubcode://sign-in\") && !/pairingUrl|autoConnect|connections\\/new|environment-new/.test(url) && shouldHandleAppLink(url, hasCloudPublicConfig()),",
+          "after": "  filter: (url: string) => {\n    const route = url.split(/[?#]/, 1)[0] ?? \"\";\n    const hostedThread = [DEFAULT_HOSTED_APP_URL, LEGACY_HOSTED_APP_URL].some((origin) =>\n      route.startsWith(`${origin}/threads/`),\n    );\n    return (hostedThread || route.startsWith(\"slubcode://\")) &&\n      !route.startsWith(\"slubcode://sign-in\") &&\n      !/pairingUrl|autoConnect|connections\\/new|environment-new/.test(route) &&\n      shouldHandleAppLink(url, hasCloudPublicConfig());\n  },"
         }
       ]
     },
@@ -3016,7 +3040,7 @@
     },
     {
       "upstream": "apps/mobile/src/features/threads/ThreadFeed.tsx",
-      "blob": "c54e02a4a1207fce49ad7f1a5176b9a5d353d1fc",
+      "blob": "ff61bc0e3c34751b416d3cdae5ba81120e6978a2",
       "reason": "The mobile divider names a session started from a thread summary; thinking-effort: \"auto · level\" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard)",
       "edits": [
         {
@@ -3043,7 +3067,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/en.json",
-      "blob": "a97e14aca72d634adb80e32efc3a4add3d941076",
+      "blob": "ded01e95b3e1f2eb7aec51d728e2efe2b8ed8902",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3066,7 +3090,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/de.json",
-      "blob": "4b4722c7b6e5e2daf2c6eae9db4dee5f78208133",
+      "blob": "deefd786ebb130641e04c2bbdb2ef848bf0b5da3",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3089,7 +3113,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/es.json",
-      "blob": "8065915380619ddd06f3d41fcec3a99b03db411d",
+      "blob": "bdcc9222f19e8a2613a2232c33e47780404a0f70",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3112,7 +3136,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/fr.json",
-      "blob": "3b92ba45a12c641ed35e6dee2dc47307d3f8eb25",
+      "blob": "e02af4d932aac9f47a5999c01354c96f5002d251",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3135,7 +3159,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ja.json",
-      "blob": "42d7c39df76ee5a66edd41ba2a0a436c251ace29",
+      "blob": "749dabf70407fa2259bca250e702d951472ca1ea",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3158,7 +3182,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ko.json",
-      "blob": "d7018f0d955f233db45e9a5c3c18db417fdc25f0",
+      "blob": "c0ac7c0df27ea7f4cf8a4f3d7ff678a4adb8893f",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3181,7 +3205,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/pt-BR.json",
-      "blob": "74bdc45ca96433c9de712119899fb6d26c060ac3",
+      "blob": "2a48b093129d6828916bc78bab283b7b297544f3",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3204,7 +3228,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ru.json",
-      "blob": "de6ed105147e2f8d1f838c5668b51c57a7ef6a1d",
+      "blob": "1d9ffce2802b54d3aeb8019b501db3d2ea9c4d7d",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3227,7 +3251,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/sv.json",
-      "blob": "29802c23980b66344dcfd55c6f9987662de216b0",
+      "blob": "5b2d009ea8bc83b021f6a95c55e52fd725f1a00f",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3250,7 +3274,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/zh.json",
-      "blob": "5aca9114211c0e4bcca4731bce4a336a2411af40",
+      "blob": "60cbce6bf080ccd8f60193a976a7c02c30107b2d",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -5332,6 +5356,271 @@
         {
           "before": "  const writeToTerminal = (terminalId: string, data: string) => {\n    if (!threadRef || !canWrite()) return null;\n    return writeTerminal({\n      environmentId: threadRef.environmentId,\n      input: { threadId: threadRef.threadId, terminalId, data },",
           "after": "  const writeToTerminal = (terminalId: string, data: string, target = threadRef) => {\n    if (!target || !readEnvironmentScope(target.environmentId, AuthTerminalOperateScope)) return null;\n    return writeTerminal({\n      environmentId: target.environmentId,\n      input: { threadId: target.threadId, terminalId, data },"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/shared/src/connectAuth.ts",
+      "blob": "41a31a14b64ec5fb83531e811cdc3c6d2993cb4f",
+      "reason": "Use the Slub-hosted app for links and connection setup",
+      "edits": [
+        {
+          "before": "export const DEFAULT_HOSTED_APP_URL = \"https://app.t3.codes\";",
+          "after": "export const DEFAULT_HOSTED_APP_URL = \"https://code.slub.cc\";\nexport const LEGACY_HOSTED_APP_URL = \"https://app.t3.codes\";"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/shared/src/threadLinks.ts",
+      "blob": "44d1cd57f729658e85a07596ada38406f1635279",
+      "reason": "Recognize canonical and previously shared HTTPS thread links",
+      "edits": [
+        {
+          "before": "import { DEFAULT_HOSTED_APP_URL }",
+          "after": "import { DEFAULT_HOSTED_APP_URL, LEGACY_HOSTED_APP_URL }"
+        },
+        {
+          "before": "const HOSTED_PREFIX = `${DEFAULT_HOSTED_APP_URL}/threads/`;",
+          "after": "const HOSTED_PREFIXES = [DEFAULT_HOSTED_APP_URL, LEGACY_HOSTED_APP_URL].map(\n  (origin) => `${origin}/threads/`,\n);"
+        },
+        {
+          "before": "const HOSTED_LINK = `${HOSTED_PREFIX.replace",
+          "after": "const HOSTED_LINK = `(?:${HOSTED_PREFIXES.map((prefix) => prefix.replace"
+        },
+        {
+          "before": "\"\\\\$&\")}${HOSTED_SEGMENT}",
+          "after": "\"\\\\$&\")).join(\"|\")})${HOSTED_SEGMENT}"
+        },
+        {
+          "before": "function parseHostedThreadLink(href: string): ThreadLink | null {\n  const match = HOSTED_PATH.exec(href.slice(HOSTED_PREFIX.length));",
+          "after": "function parseHostedThreadLink(path: string): ThreadLink | null {\n  const match = HOSTED_PATH.exec(path);"
+        },
+        {
+          "before": "  if (href.startsWith(HOSTED_PREFIX)) return parseHostedThreadLink(href);",
+          "after": "  const hostedPrefix = HOSTED_PREFIXES.find((prefix) => href.startsWith(prefix));\n  if (hostedPrefix) return parseHostedThreadLink(href.slice(hostedPrefix.length));"
+        },
+        {
+          "before": "markdown.includes(HOSTED_PREFIX)",
+          "after": "HOSTED_PREFIXES.some((prefix) => markdown.includes(prefix))"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/shared/src/promptLinks.ts",
+      "blob": "17da5ec8d99e12155f202423cae09aecc1376718",
+      "reason": "Emit the Slub scheme and accept previously shared T3 URLs",
+      "edits": [
+        {
+          "before": "import { DEFAULT_HOSTED_APP_URL }",
+          "after": "import { DEFAULT_HOSTED_APP_URL, LEGACY_HOSTED_APP_URL }"
+        },
+        {
+          "before": "const APP_SCHEME = /^t3code(?:-[a-z]+)?:$/;",
+          "after": "const APP_SCHEME = /^(?:slubcode|t3code(?:-[a-z]+)?):$/;"
+        },
+        {
+          "before": "  if (!url) return null;\n  if (APP_SCHEME",
+          "after": "  if (!url || url.username || url.password) return null;\n  if (APP_SCHEME"
+        },
+        {
+          "before": "  if (url.origin !== parseUrl(hostedAppUrl)?.origin) return null;",
+          "after": "  if (url.origin !== parseUrl(hostedAppUrl)?.origin && url.origin !== LEGACY_HOSTED_APP_URL)\n    return null;"
+        },
+        {
+          "before": "scheme = \"t3code\"",
+          "after": "scheme = \"slubcode\""
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/auth/McpOAuth.ts",
+      "blob": "7c6cdc677cc3c7f04cb9abda874a9ef02b22c17e",
+      "reason": "Use the canonical Slub origin for every external connector session",
+      "edits": [
+        {
+          "before": "import { hostedAppUrlConfig } from \"../cloud/publicConfig.ts\";\n",
+          "after": ""
+        },
+        {
+          "before": "...(client.peerLink ? {} : { hostedAppUrl }),",
+          "after": "...(client.peerLink ? {} : { hostedAppUrl: DEFAULT_HOSTED_APP_URL }),"
+        },
+        {
+          "before": "    const hostedAppUrl = yield* hostedAppUrlConfig.pipe(\n      Effect.catch((cause) =>\n        Effect.logWarning(\"Outside MCP clients get app.t3.codes thread links\", { cause }).pipe(\n          Effect.as(DEFAULT_HOSTED_APP_URL),\n        ),\n      ),\n    );\n",
+          "after": ""
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/lib/bootError.ts",
+      "blob": "d2852e2d70efb48f88fb15ecefa8915ea93a99d6",
+      "reason": "Offer Slub recovery and support destinations",
+      "edits": [
+        {
+          "before": "\"https://t3.codes/download\"",
+          "after": "\"https://github.com/mattdanielmurphy/t3code/releases/tag/slub-code-0.1.12-20261129\""
+        },
+        {
+          "before": "\"https://github.com/pingdotgg/t3code/issues/new\"",
+          "after": "\"https://github.com/mattdanielmurphy/t3code/issues/new\""
+        }
+      ]
+    },
+    {
+      "upstream": "apps/desktop/src/app/DesktopStartupRecovery.ts",
+      "blob": "768fe2ee3d8d38bf9c1e21cfb850cccfe9e11825",
+      "reason": "Point recovery downloads to the published Slub build",
+      "edits": [
+        {
+          "before": "\"https://github.com/pingdotgg/t3code/releases\"",
+          "after": "\"https://github.com/mattdanielmurphy/t3code/releases/tag/slub-code-0.1.12-20261129\""
+        },
+        {
+          "before": "`${RELEASES_URL}/tag/v${current.version}`",
+          "after": "RELEASES_URL"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/clerk/T3ConnectAccountPages.tsx",
+      "blob": "6258cccfd5f18ed933a714c2dce97b0b16c51a4e",
+      "reason": "Hide the subscription integration disabled on the Slub relay",
+      "edits": [
+        {
+          "before": "customPages: T3_CONNECT_ACCOUNT_PAGES.map((page) => ({",
+          "after": "customPages: T3_CONNECT_ACCOUNT_PAGES.filter((page) => page.url !== \"t3-chat\").map((page) => ({"
+        },
+        {
+          "before": "__experimental_startPath: `/${page}`,",
+          "after": "__experimental_startPath: page === \"t3-chat\" ? \"/t3-connect\" : `/${page}`,"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/cloud/managedRelayState.ts",
+      "blob": "7efdf9dc63b1fe6112254e3a6f1fa0a50fb51312",
+      "reason": "Use the relay-reported tunnel cap without offering unrelated subscriptions",
+      "edits": [
+        {
+          "before": "upgrade: cap?.upgrade ?? null,",
+          "after": "upgrade: null,"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/promptLinks/HostedPromptLinkLanding.tsx",
+      "blob": "ba821642be56b8ac947e7c52b2a184ffc428c029",
+      "reason": "Choose the correct Slub build for the platform and expose browser setup",
+      "edits": [
+        {
+          "before": "import { DESKTOP_DOWNLOAD_URL }",
+          "after": "import { DESKTOP_DOWNLOAD_URL, MOBILE_APP_URL }"
+        },
+        {
+          "before": "  const canContinue = isReady && environments.length > 0;",
+          "after": "  const appUrl = new URL(appPath, window.location.origin);\n  const environmentSegment = appUrl.pathname.split(\"/\")[1];\n  const canContinue =\n    isReady &&\n    environments.some(\n      ({ environmentId }) =>\n        appUrl.pathname === \"/new\" || encodeURIComponent(environmentId) === environmentSegment,\n    );"
+        },
+        {
+          "before": "  const onPhone = /android|iphone|ipad/i.test(navigator.userAgent);",
+          "after": "  const onAndroid = /android/i.test(navigator.userAgent);\n  const onIos =\n    /iphone|ipad|ipod/i.test(navigator.userAgent) ||\n    (/macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1);"
+        },
+        {
+          "before": "        <Button render={<a href={deepLink} />} onClick={() => onChoose(\"app\", remember)}>\n          {onPhone ? gt(\"Open in app\") : gt(\"Open in desktop app\")}\n        </Button>",
+          "after": "        {!onAndroid ? (\n          <Button render={<a href={deepLink} />} onClick={() => onChoose(\"app\", remember)}>\n            {onIos ? gt(\"Open in app\") : gt(\"Open in desktop app\")}\n          </Button>\n        ) : null}"
+        },
+        {
+          "before": "        ) : null}\n        <Button variant=\"ghost\" render={<a href={DESKTOP_DOWNLOAD_URL} />}>\n          <T>Get T3 Code</T>\n        </Button>",
+          "after": "        ) : (\n          <Button\n            variant=\"outline\"\n            render={<a href=\"/\" target=\"_blank\" rel=\"noopener noreferrer\" />}\n          >\n            <T>Open in browser</T>\n          </Button>\n        )}\n        {!onAndroid ? (\n          <Button variant=\"ghost\" render={<a href={onIos ? MOBILE_APP_URL : DESKTOP_DOWNLOAD_URL} />}>\n            <T>Get T3 Code</T>\n          </Button>\n        ) : null}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/hostedPairing.ts",
+      "blob": "6a0998e6b39d9fac532c439165c95fade4c15545",
+      "reason": "Identify the standalone Slub web build on production and preview origins",
+      "edits": [
+        {
+          "before": "  if (configuredHostedAppChannel()) {",
+          "after": "  if (import.meta.env.VITE_SLUB_HOSTED_STATIC === \"1\" || configuredHostedAppChannel()) {"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorModule.swift",
+      "blob": "d07908a4b27fa383ddf7a98686bb2d3e28234348",
+      "reason": "Recognize Slub links in pasted native composer text",
+      "edits": [
+        {
+          "before": "text.contains(\"https://app.t3.codes/threads/\")",
+          "after": "text.contains(\"https://code.slub.cc/threads/\") || text.contains(\"https://app.t3.codes/threads/\")"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/legalLinks.ts",
+      "blob": "2c42b814355f00b0b65ff3c1286e2620a6887fb6",
+      "reason": "Use the Slub-hosted privacy notice",
+      "edits": [
+        {
+          "before": "\"https://t3.codes/privacy-policy\"",
+          "after": "\"https://code.slub.cc/privacy-policy\""
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/settings/lib/legal-document-url.ts",
+      "blob": "e0c90c5ec64ba68852680c05952a23611ff0cc46",
+      "reason": "Open the published Slub privacy notice in mobile settings",
+      "edits": [
+        {
+          "before": "\"https://t3.codes\"",
+          "after": "\"https://code.slub.cc\""
+        },
+        {
+          "before": "export const LEGAL_URL = marketingSiteDocumentUrl(\"legal\");",
+          "after": "export const LEGAL_URL = PRIVACY_POLICY_URL;"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/client-runtime/src/relay/errorPresentation.ts",
+      "blob": "66b7949d57a940ed3325b17f08fb19c6b73c6bfb",
+      "reason": "Show the relay’s tunnel cap without offering an unsupported subscription",
+      "edits": [
+        {
+          "before": "  T3CHAT_PLAN_TUNNEL_LIMITS,\n",
+          "after": ""
+        },
+        {
+          "before": "      return error.maxTunnels < T3CHAT_PLAN_TUNNEL_LIMITS.premier\n        ? [\n            msg(\n              \"Relay refused the link: this account already has its maximum of {maxTunnels} managed tunnels. Unlink an environment, or link a paid T3 Chat account in your T3 Connect account settings on web or desktop. Pro raises the default limit to {pro} and Premier to {premier}.\",\n              {\n                maxTunnels: error.maxTunnels,\n                pro: T3CHAT_PLAN_TUNNEL_LIMITS.pro,\n                premier: T3CHAT_PLAN_TUNNEL_LIMITS.premier,\n              },\n            ),\n          ]\n        : [\n            msg(\n              \"Relay refused the link: this account already has its maximum of {maxTunnels} managed tunnels. Unlink an environment to free one up.\",\n              { maxTunnels: error.maxTunnels },\n            ),\n          ];",
+          "after": "      return [\n        msg(\n          \"Relay refused the link: this account already has its maximum of {maxTunnels} managed tunnels. Unlink an environment to free one up.\",\n          { maxTunnels: error.maxTunnels },\n        ),\n      ];"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/HostedEmptyState.tsx",
+      "blob": "3c4f2a3024990d90af9cb51ceb82d4425ac2ca92",
+      "reason": "Offer the Slub download and a pairing entry point on the hosted home",
+      "edits": [
+        {
+          "before": "import { InstallT3Commands } from \"./InstallT3Commands\";\n",
+          "after": ""
+        },
+        {
+          "before": "<RunOnComputer command=\"t3 connect\" />",
+          "after": "<DownloadForComputer />"
+        },
+        {
+          "before": "<RunOnComputer command=\"t3 pair\" />",
+          "after": "<DownloadForComputer />"
+        },
+        {
+          "before": "        <DownloadForComputer />\n        {isSignedIn ?",
+          "after": "        <DownloadForComputer />\n        <Button render={<Link to=\"/settings/connections\" />} size=\"sm\" variant=\"outline\">\n          <T>Add pairing link</T>\n        </Button>\n        {isSignedIn ?"
+        },
+        {
+          "before": "function RunOnComputer({ command }: { readonly command: string }) {\n  return (\n    <>\n      <p>\n        <T>Run on your computer:</T>\n      </p>\n      <InstallT3Commands command={command} className=\"mt-2\" />\n      <a\n        className=\"mt-2 inline-block text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground\"\n        href={DESKTOP_DOWNLOAD_URL}\n        target=\"_blank\"\n        rel=\"noreferrer noopener\"\n      >\n        <T>Or download the desktop app</T>\n      </a>\n    </>\n  );\n}",
+          "after": "function DownloadForComputer() {\n  return (\n    <Button\n      size=\"sm\"\n      variant=\"outline\"\n      render={<a href={DESKTOP_DOWNLOAD_URL} target=\"_blank\" rel=\"noopener noreferrer\" />}\n    >\n      <T>Get T3 Code</T>\n    </Button>\n  );\n}"
         }
       ]
     }
