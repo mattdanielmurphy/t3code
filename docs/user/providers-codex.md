@@ -49,4 +49,6 @@ To switch accounts mid-thread, pick another compatible Codex instance sharing th
 
 ## OpenAI Chrome extension
 
-Using your signed-in Chrome profile via [OpenAI's Chrome extension](https://learn.chatgpt.com/docs/chrome-extension) requires a browser connection for the Codex thread. For remote environments, forward the remote page's port or use a reachable URL—T3 Code's built-in preview browser uses its own separate session.
+[OpenAI's Chrome extension](https://learn.chatgpt.com/docs/chrome-extension) uses the Chrome profile connected to the ChatGPT desktop app. If a Codex thread launched by T3 Code reports **The browser access host is unavailable**, the browser tool is missing a desktop authorization handoff. This failure occurs before the tool checks Chrome or a website's sign-in. The [upstream Codex issue](https://github.com/openai/codex/issues/57641) tracks support for independently launched Codex processes.
+
+For a task that needs your signed-in Chrome profile, use a browser-connected ChatGPT desktop thread. T3 Code's built-in preview uses a separate browser session.
