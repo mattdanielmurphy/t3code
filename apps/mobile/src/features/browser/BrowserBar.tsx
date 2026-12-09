@@ -28,6 +28,7 @@ type BrowserBarProps = {
   readonly url: string;
   readonly editable: boolean;
   readonly canGoBack: boolean;
+  readonly canReload?: boolean;
   readonly onClose: () => void;
   readonly onBack: () => void;
   readonly onReload: () => void;
@@ -123,6 +124,7 @@ function BrowserBar(
   const ink: Ink = isDarkThemeColor(surface) ? "light" : "dark";
   const inkColor = ink === "light" ? "#ffffff" : "#000000";
   const compact = props.compact && draft === null;
+  const canReload = props.canReload ?? props.editable;
   const expandedHeight = layout.height;
   const pillTop = props.compactHidesStatusBar ? 0 : layout.statusTop;
   const compactHeight = pillTop + PILL_ROW_HEIGHT;
@@ -222,14 +224,14 @@ function BrowserBar(
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={gt("Reload page")}
-                disabled={!props.editable}
+                disabled={!canReload}
                 onPress={props.onReload}
                 className="h-11 w-9 items-center justify-center"
               >
                 <SymbolView
                   name="arrow.clockwise"
                   size={16}
-                  tintColor={themeColorWithAlpha(inkColor, props.editable ? 0.85 : 0.35)}
+                  tintColor={themeColorWithAlpha(inkColor, canReload ? 0.85 : 0.35)}
                 />
               </Pressable>
             </Glass>

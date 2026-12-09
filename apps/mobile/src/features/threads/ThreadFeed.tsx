@@ -215,6 +215,7 @@ import {
   type MediaVideoPreviewSource,
 } from "../../lib/videoPreviewSource";
 import { CopyTextButton } from "./CopyTextButton";
+import { SpeechifyReaderButton } from "./SpeechifyReaderButton";
 import { Menu } from "../../components/ui/Menu";
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
 import { useBarInset, useContentTopInset } from "../../components/ui/useBarInset";
@@ -2727,6 +2728,14 @@ function renderFeedEntry(
         />
         {showAssistantMeta ? (
           <View className="mt-1 flex-row items-center gap-1">
+            {!message.streaming && renderedText.trim() !== "" && (
+              <SpeechifyReaderButton
+                text={renderedText}
+                tintColor={iconSubtleColor}
+                buttonSize={props.replyActionSize.button}
+                iconSize={props.replyActionSize.icon}
+              />
+            )}
             <CopyTextButton
               accessibilityLabel={m(msg("Copy message"))}
               text={renderedText}

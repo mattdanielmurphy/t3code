@@ -3,6 +3,7 @@ import type {
   PreviewViewportSetting,
   ScopedThreadRef,
 } from "@t3tools/contracts";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useShallow } from "zustand/react/shallow";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
@@ -412,6 +413,7 @@ export function HostedBrowserWebview(props: {
             webpreferences={config.webPreferences}
             {...(config.preloadUrl ? { preload: config.preloadUrl } : {})}
             data-preview-tab={runtimeTabId}
+            data-preview-thread={scopedThreadKey(threadRef)}
             data-preview-server-tab={tabId}
             data-preview-viewport-mode={effectiveViewport._tag}
             data-preview-viewport-key={browserViewportSettingKey(effectiveViewport)}

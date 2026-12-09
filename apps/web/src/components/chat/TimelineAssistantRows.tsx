@@ -230,6 +230,7 @@ function AssistantMessageMeta({
       {!message.streaming && message.text.trim() && (
         <ReadAloudButton
           environmentId={ctx.activeThreadEnvironmentId}
+          threadRef={ctx.threadRef}
           messageId={message.id}
           text={message.text}
         />

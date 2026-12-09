@@ -1,1 +1,2 @@
 - Slub Code is a fork of T3 Code; fork-specific changes live in `apps/slub` and upstream patches are applied by `apps/slub/overrides.json`.
+- Speechify Reader read-aloud plays in the device's signed-in webview. Desktop uses the Browser panel, mobile uses a local WebView, and the server browser stream carries video only.

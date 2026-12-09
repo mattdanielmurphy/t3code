@@ -682,6 +682,10 @@
     "./read-aloud": {
       "types": "./src/read-aloud/text.ts",
       "default": "./src/read-aloud/text.ts"
+    },
+    "./speechify-reader": {
+      "types": "./src/read-aloud/speechifyReader.ts",
+      "default": "./src/read-aloud/speechifyReader.ts"
     }
   },
   "scripts": {

@@ -1,29 +1,37 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ScopedThreadRef } from "@t3tools/contracts";
 import * as Option from "effect/Option";
 import { T, useGT } from "gt-react";
-import { SettingsIcon, SquareIcon, Volume2Icon } from "lucide-react";
+import { LoaderCircleIcon, SettingsIcon, SquareIcon, Volume2Icon } from "lucide-react";
+import { useState } from "react";
+import { playSpeechifyReader } from "../../browser/playSpeechifyReader";
+import { isElectron } from "../../env";
 import { usePreparedConnection, useEnvironmentScope } from "../../state/session";
-import { AuthOrchestrationOperateScope } from "@t3tools/contracts";
+import { AuthOrchestrationOperateScope, AuthPreviewOperateScope } from "@t3tools/contracts";
 import { primaryServerKeybindingsAtom } from "../../state/server";
 import { shortcutLabelForCommand } from "../../keybindings";
 import { startReadAloud, stopReadAloud, continueReadAloud, useReadAloud } from "../../readAloud";
 import { ReadAloudControls } from "../settings/ReadAloudSettings";
 import { Button } from "../ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../ui/popover";
+import { toastManager } from "../ui/toast";
 
 export function ReadAloudButton({
   environmentId,
+  threadRef,
   messageId,
   text,
 }: {
   environmentId: EnvironmentId;
+  threadRef: ScopedThreadRef | null;
   messageId: string;
   text: string;
 }) {
   const gt = useGT();
   const prepared = Option.getOrNull(usePreparedConnection(environmentId));
   const allowed = useEnvironmentScope(environmentId, AuthOrchestrationOperateScope);
+  const canOpenReader = useEnvironmentScope(environmentId, AuthPreviewOperateScope);
+  const [openingReader, setOpeningReader] = useState(false);
   const player = useReadAloud();
   const keybindings = useAtomValue(primaryServerKeybindingsAtom);
   const shortcut = shortcutLabelForCommand(keybindings, "readAloud.continue");
@@ -59,6 +67,32 @@ export function ReadAloudButton({
           </PopoverTrigger>
           <PopoverPopup side="top" align="start" width="sm">
             <div className="grid gap-3 p-3">
+              {isElectron && canOpenReader && threadRef && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={openingReader}
+                  onClick={async () => {
+                    setOpeningReader(true);
+                    const result = await playSpeechifyReader(threadRef, text).catch(
+                      () => "unavailable",
+                    );
+                    setOpeningReader(false);
+                    if (result === "unavailable") {
+                      toastManager.add({
+                        type: "error",
+                        title: gt("Speechify Reader couldn’t start"),
+                        description: gt(
+                          "Open the Reader tab and sign in if prompted, then try again.",
+                        ),
+                      });
+                    }
+                  }}
+                >
+                  {openingReader ? <LoaderCircleIcon className="animate-spin" /> : <Volume2Icon />}
+                  <T>Read in Speechify</T>
+                </Button>
+              )}
               <ReadAloudControls environmentId={environmentId} />
             </div>
           </PopoverPopup>
