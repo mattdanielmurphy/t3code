@@ -12,6 +12,7 @@ import {
   renderFeaturesMarkdown,
   resolveImport,
 } from "../scripts/features";
+import { indexOverrides } from "../scripts/overlay";
 
 it("gives every override and overlay source file a feature entry", () => {
   expect(featureProblems(features, overrides, overlaySourceFiles())).toEqual([]);
@@ -25,6 +26,14 @@ it("fails when an override or overlay file has no feature", () => {
   expect(featureProblems(features, overrides, [...overlaySourceFiles(), "readAloud.ts"])).toEqual([
     "Overlay file readAloud.ts belongs to no feature (or add it to TOOLING)",
   ]);
+});
+
+it("rejects a duplicate source override before the build can shadow it", () => {
+  const [entry] = overrides;
+  if (!entry) throw new Error("Expected an override to test");
+  expect(() => indexOverrides([entry, { ...entry }])).toThrow(
+    `Duplicate Slub override for ${entry.upstream}`,
+  );
 });
 
 it("keeps SLUB_FEATURES.md in step with its sources", () => {

@@ -35,7 +35,7 @@ Check wording reads the whole draft and offers two ways to clarify a single cons
 - **Slub files:** `AmbiguityReview.tsx`, `ambiguityCheck.ts`, `ambiguityCheckServer.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ChatComposer.tsx`: 21 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
-  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
   - `apps/server/src/ws.ts`: 20 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
@@ -95,36 +95,36 @@ Provider event logs use a shared 128 MiB and seven-day budget. Desktop and serve
   - `apps/desktop/src/app/DesktopObservability.ts`: 1 exact edit. Keep enough diagnostics to investigate a failure without letting high-volume logs consume hundreds of megabytes..
 - **Keywords the audit matches:** diagnostic logs, log retention, trace rotation
 
-## Dot chat pane
+## Hootie thread
 
-Open your own Dot beside the Slub workspace through the desktop sidebar, command palette, or View menu. The pane loads ChatGPT’s account-aware Dots page using the ChatGPT Voice sign-in profile. Its webview stays mounted when switching threads or hiding the pane, and Slub remembers whether the pane was open.
+Open your signed-in ChatGPT Dot as Hootie from the desktop thread list, command palette, View menu or shortcut. ChatGPT handles messages, forms and calls. The browser stays mounted when you switch threads and uses the existing ChatGPT Voice sign-in profile.
 
 - **ID:** `dot-pane`
 - **Overlaps upstream:** Desktop workspace and integrated browser
-- **Slub files:** `DotPane.tsx`, `dotChatConfig.ts`
+- **Slub files:** `DotThread.tsx`, `dotChatConfig.ts`
 - **Upstream overrides:**
   - `apps/desktop/src/preview/Manager.ts`: 9 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page. Route Dot’s thread links in Slub and keep its menu shortcut available inside a guest..
   - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 8 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu..
   - `apps/web/src/browser/ElectronBrowserHost.tsx`: 4 exact edits. Asana: board button and card chip, Settings rows, link routing. Route Slub links from the local Dot guest without associating it with a thread..
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: 3 exact edits. Keep the standalone ChatGPT Voice and Dot browsers local, without reporting their URLs or titles to a thread..
-  - `apps/web/src/components/AppRouteModal.tsx`: 2 exact edits. Open Dot from Settings and Usage without leaving the current page..
-  - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Give the warm ChatGPT Voice panel a Mac toolbar entry point. Mount the Dot chat beside the workspace so thread and project navigation retain one guest..
+  - `apps/web/src/components/AppRouteModal.tsx`: 2 exact edits. Open the Hootie thread from Settings and Usage..
+  - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Give ChatGPT Voice a Mac toolbar entry. Keep Hootie’s ChatGPT guest alive while navigating between threads..
   - `apps/web/src/components/CommandPalette.tsx`: 6 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone ChatGPT Voice and Dot tabs are never attached to a Slub thread..
-  - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 9 exact edits. Keep the sidebar header clear for ChatGPT Voice and place Dot alongside the app-wide sidebar actions..
-  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
+  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/router.ts`: 3 exact edits. Restore the saved workspace route and register the desktop-only Hootie thread..
+  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Upstream code it imports:**
   - `apps/web/src/browser/BrowserSurfaceSlot.tsx`: `BrowserSurfaceSlot`
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: `HostedBrowserWebview`
   - `apps/web/src/components/ui/button.tsx`: `Button`
   - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
-  - `apps/web/src/components/ui/sheet.tsx`: `Sheet`, `SheetPopup`, `SheetTitle`
+  - `apps/web/src/components/ui/sidebar.tsx`: `SidebarInset`, `SidebarMenu`, `SidebarMenuButton`, `SidebarMenuItem`, `useSidebar`
   - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
-  - `apps/web/src/hooks/useLocalStorage.ts`: `useLocalStorage`
-  - `apps/web/src/hooks/useViewportSize.ts`: `useViewportSize`
+  - `apps/web/src/components/WorkspacePageHeader.tsx`: `WorkspacePageHeader`
   - `apps/web/src/lib/utils.ts`: `isMacPlatform`
   - `packages/contracts/src/index.ts`: `EnvironmentId`, `FILL_PREVIEW_VIEWPORT`, `ThreadId`
-- **Keywords the audit matches:** ChatGPT, Dot, pinned chat, browser guest
+- **Keywords the audit matches:** ChatGPT, Dot, Hootie, browser guest
 
 ## ChatGPT Voice panel on Mac
 
@@ -137,7 +137,7 @@ Opens ChatGPT in a dedicated panel from the toolbar or macOS app menu. Sign-in l
   - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 8 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu..
   - `apps/desktop/src/preview/Manager.ts`: 9 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page. Route Dot’s thread links in Slub and keep its menu shortcut available inside a guest..
   - `apps/web/src/routes/__root.tsx`: 6 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
-  - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Give the warm ChatGPT Voice panel a Mac toolbar entry point. Mount the Dot chat beside the workspace so thread and project navigation retain one guest..
+  - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Give ChatGPT Voice a Mac toolbar entry. Keep Hootie’s ChatGPT guest alive while navigating between threads..
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: 3 exact edits. Keep the standalone ChatGPT Voice and Dot browsers local, without reporting their URLs or titles to a thread..
   - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone ChatGPT Voice and Dot tabs are never attached to a Slub thread..
 - **Upstream code it imports:**
@@ -328,7 +328,7 @@ Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (
 - **Upstream overrides:**
   - `apps/web/src/branding.ts`: 2 exact edits. Own app name (Slub Code), clearly not the official app.
   - `apps/web/src/components/T3Wordmark.tsx`: replaced by `overrides/T3Wordmark.tsx`. Replace the protected upstream wordmark.
-  - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 9 exact edits. Keep the sidebar header clear for ChatGPT Voice and place Dot alongside the app-wide sidebar actions..
+  - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 6 exact edits. Keep the sidebar header clear for ChatGPT Voice..
   - `apps/web/src/components/chat/TimelineToolActivityIcon.tsx`: 2 exact edits. Show the standard tool icon in built-in tool rows.
   - `apps/web/src/components/chat/V2LifecycleRow.tsx`: 2 exact edits. Use the same chat icon in both created-thread layouts.
   - `packages/shared/src/themePalettes.ts`: 2 exact edits. Built-in Slub theme in the icon's green and straw.
@@ -397,7 +397,7 @@ Thread cards in the sidebar show the project icon as a large side column, and le
 - **Slub files:** `projectDisplayName.ts`, `projectIconBox.ts`, `sharedProvider.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/ProjectFavicon.tsx`: 7 exact edits. Project icons fill the same box whatever their kind: image margins are trimmed and glyph icons can sit on a tile.
-  - `apps/web/src/components/Sidebar.tsx`: 16 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
   - `apps/web/src/components/sidebar/SidebarThreadRow.tsx`: 7 exact edits. Sidebar thread cards show the project icon as a large side column with a tight name and title pair, and can leave out a shared provider icon.
   - `apps/web/src/sidebarProjectGrouping.ts`: 2 exact edits. Project groups named after a repository slug show in title case.
   - `apps/web/src/state/projects.ts`: 2 exact edits. Project names that are slugs show in title case everywhere the web client reads a project.
@@ -431,7 +431,7 @@ A second desktop window (app menu **Open Alpha Window**, or `open -g slubcode://
   - `apps/desktop/src/ipc/methods/snapShot.ts`: 2 exact edits. Snapshots work from the alpha window as they do from the main window.
   - `apps/desktop/src/app/DesktopClerk.ts`: 5 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
   - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 8 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu..
-  - `apps/web/src/components/Sidebar.tsx`: 16 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Upstream code it imports:**
   - `apps/desktop/src/electron/ElectronProtocol.ts`: `getDesktopScheme`
   - `apps/desktop/src/electron/ElectronShell.ts`: `parseSafeExternalUrl`, `parseWebExternalUrl`
@@ -601,7 +601,7 @@ Restore the last route, timeline anchor and disclosures, and sidebar scroll from
 - **Upstream overrides:**
   - `apps/web/src/components/chat/timelineScrollAnchoring.ts`: 1 exact edit. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
-  - `apps/web/src/router.ts`: 2 exact edits. Restore the saved route before upstream root-page bootstrap can create or open another thread.
+  - `apps/web/src/router.ts`: 3 exact edits. Restore the saved workspace route and register the desktop-only Hootie thread..
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/timelineScrollAnchoring.ts`: `RememberedTimelinePosition`
 - **Keywords the audit matches:** restart, reload, scroll, session, disclosures
@@ -628,7 +628,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `apps/web/src/components/chat/ThreadStatusLine.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 4 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 21 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
-  - `apps/web/src/components/Sidebar.tsx`: 16 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Also touches:** `apps/web/src/i18n/translations` (outside overrides.json)
 - **Upstream code it imports:**
   - `apps/web/src/assets/assetUrls.ts`: `useAssetUrls`
@@ -671,7 +671,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
   - `apps/web/src/components/chat/ChatComposer.tsx`: 21 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 9 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
-  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerControl.tsx`: `ComposerControl`, `ComposerControlIcon`
   - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
@@ -708,7 +708,7 @@ Each thread keeps a rolling summary, updated with the text-generation model when
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
   - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog; and the Asana board, card, link and setup items.
-  - `apps/web/src/components/Sidebar.tsx`: 16 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/Orchestrator.ts`
@@ -1002,7 +1002,7 @@ Right-click a thread in the sidebar and choose Move to project… to pick anothe
   - `apps/web/src/hooks/showThreadUndoNotice.ts`: 6 exact edits. Move a thread to another project (Slub thread move).
   - `apps/web/src/components/sidebar/SidebarThreadUndoNotice.tsx`: 2 exact edits. Move a thread to another project (Slub thread move).
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
-  - `apps/web/src/components/Sidebar.tsx`: 16 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: `threadHasUnfinishedWork`
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`
@@ -1138,7 +1138,7 @@ Hover over inline code in a chat sentence or focus its controls to reveal Run an
   - `apps/web/src/components/chat/MarkdownCodeBlock.tsx`: 5 exact edits. Run explicitly fenced Python and JavaScript in the existing user-invoked terminal surface..
   - `apps/web/src/components/chat/useChatTerminalActions.ts`: 8 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/components/terminal/useThreadTerminalActions.ts`: 3 exact edits. Keep chat command terminal IDs unique and scoped to the launch thread.
-  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
   - `apps/web/src/lib/sideChatPane.ts`: 2 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/markdown-clipboard.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
   - `packages/shared/src/composerTrigger.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
@@ -1410,7 +1410,7 @@ On desktop-width windows the command palette (Cmd+K, its submenus, folder browsi
 - **Upstream overrides:**
   - `apps/web/src/components/CommandPalette.tsx`: 6 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/files/ProjectFilePicker.tsx`: 2 exact edits. File search fills the taller, steady-size palette.
-  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Keywords the audit matches:** command palette, cmd+k, height, size, search results, file picker
 
 ## Tooling (not features)

@@ -136,7 +136,7 @@
     {
       "upstream": "apps/web/src/components/sidebar/SidebarChrome.tsx",
       "blob": "637921f1f91003578bf0bc5acf1a89ea113227b8",
-      "reason": "Keep the sidebar header clear for ChatGPT Voice and place Dot alongside the app-wide sidebar actions.",
+      "reason": "Keep the sidebar header clear for ChatGPT Voice.",
       "edits": [
         {
           "before": "import { Link, useLocation, useNavigate } from \"@tanstack/react-router\";",
@@ -161,18 +161,6 @@
         {
           "before": "function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {\n  const gt = useGT();\n  return (\n    <Link\n      aria-label={gt(\"T3 Code home\")}\n      className={cn(\n        \"relative z-10 ml-[var(--workspace-titlebar-content-left)] hidden h-7 w-fit min-w-0 shrink-0 items-center overflow-hidden rounded-md outline-hidden ring-ring focus-visible:ring-2 focus-visible:ring-inset md:flex\",\n        onBackdrop ? \"text-white\" : \"text-foreground\",\n      )}\n      to=\"/\"\n    >\n      <SidebarBrandMark onBackdrop={onBackdrop} />\n    </Link>\n  );\n}\n\nfunction SidebarBrandMark({ onBackdrop }: { onBackdrop: boolean }) {\n  return (\n    <span className=\"inline-flex min-w-0 items-baseline gap-1 text-sm font-medium tracking-tight\">\n      <T3Wordmark aria-label=\"T3\" className=\"h-[1cap] w-auto shrink-0\" />\n      <span\n        className={cn(\n          \"truncate [text-box:trim-both_cap_alphabetic] supports-[text-box:trim-both_cap_alphabetic]:py-1\",\n          onBackdrop ? \"text-white/70\" : \"text-muted-foreground\",\n        )}\n      >\n        {/* oxlint-disable-next-line t3code/no-untranslated-copy -- product wordmark */}\n        {\"Code\"}\n      </span>\n    </span>\n  );\n}\n\n",
           "after": ""
-        },
-        {
-          "before": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";",
-          "after": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";\nimport { showDotPane, supportsDotPane } from \"../../../../slub/DotPane\";"
-        },
-        {
-          "before": "import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, SettingsIcon } from \"lucide-react\";",
-          "after": "import { ArrowLeftIcon, ArrowRightIcon, ChartNoAxesColumnIcon, PanelRightOpenIcon, SettingsIcon } from \"lucide-react\";"
-        },
-        {
-          "before": "      <SidebarThreadUndoNotice />\n      <SidebarUpdatePill />",
-          "after": "      {supportsDotPane() ? (\n        <SidebarUtilityItem\n          icon={<PanelRightOpenIcon />}\n          label={gt(\"Open Dot\")}\n          onClick={() => {\n            closeMobileSidebar();\n            showDotPane();\n          }}\n        />\n      ) : null}\n      <SidebarThreadUndoNotice />\n      <SidebarUpdatePill />"
         }
       ]
     },
@@ -1013,6 +1001,14 @@
         {
           "before": "      <SidebarChromeHeader isElectron={isElectron} />\n",
           "after": "      <SidebarChromeHeader isElectron={isElectron} />\n      <AlphaTag />\n"
+        },
+        {
+          "before": "import { SidebarContent, SidebarGroup, useSidebar } from \"./ui/sidebar\";",
+          "after": "import { SidebarContent, SidebarGroup, useSidebar } from \"./ui/sidebar\";\nimport { DotThreadSidebarItem } from \"../../../slub/DotThread\";"
+        },
+        {
+          "before": "        <SidebarGroup className=\"flex-1\" role=\"presentation\">\n          {isSearchingThreads ? (",
+          "after": "        <SidebarGroup className=\"flex-1\" role=\"presentation\">\n          {!isSearchingThreads ? <DotThreadSidebarItem /> : null}\n          {isSearchingThreads ? ("
         }
       ]
     },
@@ -1977,15 +1973,15 @@
         },
         {
           "before": "import { CHATGPT_VOICE_ACTION } from \"../../../slub/chatGptVoiceConfig.ts\";",
-          "after": "import { CHATGPT_VOICE_ACTION } from \"../../../slub/chatGptVoiceConfig.ts\";\nimport { DOT_CHAT_ACCELERATOR, DOT_CHAT_ACTION } from \"../../../slub/dotChatConfig.ts\";"
+          "after": "import { CHATGPT_VOICE_ACTION } from \"../../../slub/chatGptVoiceConfig.ts\";\nimport { DOT_CHAT_ACCELERATOR, DOT_CHAT_ACTION, DOT_CHAT_TITLE } from \"../../../slub/dotChatConfig.ts\";"
         },
         {
           "before": "        label: m(msg(\"View\", { $context: \"menu bar title\" })),\n        submenu: [",
-          "after": "        label: m(msg(\"View\", { $context: \"menu bar title\" })),\n        submenu: [\n          {\n            label: m(msg(\"Open Dot\")),\n            accelerator: DOT_CHAT_ACCELERATOR,\n            click: () => runMenuEffect(DOT_CHAT_ACTION, dispatchMenuAction(DOT_CHAT_ACTION)),\n          },\n          { type: \"separator\" },"
+          "after": "        label: m(msg(\"View\", { $context: \"menu bar title\" })),\n        submenu: [\n          {\n            label: m(msg(\"Open {name}\"), { name: DOT_CHAT_TITLE }),\n            accelerator: DOT_CHAT_ACCELERATOR,\n            click: () => runMenuEffect(DOT_CHAT_ACTION, dispatchMenuAction(DOT_CHAT_ACTION)),\n          },\n          { type: \"separator\" },"
         },
         {
-          "before": "import { DOT_CHAT_ACCELERATOR, DOT_CHAT_ACTION } from \"../../../slub/dotChatConfig.ts\";",
-          "after": "import { DOT_CHAT_ACCELERATOR, DOT_CHAT_ACTION } from \"../../../slub/dotChatConfig.ts\";\nimport { requestAlphaWindow } from \"../../../slub/alphaWindow.ts\";"
+          "before": "import { DOT_CHAT_ACCELERATOR, DOT_CHAT_ACTION, DOT_CHAT_TITLE } from \"../../../slub/dotChatConfig.ts\";",
+          "after": "import { DOT_CHAT_ACCELERATOR, DOT_CHAT_ACTION, DOT_CHAT_TITLE } from \"../../../slub/dotChatConfig.ts\";\nimport { requestAlphaWindow } from \"../../../slub/alphaWindow.ts\";"
         },
         {
           "before": "              yield* updateNowFromMenu(dialog);\n            })),\n          },\n",
@@ -2038,15 +2034,19 @@
     {
       "upstream": "apps/web/src/router.ts",
       "blob": "e8fd2b71d73f130e8c356bc1d429efb6bce95123",
-      "reason": "Restore the saved route before upstream root-page bootstrap can create or open another thread",
+      "reason": "Restore the saved workspace route and register the desktop-only Hootie thread.",
       "edits": [
         {
           "before": "import { routeTree } from \"./routeTree.gen\";",
-          "after": "import { routeTree } from \"./routeTree.gen\";\nimport { restoreSessionRoute } from \"../../slub/useSessionRestore\";"
+          "after": "import { routeTree } from \"./routeTree.gen\";\nimport { restoreSessionRoute } from \"../../slub/useSessionRestore\";\nimport { createRoute, redirect } from \"@tanstack/react-router\";\nimport { supportsDotThread } from \"../../slub/DotThread\";\nimport { DOT_CHAT_PATH } from \"../../slub/dotChatConfig\";\n\nconst dotThreadRoute = createRoute({\n  getParentRoute: () => routeTree,\n  path: DOT_CHAT_PATH,\n  beforeLoad: ({ context }) => {\n    if (!supportsDotThread()) throw redirect({ to: \"/\", replace: true });\n    if (context.authGateState.status !== \"authenticated\" && context.authGateState.status !== \"hosted-static\") {\n      throw redirect({ to: \"/pair\", replace: true });\n    }\n  },\n  component: () => null,\n});\n\nconst slubRouteTree = routeTree.addChildren([...routeTree.children, dotThreadRoute]);"
         },
         {
           "before": "  return createRouter({",
           "after": "  restoreSessionRoute(history);\n  return createRouter({"
+        },
+        {
+          "before": "    routeTree,\n    history,",
+          "after": "    routeTree: slubRouteTree,\n    history,"
         }
       ]
     },
@@ -4482,11 +4482,11 @@
         },
         {
           "before": "import { msg, T, useGT, useMessages, Var } from \"gt-react\";",
-          "after": "import { msg, T, useGT, useMessages, Var } from \"gt-react\";\nimport { showDotPane, supportsDotPane } from \"../../../slub/DotPane\";"
+          "after": "import { msg, T, useGT, useMessages, Var } from \"gt-react\";\nimport { supportsDotThread } from \"../../../slub/DotThread\";\nimport { DOT_CHAT_PATH, DOT_CHAT_TITLE } from \"../../../slub/dotChatConfig\";"
         },
         {
           "before": "  const actionItems: Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> = [];",
-          "after": "  const actionItems: Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> = [];\n  if (supportsDotPane()) {\n    actionItems.push({\n      kind: \"action\",\n      value: \"action:open-dot\",\n      title: gt(\"Open Dot\"),\n      searchTerms: [\"chatgpt\", \"dot\"],\n      icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,\n      run: async () => showDotPane(),\n    });\n  }"
+          "after": "  const actionItems: Array<CommandPaletteActionItem | CommandPaletteSubmenuItem> = [];\n  if (supportsDotThread()) {\n    actionItems.push({\n      kind: \"action\",\n      value: \"action:open-dot\",\n      title: gt(\"Open {name}\", { name: DOT_CHAT_TITLE }),\n      searchTerms: [\"chatgpt\", \"dot\", DOT_CHAT_TITLE],\n      icon: <MessageSquareIcon className={ITEM_ICON_CLASS} />,\n      run: () => navigate({ href: DOT_CHAT_PATH }),\n    });\n  }"
         },
         {
           "before": "      className={cn(\"overflow-hidden\", props.mode === \"content\" && \"h-105\")}\n",
@@ -4501,7 +4501,7 @@
     {
       "upstream": "apps/web/src/index.css",
       "blob": "8c54ae7d5017f05a344d4e99651a5fc4477c72ee",
-      "reason": "Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Dot pane in Tailwind’s source scan.",
+      "reason": "Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan.",
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
@@ -4513,15 +4513,11 @@
         },
         {
           "before": "@source \"../../slub/InlineCode.tsx\";",
-          "after": "@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/DotPane.tsx\";"
+          "after": "@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/DotThread.tsx\";"
         },
         {
           "before": "  .messages-timeline-row-frame {",
           "after": "  /* LegendList clips paint at the row edge, where inline actions can overlap the row above. */\n  .messages-timeline-scroll div:has(> .messages-timeline-row-frame [data-slub-inline-code]:is(:hover, :focus-within)) {\n    contain: layout style !important;\n    z-index: 1;\n  }\n\n  .messages-timeline-row-frame {"
-        },
-        {
-          "before": "@custom-variant dark (&:is(.dark, .dark *));",
-          "after": "[data-slot=\"sheet-viewport\"]:has([data-slub-dot-over-modal]),\n[data-slot=\"sheet-backdrop\"]:has(+ [data-slot=\"sheet-viewport\"] [data-slub-dot-over-modal]) {\n  --z-sheet: 52;\n}\n\n@custom-variant dark (&:is(.dark, .dark *));"
         }
       ]
     },
@@ -4959,22 +4955,22 @@
     {
       "upstream": "apps/web/src/components/AppRouteModal.tsx",
       "blob": "b86453c13693146633b4aae73ff75fe69ad2344f",
-      "reason": "Open Dot from Settings and Usage without leaving the current page.",
+      "reason": "Open the Hootie thread from Settings and Usage.",
       "edits": [
         {
           "before": "import { Button } from \"./ui/button\";",
-          "after": "import { Button } from \"./ui/button\";\nimport { DotPaneButton } from \"../../../slub/DotPane\";"
+          "after": "import { Button } from \"./ui/button\";\nimport { DotThreadButton } from \"../../../slub/DotThread\";"
         },
         {
           "before": "export function AppRouteModalClose() {\n  const gt = useGT();\n  return (\n    <SharedTooltipTrigger\n      render={\n        <DialogPrimitive.Close\n          aria-label={gt(\"Close\")}\n          render={<Button size=\"icon-sm\" variant=\"ghost\" />}\n        />\n      }\n      label={\n        <>\n          <T>Close (Esc)</T>\n        </>\n      }\n      side=\"bottom\"\n    >\n      <XIcon />\n    </SharedTooltipTrigger>\n  );\n}",
-          "after": "export function AppRouteModalClose() {\n  const gt = useGT();\n  return (\n    <>\n      <DotPaneButton />\n      <SharedTooltipTrigger\n        render={\n          <DialogPrimitive.Close\n            aria-label={gt(\"Close\")}\n            render={<Button size=\"icon-sm\" variant=\"ghost\" />}\n          />\n        }\n        label={\n          <>\n            <T>Close (Esc)</T>\n          </>\n        }\n        side=\"bottom\"\n      >\n        <XIcon />\n      </SharedTooltipTrigger>\n    </>\n  );\n}"
+          "after": "export function AppRouteModalClose() {\n  const gt = useGT();\n  return (\n    <>\n      <DotThreadButton />\n      <SharedTooltipTrigger\n        render={\n          <DialogPrimitive.Close\n            aria-label={gt(\"Close\")}\n            render={<Button size=\"icon-sm\" variant=\"ghost\" />}\n          />\n        }\n        label={\n          <>\n            <T>Close (Esc)</T>\n          </>\n        }\n        side=\"bottom\"\n      >\n        <XIcon />\n      </SharedTooltipTrigger>\n    </>\n  );\n}"
         }
       ]
     },
     {
       "upstream": "apps/web/src/components/AppSidebarLayout.tsx",
       "blob": "11e7ac81e4eda9aef72a9671cbd887f9c66d7bda",
-      "reason": "Give the warm ChatGPT Voice panel a Mac toolbar entry point. Mount the Dot chat beside the workspace so thread and project navigation retain one guest.",
+      "reason": "Give ChatGPT Voice a Mac toolbar entry. Keep Hootie’s ChatGPT guest alive while navigating between threads.",
       "edits": [
         {
           "before": "import { SharedTooltipTrigger } from \"./ui/shared-tooltip\";",
@@ -4986,11 +4982,11 @@
         },
         {
           "before": "import { ChatGptVoiceButton, supportsChatGptVoicePanel } from \"../../../slub/ChatGptVoicePanel\";",
-          "after": "import { ChatGptVoiceButton, supportsChatGptVoicePanel } from \"../../../slub/ChatGptVoicePanel\";\nimport { DotPane } from \"../../../slub/DotPane\";"
+          "after": "import { ChatGptVoiceButton, supportsChatGptVoicePanel } from \"../../../slub/ChatGptVoicePanel\";\nimport { DotThreadHost } from \"../../../slub/DotThread\";"
         },
         {
           "before": "        {children}\n        <BackgroundThreadAnnouncer />",
-          "after": "        {children}\n        {showSidebar ? <DotPane appModalPath={isAppModalPage(pathname) ? pathname : undefined} /> : null}\n        <BackgroundThreadAnnouncer />"
+          "after": "        {children}\n        {showSidebar ? <DotThreadHost /> : null}\n        <BackgroundThreadAnnouncer />"
         },
         {
           "before": "    ...windowControlsInsetStyle,\n  } as CSSProperties;",

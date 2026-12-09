@@ -26,10 +26,22 @@ export function applyEdits(source: string, entry: Override) {
   return source;
 }
 
+export function indexOverrides(entries: readonly Override[]) {
+  const byUpstream = new Map<string, Override>();
+  for (const entry of entries) {
+    const path = NodePath.resolve(repo, entry.upstream);
+    if (byUpstream.has(path)) {
+      throw new Error(`Duplicate Slub override for ${entry.upstream}`);
+    }
+    byUpstream.set(path, entry);
+  }
+  return byUpstream;
+}
+
 export function slubOverlay(): Plugin {
-  const entries: readonly Override[] = manifest.overrides;
+  const entries = indexOverrides(manifest.overrides);
   const replacements = new Map(
-    entries
+    [...entries.values()]
       .filter((entry) => entry.replacement)
       .map((entry) => [
         NodePath.resolve(repo, entry.upstream),
@@ -55,9 +67,7 @@ export function slubOverlay(): Plugin {
       if (replacement) return replacement + (query ? `?${query}` : "");
     },
     load(id) {
-      const entry = entries.find(
-        (item) => NodePath.resolve(repo, item.upstream) === id.split("?")[0],
-      );
+      const entry = entries.get(id.split("?")[0] ?? id);
       if (!entry?.edits) return;
       return {
         code: applyEdits(

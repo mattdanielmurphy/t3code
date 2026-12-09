@@ -73,10 +73,10 @@
     },
     {
       "id": "dot-pane",
-      "name": "Dot chat pane",
-      "summary": "Open your own Dot beside the Slub workspace through the desktop sidebar, command palette, or View menu. The pane loads ChatGPT’s account-aware Dots page using the ChatGPT Voice sign-in profile. Its webview stays mounted when switching threads or hiding the pane, and Slub remembers whether the pane was open.",
+      "name": "Hootie thread",
+      "summary": "Open your signed-in ChatGPT Dot as Hootie from the desktop thread list, command palette, View menu or shortcut. ChatGPT handles messages, forms and calls. The browser stays mounted when you switch threads and uses the existing ChatGPT Voice sign-in profile.",
       "area": "Desktop workspace and integrated browser",
-      "files": ["DotPane.tsx", "dotChatConfig.ts"],
+      "files": ["DotThread.tsx", "dotChatConfig.ts"],
       "upstream": [
         "apps/desktop/src/preview/Manager.ts",
         "apps/desktop/src/window/DesktopApplicationMenu.ts",
@@ -86,10 +86,11 @@
         "apps/web/src/components/AppSidebarLayout.tsx",
         "apps/web/src/components/CommandPalette.tsx",
         "apps/web/src/components/preview/usePreviewBridge.ts",
-        "apps/web/src/components/sidebar/SidebarChrome.tsx",
+        "apps/web/src/components/Sidebar.tsx",
+        "apps/web/src/router.ts",
         "apps/web/src/index.css"
       ],
-      "keywords": ["ChatGPT", "Dot", "pinned chat", "browser guest"]
+      "keywords": ["ChatGPT", "Dot", "Hootie", "browser guest"]
     },
     {
       "id": "chatgpt-voice",
