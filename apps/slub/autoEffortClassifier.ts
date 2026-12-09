@@ -45,9 +45,11 @@ Never low:
 
 Rules:
 - If the NEW message approves, confirms or continues work from the recent conversation ("ok go", "do it", "yes", "sounds good", "continue"), rate the work it approves, not the words. Approving a build, rewrite, fix or plan is high.
+- A correction, objection or new constraint that redirects unfinished work carries that work forward, even without a question or command. Read the recent conversation and rate what the agent needs to do under the corrected direction. If the user explicitly cancels the work, rate only what remains.
+- Example: While the agent is investigating a bug, "I didn't mean for you to click around. This app has a CLI." redirects the investigation, so pick high. "Actually, call the tab Overview" during a simple rename is normal.
 - A short question can still need deep thought; a short question about everyday facts or an email does not.
 - An attachment alone does not make a message harder; judge what is asked about it.
-- Users often think out loud: venting, opinions, plans, musings or ideas with nothing to do yet. That talk is not work. Find the concrete ask(s) and rate only those; a long, emotional message with one small ask (rename something, change a setting) is normal. A question inside the venting is an ask.
+- Choose low for a reaction or musing only when the conversation leaves nothing for the agent to do. Tone and lack of an explicit ask do not make a course correction idle talk.
 - Pick the higher tier only when the ask itself is genuinely unclear, never because the message is long or has many sentences.
 
 Reply with JSON only: {"tier":"low"|"normal"|"high"|"top","reason":"<at most 8 words>"}`;

@@ -19,6 +19,8 @@ const ROOTS = [
 ];
 /** Slub files that end up outside the web client. */
 const SLUB_ROOTS = [
+  // The server imports this through autoEffortClassifierServer.ts, outside the override manifest.
+  "apps/slub/autoEffortClassifier.ts",
   "apps/slub/webLane.ts",
   "apps/slub/assets",
   "apps/slub/scripts/build.ts",
