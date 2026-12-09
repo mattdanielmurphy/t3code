@@ -1848,7 +1848,7 @@
     {
       "upstream": "apps/mobile/src/lib/mobileTheme.ts",
       "blob": "369a4e7f3fda99cc8db3b89064e2771c5a39135e",
-      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
+      "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding; Display the inherited rose palette under a color label while keeping its saved ID",
       "loud": true,
       "edits": [
         {
@@ -1862,6 +1862,10 @@
         {
           "before": "    return appearance === \"dark\" ? T3_CODE_DARK_THEME_COLORS : T3_CODE_LIGHT_THEME_COLORS;",
           "after": "    return getThemeColorsForAppearance(slubTheme, appearance) ?? slubTheme.colors;"
+        },
+        {
+          "before": "  ...BUILT_IN_THEMES.map((theme) => ({ id: theme.id as MobileThemeId, label: theme.label })),",
+          "after": "  ...BUILT_IN_THEMES.map((theme) => ({\n    id: theme.id as MobileThemeId,\n    label: theme.id === \"t3-chat\" ? \"Rose\" : theme.label,\n  })),"
         }
       ]
     },

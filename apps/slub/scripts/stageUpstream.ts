@@ -94,7 +94,6 @@ export function stageUpstream(kind: "mobile" | "relay") {
             "packages/shared/src/connectAuth.ts",
             "packages/shared/src/promptLinks.ts",
             "packages/shared/src/threadLinks.ts",
-            "packages/shared/src/themePalettes.ts",
           ].includes(item.upstream)
         : entry === "client-runtime"
           ? item.upstream.startsWith("packages/client-runtime/src/voice-input/") ||

@@ -578,7 +578,7 @@ A full-screen Slub account gate with Mac QR ticket or native email sign-in, rela
   - `apps/mobile/src/features/settings/SettingsAuthRouteScreen.tsx`: replaced by `mobile/SettingsAuthRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/components/T3Wordmark.tsx`: replaced by `mobile/T3Wordmark.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/components/brandAssets.ts`: 1 exact edit. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
-  - `apps/mobile/src/lib/mobileTheme.ts`: 3 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/lib/mobileTheme.ts`: 4 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding; Display the inherited rose palette under a color label while keeping its saved ID. Hand review on every upgrade.
   - `apps/mobile/global.css`: 4 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/connection/storage.ts`: 1 exact edit. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/features/home/home-empty-state.ts`: 4 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
