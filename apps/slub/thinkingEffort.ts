@@ -487,9 +487,9 @@ const clampLevel = (level: string, available: ReadonlyArray<string> | undefined)
   );
 };
 
-// Sol's Auto levels follow the task tier independently of the provider's catalog default.
+// Sol uses at least high in Auto when the model offers it.
 const SOL_AUTO_EFFORT: Readonly<Record<AutoEffortTier, string>> = {
-  low: "medium",
+  low: "high",
   normal: "high",
   high: "xhigh",
   top: "xhigh",

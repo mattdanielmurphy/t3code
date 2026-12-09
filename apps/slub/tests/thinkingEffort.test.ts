@@ -313,12 +313,13 @@ it("reads old thread locks and preserves an explicit Auto default under a one-sh
 });
 
 it.each([
-  ["gpt-6.2-sol", "low", "low", undefined, "medium"],
+  ["gpt-6.2-sol", "low", "medium", undefined, "high"],
   ["gpt-6.2-sol", "normal", "low", undefined, "high"],
   ["gpt-6.1-sol", "normal", "low", undefined, "high"],
   ["gpt-6.2-sol", undefined, undefined, undefined, "high"],
   ["gpt-6.2-sol", "high", "low", undefined, "xhigh"],
   ["gpt-6.2-sol", "top", "max", undefined, "xhigh"],
+  ["gpt-6.2-sol", "low", "medium", "medium", "medium"],
   ["gpt-6.2-sol", "normal", "low", "low", "low"],
   ["gpt-6.1-terra", "normal", "medium", undefined, "medium"],
 ] as const)(
