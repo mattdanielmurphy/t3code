@@ -5778,6 +5778,32 @@
           "after": "    AsyncResult.isSuccess(preferences) && preferences.value.useLastProjectForNewThreads === true;"
         }
       ]
+    },
+    {
+      "upstream": "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift",
+      "blob": "2f24b0d98752c926a3ececd00757cdd11353def2",
+      "reason": "Render bold, italic and underlined prompt text in the native Slub iOS composer while preserving source offsets.",
+      "edits": [
+        {
+          "before": "    emitTextChange()\n  }\n\n  public func textViewDidChangeSelection",
+          "after": "    if textView.markedTextRange == nil, let font = baseAttributes()[.font] as? UIFont {\n      SlubComposerFormatting.apply(to: textView.textStorage, font: font)\n      restoreBaseTypingAttributes()\n    }\n    emitTextChange()\n  }\n\n  public func textViewDidChangeSelection"
+        },
+        {
+          "before": "    return result\n  }\n\n  private func appendPlainText",
+          "after": "    if let font = baseAttributes()[.font] as? UIFont {\n      SlubComposerFormatting.apply(to: result, font: font)\n    }\n    return result\n  }\n\n  private func appendPlainText"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/modules/t3-composer-editor/tests/run-ios.sh",
+      "blob": "2350130889a21c6b394326f9b911258f2be0a685",
+      "reason": "Compile Slub prompt formatting in the native composer test harness.",
+      "edits": [
+        {
+          "before": "source = source.replace(\"import ExpoModulesCore\\n\", \"\")",
+          "after": "source = source.replace(\"import ExpoModulesCore\\n\", \"\")\nsource += \"\\n\" + (module / \"ios/ComposerFormatting.swift\").read_text()"
+        }
+      ]
     }
   ]
 }

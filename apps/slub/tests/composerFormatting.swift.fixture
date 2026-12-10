@@ -1,0 +1,19 @@
+do {
+  let value = "*lets see* and **bold** and <u>under</u> plus `*code*`"
+  let view = makeEditor(value)
+  let ns = value as NSString
+  let storage = view.editor.textStorage
+  func traits(_ word: String) -> UIFontDescriptor.SymbolicTraits {
+    (storage.attribute(.font, at: ns.range(of: word).location, effectiveRange: nil) as! UIFont).fontDescriptor.symbolicTraits
+  }
+  check(traits("lets see").contains(.traitItalic), "Expected real italic text")
+  check(traits("bold").contains(.traitBold), "Expected real bold text")
+  check(!traits("code").contains(.traitItalic), "Inline code must stay literal")
+  check(storage.attribute(.underlineStyle, at: ns.range(of: "under").location, effectiveRange: nil) != nil, "Expected underline")
+  check(view.text == value, "Formatting must preserve the exact prompt")
+  let fresh = makeEditor("")
+  fresh.editor.insertText("*typed*")
+  fresh.textViewDidChange(fresh.editor)
+  let face = fresh.editor.textStorage.attribute(.font, at: 2, effectiveRange: nil) as? UIFont
+  check(face?.fontDescriptor.symbolicTraits.contains(.traitItalic) == true, "Typed text never gained italics")
+}

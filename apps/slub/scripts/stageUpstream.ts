@@ -50,6 +50,15 @@ export function stageUpstream(kind: "mobile" | "relay") {
   }
   if (kind === "mobile") {
     applyMobileOverlay(target);
+    NodeFS.appendFileSync(
+      NodePath.join(target, "modules/t3-composer-editor/tests/ios/main.swift"),
+      "\n" +
+        NodeFS.readFileSync(NodePath.join(slub, "tests/composerFormatting.swift.fixture"), "utf8"),
+    );
+    NodeFS.copyFileSync(
+      NodePath.join(slub, "mobile/ComposerFormatting.swift"),
+      NodePath.join(target, "modules/t3-composer-editor/ios/ComposerFormatting.swift"),
+    );
     NodeFS.copyFileSync(
       NodePath.join(slub, "mobile/mobileLiveAudio.ts.template"),
       NodePath.join(target, "src/features/voice-input/mobileLiveAudio.ts"),
