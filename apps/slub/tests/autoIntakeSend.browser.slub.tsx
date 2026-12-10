@@ -13,14 +13,13 @@ import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
 import { getRouter } from "../../web/src/router";
 import {
   ENVIRONMENT_ID,
-  PROJECT_ID,
   answerRpc,
   installFakeEnvironment,
   threadWithHistory,
   type FakeDriver,
 } from "../../web/test/fakeEnvironment";
 import { render } from "../../web/test/render";
-import { chooseProjectForDraft } from "../projectGuessStore.ts";
+import { chooseProjectForDraft, type DraftSendTarget } from "../draftSendTarget.ts";
 
 vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
   const [actual, { fakeDriver }, Layer] = await Promise.all([
@@ -31,13 +30,22 @@ vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (orig
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
 
+const SCRATCH = {
+  id: ProjectId.make("auto-scratch"),
+  title: "No project",
+  isScratch: true as const,
+};
 const MUSIC = ProjectId.make("project-music");
 
-async function sendFromProjectlessDraft(name: string, workspaceExplicit: boolean) {
+async function sendFromProjectlessDraft(
+  name: string,
+  workspaceExplicit: boolean,
+  target?: DraftSendTarget,
+) {
   const thread = threadWithHistory(`project-guess-send-${name}`, 1);
   const environment = installFakeEnvironment([thread], {
     acceptCommands: true,
-    extraProjects: [{ id: MUSIC, title: "Music Connect" }],
+    extraProjects: [SCRATCH, { id: MUSIC, title: "Music Connect" }],
   });
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
@@ -46,7 +54,7 @@ async function sendFromProjectlessDraft(name: string, workspaceExplicit: boolean
   const draftId = `draft-project-guess-send-${name}` as DraftId;
   useComposerDraftStore
     .getState()
-    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, PROJECT_ID), draftId, {
+    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, SCRATCH.id), draftId, {
       envMode: "local",
       ...(workspaceExplicit ? { workspaceExplicit: true } : {}),
     });
@@ -66,11 +74,9 @@ async function sendFromProjectlessDraft(name: string, workspaceExplicit: boolean
   const editor = page.getByTestId("composer-editor");
   await expect.element(editor).toBeVisible();
   await userEvent.click(editor);
-  await userEvent.keyboard("In Music Connect, fix the levels");
-  chooseProjectForDraft(draftId, {
-    kind: "project",
-    project: { environmentId: ENVIRONMENT_ID, projectId: MUSIC },
-  });
+  await userEvent.keyboard("In Music Connect, fix the levels. Then add live dictation to Code.");
+  await expect.element(page.getByRole("button", { name: "Send to Auto triage" })).toBeVisible();
+  if (target) chooseProjectForDraft(draftId, target);
   await userEvent.keyboard("{Enter}");
   // A project-file read the fake never answers holds the send until its 5 s timeout.
   await vi.waitFor(() => expect(launches).toHaveLength(1), { timeout: 8_000 });
@@ -82,7 +88,10 @@ async function sendFromProjectlessDraft(name: string, workspaceExplicit: boolean
 // waited for the moved draft to render. A draft with an explicit workspace has no pending project
 // default to wait on, so it sent at once and lost every time.
 it("a projectless draft is created in the project chosen for it, even when the send is instant", async () => {
-  const { launches, app, disposables } = await sendFromProjectlessDraft("instant", true);
+  const { launches, app, disposables } = await sendFromProjectlessDraft("instant", true, {
+    kind: "project",
+    project: { environmentId: ENVIRONMENT_ID, projectId: MUSIC },
+  });
   using _environment = disposables[0];
   using _launch = disposables[1];
   await using _app = app;
@@ -90,9 +99,33 @@ it("a projectless draft is created in the project chosen for it, even when the s
 });
 
 it("a projectless draft waiting on its project's workspace default is created in that project", async () => {
-  const { launches, app, disposables } = await sendFromProjectlessDraft("default", false);
+  const { launches, app, disposables } = await sendFromProjectlessDraft("default", false, {
+    kind: "project",
+    project: { environmentId: ENVIRONMENT_ID, projectId: MUSIC },
+  });
   using _environment = disposables[0];
   using _launch = disposables[1];
   await using _app = app;
   expect(launches[0]).toMatchObject({ projectId: MUSIC });
+});
+
+it("sends the complete mixed request to Auto in the scratch project", async () => {
+  const { launches, app, disposables } = await sendFromProjectlessDraft("auto", true);
+  using _environment = disposables[0];
+  using _launch = disposables[1];
+  await using _app = app;
+  expect(launches[0]).toMatchObject({ projectId: SCRATCH.id });
+  expect(JSON.stringify(launches[0])).toContain("Auto intake agent");
+  expect(JSON.stringify(launches[0])).toContain("Then add live dictation to Code.");
+});
+
+it("keeps a deliberate No project send direct", async () => {
+  const { launches, app, disposables } = await sendFromProjectlessDraft("plain", true, {
+    kind: "none",
+  });
+  using _environment = disposables[0];
+  using _launch = disposables[1];
+  await using _app = app;
+  expect(launches[0]).toMatchObject({ projectId: SCRATCH.id });
+  expect(JSON.stringify(launches[0])).not.toContain("Auto intake agent");
 });

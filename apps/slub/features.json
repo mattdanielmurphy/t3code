@@ -911,25 +911,22 @@
     },
     {
       "id": "project-guess",
-      "name": "Cmd+N starts without a project and guesses the project as you type",
-      "summary": "Cmd+N now opens a No project draft (what Cmd+Option+N did; Cmd+Shift+O still opens a normal new thread). While you type or paste in it, after 700 ms of quiet (or at once on a paste or attachment) a small fast model (Groq gpt-oss-120b with the dictation Groq key, else OpenRouter gemini-2.5-flash-lite; screenshots go to OpenRouter) guesses which project it belongs to, leaning toward the project Cmd+N was pressed in when it could go either way. The Send button reads Send to <Project> (a small dot shows while a guess is running; Send is never blocked), and its menu overrides the guess: any project with fuzzy search, New project…, or No project. A manual pick always wins for that draft. On Send the draft moves into the chosen project so the first turn runs in its folder. Low confidence or no fit means plain Send. The guess is a server method (server.slubProjectGuess) so agents can call it later; mobile has no guess yet.",
+      "name": "Auto intake for projectless drafts",
+      "summary": "Cmd+N opens a projectless draft whose default Send destination is Auto. On send, an intake agent receives the full request and can identify separate tasks, route them into existing projects, or create a project when needed. The picker also offers direct project destinations and No project. The legacy classifier RPC remains available for older clients.",
       "area": "New thread shortcut, projectless draft, composer Send button, websocket method, auto-effort classifier helpers",
       "files": [
         "classifierModels.ts",
         "classifierKeysServer.ts",
         "projectGuess.ts",
         "projectGuessContract.ts",
-        "projectGuessController.ts",
-        "projectGuessImages.ts",
         "projectGuessServer.ts",
-        "projectGuessStore.ts",
         "renderedProjectGate.ts",
-        "SlubSendTarget.tsx"
+        "SlubSendTarget.tsx",
+        "draftSendTarget.ts",
+        "autoIntake.ts"
       ],
       "upstream": [
         "packages/shared/src/keybindings.ts",
-        "apps/web/src/hooks/useScratchProject.ts",
-        "apps/web/src/shortcuts/chatRouteCommands.ts",
         "apps/web/src/components/chat/useComposerSend.ts",
         "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
         "packages/contracts/src/rpc.ts",
@@ -1148,7 +1145,7 @@
     {
       "id": "question-answer-check",
       "name": "Typed message answers open questions",
-      "summary": "When you send a typed message while the agent's question box has unanswered questions, a small fast model (Groq gpt-oss-120b with the dictation Groq key, else OpenRouter; about 2.5 s at most) first reads your message and says per question whether it already answers it or makes it moot. If every question is answered or moot the message sends straight away, with no \"N questions unanswered\" hold: answered questions reach the agent as \"Answered in my message above.\" and moot optional ones as Skipped. A required question clears only on answered, never on moot. The Send button reads \"Checking your answer…\" while it runs. If the check fails, times out or is unsure, the ordinary hold appears, and Send anyway or a second Enter then sends your message with the open questions marked skipped. One request per send press, never per keystroke. The check is a server method (server.slubQuestionCheck) so agents can call it later; it needs a full app restart, not just a web refresh.",
+      "summary": "When you send a typed message while the agent's question box has unanswered questions, a small fast model (Groq gpt-oss-120b with the dictation Groq key, else OpenRouter; about 2.5 s at most) first reads your message and says per question whether it already answers it or makes it moot. If every question is answered or moot the message sends straight away, with no \"N questions unanswered\" hold: answered questions reach the agent as \"Answered in my message above.\" and moot optional ones as Skipped. A required question clears only on answered, never on moot. The Send button reads \"Checking your answer…\" while it runs. If the check fails, times out or is unsure, the ordinary hold appears, and Send anyway or a second Enter then sends your message with the open questions marked skipped. One request per send press, never per keystroke. The check is a server method (server.slubQuestionCheck) so agents can call it later; it needs a full app restart, not just a web refresh. Agents can withdraw obsolete questions by id in their own thread, including required questions that were resolved outside the form.",
       "area": "Chat composer and server RPC",
       "files": [
         "questionAnswerCheck.ts",
@@ -1163,7 +1160,16 @@
         "packages/contracts/src/clientRpcPermissions.ts",
         "apps/server/src/observability/RpcInstrumentation.ts",
         "apps/server/src/ws.ts",
-        "packages/client-runtime/src/state/server.ts"
+        "packages/client-runtime/src/state/server.ts",
+        "packages/contracts/src/orchestrationV2.ts",
+        "apps/server/src/orchestration-v2/Orchestrator.ts",
+        "apps/server/src/orchestration-v2/ThreadQuestions.ts",
+        "apps/server/src/mcp/toolkits/message/tools.ts",
+        "apps/server/src/mcp/toolkits/message/handlers.ts",
+        "packages/provider-core/src/server/orchestrationInstructions.ts",
+        "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
+        "packages/shared/src/t3McpToolPresentation.ts",
+        "apps/mobile/src/features/threads/ThreadDetailScreen.tsx"
       ],
       "keywords": ["question", "unanswered", "send anyway", "composer", "answer", "classifier"]
     },
@@ -1226,6 +1232,35 @@
         "apps/web/src/index.css"
       ],
       "keywords": ["command palette", "cmd+k", "height", "size", "search results", "file picker"]
+    },
+    {
+      "id": "deepgram-live-dictation",
+      "name": "Deepgram Live dictation",
+      "summary": "Deepgram Live is an opt-in voice destination for web, desktop, and mobile. It shows interim results during speech with the same engine and endpointing as Slub Keyboard, and retries the captured audio as a batch when the stream fails.",
+      "area": "Voice destination, authenticated audio stream, microphone capture",
+      "files": [
+        "deepgramSpeechServer.ts",
+        "mobile/mobileLiveAudio.ts.template",
+        "overrides/browserVoiceInput.ts",
+        "scripts/stageUpstream.ts"
+      ],
+      "upstream": [
+        "packages/contracts/src/speech.ts",
+        "packages/contracts/src/settings.ts",
+        "apps/server/src/speech/CloudSpeech.ts",
+        "apps/server/src/speech/stream.ts",
+        "apps/web/src/components/settings/VoiceSettingsPanel.tsx",
+        "packages/client-runtime/src/voice-input/environment.ts",
+        "apps/mobile/src/features/voice-input/voiceDestination.ts",
+        "apps/mobile/src/features/voice-input/VoiceInputProvider.tsx",
+        "apps/mobile/src/features/voice-input/voiceInputSession.ts",
+        "apps/mobile/src/features/voice-input/useVoiceInputController.ts",
+        "apps/mobile/src/features/voice-input/ComposerDictationControl.tsx",
+        "apps/mobile/src/features/threads/ThreadComposer.tsx",
+        "apps/mobile/src/features/issues/IssueCommentComposer.tsx",
+        "apps/mobile/src/features/settings/components/ScheduledTaskPromptField.tsx"
+      ],
+      "keywords": ["deepgram", "live dictation", "streaming transcription"]
     }
   ]
 }

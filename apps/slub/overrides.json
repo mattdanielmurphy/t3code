@@ -357,6 +357,22 @@
         {
           "before": "Preserve the original language, wording, word order, answers,",
           "after": "Preserve profanity and offensive language verbatim. Never censor, mask with asterisks, soften, or replace the speaker's words with euphemisms.\n\nPreserve the original language, wording, word order, answers,"
+        },
+        {
+          "before": "Schema.Literals([\"groq\", \"openai\", \"xai\", \"openrouter\"])",
+          "after": "Schema.Literals([\"groq\", \"openai\", \"xai\", \"openrouter\", \"deepgram\"])"
+        },
+        {
+          "before": "  groq: \"Groq Whisper\",",
+          "after": "  groq: \"Groq Whisper\",\n  deepgram: \"Deepgram Live\","
+        },
+        {
+          "before": "  groq: \"Groq\",",
+          "after": "  groq: \"Groq\",\n  deepgram: \"Deepgram\","
+        },
+        {
+          "before": "  groq: Schema.optionalKey(Schema.Boolean),",
+          "after": "  groq: Schema.optionalKey(Schema.Boolean),\n  deepgram: Schema.optionalKey(Schema.Boolean),"
         }
       ]
     },
@@ -421,6 +437,18 @@
         {
           "before": "  threadDetailsItems: Schema.optionalKey(Schema.Record(Schema.String, Schema.Boolean)),\n",
           "after": "  threadDetailsItems: Schema.optionalKey(Schema.Record(Schema.String, Schema.Boolean)),\n  slubToolbarItems: Schema.optionalKey(Schema.Record(Schema.String, Schema.Boolean)),\n"
+        },
+        {
+          "before": "provider: Schema.Literals([\"groq\", \"openai\", \"xai\"]),",
+          "after": "provider: Schema.Literals([\"groq\", \"openai\", \"xai\", \"deepgram\"]),"
+        },
+        {
+          "before": "  groq: CloudSpeechCredential,",
+          "after": "  groq: CloudSpeechCredential,\n  deepgram: Schema.optionalKey(CloudSpeechCredential),"
+        },
+        {
+          "before": "      groq: Schema.optionalKey(SettingsSecretValue),",
+          "after": "      groq: Schema.optionalKey(SettingsSecretValue),\n      deepgram: Schema.optionalKey(SettingsSecretValue),"
         }
       ]
     },
@@ -461,6 +489,34 @@
         {
           "before": "? openRouterBody(model!, audio, language)",
           "after": "? openRouterBody(model!, audio, language, options)"
+        },
+        {
+          "before": "const endpoints = {",
+          "after": "import { DeepgramRecordingResult, deepgramUrl, startDeepgramStream } from \"../../../slub/deepgramSpeechServer.ts\";\nimport * as Scope from \"effect/Scope\";\nimport { SpeechOperationError, type SpeechStream } from \"./SpeechService.ts\";\n\nconst endpoints = {"
+        },
+        {
+          "before": "Effect.map(({ openai, xai, openrouter, groq }) => ({",
+          "after": "Effect.map(({ openai, xai, openrouter, groq, deepgram }) => ({\n        deepgram: Boolean(deepgram),"
+        },
+        {
+          "before": "    readonly configured: Effect.Effect<CloudSpeechKeys, ServerSettingsError>;",
+          "after": "    readonly configured: Effect.Effect<CloudSpeechKeys, ServerSettingsError>;\n    readonly startDeepgram: (\n      options: SpeechTranscriptionOptions,\n    ) => Effect.Effect<SpeechStream, SpeechOperationError, Scope.Scope>;"
+        },
+        {
+          "before": "    const execute = (request: HttpClientRequest.HttpClientRequest) =>",
+          "after": "    const startDeepgram = Effect.fn(\"CloudSpeech.startDeepgram\")(function* (options: SpeechTranscriptionOptions) {\n      const failure = () => new SpeechOperationError({ operation: \"Deepgram live transcription\", cause: \"The configured Deepgram key is unavailable\" });\n      const source = (yield* credentials.pipe(Effect.mapError(failure))).deepgram;\n      if (!source) return yield* failure();\n      if (isSecretReference(source)) yield* resolver.invalidate([source]);\n      const key = yield* requireSettingsSecret(resolver, source).pipe(Effect.mapError(failure));\n      const current = (yield* credentials.pipe(Effect.mapError(failure))).deepgram;\n      if (!isApiKey(key) || !current || !sameCredential(source, current)) return yield* failure();\n      return yield* startDeepgramStream(key, options);\n    });\n    const execute = (request: HttpClientRequest.HttpClientRequest) =>"
+        },
+        {
+          "before": "        const request = HttpClientRequest.post(endpoints[provider].url).pipe(\n          HttpClientRequest.bearerToken(Redacted.make(key)),\n          provider === \"openrouter\"\n            ? openRouterBody(model!, audio, language, options)\n            : audioBody(provider, audio, language, options),\n        );",
+          "after": "        const request = provider === \"deepgram\"\n          ? HttpClientRequest.post(deepgramUrl(options, false)).pipe(\n              HttpClientRequest.setHeader(\"Authorization\", `Token ${key}`),\n              HttpClientRequest.bodyUint8Array(new Uint8Array(audio), \"audio/wav\"),\n            )\n          : HttpClientRequest.post(endpoints[provider].url).pipe(\n              HttpClientRequest.bearerToken(Redacted.make(key)),\n              provider === \"openrouter\"\n                ? openRouterBody(model!, audio, language, options)\n                : audioBody(provider, audio, language, options),\n            );"
+        },
+        {
+          "before": "        const { text } = yield* HttpClientResponse.schemaBodyJson(\n          EnvironmentSpeechTranscriptionResult,\n        )(response).pipe(Effect.mapError(unavailable));",
+          "after": "        const text = yield* (provider === \"deepgram\"\n          ? HttpClientResponse.schemaBodyJson(DeepgramRecordingResult)(response).pipe(\n              Effect.map(({ results }) => results.channels[0]?.alternatives[0]?.transcript ?? \"\"),\n            )\n          : HttpClientResponse.schemaBodyJson(EnvironmentSpeechTranscriptionResult)(response).pipe(\n              Effect.map((result) => result.text),\n            )).pipe(Effect.mapError(unavailable));"
+        },
+        {
+          "before": "return CloudSpeech.of({ configured, models, setKey, transcribe });",
+          "after": "return CloudSpeech.of({ configured, models, setKey, transcribe, startDeepgram });"
         }
       ]
     },
@@ -485,6 +541,10 @@
         {
           "before": "              onStart={() => void speech.start()}\n              onStop={() => void speech.stop()}",
           "after": "              onStart={() => void speech.start()}\n              onRetry={() => void speech.retry()}\n              onStop={() => void speech.stop()}"
+        },
+        {
+          "before": "function CloudSpeechLogo({ provider }: { provider: CloudSpeechProvider }) {",
+          "after": "function CloudSpeechLogo({ provider }: { provider: CloudSpeechProvider }) {\n  if (provider === \"deepgram\")\n    return <span aria-hidden className=\"grid size-4 shrink-0 place-items-center text-[11px] font-bold\">D</span>;"
         }
       ]
     },
@@ -2106,6 +2166,10 @@
         {
           "before": "    type: Schema.Literal(\"notification\"),\n    ...OrchestrationV2Notification.fields,\n  }),\n  Schema.Struct({\n",
           "after": "    type: Schema.Literal(\"notification\"),\n    ...OrchestrationV2Notification.fields,\n    modelSwitch: Schema.optional(OrchestrationV2ModelSwitch),\n  }),\n  Schema.Struct({\n"
+        },
+        {
+          "before": "    addQuestions: Schema.optional(Schema.Array(ThreadQuestion)),",
+          "after": "    addQuestions: Schema.optional(Schema.Array(ThreadQuestion)),\n    removeQuestionIds: Schema.optional(Schema.Array(ThreadQuestion.fields.id)),"
         }
       ]
     },
@@ -2225,6 +2289,26 @@
         {
           "before": "          message,\n          yield* notificationTasks(command.threadId, message, projection.subagents),\n        ),\n      });\n",
           "after": "          message,\n          yield* notificationTasks(command.threadId, message, projection.subagents),\n          command.manualContinuationOfRunId !== undefined,\n        ),\n      });\n"
+        },
+        {
+          "before": "    const addedQuestions =",
+          "after": "    const openQuestions = thread.openQuestions ?? [];\n    const idsToRemove = command.type === \"thread.metadata.update\" ? command.removeQuestionIds : undefined;\n    const removedQuestionIds = idsToRemove?.length ? new Set(idsToRemove) : null;\n    const remainingQuestions = removedQuestionIds === null\n      ? openQuestions\n      : openQuestions.filter((question) => !removedQuestionIds.has(question.id));\n    const updatedQuestions ="
+        },
+        {
+          "before": "try: () => addThreadQuestions(thread.openQuestions ?? [], command.addQuestions!),",
+          "after": "try: () => addThreadQuestions(remainingQuestions, command.addQuestions!),"
+        },
+        {
+          "before": "        : undefined;\n    const updatedThread: OrchestrationV2AppThread = (() => {",
+          "after": "        : remainingQuestions.length === openQuestions.length ? undefined : remainingQuestions;\n    const updatedThread: OrchestrationV2AppThread = (() => {"
+        },
+        {
+          "before": "...(addedQuestions === undefined",
+          "after": "...(updatedQuestions === undefined"
+        },
+        {
+          "before": "openQuestions: addedQuestions,",
+          "after": "openQuestions: updatedQuestions,"
         }
       ]
     },
@@ -3016,7 +3100,7 @@
     },
     {
       "upstream": "apps/mobile/src/features/threads/ThreadFeed.tsx",
-      "blob": "c54e02a4a1207fce49ad7f1a5176b9a5d353d1fc",
+      "blob": "ff61bc0e3c34751b416d3cdae5ba81120e6978a2",
       "reason": "The mobile divider names a session started from a thread summary; thinking-effort: \"auto · level\" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard)",
       "edits": [
         {
@@ -3043,7 +3127,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/en.json",
-      "blob": "a97e14aca72d634adb80e32efc3a4add3d941076",
+      "blob": "ded01e95b3e1f2eb7aec51d728e2efe2b8ed8902",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3066,7 +3150,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/de.json",
-      "blob": "4b4722c7b6e5e2daf2c6eae9db4dee5f78208133",
+      "blob": "deefd786ebb130641e04c2bbdb2ef848bf0b5da3",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3089,7 +3173,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/es.json",
-      "blob": "8065915380619ddd06f3d41fcec3a99b03db411d",
+      "blob": "bdcc9222f19e8a2613a2232c33e47780404a0f70",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3112,7 +3196,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/fr.json",
-      "blob": "3b92ba45a12c641ed35e6dee2dc47307d3f8eb25",
+      "blob": "e02af4d932aac9f47a5999c01354c96f5002d251",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3135,7 +3219,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ja.json",
-      "blob": "42d7c39df76ee5a66edd41ba2a0a436c251ace29",
+      "blob": "749dabf70407fa2259bca250e702d951472ca1ea",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3158,7 +3242,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ko.json",
-      "blob": "d7018f0d955f233db45e9a5c3c18db417fdc25f0",
+      "blob": "c0ac7c0df27ea7f4cf8a4f3d7ff678a4adb8893f",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3181,7 +3265,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/pt-BR.json",
-      "blob": "74bdc45ca96433c9de712119899fb6d26c060ac3",
+      "blob": "2a48b093129d6828916bc78bab283b7b297544f3",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3204,7 +3288,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ru.json",
-      "blob": "de6ed105147e2f8d1f838c5668b51c57a7ef6a1d",
+      "blob": "1d9ffce2802b54d3aeb8019b501db3d2ea9c4d7d",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3227,7 +3311,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/sv.json",
-      "blob": "29802c23980b66344dcfd55c6f9987662de216b0",
+      "blob": "5b2d009ea8bc83b021f6a95c55e52fd725f1a00f",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3250,7 +3334,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/zh.json",
-      "blob": "5aca9114211c0e4bcca4731bce4a336a2411af40",
+      "blob": "60cbce6bf080ccd8f60193a976a7c02c30107b2d",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -3456,15 +3540,15 @@
         },
         {
           "before": "    if (sentDraftThreadRef) markPromotedDraftThreadByRef(sentDraftThreadRef);\n    clearComposerDraftContent(composerDraftTarget);\n",
-          "after": "    if (sentDraftThreadRef) markPromotedDraftThreadByRef(sentDraftThreadRef);\n    clearComposerDraftContent(composerDraftTarget);\n    releaseOneShotEffort(composerDraftTarget, ctxSelectedProvider);\n"
+          "after": "    if (sentDraftThreadRef) markPromotedDraftThreadByRef(sentDraftThreadRef);\n    if (draftId !== null) chooseProjectForDraft(draftId, { kind: \"auto\" });\n    clearComposerDraftContent(composerDraftTarget);\n    releaseOneShotEffort(composerDraftTarget, ctxSelectedProvider);\n"
         },
         {
           "before": "import * as Equal from \"effect/Equal\";\nimport { releaseOneShotEffort } from \"../../../../slub/thinkingEffortDraft.ts\";\n",
-          "after": "import * as Equal from \"effect/Equal\";\nimport { releaseOneShotEffort } from \"../../../../slub/thinkingEffortDraft.ts\";\nimport { retargetDraftToChoice } from \"../../../../slub/projectGuessStore.ts\";\nimport {\n  useRenderedProjectGate,\n  waitForRetargetedRender,\n} from \"../../../../slub/renderedProjectGate.ts\";\n"
+          "after": "import * as Equal from \"effect/Equal\";\nimport { releaseOneShotEffort } from \"../../../../slub/thinkingEffortDraft.ts\";\nimport { chooseProjectForDraft, readDraftSendTarget, retargetDraftToChoice } from \"../../../../slub/draftSendTarget.ts\";\nimport { autoIntakePrompt } from \"../../../../slub/autoIntake.ts\";\nimport {\n  useRenderedProjectGate,\n  waitForRetargetedRender,\n} from \"../../../../slub/renderedProjectGate.ts\";\n"
         },
         {
           "before": "    const workspaceDefault =\n      draftId && !sendInFlightRef.current ? readPendingWorkspaceDefault(draftId) : null;\n    if (workspaceDefault === null) return sendWithEnvironmentRefresh(...args);\n",
-          "after": "    // Slub: a projectless draft goes to the project its guess (or the user's menu pick) chose.\n    const retargeted =\n      draftId && !sendInFlightRef.current ? retargetDraftToChoice(draftId) : false;\n    if (retargeted && draftId) {\n      // The send reads its project from this hook's render, so it waits until the moved draft has\n      // rendered; sending first would create the thread in the old project (No project).\n      const movedTo = () => {\n        const session = useComposerDraftStore.getState().getDraftSession(draftId);\n        return session === null\n          ? null\n          : { environmentId: session.environmentId, projectId: session.projectId };\n      };\n      const { result: rendered, draftReady, sameRoute } = await waitBeforeSend(\n        waitForRetargetedRender({\n          pendingDefault: readPendingWorkspaceDefault(draftId),\n          gate: renderedProjectGate,\n          target: movedTo,\n        }),\n      );\n      if (!draftReady || !sameRoute) return;\n      if (!rendered) {\n        if (activeThread) {\n          setThreadError(\n            activeThread.id,\n            m(msg(\"Could not move this draft to its project in time. Send it again.\")),\n          );\n        }\n        return;\n      }\n      return sendWithEnvironmentRefreshLatest(...args);\n    }\n    const workspaceDefault =\n      draftId && !sendInFlightRef.current ? readPendingWorkspaceDefault(draftId) : null;\n    if (workspaceDefault === null) return sendWithEnvironmentRefresh(...args);\n"
+          "after": "    // Slub: a projectless draft goes to the project chosen in its destination picker.\n    const retargeted =\n      draftId && !sendInFlightRef.current ? retargetDraftToChoice(draftId) : false;\n    if (retargeted && draftId) {\n      // The send reads its project from this hook's render, so it waits until the moved draft has\n      // rendered; sending first would create the thread in the old project (No project).\n      const movedTo = () => {\n        const session = useComposerDraftStore.getState().getDraftSession(draftId);\n        return session === null\n          ? null\n          : { environmentId: session.environmentId, projectId: session.projectId };\n      };\n      const { result: rendered, draftReady, sameRoute } = await waitBeforeSend(\n        waitForRetargetedRender({\n          pendingDefault: readPendingWorkspaceDefault(draftId),\n          gate: renderedProjectGate,\n          target: movedTo,\n        }),\n      );\n      if (!draftReady || !sameRoute) return;\n      if (!rendered) {\n        if (activeThread) {\n          setThreadError(\n            activeThread.id,\n            m(msg(\"Could not move this draft to its project in time. Send it again.\")),\n          );\n        }\n        return;\n      }\n      return sendWithEnvironmentRefreshLatest(...args);\n    }\n    const workspaceDefault =\n      draftId && !sendInFlightRef.current ? readPendingWorkspaceDefault(draftId) : null;\n    if (workspaceDefault === null) return sendWithEnvironmentRefresh(...args);\n"
         },
         {
           "before": "import { rememberReadAloudSend } from \"../../readAloud\";",
@@ -3476,7 +3560,7 @@
         },
         {
           "before": "    const outgoingMessageText = formatOutgoingPrompt({",
-          "after": "    const projectSendPlan = planSend({ text: messageTextForSend, projectId: activeProject.id, modelSelection: ctxSelectedModelSelection, thinkingLevel: ctxSelectedPromptEffort ?? null });\n    if (projectSendPlan.length > 1 && multipleModelSelections !== null) {\n      setThreadError(threadIdForSend, m(msg(\"Choose one model before sending project tags.\")));\n      return;\n    }\n    const outgoingMessageText = formatOutgoingPrompt({"
+          "after": "    const projectSendPlan = planSend({ text: messageTextForSend, projectId: activeProject.id, modelSelection: ctxSelectedModelSelection, thinkingLevel: ctxSelectedPromptEffort ?? null });\n    const requestedDestination = isLocalDraftThread && activeProjectIsScratch && draftId !== null\n      ? readDraftSendTarget(draftId)\n      : null;\n    if (requestedDestination?.kind === \"project\") {\n      setThreadError(threadIdForSend, m(msg(\"The selected project is no longer available.\")));\n      return;\n    }\n    const autoIntake = requestedDestination?.kind === \"auto\";\n    if ((projectSendPlan.length > 1 || autoIntake) && multipleModelSelections !== null) {\n      setThreadError(threadIdForSend, m(msg(\"Choose one model before sending to Auto or using project tags.\")));\n      return;\n    }\n    const outgoingMessageText = formatOutgoingPrompt({"
         },
         {
           "before": "        messageTextForSend ||\n        (sendCtx?.questionAnswers?.length ? \"\" : ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),",
@@ -3487,8 +3571,8 @@
           "after": "      const messageContext = buildOutgoingMessageContext(\n        boundAttachmentIds(turnAttachmentsResult.value, composerAttachmentsSnapshot),\n      );\n      const startPromise = dispatchProjectPlan({\n        plan: projectSendPlan,\n        draftKey: routeThreadKey,\n        createdAt: messageCreatedAt,\n        attachments: turnAttachmentsResult.value,\n        context: messageContext,\n        current: () => startThreadTurn({"
         },
         {
-          "before": "              context: buildOutgoingMessageContext(\n                boundAttachmentIds(turnAttachmentsResult.value, composerAttachmentsSnapshot),\n              ),",
-          "after": "              context: messageContext,"
+          "before": "              text: outgoingMessageText,\n              context: buildOutgoingMessageContext(\n                boundAttachmentIds(turnAttachmentsResult.value, composerAttachmentsSnapshot),\n              ),",
+          "after": "              text: autoIntake ? autoIntakePrompt(outgoingMessageText) : outgoingMessageText,\n              context: messageContext,"
         },
         {
           "before": "    const title = deriveComposerSendTitle(sendSnapshot);",
@@ -3593,6 +3677,10 @@
         {
           "before": "  t3_thread_update: tool([\"Update\", \"Updating\", \"Updated\", \"T3 thread metadata\"], \"thread-update\"),\n",
           "after": "  t3_thread_update: tool([\"Update\", \"Updating\", \"Updated\", \"T3 thread metadata\"], \"thread-update\"),\n  t3_thread_move: tool(\n    [\"Move\", \"Moving\", \"Moved\", \"a thread to another project\"],\n    \"thread-update\",\n  ),\n"
+        },
+        {
+          "before": "  t3_ask_questions: tool([\"Ask\", \"Asking\", \"Asked\", \"questions\"], \"question-respond\"),",
+          "after": "  t3_ask_questions: tool([\"Ask\", \"Asking\", \"Asked\", \"questions\"], \"question-respond\"),\n  t3_clear_questions: tool([\"Clear\", \"Clearing\", \"Cleared\", \"questions\"], \"question-respond\"),"
         }
       ]
     },
@@ -3855,6 +3943,14 @@
         {
           "before": "            code: \"transcription-failed\",\n            message: error.cause.message,",
           "after": "            code: error.cause.reason === \"rate-limit\" ? \"quota-reached\" : \"destination-failed\",\n            message: error.cause.message,"
+        },
+        {
+          "before": "export const getEnvironmentSpeechStreamUrl = (prepared: PreparedConnection) => {",
+          "after": "export const getEnvironmentSpeechStreamUrl = (\n  prepared: PreparedConnection,\n  cloudProvider?: \"deepgram\",\n) => {"
+        },
+        {
+          "before": "      url.searchParams.set(\"wsTicket\", Redacted.value(ticket));",
+          "after": "      url.searchParams.set(\"wsTicket\", Redacted.value(ticket));\n      if (cloudProvider) url.searchParams.set(\"provider\", cloudProvider);"
         }
       ]
     },
@@ -3961,6 +4057,42 @@
         {
           "before": "    recorder,\n    getTranscriber:",
           "after": "    recorder,\n    retryFailedRecording: true,\n    reprepareOnRetry: true,\n    getTranscriber:"
+        },
+        {
+          "before": "import { createLazyVoiceRecorder } from \"./lazyVoiceRecorder\";",
+          "after": "import { createLazyVoiceRecorder } from \"./lazyVoiceRecorder\";\nimport { createMobileLiveAudio, deleteMobileVoiceRecording } from \"./mobileLiveAudio\";\nimport type { VoiceRecorder } from \"@t3tools/client-runtime/voice-input\";"
+        },
+        {
+          "before": "import { File } from \"expo-file-system\";\n",
+          "after": ""
+        },
+        {
+          "before": "    deleteRecording: (uri) => new File(uri).delete(),",
+          "after": "    deleteRecording: deleteMobileVoiceRecording,"
+        },
+        {
+          "before": "  const recorder = createLazyVoiceRecorder({",
+          "after": "  const batchRecorder = createLazyVoiceRecorder({"
+        },
+        {
+          "before": "  const session: VoiceInputSession = new VoiceInputSession({\n    recorder,",
+          "after": "  const live = createMobileLiveAudio({\n    onText: (text) => session.updateTranscript(text),\n    onLimit: () => void session.controller.stop(),\n  });\n  let activeRecorder: VoiceRecorder = batchRecorder;\n  const recorder: VoiceRecorder = {\n    get uri() { return activeRecorder.uri; },\n    get hasAudio() { return activeRecorder.hasAudio; },\n    prepareToRecordAsync(signal) {\n      activeRecorder = registry.get(voiceRouteAtom)?.live ? live.recorder : batchRecorder;\n      return activeRecorder.prepareToRecordAsync(signal);\n    },\n    record: (options) => activeRecorder.record(options),\n    stop: () => activeRecorder.stop(),\n  };\n  const session: VoiceInputSession = new VoiceInputSession({\n    recorder,"
+        },
+        {
+          "before": "      if (route) return route.transcriber;",
+          "after": "      if (route?.live && route.transcriber)\n        return live.transcriber(route.transcriber, route.live.url, route.live.canSend);\n      if (route) return route.transcriber;"
+        },
+        {
+          "before": "      const status = recorder.getStatus();",
+          "after": "      if (activeRecorder === live.recorder) return live.sampleRecording();\n      const status = batchRecorder.getStatus();"
+        },
+        {
+          "before": "    recorder.release();",
+          "after": "    batchRecorder.release();"
+        },
+        {
+          "before": "        const builtInMicFirst =\n          Platform.OS === \"ios\" && recordingMicrophoneOrder?.[0]?.kind === \"builtIn\";",
+          "after": "        const builtInMicFirst =\n          Platform.OS === \"ios\" &&\n          (registry.get(voiceRouteAtom)?.live !== undefined ||\n            recordingMicrophoneOrder?.[0]?.kind === \"builtIn\");"
         }
       ]
     },
@@ -3984,6 +4116,26 @@
         {
           "before": "    return this.controller.start();",
           "after": "    return this.controller.start(options);"
+        },
+        {
+          "before": "import { m } from \"../../i18n/messages\";",
+          "after": "import { m } from \"../../i18n/messages\";\nimport type { SpeechStreamText } from \"@t3tools/contracts\";"
+        },
+        {
+          "before": "  readonly elapsedSeconds: number;",
+          "after": "  readonly elapsedSeconds: number;\n  readonly liveTranscript: string;"
+        },
+        {
+          "before": "    elapsedSeconds: 0,",
+          "after": "    elapsedSeconds: 0,\n    liveTranscript: \"\","
+        },
+        {
+          "before": "  setOwnerFocused(ownerKey: string, focused: boolean): void {",
+          "after": "  updateTranscript(update: SpeechStreamText): void {\n    if (this.snapshot.state.phase !== \"recording\") return;\n    const liveTranscript = [update.committed, update.tentative].filter(Boolean).join(\" \");\n    if (this.snapshot.liveTranscript !== liveTranscript)\n      this.publish({ ...this.snapshot, liveTranscript });\n  }\n\n  setOwnerFocused(ownerKey: string, focused: boolean): void {"
+        },
+        {
+          "before": "      elapsedSeconds,\n    });",
+          "after": "      elapsedSeconds,\n      liveTranscript: state.phase === \"recording\" ? this.snapshot.liveTranscript : \"\",\n    });"
         }
       ]
     },
@@ -4088,36 +4240,6 @@
         {
           "before": "  const summary = notice ? m(SHORT_SUMMARY[notice.action], { count: notice.count }) : null;",
           "after": "  const summary = notice\n    ? m(SHORT_SUMMARY[notice.action], { count: notice.count, project: notice.detail ?? \"\" })\n    : null;"
-        }
-      ]
-    },
-    {
-      "upstream": "apps/web/src/hooks/useScratchProject.ts",
-      "blob": "8cf6db23c7ffe9c6fb45b45c47453317df232e8b",
-      "reason": "Slub: the new projectless draft's id is available, so the project guess can note where it started",
-      "edits": [
-        {
-          "before": "  const startScratchThread = async (environmentId: EnvironmentId) => {\n    const project = await openScratchProject(environmentId);\n    if (project) {\n      await input\n        .handleNewThread(scopeProjectRef(project.environmentId, project.id))\n        .catch((error: unknown) =>\n          reportScratchFailure(m(msg(\"Could not start without a project\")), error),\n        );\n    }\n  };\n",
-          "after": "  const startScratchDraft = async (environmentId: EnvironmentId) => {\n    const project = await openScratchProject(environmentId);\n    if (!project) return null;\n    return input\n      .handleNewThread(scopeProjectRef(project.environmentId, project.id))\n      .catch((error: unknown) => {\n        reportScratchFailure(m(msg(\"Could not start without a project\")), error);\n        return null;\n      });\n  };\n  const startScratchThread = async (environmentId: EnvironmentId) => {\n    await startScratchDraft(environmentId);\n  };\n"
-        },
-        {
-          "before": "  return { scratchWorkspaceRootFor, scratchEnvironmentId, openScratchProject, startScratchThread };",
-          "after": "  return {\n    scratchWorkspaceRootFor,\n    scratchEnvironmentId,\n    openScratchProject,\n    startScratchThread,\n    startScratchDraft,\n  };"
-        }
-      ]
-    },
-    {
-      "upstream": "apps/web/src/shortcuts/chatRouteCommands.ts",
-      "blob": "90ccf9fc2023f7746f76e707d49689e80c3548fa",
-      "reason": "Slub: a new projectless draft (cmd+N) remembers the project it was started from, so its project guess leans toward it",
-      "edits": [
-        {
-          "before": "import { createScratchProjectActions } from \"../hooks/useScratchProject\";\n",
-          "after": "import { createScratchProjectActions } from \"../hooks/useScratchProject\";\nimport { originForNewDraft, recordDraftOrigin } from \"../../../slub/projectGuessStore\";\n"
-        },
-        {
-          "before": "        claim(event);\n        void scratch.startScratchThread(environmentId);\n",
-          "after": "        claim(event);\n        const origin = originForNewDraft(\n          activeThread ?? activeDraftThread,\n          scratch.scratchWorkspaceRootFor,\n        );\n        void scratch.startScratchDraft(environmentId).then((started) => {\n          if (started && origin !== null) recordDraftOrigin(started.draftId, origin);\n        });\n"
         }
       ]
     },
@@ -5166,6 +5288,10 @@
         {
           "before": "    content.push({ type: \"text\", text: textWithAttachmentPaths });\n",
           "after": "    let cursor = 0;\n    for (const { id, after } of placements) {\n      const image = attachedInlineImages.get(id);\n      if (image === undefined) continue;\n      content.push({ type: \"text\", text: textWithAttachmentPaths.slice(cursor, after) }, image);\n      cursor = after;\n    }\n    const trailingText = textWithAttachmentPaths.slice(cursor);\n    if (trailingText.length > 0) content.push({ type: \"text\", text: trailingText });\n"
+        },
+        {
+          "before": "  \"mcp__t3-code__t3_ask_questions\",",
+          "after": "  \"mcp__t3-code__t3_ask_questions\",\n  \"mcp__t3-code__t3_clear_questions\","
         }
       ]
     },
@@ -5340,6 +5466,166 @@
         {
           "before": "  const writeToTerminal = (terminalId: string, data: string) => {\n    if (!threadRef || !canWrite()) return null;\n    return writeTerminal({\n      environmentId: threadRef.environmentId,\n      input: { threadId: threadRef.threadId, terminalId, data },",
           "after": "  const writeToTerminal = (terminalId: string, data: string, target = threadRef) => {\n    if (!target || !readEnvironmentScope(target.environmentId, AuthTerminalOperateScope)) return null;\n    return writeTerminal({\n      environmentId: target.environmentId,\n      input: { threadId: target.threadId, terminalId, data },"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/orchestration-v2/ThreadQuestions.ts",
+      "blob": "2758b249f1f97b3e9fc037e8337a11d827e7841c",
+      "reason": "Allow an agent to clear obsolete reply-form questions on its own thread",
+      "edits": [
+        {
+          "before": "  }\n>()(\"t3/orchestration-v2/ThreadQuestions\") {}",
+          "after": "    readonly clear: (\n      threadId: ThreadId,\n      questionIds: readonly string[],\n    ) => Effect.Effect<void, OrchestratorMcpFailure>;\n  }\n>()(\"t3/orchestration-v2/ThreadQuestions\") {}"
+        },
+        {
+          "before": "  return ThreadQuestions.of({ ask });",
+          "after": "  const clear = Effect.fn(\"ThreadQuestions.clear\")(function* (\n    threadId: ThreadId,\n    questionIds: readonly string[],\n  ) {\n    const uuid = yield* random.uuidV4().pipe(Effect.orDie);\n    yield* threads\n      .dispatch({\n        type: \"thread.metadata.update\",\n        commandId: CommandId.make(`clear-questions:${threadId}:${uuid}`),\n        threadId,\n        removeQuestionIds: questionIds,\n      })\n      .pipe(Effect.mapError(() => new OrchestratorMcpFailure({\n        code: \"orchestration_error\",\n        message: \"Could not clear the reply-form questions.\",\n      })));\n  });\n  return ThreadQuestions.of({ ask, clear });"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/mcp/toolkits/message/tools.ts",
+      "blob": "d1c26cce0ee4f50a0cf596f81c64e6a0917353ab",
+      "reason": "Allow an agent to clear obsolete reply-form questions on its own thread",
+      "edits": [
+        {
+          "before": "OrchestratorMcpFailure, ThreadQuestionsInput",
+          "after": "OrchestratorMcpFailure, ThreadQuestion, ThreadQuestionsInput"
+        },
+        {
+          "before": "Questions accumulate until answered or skipped in the user's next message.",
+          "after": "Questions stay open until answered or skipped by the user, or withdrawn with t3_clear_questions."
+        },
+        {
+          "before": "export const MessageToolkit = Toolkit.make(SendToUserTool, AskQuestionsTool);",
+          "after": "const ClearQuestionsTool = Tool.make(\"t3_clear_questions\", {\n  description:\n    \"Remove obsolete questions from your own thread's reply form by their original ids. Call this as soon as you verify the answer another way, observe the requested step is complete, or learn a question no longer matters. Clear only the affected ids. An id that is already closed is a safe no-op. This does not record a user answer.\",\n  parameters: Schema.Struct({\n    questionIds: Schema.Array(ThreadQuestion.fields.id).check(Schema.isMinLength(1), Schema.isMaxLength(48)),\n  }),\n  success: Schema.Struct({ questionIds: Schema.Array(Schema.String) }),\n  failure: OrchestratorMcpFailure,\n  failureMode: \"return\",\n  dependencies: [McpInvocationContext.McpInvocationContext, ThreadQuestions.ThreadQuestions],\n})\n  .annotate(Tool.Title, \"Clear obsolete reply-form questions\")\n  .annotate(Tool.Readonly, true)\n  .annotate(Tool.Destructive, false)\n  .annotate(Tool.Idempotent, true)\n  .annotate(Tool.OpenWorld, false)\n  .annotate(McpSchema.EnabledWhen, McpInvocationContext.hiddenFromOutsideClients);\n\nexport const MessageToolkit = Toolkit.make(SendToUserTool, AskQuestionsTool, ClearQuestionsTool);"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/mcp/toolkits/message/handlers.ts",
+      "blob": "08f959d68a58ea2389f5861004d7cdd596c06322",
+      "reason": "Allow an agent to clear obsolete reply-form questions on its own thread",
+      "edits": [
+        {
+          "before": "  send_to_user: McpToolAccess.actsAsCaller((input) =>",
+          "after": "  t3_clear_questions: McpToolAccess.actsAsCaller((input) =>\n    Effect.gen(function* () {\n      const scope = yield* McpInvocationContext.McpInvocationContext;\n      const caller = yield* McpInvocationContext.requireThreadScope(scope, \"t3_clear_questions\");\n      const questions = yield* ThreadQuestions.ThreadQuestions;\n      yield* questions.clear(caller.thread.threadId, input.questionIds);\n      return { questionIds: input.questionIds };\n    }),\n  ),\n  send_to_user: McpToolAccess.actsAsCaller((input) =>"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/provider-core/src/server/orchestrationInstructions.ts",
+      "blob": "e20a6c2a983f8d9bd197420bb1ef1b9c653ee0a1",
+      "reason": "Allow an agent to clear obsolete reply-form questions on its own thread",
+      "edits": [
+        {
+          "before": "Do not ask an open question again. The user's next message",
+          "after": "Do not ask an open question again. Clear it with \\`t3_clear_questions\\` when you verify the answer elsewhere or the question becomes obsolete. The user's next message"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ThreadDetailScreen.tsx",
+      "blob": "2993f2e175bd140fd3ee3dca51130fecb73d559c",
+      "reason": "Allow an agent to clear obsolete reply-form questions on its own thread",
+      "edits": [
+        {
+          "before": "    setQuestionDraft({ key: openQuestionsKey, answers: {}, held: false });",
+          "after": "    const openIds = new Set(openQuestions.map((question) => question.id));\n    setQuestionDraft({\n      key: openQuestionsKey,\n      answers: Object.fromEntries(\n        Object.entries(questionDraft.answers).filter(([id]) => openIds.has(id)),\n      ),\n      held: false,\n    });"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/speech/stream.ts",
+      "blob": "8eb9b9626010b897111cfa815a694dbca3ad815c",
+      "reason": "Stream opt-in Deepgram dictation from Slub Code",
+      "edits": [
+        {
+          "before": "import * as SpeechService from \"./SpeechService.ts\";",
+          "after": "import * as SpeechService from \"./SpeechService.ts\";\nimport * as CloudSpeech from \"./CloudSpeech.ts\";"
+        },
+        {
+          "before": "    const speech = yield* SpeechService.SpeechService;",
+          "after": "    const speech = yield* SpeechService.SpeechService;\n    const cloud = yield* CloudSpeech.CloudSpeech;"
+        },
+        {
+          "before": "        yield* runSpeechSocket(socket, speech).pipe(Effect.scoped);",
+          "after": "        const deepgram = new URL(request.url, \"http://localhost\").searchParams.get(\"provider\") === \"deepgram\";\n        yield* runSpeechSocket(socket, deepgram ? { startStream: cloud.startDeepgram } : speech).pipe(Effect.scoped);"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/voice-input/voiceDestination.ts",
+      "blob": "1a1c1e9396175faf5c3b466fd867306bdc0691d6",
+      "reason": "Stream opt-in Deepgram dictation from Slub Code",
+      "edits": [
+        {
+          "before": "  getEnvironmentSpeechStatus,",
+          "after": "  getEnvironmentSpeechStatus,\n  getEnvironmentSpeechStreamUrl,"
+        },
+        {
+          "before": "  const registry = get.registry;\n  return {\n    transcriber:\n      connection &&\n      environmentTranscriber(\n        connection,\n        () => registry.get(voiceGrantAtom) === grant && registry.get(connectionAtom) === connection,\n        cloud,\n      ),\n  };",
+          "after": "  const registry = get.registry;\n  const canSend = () =>\n    registry.get(voiceGrantAtom) === grant && registry.get(connectionAtom) === connection;\n  return {\n    transcriber: connection && environmentTranscriber(connection, canSend, cloud),\n    ...(connection && cloud?.provider === \"deepgram\"\n      ? {\n          live: {\n            canSend,\n            url: (signal: AbortSignal) =>\n              runSpeech(getEnvironmentSpeechStreamUrl(connection, \"deepgram\"), signal, canSend),\n          },\n        }\n      : {}),\n  };"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/voice-input/useVoiceInputController.ts",
+      "blob": "98188b0becdc8d3772b1dd0d58344aa04560aae4",
+      "reason": "Stream opt-in Deepgram dictation from Slub Code",
+      "edits": [
+        {
+          "before": "    elapsedSeconds: global.elapsedSeconds,",
+          "after": "    elapsedSeconds: global.elapsedSeconds,\n    liveTranscript: global.ownerKey === input.ownerKey ? global.liveTranscript : \"\","
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/voice-input/ComposerDictationControl.tsx",
+      "blob": "6119137ef8e79cffe546154d9159f4159750a869",
+      "reason": "Stream opt-in Deepgram dictation from Slub Code",
+      "edits": [
+        {
+          "before": "  readonly elapsedSeconds: number;\n  readonly phase:",
+          "after": "  readonly elapsedSeconds: number;\n  readonly liveTranscript?: string;\n  readonly phase:"
+        },
+        {
+          "before": "          <VoiceWaveform audioLevels={props.audioLevels} />",
+          "after": "          {props.liveTranscript ? (\n            <Text className=\"min-w-0 flex-1 text-sm\" numberOfLines={2} ellipsizeMode=\"head\">\n              {props.liveTranscript}\n            </Text>\n          ) : (\n            <VoiceWaveform audioLevels={props.audioLevels} />\n          )}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ThreadComposer.tsx",
+      "blob": "351316bf6e67b9c84d75ac9e9f38b1b2870d3f3f",
+      "reason": "Stream opt-in Deepgram dictation from Slub Code",
+      "edits": [
+        {
+          "before": "                  elapsedSeconds={voiceInput.elapsedSeconds}",
+          "after": "                  elapsedSeconds={voiceInput.elapsedSeconds}\n                  liveTranscript={voiceInput.liveTranscript}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/issues/IssueCommentComposer.tsx",
+      "blob": "46082efd89dec564f2e3036595cfd6e85e2fab43",
+      "reason": "Stream opt-in Deepgram dictation from Slub Code",
+      "edits": [
+        {
+          "before": "                      elapsedSeconds={voiceInput.elapsedSeconds}",
+          "after": "                      elapsedSeconds={voiceInput.elapsedSeconds}\n                      liveTranscript={voiceInput.liveTranscript}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/settings/components/ScheduledTaskPromptField.tsx",
+      "blob": "b788d829220ccf61822a74fbb6e8965bdf670a18",
+      "reason": "Stream opt-in Deepgram dictation from Slub Code",
+      "edits": [
+        {
+          "before": "              elapsedSeconds={voice.elapsedSeconds}",
+          "after": "              elapsedSeconds={voice.elapsedSeconds}\n              liveTranscript={voice.liveTranscript}"
         }
       ]
     }

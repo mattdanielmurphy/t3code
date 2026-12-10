@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 57 features covering 224 upstream overrides.
+Pinned to T3 v0.1.13: 58 features covering 234 upstream overrides.
 
 ## Local document search for agents
 
@@ -80,7 +80,7 @@ Screenshots pasted at the cursor are sent next to their label, even when names m
 - **Overlaps upstream:** Claude agent messages on all clients
 - **Slub files:** `inlineClaudeImages.ts`
 - **Upstream overrides:**
-  - `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts`: 5 exact edits. Send native Claude screenshots directly after their inline composer labels, preserving skill dispatch ordering..
+  - `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts`: 6 exact edits. Send native Claude screenshots directly after their inline composer labels, preserving skill dispatch ordering..
 - **Keywords the audit matches:** screenshots, inline attachments, image chips
 
 ## Bounded diagnostic logs
@@ -214,14 +214,14 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
   - `apps/web/src/i18n/translations/zh.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `packages/client-runtime/src/voice-input/controller.ts`: 21 exact edits. Durable voice recording recovery and final dictation spelling.
   - `packages/client-runtime/src/voice-input/transcription.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
-  - `packages/client-runtime/src/voice-input/environment.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
+  - `packages/client-runtime/src/voice-input/environment.ts`: 3 exact edits. Durable voice recording recovery without losing audio.
   - `apps/web/src/components/chat/VoiceInputErrorPill.tsx`: 9 exact edits. Durable voice recording recovery without losing audio.
   - `apps/web/src/components/chat/ComposerSpeechButton.tsx`: 3 exact edits. Durable voice recording recovery without losing audio.
   - `apps/web/src/speech/useEnvironmentSpeechInput.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
   - `apps/web/src/speech/useTextFieldSpeech.tsx`: 1 exact edit. Durable voice recording recovery without losing audio.
   - `apps/web/src/components/chat/GlobalVoiceInputIndicator.tsx`: 1 exact edit. Durable voice recording recovery without losing audio.
-  - `apps/mobile/src/features/voice-input/VoiceInputProvider.tsx`: 1 exact edit. Durable voice recording recovery without losing audio.
-  - `apps/mobile/src/features/voice-input/voiceInputSession.ts`: 4 exact edits. Durable voice recording recovery without losing audio.
+  - `apps/mobile/src/features/voice-input/VoiceInputProvider.tsx`: 10 exact edits. Durable voice recording recovery without losing audio.
+  - `apps/mobile/src/features/voice-input/voiceInputSession.ts`: 9 exact edits. Durable voice recording recovery without losing audio.
 - **Upstream code it imports:**
   - `apps/web/src/components/settings/settingsLayout.tsx`: `SettingsSection`
   - `apps/web/src/components/ui/button.tsx`: `Button`
@@ -258,10 +258,10 @@ Adds Groq (whisper-large-v3-turbo) as a cloud speech provider with its own saved
 - **ID:** `groq-provider`
 - **Overlaps upstream:** Cloud speech providers (contracts, server CloudSpeech, voice settings)
 - **Upstream overrides:**
-  - `packages/contracts/src/speech.ts`: 5 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
-  - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
-  - `apps/server/src/speech/CloudSpeech.ts`: 8 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
-  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 4 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
+  - `packages/contracts/src/speech.ts`: 9 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 17 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
+  - `apps/server/src/speech/CloudSpeech.ts`: 15 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
+  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 5 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
 - **Keywords the audit matches:** groq, whisper, cloud speech, speech provider
 
 ## Dictation destination fallback
@@ -312,10 +312,10 @@ The dictation cleanup prompts, Apple Speech and the Groq and OpenRouter Whisper 
 - **Overlaps upstream:** Dictation cleanup prompts, the Apple Speech helper and Whisper cloud requests
 - **Slub files:** `whisperPrompt.ts`
 - **Upstream overrides:**
-  - `packages/contracts/src/speech.ts`: 5 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
+  - `packages/contracts/src/speech.ts`: 9 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
   - `apps/server/src/textGeneration/TranscriptionPostProcessing.ts`: 1 exact edit. Dictation cleanup keeps profanity verbatim.
   - `native/apple-speech/AppleSpeechEngine.swift`: 1 exact edit. Apple speech keeps profanity: no etiquette replacements (applied to a staged copy at build time).
-  - `apps/server/src/speech/CloudSpeech.ts`: 8 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
+  - `apps/server/src/speech/CloudSpeech.ts`: 15 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
 - **Keywords the audit matches:** profanity, censor, transcription cleanup, etiquette, whisper prompt
 
 ## Unofficial Slub name and icon
@@ -465,7 +465,7 @@ Snooze menus default to In 3 hours, This evening 6 pm, Tomorrow 9 am and In 7 da
 - **ID:** `snooze-defaults`
 - **Overlaps upstream:** Settings contract (packages/contracts/src/settings.ts)
 - **Upstream overrides:**
-  - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 17 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
 - **Keywords the audit matches:** snooze, snooze options, snooze presets, defaults
 
 ## Settings defaults and change log
@@ -482,7 +482,7 @@ Slub's own defaults.json replaces upstream defaults; the owner can promote a cha
   - `apps/server/src/ws.ts`: 20 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/serverSettings.ts`: 3 exact edits. Slub logs every server settings change to logs/settings-changes.jsonl, credentials redacted.
-  - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 17 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `apps/web/src/hooks/useSettings.ts`: 3 exact edits. Device settings changes are appended to a capped local change list, like the server's settings log.
 - **Upstream code it imports:**
   - `packages/contracts/src/settings.ts`: `ClientSettingsSchema`, `DEFAULT_CLIENT_SETTINGS`, `DEFAULT_SERVER_SETTINGS`, `ServerSettings`
@@ -614,8 +614,8 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
 - **Overlaps upstream:** Thread lifecycle on web, desktop and MCP
 - **Slub files:** `settlement.ts`, `SettlementLines.tsx`, `SettleWithNoteButton.tsx`, `SettleNoteField.tsx`, `useSaveSettlement.ts`
 - **Upstream overrides:**
-  - `packages/contracts/src/orchestrationV2.ts`: 13 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 28 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
+  - `packages/contracts/src/orchestrationV2.ts`: 14 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 33 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
   - `apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts`: 2 exact edits. thinking-effort: the send path reads a model's effort choices from the provider's snapshot (Auto's normal tier is the model's own default).
   - `apps/server/src/orchestration-v2/ProjectionStore.ts`: 5 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
@@ -699,7 +699,7 @@ Each thread keeps a rolling summary, updated with the text-generation model when
 - **Upstream overrides:**
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
-  - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 17 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 20 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
@@ -738,11 +738,11 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
 - **Overlaps upstream:** Server send path, context boundary, websocket methods, timeline divider, Settings
 - **Slub files:** `chainRotationContract.ts`, `chainRotationServer.ts`, `chainRotationStore.ts`, `ChainRotation.tsx`
 - **Upstream overrides:**
-  - `packages/contracts/src/orchestrationV2.ts`: 13 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
-  - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
+  - `packages/contracts/src/orchestrationV2.ts`: 14 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
+  - `packages/contracts/src/settings.ts`: 17 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 28 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 33 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
   - `apps/server/src/orchestration-v2/contextBoundary.ts`: 1 exact edit. Chain rotation: an undone summary rotation is not a context boundary.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/OrchestratorMcpService.ts`: 7 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child.
@@ -826,8 +826,8 @@ Claude and Codex support Auto and fixed effort levels. The web composer offers a
   - `apps/web/src/i18n/translations/ru.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/web/src/i18n/translations/sv.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/web/src/i18n/translations/zh.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `packages/contracts/src/orchestrationV2.ts`: 13 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 28 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
+  - `packages/contracts/src/orchestrationV2.ts`: 14 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 33 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
   - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
   - `apps/server/src/mcp/OrchestratorMcpService.ts`: 7 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child.
   - `apps/server/src/orchestration-v2/modelSwitch.ts`: 5 exact edits. Auto thinking level: effort changes Auto made itself show no divider; the user message records the Auto level.
@@ -862,7 +862,7 @@ Claude and Codex support Auto and fixed effort levels. The web composer offers a
   - `apps/web/src/components/chat/ComposerModelEffort.tsx`: 7 exact edits. thinking-effort: Auto-capable drivers use the dedicated thinking chip for their label and levels.
   - `apps/web/src/components/chat/ProviderModelPicker.tsx`: 7 exact edits. thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal); the docked picker is as tall as its content up to the old maximum, then scrolls.
   - `apps/web/src/components/chat/composerProviderState.tsx`: 2 exact edits. Auto thinking level: keep the one-message pick and thread lock markers when options are rebuilt from the model's descriptors, so a pick reaches the server and a new thread can start locked.
-  - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 17 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
 - **Upstream code it imports:**
   - `apps/server/src/serverSettings.ts`
@@ -910,7 +910,7 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
   - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog; and the Asana board, card, link and setup items.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
-  - `packages/shared/src/t3McpToolPresentation.ts`: 2 exact edits. The Asana card tool has a name in the activity feed.
+  - `packages/shared/src/t3McpToolPresentation.ts`: 3 exact edits. The Asana card tool has a name in the activity feed.
   - `apps/web/src/components/chat/ChatHeader.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
   - `apps/web/src/components/settings/ProjectSettingsPanel.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
   - `apps/web/src/components/desktop/DesktopWebLinkCoordinator.tsx`: 3 exact edits. Asana: board button and card chip, Settings rows, link routing.
@@ -959,7 +959,7 @@ A Feedback button in the window's top-right toolbar opens a small box: type an i
   - `apps/web/src/components/chat/PanelLayoutControls.tsx`: 4 exact edits. Toolbar Feedback button and the toolbar icon picker; thread details hidden by default..
   - `apps/web/src/components/settings/AppearanceSettingsPanel.tsx`: 2 exact edits. Slub toolbar icon picker row in Appearance..
   - `apps/web/src/components/settings/settingsSearch.ts`: 1 exact edit. Settings search finds the Slub toolbar icon picker..
-  - `packages/contracts/src/settings.ts`: 14 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 17 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
 - **Upstream code it imports:**
   - `apps/web/src/branding.ts`: `APP_VERSION`
   - `apps/web/src/components/settings/settingsLayout.tsx`: `SettingResetButton`, `SettingsRow`
@@ -988,8 +988,8 @@ Right-click a thread in the sidebar and choose Move to project… to pick anothe
 - **Overlaps upstream:** Server service, websocket method, MCP orchestrator tool, sidebar thread menu, undo notice
 - **Slub files:** `threadMoveContract.ts`, `threadMoveServer.ts`, `threadMoveStore.ts`, `MoveThreadDialog.tsx`
 - **Upstream overrides:**
-  - `packages/contracts/src/orchestrationV2.ts`: 13 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 28 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
+  - `packages/contracts/src/orchestrationV2.ts`: 14 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 33 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
@@ -998,7 +998,7 @@ Right-click a thread in the sidebar and choose Move to project… to pick anothe
   - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 9 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project.
   - `apps/server/src/mcp/toolkits/orchestrator/tools.ts`: 4 exact edits. Auto thinking level: the send description says `effort` takes `auto`.
   - `apps/server/src/mcp/toolkits/orchestrator/handlers.ts`: 2 exact edits. Move a thread to another project (Slub thread move).
-  - `packages/shared/src/t3McpToolPresentation.ts`: 2 exact edits. The Asana card tool has a name in the activity feed.
+  - `packages/shared/src/t3McpToolPresentation.ts`: 3 exact edits. The Asana card tool has a name in the activity feed.
   - `apps/web/src/hooks/showThreadUndoNotice.ts`: 6 exact edits. Move a thread to another project (Slub thread move).
   - `apps/web/src/components/sidebar/SidebarThreadUndoNotice.tsx`: 2 exact edits. Move a thread to another project (Slub thread move).
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
@@ -1028,17 +1028,15 @@ Right-click a thread in the sidebar and choose Move to project… to pick anothe
   - `packages/contracts/src/index.ts`: `CommandId`, `ProjectId`, `ProviderSessionId`, `ThreadId`, `EnvironmentId`, `ScopedThreadRef`
 - **Keywords the audit matches:** move thread, move to project, change project, thread project, reassign
 
-## Cmd+N starts without a project and guesses the project as you type
+## Auto intake for projectless drafts
 
-Cmd+N now opens a No project draft (what Cmd+Option+N did; Cmd+Shift+O still opens a normal new thread). While you type or paste in it, after 700 ms of quiet (or at once on a paste or attachment) a small fast model (Groq gpt-oss-120b with the dictation Groq key, else OpenRouter gemini-2.5-flash-lite; screenshots go to OpenRouter) guesses which project it belongs to, leaning toward the project Cmd+N was pressed in when it could go either way. The Send button reads Send to <Project> (a small dot shows while a guess is running; Send is never blocked), and its menu overrides the guess: any project with fuzzy search, New project…, or No project. A manual pick always wins for that draft. On Send the draft moves into the chosen project so the first turn runs in its folder. Low confidence or no fit means plain Send. The guess is a server method (server.slubProjectGuess) so agents can call it later; mobile has no guess yet.
+Cmd+N opens a projectless draft whose default Send destination is Auto. On send, an intake agent receives the full request and can identify separate tasks, route them into existing projects, or create a project when needed. The picker also offers direct project destinations and No project. The legacy classifier RPC remains available for older clients.
 
 - **ID:** `project-guess`
 - **Overlaps upstream:** New thread shortcut, projectless draft, composer Send button, websocket method, auto-effort classifier helpers
-- **Slub files:** `classifierModels.ts`, `classifierKeysServer.ts`, `projectGuess.ts`, `projectGuessContract.ts`, `projectGuessController.ts`, `projectGuessImages.ts`, `projectGuessServer.ts`, `projectGuessStore.ts`, `renderedProjectGate.ts`, `SlubSendTarget.tsx`
+- **Slub files:** `classifierModels.ts`, `classifierKeysServer.ts`, `projectGuess.ts`, `projectGuessContract.ts`, `projectGuessServer.ts`, `renderedProjectGate.ts`, `SlubSendTarget.tsx`, `draftSendTarget.ts`, `autoIntake.ts`
 - **Upstream overrides:**
   - `packages/shared/src/keybindings.ts`: 3 exact edits. Dictation on mod+d, diff on mod+shift+d; terminal shortcuts preserved; mod+n starts a projectless draft that guesses its project.
-  - `apps/web/src/hooks/useScratchProject.ts`: 2 exact edits. Slub: the new projectless draft's id is available, so the project guess can note where it started.
-  - `apps/web/src/shortcuts/chatRouteCommands.ts`: 2 exact edits. Slub: a new projectless draft (cmd+N) remembers the project it was started from, so its project guess leans toward it.
   - `apps/web/src/components/chat/useComposerSend.ts`: 15 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 9 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
@@ -1062,20 +1060,20 @@ Cmd+N now opens a No project draft (what Cmd+Option+N did; Cmd+Shift+O still ope
   - `apps/web/src/components/ui/command.tsx`: `CommandDialog`, `CommandDialogPopup`
   - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
   - `apps/web/src/components/ui/tooltip.tsx`: `Tooltip`, `TooltipPopup`, `TooltipTrigger`
-  - `apps/web/src/composerDraftStore.ts`: `useComposerDraftStore`, `ComposerFileAttachment`, `DraftId`
+  - `apps/web/src/composerDraftStore.ts`: `DraftId`, `useComposerDraftStore`
   - `apps/web/src/hooks/useScratchProject.ts`: `useScratchProject`
   - `apps/web/src/lib/moveDraftToProject.ts`: `moveDraftToProject`
   - `apps/web/src/lib/utils.ts`: `cn`
   - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
   - `apps/web/src/sidebarProjectGrouping.ts`: `buildSidebarProjectPickerEntries`
-  - `apps/web/src/state/entities.ts`: `readProjects`, `useProjects`
+  - `apps/web/src/state/entities.ts`: `useProjects`, `readProjects`
   - `apps/web/src/state/environments.ts`: `useEnvironments`
-  - `apps/web/src/state/server.ts`: `serverEnvironment`, `primaryServerKeybindingsAtom`
+  - `apps/web/src/state/server.ts`: `primaryServerKeybindingsAtom`
   - `packages/client-runtime/src/state/projectGrouping.ts`: `pickableProjectGroups`
   - `packages/client-runtime/src/state/projects.ts`: `isScratchProject`
-  - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `AtomCommand`
-  - `packages/contracts/src/index.ts`: `SettingsSecretValue`, `ProjectId`, `EnvironmentId`
+  - `packages/contracts/src/index.ts`: `SettingsSecretValue`, `ProjectId`, `ScopedProjectRef`
   - `packages/secret-provider-core/src/server/SecretResolver.ts`
+  - `packages/shared/src/triagePrompt.ts`: `isTriagePrompt`
 - **Keywords the audit matches:** new thread shortcut, project guess, guess project, send to project, projectless draft
 
 ## Semantic feedback picker hooks
@@ -1183,10 +1181,8 @@ The floating selection toolbar keeps Cite first, adds Side agent with a citation
   - `apps/web/src/components/ui/command.tsx`: `CommandDialog`
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
   - `apps/web/src/hooks/useScratchProject.ts`: `useScratchProject`
-  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
   - `apps/web/src/state/entities.ts`: `useQuietThreadShell`
-  - `apps/web/src/state/server.ts`: `serverEnvironment`
-  - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `squashAtomCommandFailure`, `AtomCommand`
+  - `packages/client-runtime/src/state/runtime.ts`: `squashAtomCommandFailure`
   - `packages/contracts/src/index.ts`: `AssistantCitation`, `ScopedThreadRef`, `ScopedProjectRef`
   - `packages/shared/src/assistantCitations.ts`: `serializeAssistantCitation`
 - **Keywords the audit matches:** selection, cite, side agent, triage, send to
@@ -1275,8 +1271,8 @@ Type /new (or /new <focus>) in a thread's composer: the box clears at once and a
   - `apps/web/src/components/chat/useComposerMenuItems.ts`: 2 exact edits. Continue a thread with /new and a handoff.
   - `apps/web/src/components/chat/useComposerSend.ts`: 15 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
   - `apps/server/src/orchestration-v2/ThreadLaunchService.ts`: 2 exact edits. Continue a thread with /new and a handoff.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 28 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
-  - `packages/contracts/src/orchestrationV2.ts`: 13 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 33 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
+  - `packages/contracts/src/orchestrationV2.ts`: 14 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
@@ -1346,7 +1342,7 @@ On iOS, dragging the conversation down hides the keyboard interactively, followi
 
 ## Typed message answers open questions
 
-When you send a typed message while the agent's question box has unanswered questions, a small fast model (Groq gpt-oss-120b with the dictation Groq key, else OpenRouter; about 2.5 s at most) first reads your message and says per question whether it already answers it or makes it moot. If every question is answered or moot the message sends straight away, with no "N questions unanswered" hold: answered questions reach the agent as "Answered in my message above." and moot optional ones as Skipped. A required question clears only on answered, never on moot. The Send button reads "Checking your answer…" while it runs. If the check fails, times out or is unsure, the ordinary hold appears, and Send anyway or a second Enter then sends your message with the open questions marked skipped. One request per send press, never per keystroke. The check is a server method (server.slubQuestionCheck) so agents can call it later; it needs a full app restart, not just a web refresh.
+When you send a typed message while the agent's question box has unanswered questions, a small fast model (Groq gpt-oss-120b with the dictation Groq key, else OpenRouter; about 2.5 s at most) first reads your message and says per question whether it already answers it or makes it moot. If every question is answered or moot the message sends straight away, with no "N questions unanswered" hold: answered questions reach the agent as "Answered in my message above." and moot optional ones as Skipped. A required question clears only on answered, never on moot. The Send button reads "Checking your answer…" while it runs. If the check fails, times out or is unsure, the ordinary hold appears, and Send anyway or a second Enter then sends your message with the open questions marked skipped. One request per send press, never per keystroke. The check is a server method (server.slubQuestionCheck) so agents can call it later; it needs a full app restart, not just a web refresh. Agents can withdraw obsolete questions by id in their own thread, including required questions that were resolved outside the form.
 
 - **ID:** `question-answer-check`
 - **Overlaps upstream:** Chat composer and server RPC
@@ -1359,6 +1355,15 @@ When you send a typed message while the agent's question box has unanswered ques
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 20 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
+  - `packages/contracts/src/orchestrationV2.ts`: 14 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 33 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
+  - `apps/server/src/orchestration-v2/ThreadQuestions.ts`: 2 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
+  - `apps/server/src/mcp/toolkits/message/tools.ts`: 3 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
+  - `apps/server/src/mcp/toolkits/message/handlers.ts`: 1 exact edit. Allow an agent to clear obsolete reply-form questions on its own thread.
+  - `packages/provider-core/src/server/orchestrationInstructions.ts`: 1 exact edit. Allow an agent to clear obsolete reply-form questions on its own thread.
+  - `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts`: 6 exact edits. Send native Claude screenshots directly after their inline composer labels, preserving skill dispatch ordering..
+  - `packages/shared/src/t3McpToolPresentation.ts`: 3 exact edits. The Asana card tool has a name in the activity feed.
+  - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 1 exact edit. Allow an agent to clear obsolete reply-form questions on its own thread.
 - **Upstream code it imports:**
   - `apps/server/src/serverSettings.ts`
   - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
@@ -1412,6 +1417,42 @@ On desktop-width windows the command palette (Cmd+K, its submenus, folder browsi
   - `apps/web/src/components/files/ProjectFilePicker.tsx`: 2 exact edits. File search fills the taller, steady-size palette.
   - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Keywords the audit matches:** command palette, cmd+k, height, size, search results, file picker
+
+## Deepgram Live dictation
+
+Deepgram Live is an opt-in voice destination for web, desktop, and mobile. It shows interim results during speech with the same engine and endpointing as Slub Keyboard, and retries the captured audio as a batch when the stream fails.
+
+- **ID:** `deepgram-live-dictation`
+- **Overlaps upstream:** Voice destination, authenticated audio stream, microphone capture
+- **Slub files:** `deepgramSpeechServer.ts`, `mobile/mobileLiveAudio.ts.template`, `overrides/browserVoiceInput.ts`, `scripts/stageUpstream.ts`
+- **Upstream overrides:**
+  - `packages/contracts/src/speech.ts`: 9 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
+  - `packages/contracts/src/settings.ts`: 17 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
+  - `apps/server/src/speech/CloudSpeech.ts`: 15 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
+  - `apps/server/src/speech/stream.ts`: 3 exact edits. Stream opt-in Deepgram dictation from Slub Code.
+  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 5 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
+  - `packages/client-runtime/src/voice-input/environment.ts`: 3 exact edits. Durable voice recording recovery without losing audio.
+  - `apps/mobile/src/features/voice-input/voiceDestination.ts`: 2 exact edits. Stream opt-in Deepgram dictation from Slub Code.
+  - `apps/mobile/src/features/voice-input/VoiceInputProvider.tsx`: 10 exact edits. Durable voice recording recovery without losing audio.
+  - `apps/mobile/src/features/voice-input/voiceInputSession.ts`: 9 exact edits. Durable voice recording recovery without losing audio.
+  - `apps/mobile/src/features/voice-input/useVoiceInputController.ts`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
+  - `apps/mobile/src/features/voice-input/ComposerDictationControl.tsx`: 2 exact edits. Stream opt-in Deepgram dictation from Slub Code.
+  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
+  - `apps/mobile/src/features/issues/IssueCommentComposer.tsx`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
+  - `apps/mobile/src/features/settings/components/ScheduledTaskPromptField.tsx`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
+- **Upstream code it imports:**
+  - `apps/server/src/speech/customWords.ts`: `applySpeechAliases`, `speechRecognitionWords`
+  - `apps/server/src/speech/fillerWords.ts`: `removeSpeechFillerWords`
+  - `apps/server/src/speech/SpeechService.ts`: `decodeSpeechPcm`, `SpeechOperationError`, `SpeechStream`
+  - `apps/web/src/components/ui/toast.tsx`: `toastManager`
+  - `apps/web/src/i18n/messages.ts`: `m`
+  - `apps/web/src/speech/appleSpeech.ts`: `readAppleSpeechLocales`, `resolveAppleSpeechLocale`
+  - `apps/web/src/speech/runEnvironmentSpeech.ts`: `runEnvironmentSpeech`
+  - `packages/client-runtime/src/connection/index.ts`: `PreparedConnection`
+  - `packages/client-runtime/src/voice-input/index.ts`: `getCloudSpeechKeys`, `transcribeCloudPcm`, `getEnvironmentSpeechStatus`, `getEnvironmentSpeechStreamUrl`, `openSpeechStream`, `throwIfVoiceTranscriptionAborted`, `transcribeEnvironmentPcm`, `VoiceInputErrorCode`, `VoiceTranscriptionError`, `VoiceTranscriptionOptions`
+  - `packages/contracts/src/index.ts`: `SpeechStreamText`, `SpeechTranscriptionOptions`, `EnvironmentSpeechStatus`, `CloudSpeechModelId`, `CloudSpeechProvider`
+  - `packages/shared/src/speech.ts`: `cloudSpeechLanguages`, `effectiveSpeechLanguage`
+- **Keywords the audit matches:** deepgram, live dictation, streaming transcription
 
 ## Tooling (not features)
 

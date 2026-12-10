@@ -1,0 +1,179 @@
+import { AudioModule } from "expo-audio";
+import { File } from "expo-file-system";
+import {
+  openSpeechStream,
+  type VoiceRecorder,
+  type VoiceTranscriptionOptions,
+  type VoiceTranscriber,
+} from "@t3tools/client-runtime/voice-input";
+import { DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS, type SpeechStreamText } from "@t3tools/contracts";
+
+type SpeechStream = ReturnType<typeof openSpeechStream>;
+
+export function deleteMobileVoiceRecording(uri: string) {
+  const transcript = new File(`${uri}.txt`);
+  new File(uri).delete();
+  if (transcript.exists) transcript.delete();
+}
+
+export function createMobileLiveAudio(input: {
+  readonly onText: (text: SpeechStreamText) => void;
+  readonly onLimit: () => void;
+}) {
+  let native: InstanceType<typeof AudioModule.AudioStream> | null = null;
+  let removeBufferListener: (() => void) | undefined;
+  let recordingSignal: AbortSignal | undefined;
+  let uri: string | null = null;
+  let starting: Promise<void> | undefined;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let elapsed = 0;
+  let metering = -160;
+  let fedAudio = false;
+  let capture:
+    | {
+        readonly signal: AbortSignal;
+        readonly pending: Float32Array[];
+        stream: SpeechStream | null;
+        readonly start: () => Promise<SpeechStream>;
+      }
+    | undefined;
+
+  const stop = async () => {
+    clearTimeout(timer);
+    await starting?.catch(() => {});
+    const recording = native;
+    if (!recording) return;
+    native = null;
+    try {
+      if (uri) await recording.stopFileRecordingAsync();
+    } finally {
+      removeBufferListener?.();
+      removeBufferListener = undefined;
+      recording.stop();
+      recording.release();
+    }
+  };
+
+  const recorder: VoiceRecorder & { readonly hasAudio: boolean } = {
+    get uri() {
+      return uri;
+    },
+    get hasAudio() {
+      return elapsed > 0;
+    },
+    async prepareToRecordAsync(signal) {
+      uri = null;
+      elapsed = 0;
+      metering = -160;
+      fedAudio = false;
+      recordingSignal = signal;
+      if (capture && capture.signal === signal) void capture.start().catch(() => {});
+      const recording = new AudioModule.AudioStream({
+        sampleRate: 16_000,
+        channels: 1,
+        encoding: "float32",
+      });
+      native = recording;
+      const subscription = recording.addListener("audioStreamBuffer", (buffer) => {
+        if (native !== recording || !uri || signal?.aborted) return;
+        elapsed = buffer.timestamp * 1_000;
+        if (buffer.channels !== 1 || buffer.sampleRate !== 16_000) return;
+        const pcm = new Float32Array(buffer.data);
+        if (pcm.length === 0) return;
+        const power = pcm.reduce((sum, value) => sum + value * value, 0) / pcm.length;
+        metering = 10 * Math.log10(Math.max(power, 1e-16));
+        if (!capture || capture.signal !== signal) return;
+        fedAudio = true;
+        if (capture.stream) capture.stream.feed(pcm);
+        else if (capture.pending.length < 128) capture.pending.push(pcm);
+      });
+      removeBufferListener = () => subscription.remove();
+      starting = (async () => {
+        await recording.start();
+        signal?.throwIfAborted();
+        uri = (await recording.startFileRecordingAsync({ directory: "document" })).uri;
+      })();
+      await starting;
+    },
+    record({ forDuration }) {
+      timer = setTimeout(() => input.onLimit(), forDuration * 1_000);
+    },
+    stop,
+  };
+
+  return {
+    recorder,
+    sampleRecording: () => (native ? { durationMillis: elapsed, metering } : null),
+    transcriber(
+      batch: VoiceTranscriber,
+      streamUrl: (signal: AbortSignal) => Promise<string>,
+      canSend: () => boolean,
+    ): VoiceTranscriber {
+      return {
+        async prepare(options) {
+          const prepared = await batch.prepare(options);
+          const { signal } = options;
+          let stream: Promise<SpeechStream> | undefined;
+          const current = {
+            signal,
+            pending: [] as Float32Array[],
+            stream: null as SpeechStream | null,
+            start: () =>
+              (stream ??= streamUrl(signal).then((url) => {
+                signal.throwIfAborted();
+                const socket = openSpeechStream({
+                  url,
+                  canSend,
+                  signal,
+                  options: DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
+                  onText: (text) => {
+                    if (recordingSignal !== signal || signal.aborted) return;
+                    if (uri) {
+                      try {
+                        const transcript = new File(`${uri}.txt`);
+                        if (!transcript.exists) transcript.create();
+                        transcript.write(
+                          [text.committed, text.tentative].filter(Boolean).join(" "),
+                        );
+                      } catch {
+                        // The native WAV capture remains available if saving the text fails.
+                      }
+                    }
+                    input.onText(text);
+                  },
+                  onError: () => {},
+                });
+                current.stream = socket;
+                for (const pcm of current.pending.splice(0)) socket.feed(pcm);
+                return socket;
+              })),
+          };
+          capture = current;
+          return {
+            get locale() {
+              return prepared.locale;
+            },
+            transcribe: prepared.transcribe,
+            // The controller skips recorder preparation on Retry and replays the saved file.
+            get streaming() {
+              if (recordingSignal !== signal) return undefined;
+              return {
+                async finish(options: VoiceTranscriptionOptions) {
+                  if (fedAudio) {
+                    try {
+                      return await (await current.start()).finish();
+                    } catch (error) {
+                      options.signal.throwIfAborted();
+                      if (!uri) throw error;
+                    }
+                  }
+                  return uri ? prepared.transcribe(uri, options) : "";
+                },
+              };
+            },
+          };
+        },
+      };
+    },
+  };
+}

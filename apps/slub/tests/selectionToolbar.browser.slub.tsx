@@ -9,7 +9,6 @@ import "../../web/src/index.css";
 
 const mocks = vi.hoisted(() => ({
   dispatch: vi.fn(async (_input: unknown) => ({ _tag: "Success" })),
-  guess: vi.fn(async () => ({ _tag: "Success", value: { projectId: "music", confidence: 1 } })),
   palette: vi.fn(),
 }));
 vi.mock("../useProjectTagSend", () => ({ useProjectTagSend: () => mocks.dispatch }));
@@ -51,11 +50,7 @@ vi.mock("../../web/src/components/ProjectFavicon", () => ({ ProjectFavicon: () =
 vi.mock("../../web/src/rpc/atomRegistry", () => ({ appAtomRegistry: { get: () => [] } }));
 vi.mock("../../web/src/state/server", () => ({
   primaryServerKeybindingsAtom: {},
-  serverEnvironment: { slubProjectGuess: {} },
-}));
-vi.mock("@t3tools/client-runtime/state/runtime", async (original) => ({
-  ...(await original<typeof import("@t3tools/client-runtime/state/runtime")>()),
-  runAtomCommand: mocks.guess,
+  serverEnvironment: {},
 }));
 
 const threadRef = {
@@ -184,23 +179,7 @@ it("uses the shared picker, filters projects and dispatches a new thread without
   expect(screen.router?.state.location.pathname).toBe("/");
 });
 
-it("falls back to No project when triage has no project guess", async () => {
-  mocks.dispatch.mockClear();
-  mocks.guess.mockResolvedValueOnce({
-    _tag: "Success",
-    value: { projectId: null as unknown as string, confidence: 0 },
-  });
-  await using screen = await render(<Selection />);
-  await userEvent.tripleClick(screen.getByText("Please improve the search"));
-  await userEvent.click(page.getByRole("button", { name: "Send to", exact: true }));
-  await userEvent.click(page.getByRole("option", { name: "Triage: do it now" }));
-  await expect.poll(() => mocks.dispatch.mock.calls.length).toBe(1);
-  expect(mocks.dispatch).toHaveBeenCalledWith(
-    expect.objectContaining({ plan: [expect.objectContaining({ projectId: "scratch" })] }),
-  );
-});
-
-it.each([true, false])("routes triage by project guess (queue: %s)", async (queue) => {
+it.each([true, false])("sends the selection to Auto intake (queue: %s)", async (queue) => {
   mocks.dispatch.mockClear();
   await using screen = await render(<Selection />);
   await userEvent.tripleClick(screen.getByText("Please improve the search"));
@@ -212,8 +191,9 @@ it.each([true, false])("routes triage by project guess (queue: %s)", async (queu
   const input = mocks.dispatch.mock.calls[0]?.[0] as unknown as {
     plan: { projectId: string; text: string }[];
   };
-  expect(input.plan[0]?.projectId).toBe("music");
-  expect(input.plan[0]?.text.startsWith("/queue ")).toBe(queue);
+  expect(input.plan[0]?.projectId).toBe("scratch");
+  expect(input.plan[0]?.text).toContain("Auto intake agent");
+  expect(input.plan[0]?.text.includes("## User request\n\n/queue ")).toBe(queue);
   expect(input.plan[0]?.text.endsWith("Do this.")).toBe(!queue);
 });
 

@@ -1,9 +1,9 @@
 import { isScratchProject } from "@t3tools/client-runtime/state/projects";
 import { pickableProjectGroups } from "@t3tools/client-runtime/state/project-grouping";
 import { useParams } from "@tanstack/react-router";
-import { CheckIcon, ChevronDownIcon, FolderIcon, FolderPlusIcon, FolderXIcon } from "lucide-react";
+import { CheckIcon, ChevronDownIcon, FolderPlusIcon, FolderXIcon, RouteIcon } from "lucide-react";
 import { useGT } from "gt-react";
-import { useEffect, useState, type PointerEventHandler, type ReactNode } from "react";
+import { useState, type PointerEventHandler, type ReactNode } from "react";
 import { openCommandPalette } from "../web/src/commandPaletteBus";
 import {
   filterCommandPaletteGroups,
@@ -25,13 +25,13 @@ import { useEnvironments } from "../web/src/state/environments";
 import { primaryServerKeybindingsAtom } from "../web/src/state/server";
 import { appAtomRegistry } from "../web/src/rpc/atomRegistry";
 import { buildSidebarProjectPickerEntries } from "../web/src/sidebarProjectGrouping";
-import { effectiveChoice } from "./projectGuessController.ts";
 import {
   chooseProjectForDraft,
-  updateProjectGuess,
-  useProjectGuessState,
-} from "./projectGuessStore.ts";
+  useDraftSendTarget,
+  type DraftSendTarget,
+} from "./draftSendTarget.ts";
 
+const AUTO_VALUE = "send-target:auto";
 const NO_PROJECT_VALUE = "send-target:none";
 const NEW_PROJECT_VALUE = "send-target:new";
 
@@ -92,25 +92,8 @@ function ProjectlessSendTarget(
 ) {
   const gt = useGT();
   const { draftId, environmentId, projects } = props;
-  const state = useProjectGuessState(draftId);
+  const choice = useDraftSendTarget(draftId);
   const [menuOpen, setMenuOpen] = useState(false);
-
-  // Two strings, so typing re-renders only this button; the controller decides when to ask.
-  const text = useComposerDraftStore((store) => store.getComposerDraft(draftId)?.prompt ?? "");
-  const attachments = useComposerDraftStore((store) => {
-    const draft = store.getComposerDraft(draftId);
-    return draft === null
-      ? ""
-      : [...draft.images.map((image) => image.id), ...draft.files.map((file) => file.id)].join(",");
-  });
-  const hasImages = useComposerDraftStore(
-    (store) => (store.getComposerDraft(draftId)?.images.length ?? 0) > 0,
-  );
-  useEffect(() => {
-    updateProjectGuess(draftId, { text, attachments, hasImages });
-  }, [draftId, text, attachments, hasImages]);
-
-  const choice = effectiveChoice(state, environmentId);
   const chosen =
     choice.kind === "project"
       ? (projects.find(
@@ -119,15 +102,14 @@ function ProjectlessSendTarget(
             project.id === choice.project.projectId,
         ) ?? null)
       : null;
-  const name = chosen === null ? null : chosen.title;
-  const label = name === null ? gt("Send") : gt("Send to {name}", { name });
-  const loading = state.pending && state.manual === null;
+  const name = chosen?.title ?? (choice.kind === "auto" ? gt("Auto") : gt("No project"));
+  const label = choice.kind === "auto" ? gt("Send to Auto triage") : gt("Send to {name}", { name });
 
   return (
     <>
       <Tooltip>
         <TooltipTrigger render={<span className="inline-flex min-w-0" />}>
-          <span className={pillClassName} data-slub-send-target={name ?? "none"}>
+          <span className={pillClassName} data-slub-send-target={chosen?.title ?? choice.kind}>
             <button
               type="button"
               className={cn(
@@ -142,23 +124,13 @@ function ProjectlessSendTarget(
             >
               {chosen !== null ? (
                 <ProjectFavicon project={chosen} className="size-4 shrink-0" />
+              ) : choice.kind === "auto" ? (
+                <RouteIcon className="size-4 shrink-0" aria-hidden="true" />
               ) : (
-                <FolderIcon className="size-4 shrink-0" aria-hidden="true" />
+                <FolderXIcon className="size-4 shrink-0" aria-hidden="true" />
               )}
-              {name !== null ? (
-                <span className="max-w-40 truncate @max-[480px]/composer-surface:hidden">
-                  {name}
-                </span>
-              ) : null}
-              {loading ? (
-                <span
-                  data-slub-guess-loading="true"
-                  className="size-1.5 shrink-0 animate-pulse rounded-full bg-current opacity-70"
-                  aria-label={gt("Guessing the project…")}
-                />
-              ) : (
-                <ChevronDownIcon className="size-3.5 shrink-0" aria-hidden="true" />
-              )}
+              <span className="max-w-40 truncate">{name}</span>
+              <ChevronDownIcon className="size-3.5 shrink-0" aria-hidden="true" />
             </button>
             <button
               type="submit"
@@ -186,8 +158,8 @@ function ProjectlessSendTarget(
           </span>
         </TooltipTrigger>
         <TooltipPopup>
-          {name === null
-            ? props.sendTooltip
+          {choice.kind === "auto"
+            ? gt("Send to Auto triage")
             : gt("{send} in {name}", { send: props.sendTooltip, name })}
         </TooltipPopup>
       </Tooltip>
@@ -198,6 +170,7 @@ function ProjectlessSendTarget(
             onPick={(choice) => chooseProjectForDraft(draftId, choice)}
             environmentId={environmentId}
             chosenProjectId={chosen?.id ?? null}
+            selectedMode={choice.kind}
             onClose={() => setMenuOpen(false)}
           />
         ) : null}
@@ -208,11 +181,12 @@ function ProjectlessSendTarget(
 
 export function SendTargetPicker(props: {
   readonly draftId?: DraftId;
-  readonly onPick: (choice: NonNullable<Parameters<typeof chooseProjectForDraft>[1]>) => void;
+  readonly onPick: (choice: DraftSendTarget) => void;
   readonly leadingItems?: CommandPaletteActionItem[];
   readonly onNewProject?: () => void;
   readonly environmentId: string;
   readonly chosenProjectId: string | null;
+  readonly selectedMode?: DraftSendTarget["kind"];
   readonly onClose: () => void;
 }) {
   const gt = useGT();
@@ -235,7 +209,7 @@ export function SendTargetPicker(props: {
       !isScratchProject(targetProject, scratchWorkspaceRootFor(targetProject.environmentId)),
   );
 
-  const pick = (choice: NonNullable<Parameters<typeof chooseProjectForDraft>[1]>) => {
+  const pick = (choice: DraftSendTarget) => {
     props.onPick(choice);
     props.onClose();
   };
@@ -243,12 +217,26 @@ export function SendTargetPicker(props: {
     ...(props.leadingItems ?? [
       {
         kind: "action",
+        value: AUTO_VALUE,
+        searchTerms: ["auto", "triage", "route", "split"],
+        title: gt("Auto"),
+        description: gt("Sort requests and send each to the right project"),
+        icon:
+          props.selectedMode === "auto" ? (
+            <CheckIcon className={ITEM_ICON_CLASS} />
+          ) : (
+            <RouteIcon className={ITEM_ICON_CLASS} />
+          ),
+        run: async () => pick({ kind: "auto" }),
+      } satisfies CommandPaletteActionItem,
+      {
+        kind: "action",
         value: NO_PROJECT_VALUE,
         searchTerms: ["no project", "none", "scratch", "without a project"],
         title: gt("No project"),
         description: gt("Send from a scratch folder"),
         icon:
-          props.chosenProjectId === null ? (
+          props.selectedMode === "none" ? (
             <CheckIcon className={ITEM_ICON_CLASS} />
           ) : (
             <FolderXIcon className={ITEM_ICON_CLASS} />

@@ -1,10 +1,6 @@
 import type { AssistantCitation, ScopedThreadRef, ScopedProjectRef } from "@t3tools/contracts";
 import { serializeAssistantCitation } from "@t3tools/shared/assistantCitations";
-import {
-  runAtomCommand,
-  squashAtomCommandFailure,
-  type AtomCommand,
-} from "@t3tools/client-runtime/state/runtime";
+import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useRef, useState } from "react";
 import { useGT } from "gt-react";
 import { ChevronDownIcon, ListPlusIcon, PlayIcon } from "lucide-react";
@@ -12,25 +8,13 @@ import { Button } from "../web/src/components/ui/button";
 import { CommandDialog } from "../web/src/components/ui/command";
 import { openCommandPalette } from "../web/src/commandPaletteBus";
 import { useScratchProject } from "../web/src/hooks/useScratchProject";
-import { appAtomRegistry } from "../web/src/rpc/atomRegistry";
 import { useQuietThreadShell } from "../web/src/state/entities";
-import { serverEnvironment } from "../web/src/state/server";
 import type { SideChatMessage } from "../web/src/components/chat/useSideChat";
 import { toastManager } from "../web/src/components/ui/toast";
 import { SendTargetPicker } from "./SlubSendTarget";
-import type { SlubProjectGuessInput, SlubProjectGuessResult } from "./projectGuessContract";
 import { useProjectTagSend } from "./useProjectTagSend";
 
-const guessCommand = serverEnvironment as unknown as {
-  readonly slubProjectGuess: AtomCommand<
-    {
-      readonly environmentId: ScopedThreadRef["environmentId"];
-      readonly input: SlubProjectGuessInput;
-    },
-    SlubProjectGuessResult,
-    unknown
-  >;
-};
+import { autoIntakePrompt } from "./autoIntake";
 
 // The overlay adds this callback to the existing add-project intent.
 const openSelectionProjectPicker = openCommandPalette as (detail: {
@@ -91,7 +75,10 @@ export function SelectionSendTarget(props: {
             id: "selection",
             target: "new",
             projectId,
-            text: selectionPrompt(props.citation, thread.title, queue),
+            text:
+              project === null
+                ? autoIntakePrompt(selectionPrompt(props.citation, thread.title, queue))
+                : selectionPrompt(props.citation, thread.title, queue),
             modelSelection: thread.modelSelection,
             thinkingLevel: null,
           },
@@ -114,41 +101,8 @@ export function SelectionSendTarget(props: {
     }
   };
   const triage = async (queue: boolean) => {
-    if (pending.current) return;
-    pending.current = true;
-    setBusy(true);
     setMenuOpen(false);
-    props.onOpenChange(true);
-    try {
-      const result = await runAtomCommand(
-        appAtomRegistry,
-        guessCommand.slubProjectGuess,
-        {
-          environmentId: props.threadRef.environmentId,
-          input: {
-            text: props.citation.text,
-            ...(thread ? { originProjectId: thread.projectId } : {}),
-          },
-        },
-        { reportFailure: false, reportDefect: false },
-      );
-      pending.current = false;
-      await send(
-        result._tag === "Success" && result.value.projectId !== null
-          ? {
-              environmentId: props.threadRef.environmentId,
-              projectId: result.value.projectId as ScopedProjectRef["projectId"],
-            }
-          : null,
-        queue,
-      );
-    } catch (error) {
-      report(error);
-    } finally {
-      pending.current = false;
-      setBusy(false);
-      props.onOpenChange(false);
-    }
+    await send(null, queue);
   };
   const sideReason =
     props.sideChatDisabledReason ?? (!props.onSideChat ? gt("Side chats are unavailable.") : null);

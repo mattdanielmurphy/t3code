@@ -48,7 +48,13 @@ export function stageUpstream(kind: "mobile" | "relay") {
   )) {
     NodeFS.writeFileSync(NodePath.join(destination, entry.upstream), auditedSource(entry.upstream));
   }
-  if (kind === "mobile") applyMobileOverlay(target);
+  if (kind === "mobile") {
+    applyMobileOverlay(target);
+    NodeFS.copyFileSync(
+      NodePath.join(slub, "mobile/mobileLiveAudio.ts.template"),
+      NodePath.join(target, "src/features/voice-input/mobileLiveAudio.ts"),
+    );
+  }
   // Preserve upstream relative imports/Metro workspace paths in an isolated mirror. Checked blobs
   // plus exact edits make config and worker upgrades fail loudly instead of silently inheriting T3.
   for (const name of ["scripts", "native", "node_modules", "third-party-licenses", "assets"]) {

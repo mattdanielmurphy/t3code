@@ -121,9 +121,26 @@ export function createBrowserVoiceInputPlatform(input: {
             message: m(msg("Choose an OpenRouter model in Settings → Voice.")),
           });
         throwIfVoiceTranscriptionAborted(options.signal);
-        return {
+        const batch = {
           locale: effectiveSpeechLanguage(cloudSpeechLanguages, recordingOptions.speechLanguage),
           transcribe: transcribeRecording,
+        };
+        if (String(input.cloudProvider) !== "deepgram" || !canStream()) return batch;
+        const streamUrl = new URL(
+          await runEnvironmentSpeech(getEnvironmentSpeechStreamUrl(input.prepared), options),
+        );
+        streamUrl.searchParams.set("provider", "deepgram");
+        if (!canStream()) return batch;
+        return {
+          ...batch,
+          streaming: openSpeechStream({
+            url: streamUrl.toString(),
+            canSend: input.hasAudioConsent,
+            options: recordingOptions,
+            signal: options.signal,
+            onText,
+            onError: () => {},
+          }),
         };
       }
       const status = await runEnvironmentSpeech(
