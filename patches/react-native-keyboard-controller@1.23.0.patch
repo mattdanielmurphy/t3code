@@ -46,7 +46,7 @@ index 545a5b20f6caac289afdfd11cd7596d57de14122..fbdc9840113ee8caaac685d6f14d7d9f
  extension KeyboardMovementObserver {
    @objc func keyboardWillAppear(_ notification: Notification) {
      guard !UIResponder.isKeyboardPreloading else { return }
-+    floatingHideTask?.cancel()
++    frameChangeTask?.cancel()
 +
 +    if isFloatingKeyboard(notification) {
 +      hideIfKeyboardShown(notification)
@@ -61,19 +61,33 @@ index 545a5b20f6caac289afdfd11cd7596d57de14122..fbdc9840113ee8caaac685d6f14d7d9f
        self.keyboardHeight = keyboardHeight
        self.notification = notification
  
-@@ -36,8 +42,47 @@ extension KeyboardMovementObserver {
+@@ -36,8 +42,61 @@ extension KeyboardMovementObserver {
      }
    }
  
 +  @objc func keyboardWillChangeFrame(_ notification: Notification) {
-+    guard !UIResponder.isKeyboardPreloading, isFloatingKeyboard(notification) else { return }
-+    // runs after a willShow/willHide posted with this notification, which cancel it, so hide events fire once
-+    floatingHideTask?.cancel()
++    guard !UIResponder.isKeyboardPreloading else { return }
++    // A matching willShow/willHide takes precedence and cancels this work.
++    frameChangeTask?.cancel()
 +    let task = DispatchWorkItem { [weak self] in
-+      self?.hideIfKeyboardShown(notification)
++      self?.syncChangedKeyboardFrame(notification)
 +    }
-+    floatingHideTask = task
++    frameChangeTask = task
 +    DispatchQueue.main.async(execute: task)
++  }
++
++  private func syncChangedKeyboardFrame(_ notification: Notification) {
++    if isFloatingKeyboard(notification) {
++      hideIfKeyboardShown(notification)
++      return
++    }
++    // A docked third-party keyboard can resize without another willShow.
++    guard let previous = self.notification?.keyboardMetaData().1?.cgRectValue,
++          heightOverlappingWindow(previous) > 0,
++          let frame = notification.keyboardMetaData().1?.cgRectValue else { return }
++    let height = heightOverlappingWindow(frame)
++    guard height > 0, abs(height - keyboardHeight) > 0.5 else { return }
++    keyboardWillAppear(notification)
 +  }
 +
 +  // iPadOS floating and minimized keyboards are narrower than the screen or end above the app's bottom, so
@@ -105,11 +119,11 @@ index 545a5b20f6caac289afdfd11cd7596d57de14122..fbdc9840113ee8caaac685d6f14d7d9f
 +
    @objc func keyboardWillDisappear(_ notification: Notification) {
      guard !UIResponder.isKeyboardPreloading else { return }
-+    floatingHideTask?.cancel()
++    frameChangeTask?.cancel()
      let (duration, _) = notification.keyboardMetaData()
      tag = UIResponder.current.reactViewTag
      self.notification = notification
-@@ -62,7 +107,7 @@ extension KeyboardMovementObserver {
+@@ -62,7 +121,7 @@ extension KeyboardMovementObserver {
  
      let (duration, frame) = notification.keyboardMetaData()
      if let keyboardFrame = frame {
@@ -126,7 +140,7 @@ index ae97d611a7f727ebbb0e17eabbb3294e1cc76a2f..2ea1d2ddd3fac6ad418d97c700ab885f
    // manual did events
    var notification: Notification?
    var keyboardDidTask: DispatchWorkItem?
-+  var floatingHideTask: DispatchWorkItem?
++  var frameChangeTask: DispatchWorkItem?
  
    @objc public init(
      handler: @escaping (NSString, NSNumber, NSNumber, NSNumber, NSNumber) -> Void,
