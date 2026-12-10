@@ -5,6 +5,8 @@
   "description": "Unofficial personal fork based on T3 Code",
   "type": "module",
   "exports": {
+    "./launcherComposerWindow": "./launcherComposerWindow.ts",
+    "./useLauncherComposer": "./useLauncherComposer.ts",
     "./useBottomBarPresence": "./useBottomBarPresence.ts",
     "./SelectionSendTarget": "./SelectionSendTarget.tsx",
     "./SlubAccount": "./SlubAccount.tsx",

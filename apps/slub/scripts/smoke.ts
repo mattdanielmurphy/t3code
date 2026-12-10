@@ -21,6 +21,9 @@ const env = Object.fromEntries(
     PATH: process.env.PATH,
     HOME: process.env.HOME,
     TMPDIR: NodePath.resolve(slub, "tmp"),
+    // Scratch rejects homes within Git worktrees. Keep this test home inside tmp without
+    // letting Git discover the enclosing source checkout.
+    GIT_CEILING_DIRECTORIES: NodePath.dirname(t3Home),
     T3CODE_HOME: t3Home,
     T3CODE_DISABLE_AUTO_UPDATE: "1",
   }).filter((entry): entry is [string, string] => entry[1] !== undefined),
@@ -72,7 +75,7 @@ try {
   );
   // The Slub account sign-in prompt sits over first-run setup until skipped.
   const skipAccount = page.getByRole("button", { name: "Skip for now", exact: true });
-  if (await skipAccount.isVisible().catch(() => false)) await skipAccount.click();
+  await page.addLocatorHandler(skipAccount, (button) => button.click(), { times: 1 });
   await page.getByRole("button", { name: "Start without an agent", exact: true }).click();
   await page
     .getByRole("button", { name: /settings/i })
@@ -106,6 +109,44 @@ try {
   console.log("SHORTCUTS", { dictationLabel, diffLabel });
   await assertBranding();
   await page.screenshot({ path: NodePath.resolve(slub, "tmp/smoke.png") });
+
+  // Use the production deep-link and preload path without showing or focusing an OS window.
+  // oxlint-disable-next-line t3code/no-global-process-runtime -- Bun smoke runner owns its host process.
+  if (process.platform === "darwin") {
+    const normalUrl = page.url();
+    const mainWindow = await app.browserWindow(page);
+    const before = await mainWindow.evaluate((window) => window.getBounds());
+    const toggleLauncherComposer = () =>
+      app.evaluate(({ app }) => {
+        app.emit("open-url", { preventDefault: () => {} }, "slubcode://compose");
+      });
+    await toggleLauncherComposer();
+    const launcherEditor = page.locator('[data-testid="composer-editor"]:focus');
+    await launcherEditor.waitFor({ timeout: 15_000 });
+    await page.waitForURL(/#\/draft\//);
+    await page.keyboard.type("First keystrokes from the launcher");
+    if (!(await launcherEditor.innerText()).includes("First keystrokes from the launcher")) {
+      throw new Error("Launcher lost the first keystrokes");
+    }
+    const compact = await mainWindow.evaluate((window) => window.getBounds());
+    if (compact.width > 900 || compact.height > 540) {
+      throw new Error("Launcher did not resize the desktop window");
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForURL(normalUrl);
+    const restored = await mainWindow.evaluate((window) => window.getBounds());
+    if (JSON.stringify(restored) !== JSON.stringify(before)) {
+      throw new Error("Launcher did not restore the desktop window bounds");
+    }
+    await toggleLauncherComposer();
+    await launcherEditor.waitFor({ timeout: 15_000 });
+    if (!(await launcherEditor.innerText()).includes("First keystrokes from the launcher")) {
+      throw new Error("Launcher did not resume its draft");
+    }
+    await toggleLauncherComposer();
+    await page.waitForURL(normalUrl);
+    console.log("LAUNCHER COMPOSER focus, keystrokes, Escape, bounds and draft resume");
+  }
 
   // Alpha window: a deep link opens it once, the menu reuses it, and an alpha ship reloads only it.
   const mainUrl = page.url();

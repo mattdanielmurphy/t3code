@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 61 features covering 245 upstream overrides.
+Pinned to T3 v0.1.13: 62 features covering 246 upstream overrides.
 
 ## Delegated task check-ins and deadlines
 
@@ -170,7 +170,7 @@ Opens ChatGPT in a dedicated panel from the toolbar or macOS app menu. Sign-in l
 - **Upstream overrides:**
   - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 8 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu..
   - `apps/desktop/src/preview/Manager.ts`: 9 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page. Route Dot’s thread links in Slub and keep its menu shortcut available inside a guest..
-  - `apps/web/src/routes/__root.tsx`: 6 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
+  - `apps/web/src/routes/__root.tsx`: 9 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
   - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Give ChatGPT Voice a Mac toolbar entry. Keep Hootie’s ChatGPT guest alive while navigating between threads..
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: 3 exact edits. Keep the standalone ChatGPT Voice and Dot browsers local, without reporting their URLs or titles to a thread..
   - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone ChatGPT Voice and Dot tabs are never attached to a Slub thread..
@@ -201,7 +201,7 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 21 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
-  - `apps/desktop/src/app/DesktopClerk.ts`: 5 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
+  - `apps/desktop/src/app/DesktopClerk.ts`: 9 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
 - **Upstream code it imports:**
   - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`
   - `apps/web/src/components/ui/button.tsx`: `Button`
@@ -326,7 +326,7 @@ On first run, picks a dictation engine automatically (saved Groq key, then OpenR
 - **Overlaps upstream:** Voice settings defaults and onboarding
 - **Slub files:** `Bootstrap.tsx`, `firstRun.ts`, `useFirstRunDictation.ts`
 - **Upstream overrides:**
-  - `apps/web/src/routes/__root.tsx`: 6 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
+  - `apps/web/src/routes/__root.tsx`: 9 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
 - **Upstream code it imports:**
   - `apps/web/src/hooks/useTheme.ts`: `refreshTheme`, `default`
   - `apps/web/src/speech/appleSpeech.ts`: `useAppleSpeechLocales`
@@ -421,7 +421,7 @@ Keeps the app's data in ~/.slub instead of ~/.t3 and opens slubcode:// links the
 - **Overlaps upstream:** Desktop data location and app links
 - **Upstream overrides:**
   - `apps/desktop/src/app/DesktopStatePaths.ts`: 1 exact edit. Slub keeps its data in ~/.slub.
-  - `apps/desktop/src/app/DesktopClerk.ts`: 5 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
+  - `apps/desktop/src/app/DesktopClerk.ts`: 9 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
 - **Keywords the audit matches:** slub home, .slub, T3CODE_HOME, slubcode, url scheme, deep link
 
 ## Sidebar cards with large project icons
@@ -465,7 +465,7 @@ A second desktop window (app menu **Open Alpha Window**, or `open -g slubcode://
 - **Upstream overrides:**
   - `apps/desktop/src/ipc/DesktopIpc.ts`: 2 exact edits. Trust the alpha window's renderer like the main window's.
   - `apps/desktop/src/ipc/methods/snapShot.ts`: 2 exact edits. Snapshots work from the alpha window as they do from the main window.
-  - `apps/desktop/src/app/DesktopClerk.ts`: 5 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
+  - `apps/desktop/src/app/DesktopClerk.ts`: 9 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
   - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 8 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu..
   - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Upstream code it imports:**
@@ -707,7 +707,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
   - `apps/web/src/components/ChatView.tsx`: 14 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
   - `apps/web/src/components/chat/ChatComposer.tsx`: 26 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 9 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
-  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 5 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/index.css`: 4 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerControl.tsx`: `ComposerControl`, `ComposerControlIcon`
@@ -931,7 +931,7 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
 - **Overlaps upstream:** Server service and worker, websocket method, MCP thread tools, thread header, thread menu, Settings, desktop link handling, iPhone thread header
 - **Slub files:** `asanaLinks.ts`, `asanaCore.ts`, `asanaContract.ts`, `asanaApi.ts`, `asanaServer.ts`, `asanaStore.ts`, `asanaPending.ts`, `AsanaBoard.tsx`, `mobile/AsanaHeader.tsx`
 - **Upstream overrides:**
-  - `apps/desktop/src/app/DesktopClerk.ts`: 5 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
+  - `apps/desktop/src/app/DesktopClerk.ts`: 9 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
   - `apps/desktop/src/preview/Manager.ts`: 9 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page. Route Dot’s thread links in Slub and keep its menu shortcut available inside a guest..
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
@@ -1136,7 +1136,7 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
 - **Overlaps upstream:** Composer editor, composer send path, new-thread bootstrap
 - **Slub files:** `ProjectTagExtension.tsx`, `projectTagDocument.ts`, `projectTags.ts`, `useProjectTagSend.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 5 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/composer-rich-text-doc.ts`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer.
   - `apps/web/src/components/chat/useComposerSend.ts`: 15 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
 - **Upstream code it imports:**
@@ -1288,9 +1288,10 @@ Keeps new-task drafts shared across web, desktop, and phone on their project ser
   - `packages/client-runtime/src/state/assets.ts`: `resolveAssetUrl`
   - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `AtomCommand`
   - `packages/contracts/src/chatAttachment.ts`: `ChatImageAttachment`, `ChatFileAttachment`
-  - `packages/contracts/src/index.ts`: `ProjectId`, `ThreadId`, `AuthEnvironmentMaintainScope`, `sessionGrantsScope`, `AuthSessionState`, `EnvironmentId`, `OrchestratorMcpFailure`
+  - `packages/contracts/src/index.ts`: `ProjectId`, `ThreadId`, `ComposerContextId`, `AuthEnvironmentMaintainScope`, `sessionGrantsScope`, `AuthSessionState`, `EnvironmentId`, `OrchestratorMcpFailure`
   - `packages/contracts/src/modelSelection.ts`: `ModelSelection`
   - `packages/contracts/src/providerPolicy.ts`: `RuntimeMode`, `ProviderInteractionMode`
+  - `packages/shared/src/composerContextReferences.ts`: `formatComposerContextHref`, `replaceComposerContextReferences`, `toKindScopedComposerContextId`
   - `packages/shared/src/telemetryId.ts`: `hashTelemetryId`
 - **Keywords the audit matches:** drafts, new task, sync, offline, attachments
 
@@ -1344,7 +1345,7 @@ The macOS desktop moves quota and active-thread context meters to the local Bott
 - **Slub files:** `bottomBarPresence.ts`, `useBottomBarPresence.ts`
 - **Upstream overrides:**
   - `apps/desktop/src/main.ts`: 1 exact edit. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
-  - `apps/desktop/src/preload.ts`: 1 exact edit. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
+  - `apps/desktop/src/preload.ts`: 2 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
   - `apps/web/src/components/chat/UsageStrip.tsx`: 3 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
   - `apps/web/src/components/chat/ThreadDetailsPanel.tsx`: 4 exact edits. Use the local Bottom Bar for quota and active thread context when it is available.
 - **Keywords the audit matches:** quota, Bottom Bar, usage strip
@@ -1508,6 +1509,30 @@ The workspace Compose action opens a draft with the keyboard ready. On a connect
   - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 4 exact edits. Stream opt-in Deepgram dictation from Slub Code.
   - `apps/mobile/src/features/threads/thread-list-v2-items.tsx`: 21 exact edits. Use compact single-line rows on iPhone and retain actionable thread metadata.
 - **Keywords the audit matches:** new thread, compose, no project, keyboard, thread list
+
+## Palette launcher composer
+
+The macOS Palette opens the real Slub Code draft composer with ⌥Space. The editor receives focus before the desktop window presents in compact form. Escape resumes the previous route, and a submitted draft opens its thread in the normal desktop window.
+
+- **ID:** `launcher-composer`
+- **Overlaps upstream:** desktop and web composer
+- **Slub files:** `launcherComposerContract.ts`, `launcherComposerWindow.ts`, `useLauncherComposer.ts`
+- **Upstream overrides:**
+  - `apps/desktop/src/app/DesktopClerk.ts`: 9 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
+  - `apps/desktop/src/preload.ts`: 2 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
+  - `apps/desktop/src/window/DesktopWindow.ts`: 6 exact edits. Present the current Slub renderer as the Palette composer without persisting temporary launcher bounds.
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 5 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/routes/__root.tsx`: 9 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
+- **Upstream code it imports:**
+  - `apps/web/src/components/ui/toast.tsx`: `toastManager`
+  - `apps/web/src/composerDraftStore.ts`: `DraftId`, `useComposerDraftStore`
+  - `apps/web/src/hooks/useHandleNewThread.ts`: `useNewThreadHandler`
+  - `apps/web/src/hooks/useScratchProject.ts`: `useScratchProject`
+  - `apps/web/src/state/entities.ts`: `readProjects`
+  - `apps/web/src/threadRoutes.ts`: `resolveThreadRouteTarget`
+  - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`
+  - `packages/client-runtime/src/state/projects.ts`: `isScratchProject`
+- **Keywords the audit matches:** quick compose, global shortcut, launcher
 
 ## Tooling (not features)
 

@@ -367,6 +367,18 @@
         {
           "before": "      <ThemeEditorHost />",
           "after": "      <ThemeEditorHost />\n      <ChatGptVoicePanel />"
+        },
+        {
+          "before": "import { AppSidebarLayout } from \"../components/AppSidebarLayout\";",
+          "after": "import { AppSidebarLayout } from \"../components/AppSidebarLayout\";\nimport { useLauncherComposer } from \"../../../slub/useLauncherComposer\";"
+        },
+        {
+          "before": "  if (pathname === GUEST_PAGE_PATH) return <Outlet />;",
+          "after": "  const launcherComposer = useLauncherComposer(primaryEnvironmentAuthenticated && pathname !== GUEST_PAGE_PATH);\n\n  if (pathname === GUEST_PAGE_PATH) return <Outlet />;"
+        },
+        {
+          "before": "<AppSidebarLayout showSidebar={!isWelcome}>",
+          "after": "<AppSidebarLayout showSidebar={!isWelcome && !launcherComposer}>"
         }
       ]
     },
@@ -993,6 +1005,22 @@
         {
           "before": "      handleOpenUrl = (url) =>\n        startProviderAuthHandoff(url) ||",
           "after": "      setAlphaWindowOpener((focus) => {\n        void runPromise(\n          openAlphaWindow({\n            isDevelopment: environment.isDevelopment,\n            platform: environment.platform,\n            preloadPath: environment.preloadPath,\n            openExternal: (url) => void runPromise(shell.openExternal(url)),\n            focus,\n          }).pipe(\n            Effect.catchCause((cause) => Effect.logWarning(\"Could not open the alpha window\", cause)),\n          ),\n        );\n      });\n      handleOpenUrl = (url) =>\n        openAlphaWindowLink(url) ||\n        startProviderAuthHandoff(url) ||"
+        },
+        {
+          "before": "import { createClerkBridge } from \"@clerk/electron\";",
+          "after": "import { createClerkBridge } from \"@clerk/electron\";\nimport { openLauncherComposerLink } from \"../../../slub/launcherComposerWindow.ts\";"
+        },
+        {
+          "before": "      const args = yield* HostProcess.Arguments;\n      args.some((value) => startProviderAuthHandoff(value) || openAppLink(value));",
+          "after": "      const args = yield* HostProcess.Arguments;\n      args.some((value) => openLauncherComposerLink(value, environment.platform) || startProviderAuthHandoff(value) || openAppLink(value));"
+        },
+        {
+          "before": "      handleOpenUrl = (url) =>\n        openAlphaWindowLink(url) ||",
+          "after": "      handleOpenUrl = (url) =>\n        openLauncherComposerLink(url, environment.platform) ||\n        openAlphaWindowLink(url) ||"
+        },
+        {
+          "before": "              startProviderAuthHandoff(value) || resumeProviderAuth(value) || openAppLink(value),",
+          "after": "              openLauncherComposerLink(value, environment.platform) || startProviderAuthHandoff(value) || resumeProviderAuth(value) || openAppLink(value),"
         }
       ]
     },
@@ -4645,6 +4673,14 @@
       "edits": [
         {
           "before": "import { useNativeFileDrag } from \"../useNativeFileDrag\";",
+          "after": "import { dispatchLauncherEditorEscape } from \"../../../slub/useLauncherComposer\";\nimport { useNativeFileDrag } from \"../useNativeFileDrag\";"
+        },
+        {
+          "before": "          const handled = handler(event.key, event);",
+          "after": "          const handled = handler(event.key, event) || dispatchLauncherEditorEscape(event);"
+        },
+        {
+          "before": "import { useNativeFileDrag } from \"../useNativeFileDrag\";",
           "after": "import { useNativeFileDrag } from \"../useNativeFileDrag\";\nimport { ProjectTagExtension } from \"../../../slub/ProjectTagExtension\";"
         },
         {
@@ -5167,6 +5203,10 @@
         {
           "before": "contextBridge.exposeInMainWorld(\"desktopBridge\", {",
           "after": "contextBridge.exposeInMainWorld(\"slubBottomBar\", {\n  isPresent: () => ipcRenderer.invoke(\"slub:bottom-bar-present\"),\n  context: (reading: unknown) => ipcRenderer.invoke(\"slub:bottom-bar-context\", reading),\n});\n\ncontextBridge.exposeInMainWorld(\"desktopBridge\", {"
+        },
+        {
+          "before": "contextBridge.exposeInMainWorld(\"desktopBridge\", {",
+          "after": "contextBridge.exposeInMainWorld(\"slubLauncherComposer\", {\n  onRequest: (receive: (action: \"open\" | \"close\") => void) => {\n    const listener = (_event: unknown, action: unknown) => {\n      if (action === \"open\" || action === \"close\") receive(action);\n    };\n    ipcRenderer.on(\"slub:launcher-composer-request\", listener);\n    return () => ipcRenderer.removeListener(\"slub:launcher-composer-request\", listener);\n  },\n  report: (state: unknown) => ipcRenderer.send(\"slub:launcher-composer-state\", state),\n});\n\ncontextBridge.exposeInMainWorld(\"desktopBridge\", {"
         }
       ]
     },
@@ -6091,6 +6131,37 @@
         {
           "before": "  const textGeneration: ProviderInstance[\"textGeneration\"] = {",
           "after": "  const textGeneration: ProviderInstance[\"textGeneration\"] & Pick<typeof nativeGeneration, \"classifyText\"> = {\n    classifyText: (value) => protect(\"classifyText\", nativeGeneration.classifyText(value)),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/desktop/src/window/DesktopWindow.ts",
+      "blob": "0b635528a3cbe6ebf707ce9bf32ed6f95ecb20e6",
+      "reason": "Present the current Slub renderer as the Palette composer without persisting temporary launcher bounds",
+      "edits": [
+        {
+          "before": "import * as Electron from \"electron\";",
+          "after": "import * as Electron from \"electron\";\nimport { installLauncherComposerWindow, launcherComposerDefersReveal, launcherComposerOwnsBounds, setLauncherComposerWindowCreator } from \"../../../slub/launcherComposerWindow.ts\";"
+        },
+        {
+          "before": "    const scheduleBoundsPersist = () => {\n",
+          "after": "    const scheduleBoundsPersist = () => {\n      if (launcherComposerOwnsBounds(window)) return;\n"
+        },
+        {
+          "before": "    const readPersistableState = () => {\n",
+          "after": "    const readPersistableState = () => {\n      if (launcherComposerOwnsBounds(window)) return null;\n"
+        },
+        {
+          "before": "      if (persistedSettings.mainWindowMaximized) window.maximize();\n      yield* electronWindow.reveal(window);",
+          "after": "      if (!launcherComposerOwnsBounds(window) && persistedSettings.mainWindowMaximized) window.maximize();\n      if (!launcherComposerDefersReveal(window)) yield* electronWindow.reveal(window);"
+        },
+        {
+          "before": "    yield* electronWindow.setMain(window);\n",
+          "after": "    yield* electronWindow.setMain(window);\n    if (environment.platform === \"darwin\") {\n      installLauncherComposerWindow(window, () => void runPromise(electronWindow.reveal(window)));\n    }\n"
+        },
+        {
+          "before": "  const showConnectingSplash = Effect.gen(function* () {",
+          "after": "  if (environment.platform === \"darwin\") {\n    setLauncherComposerWindowCreator(() => void runPromise(createMainIfBackendReady.pipe(Effect.ignoreCause)));\n  }\n\n  const showConnectingSplash = Effect.gen(function* () {"
         }
       ]
     }

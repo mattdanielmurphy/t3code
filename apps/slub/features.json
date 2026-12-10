@@ -1311,6 +1311,29 @@
         "apps/mobile/src/features/threads/thread-list-v2-items.tsx"
       ],
       "keywords": ["new thread", "compose", "no project", "keyboard", "thread list"]
+    },
+    {
+      "id": "launcher-composer",
+      "name": "Palette launcher composer",
+      "summary": "The macOS Palette opens the real Slub Code draft composer with ⌥Space. The editor receives focus before the desktop window presents in compact form. Escape resumes the previous route, and a submitted draft opens its thread in the normal desktop window.",
+      "area": "desktop and web composer",
+      "files": [
+        "launcherComposerContract.ts",
+        "launcherComposerWindow.ts",
+        "useLauncherComposer.ts"
+      ],
+      "upstream": [
+        "apps/desktop/src/app/DesktopClerk.ts",
+        "apps/desktop/src/preload.ts",
+        "apps/desktop/src/window/DesktopWindow.ts",
+        "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
+        "apps/web/src/routes/__root.tsx"
+      ],
+      "keywords": [
+        "quick compose",
+        "global shortcut",
+        "launcher"
+      ]
     }
   ]
 }

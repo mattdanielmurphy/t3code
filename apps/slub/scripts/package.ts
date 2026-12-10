@@ -170,6 +170,7 @@ for (const [key, value] of Object.entries({
 }))
   command("/usr/libexec/PlistBuddy", ["-c", `Set :${key} ${value}`, info]);
 // Claim t3code:// (sign-in callbacks, so the old T3 Code app stays asleep) and Slub's own slubcode://.
+command("/usr/libexec/PlistBuddy", ["-c", "Add :SlubLauncherComposer bool true", info]);
 command("/usr/libexec/PlistBuddy", [
   "-c",
   "Add :CFBundleURLTypes array",
