@@ -76,26 +76,24 @@ function Selection(props: {
   );
 }
 
-it("keeps Cite first, focuses it with Tab and dismisses the whole toolbar with Escape", async () => {
+it("keeps Comment first, focuses it with Tab and dismisses the whole toolbar with Escape", async () => {
   await using screen = await render(<Selection />);
   await userEvent.tripleClick(screen.getByText("Please improve the search"));
   await expect.element(page.getByRole("toolbar", { name: "Selection actions" })).toBeVisible();
   expect(
     [...document.querySelectorAll('[role="toolbar"] button')].map((button) => button.textContent),
-  ).toEqual(["Cite", "Side agent", "Send to"]);
+  ).toEqual(["Comment", "Side agent", "Send to"]);
   await userEvent.keyboard("{Tab}");
-  await expect
-    .element(page.getByRole("button", { name: "Cite selection in composer" }))
-    .toHaveFocus();
+  await expect.element(page.getByRole("button", { name: "Comment on selection" })).toHaveFocus();
   await userEvent.keyboard("{Escape}");
   await expect.element(page.getByRole("toolbar")).not.toBeInTheDocument();
 });
 
-it("still inserts Cite with the captured source anchor", async () => {
+it("opens a comment with the captured source anchor", async () => {
   const cite = vi.fn(() => true);
   await using screen = await render(<Selection onCite={cite} />);
   await userEvent.tripleClick(screen.getByText("Please improve the search"));
-  await userEvent.click(page.getByRole("button", { name: "Cite selection in composer" }));
+  await userEvent.click(page.getByRole("button", { name: "Comment on selection" }));
   expect(cite).toHaveBeenCalledWith(
     expect.objectContaining({ text: "Please improve the search" }),
     expect.objectContaining({ source: expect.any(HTMLElement), range: expect.any(Range) }),

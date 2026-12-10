@@ -38,7 +38,10 @@ async function openComposer(name: string) {
   const thread = threadWithHistory(`project-tags-${name}`, 1);
   const environment = installFakeEnvironment([thread], {
     acceptCommands: true,
-    extraProjects: [{ id: ProjectId.make("project-music"), title: "Music Connect" }],
+    extraProjects: [
+      { id: ProjectId.make("project-music"), title: "Music Connect" },
+      { id: ProjectId.make("project-notes"), title: "Notes" },
+    ],
   });
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
@@ -72,26 +75,47 @@ it("opens the project menu only for # plus a letter, and Escape closes it", asyn
 });
 
 it.each(["Enter", "Tab"])(
-  "%s accepts a project and Enter extends or ends the block",
+  "%s accepts a destination and Shift+Enter continues the block",
   async (key) => {
     const { editor, app, environment } = await openComposer(`chip-${key}`);
     using _environment = environment;
     await using _app = app;
     await userEvent.keyboard("#mc");
     await expect.element(page.getByRole("option", { name: "Music Connect" })).toBeVisible();
-    await userEvent.keyboard(`{${key}}`);
+    await userEvent.keyboard(`{${key}}fix audio{Shift>}{Enter}{/Shift}and levels`);
     await expect.poll(() => chips(editor).length).toBe(1);
-    await userEvent.keyboard("fix audio{Enter}");
-    await expect.poll(() => chips(editor).length).toBe(2);
-    await userEvent.keyboard("and levels{Enter}");
-    await expect.poll(() => chips(editor).length).toBe(3);
-    await userEvent.keyboard("{Enter}");
-    await expect.poll(() => chips(editor).length).toBe(2);
-    await userEvent.keyboard("for me");
+    expect(editor.element().querySelectorAll("[data-project-tag-block]")).toHaveLength(2);
+    await userEvent.keyboard("{Shift>}{Enter}{Enter}{/Shift}for me");
     expect(editor.element().textContent).toContain("for me");
     expect(editor.element().querySelectorAll("[data-project-tag-block]")).toHaveLength(2);
   },
 );
+
+it("changes an existing destination for its entire tagged block", async () => {
+  const { editor, app, environment } = await openComposer("retarget");
+  using _environment = environment;
+  await using _app = app;
+  const launches: unknown[] = [];
+  using _launch = answerRpc(ORCHESTRATION_V2_WS_METHODS.launchThread, (input) => {
+    launches.push(input);
+    return Effect.never;
+  });
+  await userEvent.keyboard("#mc");
+  await expect.element(page.getByRole("option", { name: "Music Connect" })).toBeVisible();
+  await userEvent.keyboard("{Tab}fix audio{Shift>}{Enter}{/Shift}and levels");
+  await userEvent.click(editor.getByRole("button", { name: "Change destination: Music Connect" }));
+  await userEvent.click(page.getByText("Notes", { exact: true }).last());
+  await expect
+    .element(editor.getByRole("button", { name: "Change destination: Notes" }))
+    .toBeVisible();
+  await expect.element(editor).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(launches).toHaveLength(1));
+  expect(launches[0]).toMatchObject({
+    projectId: "project-notes",
+    initialMessage: { text: "fix audio\nand levels" },
+  });
+});
 
 it("sends the tagged part to a new thread in its project and marks it in the current thread", async () => {
   const { editor, app, environment } = await openComposer("send");
@@ -104,7 +128,7 @@ it("sends the tagged part to a new thread in its project and marks it in the cur
   });
   await userEvent.keyboard("hello there{Shift>}{Enter}{/Shift}#mc");
   await expect.element(page.getByRole("option", { name: "Music Connect" })).toBeVisible();
-  await userEvent.keyboard("{Enter}fix audio{Enter}{Enter}bye");
+  await userEvent.keyboard("{Enter}fix audio{Shift>}{Enter}{Enter}{/Shift}bye");
   await expect.poll(() => chips(editor).length).toBe(1);
   await userEvent.keyboard("{Enter}");
   await vi.waitFor(() => expect(launches).toHaveLength(1));
@@ -163,7 +187,7 @@ it("routes Shift+Enter lines and their pasted screenshot together", async () => 
     );
   await expect.element(editor.getByText("screenshot.png")).toBeVisible();
   expect(chips(editor)).toHaveLength(1);
-  await userEvent.keyboard("{Enter}{Enter}{Enter}");
+  await userEvent.keyboard("{Enter}");
   await vi.waitFor(() => expect(launches).toHaveLength(1));
   const { text, attachments, context } = launches[0]!.initialMessage;
   expect(attachments).toHaveLength(1);
@@ -184,4 +208,68 @@ it("sends an untagged message exactly as before", async () => {
   const dispatched = JSON.stringify(dispatchedCommands());
   expect(dispatched).not.toContain("Sent to");
   expect(dispatched).not.toContain("project-music");
+});
+
+it("opens a shared editor on typed selection and saves a pasted screenshot with the comment", async () => {
+  const { editor, app, environment, thread } = await openComposer("citation");
+  using _environment = environment;
+  await using _app = app;
+  await userEvent.keyboard("Keep this draft. ");
+  const answer = page.getByText(`Answer 0 for ${thread.id}.`);
+  await userEvent.tripleClick(answer);
+  await expect.element(page.getByRole("button", { name: "Comment on selection" })).toBeVisible();
+  await userEvent.keyboard("F");
+  const comment = page.getByRole("textbox", { name: "Comment on selected text" });
+  await expect.element(comment).toHaveFocus();
+  await expect.poll(() => comment.element().getBoundingClientRect().width).toBeGreaterThan(300);
+  await expect.element(editor).not.toBeVisible();
+  await userEvent.keyboard("ix this");
+  await expect.element(comment).toHaveTextContent("Fix this");
+  const canvas = document.createElement("canvas");
+  canvas.getContext("2d")!.fillRect(0, 0, 20, 20);
+  const png = await new Promise<Blob>((resolve) => canvas.toBlob((blob) => resolve(blob!)));
+  const data = new DataTransfer();
+  data.items.add(new File([png], "comment.png", { type: "image/png" }));
+  comment
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  await expect.element(page.getByRole("img", { name: "comment.png" })).toBeVisible();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(comment).not.toBeInTheDocument();
+  await expect.element(editor).toBeVisible();
+  await expect.poll(() => editor.element().textContent).toContain("Keep this draft.");
+  await expect
+    .element(editor.getByRole("button", { name: /Image attachment, comment\.png/ }))
+    .toBeVisible();
+  await userEvent.click(editor.getByRole("button", { name: "Edit citation comment" }));
+  await expect.element(comment).toHaveTextContent("Fix this");
+  await expect.element(comment).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(comment).not.toBeInTheDocument();
+});
+
+it("folds the composer while reading and peeks on hover", async () => {
+  await page.viewport(1280, 900);
+  const { editor, app, environment, thread } = await openComposer("fold");
+  using _environment = environment;
+  await using _app = app;
+  const chrome = editor.element().closest("[data-chat-composer-form]")!;
+  const footer = chrome.querySelector<HTMLElement>("[data-chat-composer-footer]")!;
+  await userEvent.click(page.getByText(`Answer 0 for ${thread.id}.`));
+  await expect.poll(() => chrome.getAttribute("data-slub-composer-fold")).toBe("resting");
+  expect(footer.getBoundingClientRect().height).toBe(0);
+  await userEvent.hover(editor);
+  await expect.poll(() => footer.getBoundingClientRect().height).toBeGreaterThan(0);
+  await userEvent.click(editor);
+  await expect.poll(() => chrome.getAttribute("data-slub-composer-fold")).toBe("peek");
+  await userEvent.keyboard("Typing");
+  await expect.poll(() => chrome.getAttribute("data-slub-composer-fold")).toBe("editing");
+  await userEvent.click(page.getByText(`Answer 0 for ${thread.id}.`));
+  await expect.poll(() => chrome.getAttribute("data-slub-composer-fold")).toBe("resting");
+  await userEvent.click(editor);
+  await expect.poll(() => chrome.getAttribute("data-slub-composer-fold")).toBe("peek");
+  await userEvent.keyboard(" again");
+  await expect.poll(() => chrome.getAttribute("data-slub-composer-fold")).toBe("editing");
 });

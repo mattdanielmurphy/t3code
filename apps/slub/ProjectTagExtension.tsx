@@ -8,8 +8,12 @@ import {
   ReactRenderer,
   type NodeViewProps,
 } from "@tiptap/react";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ScopedProjectRef } from "@t3tools/contracts";
 import { useGT } from "gt-react";
+import { useState } from "react";
+import { openCommandPalette } from "../web/src/commandPaletteBus";
+import { CommandDialog } from "../web/src/components/ui/command";
+import { SendTargetPicker } from "./SlubSendTarget";
 import { ProjectFavicon } from "../web/src/components/ProjectFavicon";
 import { readProjects, readThreadShells, useProjects } from "../web/src/state/entities";
 import { randomUUID } from "../web/src/lib/utils";
@@ -22,7 +26,14 @@ import {
 
 const NODE = "composer-project-tag";
 
-function ProjectTagChip({ node, extension }: NodeViewProps) {
+const openProjectPicker = openCommandPalette as (detail: {
+  readonly open: "add-project";
+  readonly onProjectPicked: (project: ScopedProjectRef) => Promise<void>;
+}) => void;
+
+function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
+  const gt = useGT();
+  const [open, setOpen] = useState(false);
   const projects = useProjects();
   const project = projects.find(
     (entry) =>
@@ -31,19 +42,81 @@ function ProjectTagChip({ node, extension }: NodeViewProps) {
   if (node.attrs.continuation) {
     return <NodeViewWrapper as="span" className="inline-block w-0" aria-hidden="true" />;
   }
+  const changeProject = (projectId: string, name: string) => {
+    const pos = getPos();
+    if (pos === undefined || !editor.isEditable) return;
+    const current = editor.state.doc.nodeAt(pos);
+    if (current?.type.name !== NODE || current.attrs.blockId !== node.attrs.blockId) return;
+    const blockId = String(current.attrs.blockId);
+    const tr = editor.state.tr;
+    editor.state.doc.descendants((candidate, offset) => {
+      if (candidate.type.name !== NODE || candidate.attrs.blockId !== blockId) return;
+      const tag: ProjectTag = {
+        blockId,
+        projectId,
+        name,
+        ...(candidate.attrs.continuation ? { continuation: true } : {}),
+      };
+      tr.setNodeMarkup(offset, undefined, {
+        ...candidate.attrs,
+        ...tag,
+        source: projectTagSource(tag),
+      });
+    });
+    editor.view.dispatch(tr);
+  };
+  const pickProject = (ref: ScopedProjectRef) => {
+    const picked = readProjects().find(
+      (project) => project.id === ref.projectId && project.environmentId === ref.environmentId,
+    );
+    if (picked && picked.environmentId === extension.options.environmentId) {
+      changeProject(picked.id, picked.title);
+    }
+  };
   return (
     <NodeViewWrapper
       as="span"
       className="inline-flex select-none align-baseline"
       contentEditable={false}
     >
-      <span
+      <button
+        type="button"
         data-project-tag-chip=""
-        className="mx-0.5 inline-flex max-w-full items-center gap-1 rounded border border-border bg-muted px-1 text-sm text-foreground"
+        aria-label={gt("Change destination: {name}", { name: String(node.attrs.name) })}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        disabled={!editor.isEditable}
+        className="mx-0.5 inline-flex max-w-full items-center gap-1 rounded border border-border bg-muted px-1 text-sm text-foreground enabled:cursor-pointer enabled:hover:border-foreground/50"
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => setOpen(true)}
       >
         {project ? <ProjectFavicon project={project} className="size-3.5" /> : null}#
         {String(node.attrs.name)}
-      </span>
+      </button>
+      {open ? (
+        <CommandDialog open onOpenChange={setOpen}>
+          <SendTargetPicker
+            environmentId={extension.options.environmentId}
+            chosenProjectId={String(node.attrs.projectId)}
+            leadingItems={[]}
+            onPick={(choice) => {
+              if (choice.kind === "project") pickProject(choice.project);
+            }}
+            onNewProject={() =>
+              openProjectPicker({
+                open: "add-project",
+                onProjectPicked: async (ref) => pickProject(ref),
+              })
+            }
+            onClose={() => {
+              setOpen(false);
+              requestAnimationFrame(() => {
+                if (!editor.isDestroyed && editor.isEditable) editor.view.focus();
+              });
+            }}
+          />
+        </CommandDialog>
+      ) : null}
     </NodeViewWrapper>
   );
 }
@@ -104,7 +177,10 @@ function lineTag(view: EditorView) {
   return null;
 }
 
-export const ProjectTagExtension = Node.create<{ environmentId: EnvironmentId | null }>({
+export const ProjectTagExtension = Node.create<{
+  environmentId: EnvironmentId | null;
+  onEnter?: (event: KeyboardEvent) => boolean;
+}>({
   name: NODE,
   group: "inline",
   inline: true,
@@ -128,7 +204,8 @@ export const ProjectTagExtension = Node.create<{ environmentId: EnvironmentId | 
   addNodeView: () => ReactNodeViewRenderer(ProjectTagChip),
   addProseMirrorPlugins() {
     const editor = this.editor;
-    const environmentId = this.options.environmentId;
+    const { environmentId, onEnter } = this.options;
+    if (!environmentId) return [];
     let renderer: ReactRenderer | null = null;
     let projects: TagProject[] = [];
     let selected = 0;
@@ -214,14 +291,15 @@ export const ProjectTagExtension = Node.create<{ environmentId: EnvironmentId | 
               }
               const tag = lineTag(view);
               if (!tag || event.key !== "Enter") return false;
+              if (!event.shiftKey && onEnter?.(event)) {
+                event.preventDefault();
+                event.stopPropagation();
+                return true;
+              }
               event.preventDefault();
               event.stopPropagation();
               const { $from } = view.state.selection;
-              if (
-                !event.shiftKey &&
-                $from.parent.textContent.trim() === "" &&
-                $from.parent.childCount === 1
-              ) {
+              if ($from.parent.textContent.trim() === "" && $from.parent.childCount === 1) {
                 view.dispatch(
                   view.state.tr.delete($from.start() + tag.offset, $from.start() + tag.offset + 1),
                 );
@@ -234,9 +312,7 @@ export const ProjectTagExtension = Node.create<{ environmentId: EnvironmentId | 
                   return;
                 }
                 const start = nextLine.start();
-                const nextTag: ProjectTag = event.shiftKey
-                  ? { ...tag.tag, continuation: true }
-                  : tag.tag;
+                const nextTag: ProjectTag = { ...tag.tag, continuation: true };
                 tr.insert(
                   start,
                   tr.doc.type.schema.nodes[NODE]!.create({

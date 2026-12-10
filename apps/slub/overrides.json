@@ -2764,6 +2764,70 @@
         {
           "before": "            projectId={activeProjectId}\n            onSendAnyway={() => {",
           "after": "            projectId={activeProjectId}\n            onAnsweredInMessage={\n              composerSendState.hasSendableContent\n                ? () => submitComposerStable(undefined, undefined, undefined, { confirmQuestionReply: true })\n                : undefined\n            }\n            onSendAnyway={() => {"
+        },
+        {
+          "before": "  const [isComposerFocused, setIsComposerFocused] = useState(false);",
+          "after": "  const [isComposerFocused, setIsComposerFocused] = useState(false);\n  const [desktopComposerInteraction, setDesktopComposerInteraction] = useState<\"resting\" | \"peek\" | \"editing\">(\"resting\");\n  const peekDesktopComposer = () => setDesktopComposerInteraction((mode) => mode === \"resting\" ? \"peek\" : mode);\n  const [citationEditorOpen, setCitationEditorOpen] = useState(false);\n  const setCitationEditorOpenStable = useStableCallback((open: boolean) => {\n    setCitationEditorOpen(open);\n    if (!open && citationEditorOpen) peekDesktopComposer();\n  });"
+        },
+        {
+          "before": "  const showCollapsedMobilePromptRow = isComposerCollapsedMobile;",
+          "after": "  const showCollapsedMobilePromptRow = isComposerCollapsedMobile && !citationEditorOpen;"
+        },
+        {
+          "before": "  const submitCitationAndSendStable = useStableCallback(submitCitationAndSend);",
+          "after": "  const addCitationImagesStable = useStableCallback((images: File[]) => {\n    void addComposerAttachments(images, { selection: composerEditorRef.current?.readSelectionRange() ?? { start: promptRef.current.length, end: promptRef.current.length } });\n  });\n  const submitCitationAndSendStable = useStableCallback((images?: File[]) => {\n    if (!images?.length) return submitCitationAndSend();\n    const target = attachmentTargetKey;\n    void addComposerAttachments(images, { selection: composerEditorRef.current?.readSelectionRange() ?? { start: promptRef.current.length, end: promptRef.current.length } }).then((attached) => {\n      if (attached && composerMountedRef.current && target === attachmentTargetKeyRef.current) {\n        submitCitationAfterImages();\n      }\n    });\n    return true;\n  });\n  const submitCitationAfterImages = useStableCallback(submitCitationAndSend);"
+        },
+        {
+          "before": "    if (!isMobileViewport || mobileComposerExpandInFlightRef.current) {",
+          "after": "    if (mobileComposerExpandInFlightRef.current) {"
+        },
+        {
+          "before": "      setIsComposerFocused(false);\n    });",
+          "after": "      setIsComposerFocused(false);\n      setDesktopComposerInteraction(\"resting\");\n    });"
+        },
+        {
+          "before": "      data-chat-composer-form=\"true\"",
+          "after": "      data-chat-composer-form=\"true\"\n      data-slub-commenting={citationEditorOpen || undefined}\n      data-slub-composer-fold={\n        !isMobileViewport && routeKind === \"server\" && !forceExpandedOnMobile &&\n        !projectSelectionRequired && pendingUserInputs.length === 0 &&\n        !isEditingQueuedMessage && speechInput.state.phase === \"idle\"\n          ? isComposerFocused ? desktopComposerInteraction : \"resting\"\n          : undefined\n      }\n      onPointerDownCapture={(event) => {\n        if (event.target instanceof Element && event.target.closest('[data-chat-composer-main-surface]')) {\n          peekDesktopComposer();\n        }\n      }}\n      onInputCapture={(event) => {\n        if (event.target instanceof Element && event.target.closest('[data-testid=\"composer-editor\"]')) {\n          setDesktopComposerInteraction(\"editing\");\n        }\n      }}"
+        },
+        {
+          "before": "                    onCitationSubmitAndSend={submitCitationAndSendStable}",
+          "after": "                    onCitationSubmitAndSend={submitCitationAndSendStable}\n                    onCitationAttachImages={addCitationImagesStable}\n                    onCitationOpenChange={setCitationEditorOpenStable}"
+        },
+        {
+          "before": "        <ComposerSurface.Main\n",
+          "after": "        {citationEditorOpen ? (\n          <div className=\"surface-glass rounded-2xl border border-border/50 px-3 py-1 text-xs text-muted-foreground\">\n            {gt(\"Commenting on selected text\")}\n          </div>\n        ) : null}\n        <ComposerSurface.Main\n"
+        },
+        {
+          "before": "          data-inline-resting-controls=\"true\"",
+          "after": "          data-inline-resting-controls=\"true\"\n          // Retain the citation node view so its portalled editor stays mounted.\n          style={citationEditorOpen ? { position: \"absolute\", insetInline: 0, top: 0, height: 0, overflow: \"clip\" } : undefined}"
+        },
+        {
+          "before": "            data-chat-composer-surface=\"true\"",
+          "after": "            data-chat-composer-surface=\"true\"\n            aria-hidden={citationEditorOpen || undefined}"
+        },
+        {
+          "before": "      onFocusCapture={(event) => {\n        const activeElement = event.target;",
+          "after": "      onFocusCapture={(event) => {\n        const activeElement = event.target;\n        if (!event.currentTarget.contains(activeElement)) return;"
+        },
+        {
+          "before": "    setIsComposerModelPickerOpen(true);\n  };\n  const openModelPickerStable",
+          "after": "    peekDesktopComposer();\n    setIsComposerFocused(true);\n    setIsComposerModelPickerOpen(true);\n  };\n  const openModelPickerStable"
+        },
+        {
+          "before": "      citeAssistantText: (citation, sourceAnchor) =>\n        insertComposerTextStable(",
+          "after": "      citeAssistantText: (citation, sourceAnchor) =>\n        pendingUserInputs.length === 0 && insertComposerTextStable("
+        },
+        {
+          "before": "import { ComposerSurface } from \"./ComposerSurface\";",
+          "after": "import \"../../../../slub/overrides/composerFolding.css\";\nimport { ComposerSurface } from \"./ComposerSurface\";"
+        },
+        {
+          "before": "    const inserted = insertComposerText(text, \"end\", options);\n    if (inserted && isComposerCollapsedMobile)",
+          "after": "    const inserted = insertComposerText(text, \"end\", options);\n    if (inserted) setDesktopComposerInteraction(\"editing\");\n    if (inserted && isComposerCollapsedMobile)"
+        },
+        {
+          "before": "          <div className=\"surface-glass rounded-2xl border border-border/50 px-3 py-1 text-xs text-muted-foreground\">\n            {gt(\"Commenting on selected text\")}",
+          "after": "          <div data-slub-comment-banner className=\"surface-glass rounded-2xl border border-border/50 px-3 py-1 text-xs text-muted-foreground\">\n            {gt(\"Commenting on selected text\")}"
         }
       ]
     },
@@ -4690,6 +4754,46 @@
         {
           "before": "min-h-[calc(2lh+--spacing(2))]",
           "after": "min-h-[calc(1lh+--spacing(2))]"
+        },
+        {
+          "before": "  onCitationSubmitAndSend?: () => boolean;",
+          "after": "  onCitationSubmitAndSend?: (images?: File[]) => boolean;\n  onCitationAttachImages?: (images: File[]) => void;\n  onCitationOpenChange?: (open: boolean) => void;\n  editorTestId?: string;\n  ariaInvalid?: boolean;"
+        },
+        {
+          "before": "  onSubmitAndSend: () => boolean;",
+          "after": "  onSubmitAndSend: (images?: File[]) => boolean;\n  onAttachImages?: ((images: File[]) => void) | undefined;"
+        },
+        {
+          "before": "          onSave: onSaveComment,\n",
+          "after": "          onSave: (comment, images) => {\n            if (!onSaveComment(comment)) return false;\n            if (images?.length) commentContext.onAttachImages?.(images);\n            return true;\n          },\n"
+        },
+        {
+          "before": "          onSaveAndSend: (comment) => {",
+          "after": "          onSaveAndSend: (comment, images) => {"
+        },
+        {
+          "before": "            sentRef.current = commentContext.onSubmitAndSend();",
+          "after": "            sentRef.current = commentContext.onSubmitAndSend(images);"
+        },
+        {
+          "before": "    onCitationDraftSave,\n    onPaste,",
+          "after": "    onCitationDraftSave,\n    onCitationAttachImages,\n    onCitationOpenChange,\n    editorTestId,\n    ariaInvalid,\n    onPaste,"
+        },
+        {
+          "before": "  const citationCommentActions = {",
+          "after": "  const citationOpen = openCitation !== null;\n  useLayoutEffect(() => {\n    onCitationOpenChange?.(citationOpen);\n  }, [citationOpen, onCitationOpenChange]);\n  const citationCommentActions = {\n    onAttachImages: onCitationAttachImages,"
+        },
+        {
+          "before": "    \"data-testid\": \"composer-editor\",",
+          "after": "    \"data-testid\": editorTestId ?? \"composer-editor\",\n    ...(ariaInvalid ? { \"aria-invalid\": \"true\" } : {}),"
+        },
+        {
+          "before": "ProjectTagExtension.configure({ environmentId: environmentId || null })",
+          "after": "ProjectTagExtension.configure({\n        environmentId: literalText ? null : environmentId || null,\n        onEnter: (event) => readCallbacks().onCommandKeyDown?.(\"Enter\", event) ?? false,\n      })"
+        },
+        {
+          "before": "      saveCitationDraft(editor, previousSnapshot.value);\n      editor.commands.setContent",
+          "after": "      saveCitationDraft(editor, previousSnapshot.value);\n      if (!pendingCitation) setOpenCitation(null);\n      editor.commands.setContent"
         }
       ]
     },
@@ -4886,6 +4990,10 @@
         {
           "before": "  .messages-timeline-row-frame {",
           "after": "  /* LegendList clips paint at the row edge, where inline actions can overlap the row above. */\n  .messages-timeline-scroll div:has(> .messages-timeline-row-frame [data-slub-inline-code]:is(:hover, :focus-within)) {\n    contain: layout style !important;\n    z-index: 1;\n  }\n\n  .messages-timeline-row-frame {"
+        },
+        {
+          "before": "@import \"tailwindcss\";",
+          "after": "@import \"tailwindcss\";\n@source \"../../slub/CitationComposer.tsx\";\n@source \"../../slub/ProjectTagExtension.tsx\";"
         }
       ]
     },
@@ -4941,6 +5049,66 @@
         {
           "before": "        event.key !== \"Tab\" ||",
           "after": "        menuOpenRef.current ||\n        event.key !== \"Tab\" ||"
+        },
+        {
+          "before": "use, useEffect, useLayoutEffect",
+          "after": "use, useEffect, useEffectEvent, useLayoutEffect"
+        },
+        {
+          "before": "  const gt = useGT();",
+          "after": "  const gt = useGT();\n  const citeSelection = (firstCharacter?: string) => {\n    if (!selection || selection.citation.text.length > ASSISTANT_CITATION_MAX_TEXT_LENGTH) return false;\n    const citation = firstCharacter === undefined\n      ? selection.citation\n      : { ...selection.citation, comment: firstCharacter };\n    if (!onCite(citation, selection.sourceAnchor)) return false;\n    actionsRef.current?.cancel();\n    window.getSelection()?.removeAllRanges();\n    setSelection(null);\n    return true;\n  };\n  const typeComment = useEffectEvent((event: KeyboardEvent) => {\n    if (\n      !selection || menuOpenRef.current || event.defaultPrevented || event.isComposing ||\n      event.keyCode === 229 || event.ctrlKey || event.metaKey || event.altKey ||\n      Array.from(event.key).length !== 1 ||\n      (event.target instanceof Element &&\n        event.target.closest('input, textarea, select, [contenteditable=true], [role=\"dialog\"]'))\n    ) return;\n    if (citeSelection(event.key)) {\n      event.preventDefault();\n      event.stopPropagation();\n    }\n  });"
+        },
+        {
+          "before": "const update = (pointer: SelectionActionPoint | null) => {",
+          "after": "const update = () => {"
+        },
+        {
+          "before": "      const pointerOnText =\n        pointer !== null &&\n        Array.from(rects).some(\n          (line) =>\n            pointer.x >= line.left - 8 &&\n            pointer.x <= line.right + 8 &&\n            pointer.y >= line.top - 8 &&\n            pointer.y <= line.bottom + 8,\n        );\n",
+          "after": ""
+        },
+        {
+          "before": "          pointer: pointerOnText ? pointer : null,",
+          "after": "          pointer: null,"
+        },
+        {
+          "before": "    if (!backgroundThread) document.addEventListener(\"keydown\", focusActions, true);",
+          "after": "    if (!backgroundThread) {\n      document.addEventListener(\"keydown\", focusActions, true);\n      document.addEventListener(\"keydown\", typeComment, true);\n    }"
+        },
+        {
+          "before": "      document.removeEventListener(\"keydown\", focusActions, true);",
+          "after": "      document.removeEventListener(\"keydown\", focusActions, true);\n      document.removeEventListener(\"keydown\", typeComment, true);"
+        },
+        {
+          "before": "  const cite = () => {\n    if (tooLong || !onCite(selection.citation, selection.sourceAnchor)) return false;\n    window.getSelection()?.removeAllRanges();\n    dismiss();\n    return true;\n  };",
+          "after": ""
+        },
+        {
+          "before": "      onClick={cite}",
+          "after": "      onClick={() => citeSelection()}"
+        },
+        {
+          "before": "className=\"surface-glass fixed z-50 flex max-w-[calc(100vw-1rem)] items-center rounded-full border border-border/60 p-0.5 text-foreground shadow-sm\"",
+          "after": "className=\"surface-glass fixed z-50 flex max-w-[calc(100vw-1rem)] items-center rounded-full border border-border/60 p-0.5 text-foreground opacity-80 shadow-sm transition-opacity hover:opacity-100 focus-within:opacity-100\""
+        },
+        {
+          "before": "gt(\"Cite\", { $context: \"verb, button that quotes the selected text\" })",
+          "after": "gt(\"Comment\", { $context: \"verb, button that opens a comment on selected text\" })"
+        },
+        {
+          "before": "gt(\"Cite selection in composer\")",
+          "after": "gt(\"Comment on selection\")"
+        },
+        {
+          "before": "      role=\"toolbar\"\n      aria-label={gt(\"Selection actions\")}",
+          "after": "      role=\"toolbar\"\n      data-slub-selection-comment={!backgroundThread && !tooLong ? true : undefined}\n      aria-label={gt(\"Selection actions\")}"
+        },
+        {
+          "before": "      if (menuOpenRef.current) return;\n      const nativeSelection",
+          "after": "      if (menuOpenRef.current) return;\n      if (viewport.querySelector(\"[data-slub-studio-comment]\")) {\n        clear();\n        return;\n      }\n      const nativeSelection"
+        },
+        {
+          "before": "    toolbar.style.top = `${Math.max(8, Math.min(selection.position.y, window.innerHeight - rect.height - 8))}px`;",
+          "after": "    const selectionRect = selection.sourceAnchor.range.getBoundingClientRect();\n    const top = selection.position.y + rect.height <= window.innerHeight - 8\n      ? selection.position.y\n      : selectionRect.top - rect.height - 4;\n    toolbar.style.top = `${Math.max(8, top)}px`;"
         }
       ]
     },
@@ -6162,6 +6330,177 @@
         {
           "before": "  const showConnectingSplash = Effect.gen(function* () {",
           "after": "  if (environment.platform === \"darwin\") {\n    setLauncherComposerWindowCreator(() => void runPromise(createMainIfBackendReady.pipe(Effect.ignoreCause)));\n  }\n\n  const showConnectingSplash = Effect.gen(function* () {"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/AssistantCitationChip.tsx",
+      "blob": "3bcc1215991d1acea2ea9cff3db67e1d1e758237",
+      "reason": "Selection comments use the shared composer and accept screenshots.",
+      "edits": [
+        {
+          "before": "from \"./AssistantCitationCommentEditor\";",
+          "after": "from \"../../../../slub/CitationComposer\";\nimport type { ComposerPromptEditorHandle } from \"../ComposerPromptEditorTiptap\";"
+        },
+        {
+          "before": "onSave: (comment: string) => boolean;",
+          "after": "onSave: (comment: string, images?: File[]) => boolean;"
+        },
+        {
+          "before": "onSaveAndSend?: (comment: string) => boolean;",
+          "after": "onSaveAndSend?: (comment: string, images?: File[]) => boolean;"
+        },
+        {
+          "before": "  const commentInputRef = useRef<HTMLTextAreaElement>(null);",
+          "after": "  const commentInputRef = useRef<ComposerPromptEditorHandle>(null);\n  const imagesRef = useRef<File[]>([]);"
+        },
+        {
+          "before": "    if (!commentOpen) draftCommentRef.current = null;",
+          "after": "    if (!commentOpen) {\n      draftCommentRef.current = null;\n      imagesRef.current = [];\n    }"
+        },
+        {
+          "before": "  const settleDraft = (reason: string): boolean => {",
+          "after": "  const saveComment = (comment: string, images: File[]) => {\n    if (!commentEditor) return true;\n    return images.length > 0 ? commentEditor.onSave(comment, images) : commentEditor.onSave(comment);\n  };\n  const settleDraft = (reason: string): boolean => {"
+        },
+        {
+          "before": "    if (dismissal.kind === \"commit\") return commentEditor?.onSave(dismissal.comment) ?? true;",
+          "after": "    if (dismissal.kind === \"commit\" || (dismissal.kind === \"close\" && reason !== \"escape-key\" && imagesRef.current.length > 0)) {\n      return saveComment(draftCommentRef.current ?? \"\", imagesRef.current);\n    }"
+        },
+        {
+          "before": "                const input = commentInputRef.current;\n                if (input) {\n                  input.focus({ preventScroll: true });\n                  input.setSelectionRange(input.value.length, input.value.length);\n                  // Moving the caret doesn't scroll a long comment to it.\n                  input.scrollTop = input.scrollHeight;\n                }\n                return false;",
+          "after": "                return false;"
+        },
+        {
+          "before": "                        commentEditor.onRestoreFocus?.();",
+          "after": "                        const restoreFocus = () => commentEditor.onRestoreFocus?.();\n                        if (chipRef.current?.closest(\"[data-slub-commenting]\")) {\n                          requestAnimationFrame(restoreFocus);\n                        } else {\n                          restoreFocus();\n                        }"
+        },
+        {
+          "before": "              width=\"md\"\n              padding=\"compact\"",
+          "after": "              width=\"md\"\n              className=\"rounded-2xl\"\n              style={{ width: \"min(32rem, calc(100vw - 2rem))\" }}\n              padding=\"none\""
+        },
+        {
+          "before": "                onDraftChange={(comment) => {\n                  draftCommentRef.current = comment;",
+          "after": "                onDraftChange={(comment, images) => {\n                  draftCommentRef.current = comment;\n                  imagesRef.current = images;"
+        },
+        {
+          "before": "                onSubmit={(comment) => {\n                  if (!commentEditor.onSave(comment)) return false;",
+          "after": "                onSubmit={(comment, images) => {\n                  if (!saveComment(comment, images)) return false;"
+        },
+        {
+          "before": "                      onSubmitAndSend: (comment: string) => {\n                        if (!commentEditor.onSaveAndSend?.(comment)) return false;",
+          "after": "                      onSubmitAndSend: (comment: string, images: File[]) => {\n                        if (!commentEditor.onSaveAndSend?.(comment, images)) return false;"
+        },
+        {
+          "before": "                  } else {\n                    commentEditor.onOpenChange(false);\n                  }\n                }}",
+          "after": "                  }\n                  commentEditor.onOpenChange(false);\n                }}"
+        },
+        {
+          "before": "  const commentOpen = commentEditor?.open ?? false;\n  const sourceAnchor = commentEditor?.sourceAnchor;",
+          "after": "  const commentOpen = commentEditor?.open ?? false;\n  const [reopenedSource, setReopenedSource] = useState<AssistantCitationSourceAnchor>();\n  const sourceAnchor = commentEditor?.sourceAnchor ?? reopenedSource;"
+        },
+        {
+          "before": "  const popupAnchor = activeSourceAnchor",
+          "after": "  const sourceBanner = useRef<HTMLElement | null>(null);\n  const popupAnchor = activeSourceAnchor"
+        },
+        {
+          "before": "    : undefined;\n  const label = assistantCitationLabel(citation);",
+          "after": "    : sourceBanner.current ?? undefined;\n  const label = assistantCitationLabel(citation);"
+        },
+        {
+          "before": "            commentEditor.onOpenChange(open);\n          }}\n        >\n          <PopoverTrigger",
+          "after": "            if (open) setReopenedSource(findAssistantCitationSourceAnchor(document, citation) ?? undefined);\n            else setReopenedSource(undefined);\n            commentEditor.onOpenChange(open);\n          }}\n        >\n          <PopoverTrigger"
+        },
+        {
+          "before": "  const sourceBanner = useRef<HTMLElement | null>(null);\n  const popupAnchor",
+          "after": "  const chipRef = useRef<HTMLSpanElement>(null);\n  const fallbackAnchor = chipRef.current?.closest(\"[data-chat-composer-form]\")?.querySelector<HTMLElement>(\"[data-slub-comment-banner]\");\n  const popupAnchor"
+        },
+        {
+          "before": "    : sourceBanner.current ?? undefined;\n  const label = assistantCitationLabel(citation);",
+          "after": "    : fallbackAnchor ?? undefined;\n  const label = assistantCitationLabel(citation);"
+        },
+        {
+          "before": "      kind=\"citation\"\n      contentEditable={false}\n      data-assistant-citation-chip",
+          "after": "      kind=\"citation\"\n      ref={chipRef}\n      contentEditable={false}\n      data-assistant-citation-chip"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/AssistantCitationChip.browser.test.tsx",
+      "blob": "8d02e359d3f36de462a16f4b98bcf2d04a5d6866",
+      "reason": "Run the same browser checks with the Slub selection comment composer.",
+      "edits": [
+        {
+          "before": "    cancelRecording() {},\n    deleteRecording() {},",
+          "after": "    cancelRecording() {},\n    deleteRecording() {},\n    updateRecording() {},"
+        },
+        {
+          "before": "}\n\nconst textarea = () =>\n  document.querySelector<HTMLTextAreaElement>('textarea[aria-label=\"Comment on selected text\"]');\n\nasync function typeComment(value: string) {\n  const input = textarea()!;\n  await act(async () => {\n    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, \"value\")!.set!.call(\n      input,\n      value,\n    );\n    input.dispatchEvent(new Event(\"input\", { bubbles: true }));\n  });\n}\n\n",
+          "after": "}\n\nconst commentEditor = () =>\n  document.querySelector<HTMLElement>('[data-testid=\"citation-comment-editor\"]');\nconst commentText = () => {\n  const editor = commentEditor();\n  return editor && Array.from(editor.children, (block) => block.textContent).join(\"\\n\");\n};\n\nasync function typeComment(value: string) {\n  await page.getByTestId(\"citation-comment-editor\").fill(value);\n  await vi.waitFor(() => expect(commentText()).toBe(value));\n}\n\n"
+        },
+        {
+          "before": "    await removeSource();\n\n    expect(textarea()?.value).toBe(draft);\n    expect(textarea()?.getAttribute(\"aria-invalid\")).toBe(\"true\");\n    expect(onSave).not.toHaveBeenCalled();\n    expect(mocks.dispose).toHaveBeenCalled();\n",
+          "after": "    await removeSource();\n\n    expect(commentText()).toBe(draft);\n    expect(commentEditor()?.getAttribute(\"aria-invalid\")).toBe(\"true\");\n    expect(onSave).not.toHaveBeenCalled();\n    expect(mocks.dispose).toHaveBeenCalled();\n"
+        },
+        {
+          "before": "    await clickButton(\"Save\");\n    expect(onSave).toHaveBeenCalledWith(\"shortened comment\");\n    expect(textarea()).toBeNull();\n  });\n\n",
+          "after": "    await clickButton(\"Save\");\n    expect(onSave).toHaveBeenCalledWith(\"shortened comment\");\n    expect(commentEditor()).toBeNull();\n  });\n\n"
+        },
+        {
+          "before": "\n    expect(onSave).not.toHaveBeenCalled();\n    expect(textarea()?.value).toBe(\"if it's a good bug rep\");\n\n    await typeComment(\"if it's a good bug report\");\n",
+          "after": "\n    expect(onSave).not.toHaveBeenCalled();\n    expect(commentText()).toBe(\"if it's a good bug rep\");\n\n    await typeComment(\"if it's a good bug report\");\n"
+        },
+        {
+          "before": "\n    expect(onSave).toHaveBeenCalledWith(\"keep this draft\");\n    expect(textarea()?.value).toBe(\"keep this draft\");\n    onSave.mockReturnValue(true);\n    await clickButton(\"Save\");\n    expect(onSave).toHaveBeenLastCalledWith(\"keep this draft\");\n    expect(textarea()).toBeNull();\n  });\n});\n",
+          "after": "\n    expect(onSave).toHaveBeenCalledWith(\"keep this draft\");\n    expect(commentText()).toBe(\"keep this draft\");\n    onSave.mockReturnValue(true);\n    await clickButton(\"Save\");\n    expect(onSave).toHaveBeenLastCalledWith(\"keep this draft\");\n    expect(commentEditor()).toBeNull();\n  });\n});\n"
+        },
+        {
+          "before": "      { ...citation, comment },\n    );\n    await vi.waitFor(() => expect(document.activeElement).toBe(textarea()));\n    const input = textarea()!;\n\n    expect(input.scrollHeight).toBeGreaterThan(input.clientHeight);\n    expect(input.scrollTop).toBe(input.scrollHeight - input.clientHeight);\n    await userEvent.keyboard(\"!\");\n    expect(input.value).toBe(`${comment}!`);\n  });\n\n",
+          "after": "      { ...citation, comment },\n    );\n    await vi.waitFor(() => expect(document.activeElement).toBe(commentEditor()));\n    const input = commentEditor()!;\n\n    expect(input.scrollHeight).toBeGreaterThan(input.clientHeight);\n    expect(input.scrollTop).toBe(input.scrollHeight - input.clientHeight);\n    await userEvent.keyboard(\"!\");\n    expect(commentText()).toBe(`${comment}!`);\n  });\n\n"
+        },
+        {
+          "before": "    const onSave = vi.fn(() => true);\n    await using _screen = await mount(undefined, onSave);\n    await vi.waitFor(() => expect(document.activeElement).toBe(textarea()));\n\n    await userEvent.keyboard(\"agreed\");\n",
+          "after": "    const onSave = vi.fn(() => true);\n    await using _screen = await mount(undefined, onSave);\n    await vi.waitFor(() => expect(document.activeElement).toBe(commentEditor()));\n\n    await userEvent.keyboard(\"agreed\");\n"
+        },
+        {
+          "before": "    await userEvent.keyboard(\"note\");\n\n    expect(textarea()?.value).toBe(\"note\");\n    expect(document.scrollingElement?.scrollLeft).toBe(0);\n    expect(document.body.scrollLeft).toBe(0);\n",
+          "after": "    await userEvent.keyboard(\"note\");\n\n    expect(commentText()).toBe(\"note\");\n    expect(document.scrollingElement?.scrollLeft).toBe(0);\n    expect(document.body.scrollLeft).toBe(0);\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/MessagesTimeline.browser.test.tsx",
+      "blob": "5ebe6aaae180c6c84aa59b69410a12b40cb1afc8",
+      "reason": "Run the same browser checks with the Slub selection comment composer.",
+      "edits": [
+        {
+          "before": "\ndescribe(\"MessagesTimeline citations\", () => {\n  it(\"offers Cite for text an agent sent with send_to_user\", async () => {\n    const text = \"The draft the next question refers to\";\n    await using screen = await renderTimeline(\n",
+          "after": "\ndescribe(\"MessagesTimeline citations\", () => {\n  it(\"offers Comment for text an agent sent with send_to_user\", async () => {\n    const text = \"The draft the next question refers to\";\n    await using screen = await renderTimeline(\n"
+        },
+        {
+          "before": "    await userEvent.tripleClick(screen.getByText(text));\n    await expect\n      .element(page.getByRole(\"button\", { name: \"Cite selection in composer\" }))\n      .toBeVisible();\n  });\n",
+          "after": "    await userEvent.tripleClick(screen.getByText(text));\n    await expect\n      .element(page.getByRole(\"button\", { name: \"Comment on selection\" }))\n      .toBeVisible();\n  });\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/composerFocusRedirect.ts",
+      "blob": "2fc544a31c9b43645ff89f2cac82b4c88785eaab",
+      "reason": "Give the selected text comment priority over the chat’s type-to-focus shortcut.",
+      "edits": [
+        {
+          "before": "  if (isKeyClaimedInPath(event)) return false;",
+          "after": "  if (isKeyClaimedInPath(event)) return false;\n  // The selection toolbar handles typing after the window shortcut listener.\n  if (document.querySelector(\"[data-slub-selection-comment]\")) return false;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/DesignRoundCard.tsx",
+      "blob": "c8a5282e1f45949d956a05cbab6e11d97279f04e",
+      "reason": "Fold the thread composer while a Design Studio option comment is open.",
+      "edits": [
+        {
+          "before": "      {commenting ? (\n        <div className=\"space-y-1\">",
+          "after": "      {commenting ? (\n        <div data-slub-studio-comment=\"true\" className=\"space-y-1\">"
         }
       ]
     }

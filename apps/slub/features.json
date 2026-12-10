@@ -993,9 +993,28 @@
       "keywords": ["accessibility", "feedback picker"]
     },
     {
+      "id": "selection-comment-composer",
+      "name": "Selection comments reuse the prompt editor and paste screenshots",
+      "summary": "Selected assistant text offers a light Comment affordance. Clicking it or typing opens the shared prompt editor under the selected text. One editor is visible while commenting. Screenshots are staged with the comment and added to the thread draft on save. The thread composer also folds while a Design Studio option comment is open. The desktop thread composer folds while reading and lifts its controls on hover, including while reading inline design rounds.",
+      "area": "Selection comments and desktop composer",
+      "files": ["CitationComposer.tsx", "overrides/composerFolding.css"],
+      "upstream": [
+        "apps/web/src/components/chat/AssistantSelectionToolbar.tsx",
+        "apps/web/src/components/chat/AssistantCitationChip.tsx",
+        "apps/web/src/components/chat/AssistantCitationChip.browser.test.tsx",
+        "apps/web/src/components/chat/MessagesTimeline.browser.test.tsx",
+        "apps/web/src/components/chat/composerFocusRedirect.ts",
+        "apps/web/src/components/chat/DesignRoundCard.tsx",
+        "apps/web/src/components/chat/ChatComposer.tsx",
+        "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
+        "apps/web/src/index.css"
+      ],
+      "keywords": ["selection comment", "composer fold", "screenshot paste"]
+    },
+    {
       "id": "project-tags",
       "name": "#project tags route part of a message to a new thread in another project",
-      "summary": "Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one makes a chip. A tag covers its own line; Enter inside a tagged block extends it to the new line and Enter on the empty line ends it. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan.",
+      "summary": "Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one makes a chip. Click the tag to change the destination for its entire block. Enter follows the standard send shortcut. Shift+Enter continues a tagged block, and Shift+Enter on its empty line ends the block. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan.",
       "area": "Composer editor, composer send path, new-thread bootstrap",
       "files": [
         "ProjectTagExtension.tsx",
@@ -1038,7 +1057,7 @@
     {
       "id": "selection-destinations",
       "name": "Send an assistant selection to a side agent or project",
-      "summary": "The floating selection toolbar keeps Cite first, adds Side agent with a citation and immediate instruction, and reuses the composer project picker for triage queue/do-now, projects and New project. Project sends carry the source title and quote, start through the project-tag dispatcher, and show a linked toast without leaving the source. Web and desktop only; mobile is outside this feature.",
+      "summary": "The floating selection toolbar puts Comment first, adds Side agent with a citation and immediate instruction, and reuses the composer project picker for triage queue/do-now, projects and New project. Project sends carry the source title and quote, start through the project-tag dispatcher, and show a linked toast without leaving the source. Web and desktop only; mobile is outside this feature.",
       "area": "Assistant selection toolbar, side-chat fork/send, project picker and project-tag send dispatch",
       "files": ["SelectionSendTarget.tsx"],
       "upstream": [
@@ -1329,11 +1348,7 @@
         "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
         "apps/web/src/routes/__root.tsx"
       ],
-      "keywords": [
-        "quick compose",
-        "global shortcut",
-        "launcher"
-      ]
+      "keywords": ["quick compose", "global shortcut", "launcher"]
     }
   ]
 }

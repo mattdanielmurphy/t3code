@@ -1,0 +1,33 @@
+[data-slub-composer-fold="resting"] [data-chat-composer-body],
+[data-slub-composer-fold="peek"] [data-chat-composer-body] {
+  padding-block: 0.375rem;
+}
+
+[data-slub-composer-fold="resting"] [data-testid="composer-editor"] {
+  max-height: calc(1lh + 0.5rem);
+  overflow: hidden;
+}
+
+[data-slub-composer-fold="resting"]
+  [data-chat-composer-main-surface]:hover
+  [data-testid="composer-editor"],
+[data-slub-composer-fold="peek"] [data-testid="composer-editor"] {
+  max-height: calc(3lh + 0.5rem);
+  overflow-y: auto;
+}
+
+[data-slub-composer-fold="resting"]:not(
+    :has([data-chat-composer-main-surface]:hover, [data-chat-composer-footer]:focus-within)
+  )
+  :is([data-chat-composer-footer], [data-slub-composer-attachments]) {
+  display: none;
+}
+
+[data-slub-commenting] [data-chat-composer-surface] {
+  visibility: hidden;
+}
+
+[data-chat-column-maximized-away]:has([data-slub-studio-comment])
+  [data-chat-composer-main-surface] {
+  display: none;
+}

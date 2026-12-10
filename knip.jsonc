@@ -111,6 +111,8 @@
         "ProjectTagExtension.tsx",
         "projectTagDocument.ts",
         "useProjectTagSend.ts",
+        // The citation editor is imported by AssistantCitationChip's overlay.
+        "CitationComposer.tsx",
         // The toolbar Feedback button: imported only by override edits to upstream files.
         "SlubFeedback.tsx",
         // The typed-reply question check: imported only by override edits to upstream files.
