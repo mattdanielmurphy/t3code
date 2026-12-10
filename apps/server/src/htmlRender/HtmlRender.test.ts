@@ -196,6 +196,38 @@ describe("HtmlRender", () => {
     }).pipe(Effect.provide(layerTest)),
   );
 
+  it.effect("redirects a generic X/Y mockup to Design Studio and keeps ordinary charts", () =>
+    Effect.gen(function* () {
+      const fileSystem = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const renderer = yield* HtmlRender.HtmlRender;
+      const directory = yield* fileSystem.makeTempDirectoryScoped({ prefix: "t3-design-options-" });
+      const design = "<!doctype html><h2>X · Alongside the library</h2><h2>Y · Now Playing</h2>";
+      const file = path.join(directory, "design.html");
+      yield* fileSystem.writeFileString(file, design);
+      const options = {
+        threadId: ThreadId.make("thread-html-render"),
+        title: "Muzak lyrics layouts",
+        height: 400,
+        rejectDesignOptions: true,
+      };
+      for (const source of [{ html: design }, { path: file }]) {
+        const failure = yield* Effect.flip(renderer.publish({ ...options, ...source }));
+        expect(failure).toBeInstanceOf(HtmlRender.HtmlRenderDesignRoundError);
+      }
+      yield* renderer.publish({
+        ...options,
+        title: "Measured values",
+        html: "<h2>X · Time</h2><h2>Y · Volume</h2>",
+      });
+      yield* renderer.publish({
+        ...options,
+        html: "<h2>Library</h2><!-- <h2>X · A</h2><h2>Y · B</h2> -->",
+      });
+      yield* renderer.publish({ ...options, html: design, rejectDesignOptions: false });
+    }).pipe(Effect.provide(layerTest)),
+  );
+
   it.effect("publishes the prepared page as an html thread attachment", () =>
     Effect.gen(function* () {
       const fileSystem = yield* FileSystem.FileSystem;

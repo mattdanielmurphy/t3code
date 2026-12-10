@@ -16,6 +16,7 @@ const INVALID_PAGE_ERRORS = new Set([
   "HtmlRenderImageTooLargeError",
   "HtmlRenderPageTooLargeError",
   "HtmlRenderViewportHeightError",
+  "HtmlRenderDesignRoundError",
 ]);
 
 const toFailure = (error: { readonly _tag: string; readonly message: string }) =>
@@ -127,7 +128,13 @@ const handlers = {
       const htmlRender = yield* HtmlRender.HtmlRender;
       const source = yield* pageSource(input);
       const reference = yield* htmlRender
-        .publish({ ...source, threadId: thread.threadId, title: input.title, height: input.height })
+        .publish({
+          ...source,
+          threadId: thread.threadId,
+          title: input.title,
+          height: input.height,
+          rejectDesignOptions: true,
+        })
         .pipe(Effect.mapError(toFailure));
       return {
         htmlRender: reference,

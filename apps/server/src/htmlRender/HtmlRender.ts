@@ -129,6 +129,29 @@ export class HtmlRenderStoreError extends Schema.TaggedError<HtmlRenderStoreErro
   }
 }
 
+export class HtmlRenderDesignRoundError extends Schema.TaggedError<HtmlRenderDesignRoundError>()(
+  "HtmlRenderDesignRoundError",
+  {},
+) {
+  override get message(): string {
+    return "This page presents X/Y design options. Call design_round with one HTML document per option to give the user the Studio’s zoom, markup, comments, and pick controls.";
+  }
+}
+
+// Match explicit option headings on a design page, not ordinary X/Y chart axes or prose.
+function presentsDesignOptions(title: string, html: string) {
+  if (!/\b(?:design|layouts?|mockups?|options?|wireframes?)\b/i.test(title)) return false;
+  const headings = html
+    .replace(/<!--[\s\S]*?(?:-->|$)|<(script|style)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, "")
+    .matchAll(/<h[1-6]\b[^>]*>([^<]+)<\/h[1-6]\s*>/gi);
+  const labels = new Set(
+    Array.from(headings, ([, heading]) =>
+      /^\s*(?:option\s+)?([xy])\s*[.:·—–-]\s*\S/i.exec(heading ?? "")?.[1]?.toUpperCase(),
+    ),
+  );
+  return labels.has("X") && labels.has("Y");
+}
+
 export type HtmlRenderPrepareError =
   | HtmlRenderImagesNotFoundError
   | HtmlRenderImageTooLargeError
@@ -155,12 +178,14 @@ export class HtmlRender extends Context.Service<
         readonly threadId: ThreadId;
         readonly title: string;
         readonly height: number;
+        readonly rejectDesignOptions?: boolean;
       },
     ) => Effect.Effect<
       HtmlRenderReference,
       | HtmlRenderFileError
       | HtmlRenderFileTooLargeError
       | HtmlRenderPrepareError
+      | HtmlRenderDesignRoundError
       | HtmlRenderStoreError
     >;
     readonly preview: (
@@ -518,9 +543,13 @@ const make = Effect.gen(function* () {
       readonly threadId: ThreadId;
       readonly title: string;
       readonly height: number;
+      readonly rejectDesignOptions?: boolean;
     },
   ) {
     const source = yield* readSource(input);
+    if (input.rejectDesignOptions && presentsDesignOptions(input.title, source)) {
+      return yield* new HtmlRenderDesignRoundError();
+    }
     const html = yield* prepare(source);
     // The `-html` id suffix makes the asset route serve it as a sandboxed text/html document.
     const attachmentId = createAttachmentId(input.threadId, "html");

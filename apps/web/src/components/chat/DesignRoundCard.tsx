@@ -138,7 +138,10 @@ export function DesignRoundCard(props: {
     ["Like neither", CircleSlashIcon, gt("Like neither")],
   ] as const;
   return (
-    <section aria-label={props.round.title} className="space-y-3 text-card-foreground">
+    <section
+      aria-label={props.round.title}
+      className="@container/design-round space-y-3 text-card-foreground"
+    >
       <h3 className="text-sm font-medium">{props.round.title}</h3>
       {round.steps
         .filter((step) => answers[stepId(step)] || step === active)
@@ -154,7 +157,7 @@ export function DesignRoundCard(props: {
                 {gt("Step {number} · {question}", { number: index + 1, question: step.question })}
               </p>
               {step.why ? <p className="text-xs text-muted-foreground">{step.why}</p> : null}
-              <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3">
+              <div className="grid grid-cols-1 items-start gap-3 @[62rem]/design-round:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
                 {(["X", "Y"] as const).map((label) => (
                   <DesignOption
                     key={label}
@@ -167,10 +170,10 @@ export function DesignRoundCard(props: {
                     onPick={() => pick(step, label)}
                     onComment={(text) => note(step, `Comment on ${label}: ${text}`)}
                     onHate={() => note(step, `I hate ${label}`)}
-                    className={label === "X" ? "order-1" : "order-3"}
+                    className={label === "X" ? "order-1" : "order-2 @[62rem]/design-round:order-3"}
                   />
                 ))}
-                <div className="order-2 flex flex-col items-center gap-2 self-stretch border-x border-border px-1.5 pt-10">
+                <div className="order-3 flex items-center justify-center gap-2 self-stretch border-t border-border pt-2 @[62rem]/design-round:order-2 @[62rem]/design-round:flex-col @[62rem]/design-round:justify-start @[62rem]/design-round:border-x @[62rem]/design-round:border-t-0 @[62rem]/design-round:px-1.5 @[62rem]/design-round:pt-10">
                   {middle.map(([choice, Icon, title]) => (
                     <Tooltip key={choice}>
                       <TooltipTrigger

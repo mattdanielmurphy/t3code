@@ -86,6 +86,24 @@ it("zooms when the option is clicked", async () => {
   await expect.element(screen.getByRole("dialog")).toBeVisible();
 });
 
+it("gives each preview the full lane when the comparison is constrained", async () => {
+  localStorage.clear();
+  await using screen = await render(
+    <div data-testid="lane" style={{ width: 640 }}>
+      <DesignRoundCard round={round("Viewport")} environmentId={EnvironmentId.make("test")} />
+    </div>,
+  );
+  const first = screen.getByRole("button", { name: "Zoom X" });
+  const second = screen.getByRole("button", { name: "Zoom Y" });
+  const box = (el: Element) => el.getBoundingClientRect();
+  expect(box(first.element()).width).toBeGreaterThan(600);
+  expect(box(second.element()).top).toBeGreaterThan(box(first.element()).bottom);
+
+  (screen.getByTestId("lane").element() as HTMLElement).style.width = "1100px";
+  await expect.poll(() => box(second.element()).left).toBeGreaterThan(box(first.element()).right);
+  expect(box(second.element()).top).toBe(box(first.element()).top);
+});
+
 it("keeps both, neither and uncertain choices local until Send", async () => {
   localStorage.clear();
   const onSend = vi.fn(async (_text: string) => {});
