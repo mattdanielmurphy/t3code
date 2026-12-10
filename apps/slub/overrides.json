@@ -2718,8 +2718,12 @@
           "after": "            {canOperateThread && !isComposerCollapsedMobile && !activePendingProgress ? (\n              <AmbiguityReview\n                key={composerDraftTargetKey}\n                draft={prompt}\n                environmentId={environmentId}\n                apply={(start, end, replacement, excerpt) =>\n                  applyPromptReplacementStable(start, end, replacement, { expectedText: excerpt })\n                }\n              />\n            ) : null}\n            <ComposerPromptLengthValidation\n"
         },
         {
+          "before": "  const prompt = composerDraft.prompt;\n",
+          "after": "  const prompt = composerDraft.prompt;\n  const heldQuestions = questionHold?.key === openQuestionsKey && questionHold.draft === prompt;\n"
+        },
+        {
           "before": "  // Keyed by the open question ids so a hold never carries over to a different set of questions.\n  const openQuestionsKey = openQuestions.map((question) => question.id).join(\"\\0\");\n  const [heldQuestionsKey, setHeldQuestionsKey] = useState<string | null>(null);\n  const heldQuestions = heldQuestionsKey === openQuestionsKey;\n",
-          "after": "  // Confirmation belongs to this thread and this set of open questions.\n  const openQuestionsKey = JSON.stringify([\n    composerDraftTargetKey,\n    openQuestions.map((question) => question.id),\n  ]);\n  const [questionHold, setQuestionHold] = useState<{ key: string; since: number } | null>(null);\n  const heldQuestions = questionHold?.key === openQuestionsKey;\n  const holdOpenQuestions = () => {\n    const since = performance.now();\n    setQuestionHold((current) => current?.key === openQuestionsKey ? current : { key: openQuestionsKey, since });\n  };\n"
+          "after": "  // Recheck a revised reply so it cannot inherit confirmation for an earlier draft.\n  const openQuestionsKey = JSON.stringify([\n    composerDraftTargetKey,\n    openQuestions.map((question) => question.id),\n  ]);\n  const [questionHold, setQuestionHold] = useState<{ key: string; draft: string; since: number } | null>(null);\n  const holdOpenQuestions = () => {\n    const draft = promptRef.current;\n    const since = performance.now();\n    setQuestionHold((current) => current?.key === openQuestionsKey && current.draft === draft\n      ? current\n      : { key: openQuestionsKey, draft, since });\n  };\n"
         },
         {
           "before": "      options?: { readonly afterDictation?: boolean },\n    ) => void\n  >(() => {});\n  const submitComposer = (\n    event?: { preventDefault: () => void },\n    dispatchMode?: ComposerDispatchMode,\n    submissionIntent?: ComposerSubmissionIntent,\n    options?: { readonly afterDictation?: boolean },\n",

@@ -399,6 +399,28 @@ it("still holds when the check says the question is unanswered", async () => {
   expect(checkInputs).toHaveLength(1);
 });
 
+it("checks an edited reply again after the earlier confirmation pause", async () => {
+  const { app, environment, shellRpc, checkInputs } = await openThreadWithQuestion(
+    "required-question-edited",
+    false,
+    UNCHECKED,
+    [{ ...QUESTION, required: true }],
+  );
+  await using _app = app;
+  using _environment = environment;
+  using _shellRpc = shellRpc;
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await userEvent.keyboard("Thanks{Enter}");
+  await expect.element(page.getByText("1 question unanswered")).toBeVisible();
+  await waitForConfirmation();
+
+  await userEvent.keyboard(", I will use PDF{Enter}");
+  await vi.waitFor(() => expect(checkInputs).toHaveLength(2));
+  await expect.element(page.getByText("1 question unanswered")).toBeVisible();
+  expect(sentMessages()).toHaveLength(0);
+  expect(checkInputs[1]).toMatchObject({ draft: "Thanks, I will use PDF" });
+});
+
 it("shows Checking your answer on the Send button while the check runs", async () => {
   const { app, environment, shellRpc } = await openThreadWithQuestion("question-send");
   await using _app = app;
