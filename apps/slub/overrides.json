@@ -2,6 +2,17 @@
   "baseTag": "v0.1.13",
   "overrides": [
     {
+      "upstream": "apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx",
+      "blob": "a830583b3742c3efccb54ee3a10a38913d82b1fa",
+      "reason": "Show the archived Slub iOS build name beside the canonical version",
+      "edits": [
+        {
+          "before": "  const versionLabel = variantLabel ? `${versionWithBuild} · ${variantLabel}` : versionWithBuild;",
+          "after": "  const rawName = Constants.expoConfig?.extra?.slubBuildName;\n  const buildName = typeof rawName === \"string\" && /^[A-Z][a-z]{1,15}$/.test(rawName) ? rawName : \"\";\n  const versionLabel = [versionWithBuild, variantLabel, buildName].filter(Boolean).join(\" · \");"
+        }
+      ]
+    },
+    {
       "upstream": "apps/desktop/src/app/DesktopAppIdentity.ts",
       "blob": "5fd6983c666822ed5effd50ab8c9e75a3bfde165",
       "reason": "Show the signed package's spoken build name in About",
@@ -1197,7 +1208,7 @@
         },
         {
           "before": "    \"./plugins/withAndroidPredictiveBackCompat.cjs\",\n    // MainActivity mods run in reverse order; extend the tablet-orientation override.\n    \"./plugins/withAndroidWindowDisplayMetrics.cjs\",\n    \"./plugins/withAndroidTabletOrientation.cjs\",\n    ...(isIosPersonalTeamBuild ? [\"./plugins/withoutIosPersonalTeamCapabilities.cjs\"] : []),\n  ],\n  extra: {\n    appVariant: APP_VARIANT,\n    iosPersonalTeamBuild: isIosPersonalTeamBuild,\n    relay: {\n      url: repoEnv.T3CODE_RELAY_URL ?? null,\n    },\n    clerk: {\n      publishableKey: repoEnv.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? null,\n      jwtTemplate: repoEnv.EXPO_PUBLIC_CLERK_JWT_TEMPLATE ?? null,\n    },\n    // Clerk reads these exact names at prebuild. Omit unset values: manifest null becomes truthy {}.\n    EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID,\n    EXPO_PUBLIC_CLERK_GOOGLE_IOS_CLIENT_ID: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_IOS_CLIENT_ID,\n    EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_ANDROID_CLIENT_ID,\n    EXPO_PUBLIC_CLERK_GOOGLE_IOS_URL_SCHEME: repoEnv.EXPO_PUBLIC_CLERK_GOOGLE_IOS_URL_SCHEME,\n    observability: {\n      tracesUrl: repoEnv.EXPO_PUBLIC_OTLP_TRACES_URL ?? \"https://api.axiom.co/v1/traces\",\n      tracesDataset: repoEnv.EXPO_PUBLIC_OTLP_TRACES_DATASET ?? null,\n      tracesToken: repoEnv.EXPO_PUBLIC_OTLP_TRACES_TOKEN ?? null,\n    },\n    eas: {\n      projectId: \"d763fcb8-d37c-41ea-a773-b54a0ab4a454\",\n      observe: { endpointUrl: observeEndpointUrl },\n    },\n  },\n  owner: \"pingdotgg\",\n  experiments: {\n    // Metro only runs babel-plugin-react-compiler when this is set; see src/reactCompilerCoverage.test.ts.\n    reactCompiler: true,\n  },\n",
-          "after": "    \"./plugins/withAndroidPredictiveBackCompat.cjs\",\n    // MainActivity mods run in reverse order; extend the tablet-orientation override.\n    \"./plugins/withAndroidWindowDisplayMetrics.cjs\",\n    \"./plugins/withAndroidTabletOrientation.cjs\",\n    \n  ],\n  extra: {\n    appVariant: APP_VARIANT,\n    iosPersonalTeamBuild: false,\n    relay: {\n      url: repoEnv.T3CODE_RELAY_URL ?? null,\n    },\n    clerk: {\n      publishableKey: repoEnv.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? null,\n      jwtTemplate: repoEnv.EXPO_PUBLIC_CLERK_JWT_TEMPLATE ?? null,\n    },\n    // Clerk reads these exact names at prebuild. Omit unset values: manifest null becomes truthy {}.\n    observability: {\n      tracesUrl: null,\n      tracesDataset: null,\n      tracesToken: null,\n    },\n\n  },\n\n  experiments: {\n    // Metro only runs babel-plugin-react-compiler when this is set; see src/reactCompilerCoverage.test.ts.\n    reactCompiler: true,\n  },\n"
+          "after": "    \"./plugins/withAndroidPredictiveBackCompat.cjs\",\n    // MainActivity mods run in reverse order; extend the tablet-orientation override.\n    \"./plugins/withAndroidWindowDisplayMetrics.cjs\",\n    \"./plugins/withAndroidTabletOrientation.cjs\",\n    \n  ],\n  extra: {\n    slubBuildName: process.env.SLUB_BUILD_NAME,\n    appVariant: APP_VARIANT,\n    iosPersonalTeamBuild: false,\n    relay: {\n      url: repoEnv.T3CODE_RELAY_URL ?? null,\n    },\n    clerk: {\n      publishableKey: repoEnv.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY ?? null,\n      jwtTemplate: repoEnv.EXPO_PUBLIC_CLERK_JWT_TEMPLATE ?? null,\n    },\n    // Clerk reads these exact names at prebuild. Omit unset values: manifest null becomes truthy {}.\n    observability: {\n      tracesUrl: null,\n      tracesDataset: null,\n      tracesToken: null,\n    },\n\n  },\n\n  experiments: {\n    // Metro only runs babel-plugin-react-compiler when this is set; see src/reactCompilerCoverage.test.ts.\n    reactCompiler: true,\n  },\n"
         },
         {
           "before": "cameraPermission: \"Allow Slub Code to access your camera so you can scan pairing QR codes.\",",

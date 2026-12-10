@@ -133,6 +133,7 @@ if (action === "upload") {
     const version = NodeChildProcess.execFileSync("plutil", ["-extract", "CFBundleShortVersionString", "raw", info], { encoding: "utf8" }).trim();
     const name = assignBuildName("ios/testflight", `${version}/${process.env.SLUB_IOS_BUILD_NUMBER}`);
     stampBuildName(info, name);
+    process.env.SLUB_BUILD_NAME = name;
     console.log(`Slub Code iOS build ${name}`);
     const auth = authFlags();
     run("pod", ["install"], ios);

@@ -23,3 +23,13 @@ it("applies the About-panel name to the pinned desktop overlay", () => {
   expect(overlay).toContain("version: Option.getOrElse(commitHash");
   expect(overlay).toContain("${environment.appVersion} · ${buildName}");
 });
+
+it("shows the archived iOS name with the existing version and build", () => {
+  const entry = manifest.overrides.find((item) => item.upstream.endsWith("/SettingsAboutRouteScreen.tsx"));
+  expect(entry).toBeDefined();
+  const source = NodeFS.readFileSync(NodePath.join(repo, entry!.upstream), "utf8");
+  const overlay = applyEdits(source, entry!);
+  expect(overlay).toContain("Application.nativeBuildVersion");
+  expect(overlay).toContain("Constants.expoConfig?.extra?.slubBuildName");
+  expect(overlay).toContain("[versionWithBuild, variantLabel, buildName]");
+});
