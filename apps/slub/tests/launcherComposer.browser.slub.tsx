@@ -13,6 +13,7 @@ import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { AppRoot } from "../../web/src/AppRoot";
+import { openCommandPalette } from "../../web/src/commandPaletteBus";
 import { finalizePromotedDraftThreadByRef } from "../../web/src/composerDraftStore";
 import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
 import { getRouter } from "../../web/src/router";
@@ -49,7 +50,7 @@ vi.mock("../../web/src/hooks/useScratchProject", async (original) => {
   };
 });
 
-it("focuses the full composer from the launcher, keeps its draft, and routes the send through Auto", async () => {
+it("keeps the launcher's draft and sends to the same Auto intake as an in-app new chat", async () => {
   const thread = threadWithHistory("launcher-original", 1);
   const scratch = {
     id: ProjectId.make("launcher-scratch"),
@@ -60,6 +61,9 @@ it("focuses the full composer from the launcher, keeps its draft, and routes the
     acceptCommands: true,
     extraProjects: [scratch],
   });
+  using _scratch = answerRpc(WS_METHODS.projectsEnsureScratch, () =>
+    Effect.succeed({ projectId: scratch.id }),
+  );
   using _workspaceDefaults = answerRpc(WS_METHODS.projectsReadFile, (input: ProjectReadFileInput) =>
     Effect.succeed({
       relativePath: input.relativePath,
@@ -195,8 +199,9 @@ it("focuses the full composer from the launcher, keeps its draft, and routes the
     await userEvent.keyboard("{Enter}");
     await vi.waitFor(() => expect(launches).toHaveLength(1), { timeout: 8_000 });
     expect(launches[0]).toMatchObject({ projectId: scratch.id });
-    expect(JSON.stringify(launches[0])).toContain("Second line pasted");
-    expect(JSON.stringify(launches[0])).toContain("Auto intake agent");
+    expect(launches[0]?.initialMessage?.text).toContain("Second line pasted");
+    expect(launches[0]?.initialMessage?.text).toContain("Auto intake agent");
+    expect(launches[0]?.initialMessage?.text).toContain("t3_thread_organize using action pin");
     const launchedThreadId = launches[0]?.threadId;
     if (!launchedThreadId) throw new Error("Missing launched thread");
     // AppRoot fixtures do not start the background shell-to-draft promotion subscription.
@@ -205,8 +210,22 @@ it("focuses the full composer from the launcher, keeps its draft, and routes the
       expect(window.slubLauncherComposer?.report).toHaveBeenCalledWith("finished"),
     );
     expect(router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${launchedThreadId}`);
+
+    await router.navigate({ href: original });
+    await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+    openCommandPalette({ open: "new-thread-in" });
+    await userEvent.click(page.getByRole("option", { name: /^No project/ }));
+    await expect.element(page.getByRole("button", { name: "Send to Auto triage" })).toBeVisible();
+    await userEvent.click(editor);
+    await userEvent.keyboard("First line{Shift>}{Enter}{/Shift}Second line pasted{Enter}");
+    await vi.waitFor(() => expect(launches).toHaveLength(2), { timeout: 8_000 });
+    expect(launches[1]).toMatchObject({
+      projectId: scratch.id,
+      modelSelection: launches[0]!.modelSelection,
+      initialMessage: { text: launches[0]!.initialMessage!.text },
+    });
   } finally {
     localStorage.removeItem(draftStorageKey);
     vi.unstubAllGlobals();
   }
-});
+}, 20_000);
