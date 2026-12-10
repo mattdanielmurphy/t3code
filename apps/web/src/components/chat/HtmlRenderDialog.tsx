@@ -6,7 +6,7 @@ import {
 } from "@t3tools/shared/htmlRender";
 import { useGT } from "gt-react";
 import { MinusIcon, PlusIcon, XIcon } from "lucide-react";
-import { type ReactNode, useCallback, useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 
 import { useViewportSize } from "~/hooks/useViewportSize";
 import { observeResize } from "~/lib/observeResize";
@@ -31,13 +31,12 @@ export function HtmlRenderDialog(props: {
   const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [width, setWidth] = useState(HTML_RENDER_COLUMN_WIDTH);
   // A callback ref, since the popup can mount after this component's first commit.
-  const measureBox = useCallback((box: HTMLDivElement) => {
+  const measureBox = (box: HTMLDivElement) => {
     setWidth(box.clientWidth);
     return observeResize(box, ([entry]) => {
-      // Rounded like clientWidth, so the two writes agree at fractional widths.
-      if (entry) setWidth(Math.round(entry.contentRect.width));
+      if (entry) setWidth(entry.contentRect.width);
     });
-  }, []);
+  };
   const [contentHeight, setContentHeight] = useState<number>();
   const { fixedCanvas } = props;
   const viewport = useViewportSize();
@@ -59,7 +58,7 @@ export function HtmlRenderDialog(props: {
       title={title}
       threadRef={props.threadRef}
       className="block size-full"
-      onContentHeight={fixedCanvas === undefined ? setContentHeight : undefined}
+      {...(fixedCanvas === undefined ? { onContentHeight: setContentHeight } : {})}
     />
   );
   return (

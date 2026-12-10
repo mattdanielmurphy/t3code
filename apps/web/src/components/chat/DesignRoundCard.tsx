@@ -30,6 +30,7 @@ import { HtmlRenderDocument } from "../files/BrowserDocumentFrame";
 import { Button } from "../ui/button";
 import { Textarea } from "../ui/textarea";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { HtmlRenderCanvas } from "./HtmlRenderCanvas";
 import { HtmlRenderDialog } from "./HtmlRenderDialog";
 
 const Choice = Schema.Literals(["X", "Y", "Not sure", "Like both", "Like neither"]);
@@ -270,6 +271,19 @@ function DesignOption(props: {
     [gt("Mark up"), SquareDashedMousePointerIcon, () => setMarkup((value) => !value)],
     [gt("I hate this"), BanIcon, props.onHate],
   ] as const;
+  const annotation = box ? (
+    <div
+      role="img"
+      aria-label={gt("Marked area")}
+      className="pointer-events-none absolute border-2 border-primary bg-primary/10"
+      style={{
+        left: `${box.x * 100}%`,
+        top: `${box.y * 100}%`,
+        width: `${box.width * 100}%`,
+        height: `${box.height * 100}%`,
+      }}
+    />
+  ) : null;
   return (
     <div className={cn("group/option min-w-0 space-y-1", props.className)}>
       <p className="text-xs font-medium">
@@ -282,30 +296,23 @@ function DesignOption(props: {
           "relative overflow-hidden rounded-md border border-border",
           props.picked && "ring-2 ring-primary ring-offset-2 ring-offset-card",
         )}
-        style={{ height: pageHeight * scale }}
+        style={{ maxWidth: HTML_RENDER_COLUMN_WIDTH + 2 }}
       >
-        {asset._tag === "Success" ? (
-          <div
-            className="pointer-events-none origin-top-left"
-            style={{
-              width: HTML_RENDER_COLUMN_WIDTH,
-              height: pageHeight,
-              transform: scale < 1 ? `scale(${scale})` : undefined,
-            }}
-          >
+        <HtmlRenderCanvas height={pageHeight} scale={scale} overlay={annotation}>
+          {asset._tag === "Success" ? (
             <HtmlRenderDocument
               src={asset.url}
               title={option.title}
               threadRef={props.threadRef}
-              className="block size-full"
+              className="pointer-events-none block size-full"
               onContentHeight={setHeight}
             />
-          </div>
-        ) : (
-          <span className="p-2 text-xs text-muted-foreground">
-            <T>Loading preview…</T>
-          </span>
-        )}
+          ) : (
+            <span className="p-2 text-xs text-muted-foreground">
+              <T>Loading preview…</T>
+            </span>
+          )}
+        </HtmlRenderCanvas>
         <button
           type="button"
           aria-label={gt("Zoom {option}", { option: props.label })}
@@ -346,17 +353,6 @@ function DesignOption(props: {
             onPointerCancel={() => {
               setStart(null);
               setMarkup(false);
-            }}
-          />
-        ) : null}
-        {box ? (
-          <div
-            className="pointer-events-none absolute border-2 border-primary bg-primary/10"
-            style={{
-              left: `${box.x * 100}%`,
-              top: `${box.y * 100}%`,
-              width: `${box.width * 100}%`,
-              height: `${box.height * 100}%`,
             }}
           />
         ) : null}
@@ -437,6 +433,7 @@ function DesignOption(props: {
           src={asset.url}
           htmlRender={option.page}
           threadRef={props.threadRef}
+          fixedCanvas={{ height: pageHeight, overlay: annotation }}
           onClose={() => setExpanded(false)}
         />
       ) : null}

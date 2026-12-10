@@ -1,4 +1,4 @@
-import { EnvironmentId, type DesignRound } from "@t3tools/contracts";
+import { EnvironmentId, type AssetResource, type DesignRound } from "@t3tools/contracts";
 import { HTML_RENDER_COLUMN_WIDTH } from "@t3tools/shared/htmlRender";
 import { expect, it, vi } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
@@ -6,9 +6,12 @@ import { render } from "../../../test/render";
 import "~/index.css";
 
 vi.mock(import("~/assets/longLivedAssetUrls"), () => ({
-  useLongLivedAssetUrl: (_environmentId, resource) => ({
+  useLongLivedAssetUrl: (_environmentId: EnvironmentId, resource: AssetResource) => ({
     _tag: "Success",
-    url: String(resource.attachmentId).startsWith("responsive") ? responsiveMockup : "about:blank",
+    url:
+      resource._tag === "attachment" && resource.attachmentId === "responsive-mockup"
+        ? responsiveMockup
+        : "about:blank",
     expiresAt: Number.MAX_SAFE_INTEGER,
   }),
 }));
@@ -20,7 +23,7 @@ const responsiveMockup = `data:text/html,${encodeURIComponent(`
   <style>
     body { margin: 0; height: 420px; }
     main { display: grid; grid-template-columns: 1fr 1fr; }
-    section { padding: 40px 24px; }
+    section { padding: 100px 24px 40px; }
     @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
   </style>
   <main><section>Library</section><section><div id="lyrics">Current lyric</div></section></main>
@@ -203,6 +206,7 @@ it("keeps the mockup and its comment box aligned through expansion, zoom and fit
       "Adjust this lyric",
     );
     await userEvent.click(screen.getByRole("button", { name: "Add comment" }));
+    await userEvent.click(screen.getByRole("button", { name: "Pick X", exact: true }));
     await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
     const sent = onSend.mock.calls[0]?.[0] ?? "";
     expect(sent).toContain("Adjust this lyric");
