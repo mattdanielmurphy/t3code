@@ -3,6 +3,7 @@ import {
   TaskDraftBridge,
   type TaskDraftSyncState,
   type LocalTaskDraft,
+  withUploadedTaskDraftAttachments,
 } from "../taskDraftBridge.ts";
 import type {
   TaskDraft,
@@ -40,6 +41,33 @@ const local = (text = "words", environmentId = "server"): LocalTaskDraft => ({
   content: { ...content, text },
   signature: text,
 });
+
+it("rewrites attachment destinations while preserving labels, surrounding text and other references", () => {
+  const attachment = {
+    type: "file",
+    id: "local",
+    name: "notes.txt",
+    mimeType: "text/plain",
+    sizeBytes: 12,
+  } as const;
+  const link = "[Notes  with spaces](t3-context://v1/file/file_local)";
+  const literal = `\n\n\`\`\`md\n${link}\n\`\`\``;
+  const otherRefs =
+    " [other](t3-context://v1/file/file_missing) [agent](t3-context://v1/thread/thread_local)";
+  const draft = {
+    ...content,
+    text: `Read ${link}${otherRefs}${literal}`,
+    attachments: [attachment],
+  };
+  const synced = withUploadedTaskDraftAttachments(draft, [{ ...attachment, id: "pending-file" }]);
+
+  expect(synced.text).toBe(
+    `Read ${link.replace("file_local", "file_pending-file")}${otherRefs}${literal}`,
+  );
+  expect(draft.text).toBe(`Read ${link}${otherRefs}${literal}`);
+  expect(synced.attachments).toEqual([{ ...attachment, id: "pending-file" }]);
+});
+
 const bridges: TaskDraftBridge[] = [];
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => {

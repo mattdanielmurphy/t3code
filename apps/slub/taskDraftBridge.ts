@@ -6,6 +6,44 @@ import type {
   TaskDraftChange,
 } from "./taskDraftContract.ts";
 import { hashTelemetryId } from "@t3tools/shared/telemetryId";
+import {
+  formatComposerContextHref,
+  replaceComposerContextReferences,
+  toKindScopedComposerContextId,
+} from "@t3tools/shared/composerContextReferences";
+import type { ComposerContextId } from "@t3tools/contracts";
+
+/** Uploaded attachments must be in the same order as the local draft snapshot. */
+export function withUploadedTaskDraftAttachments(
+  content: TaskDraftContent,
+  attachments: TaskDraftContent["attachments"],
+): TaskDraftContent {
+  // Receiving clients use the server ids as their local ids. Rebind the links in the
+  // synced copy so those clients can render the chips and send matching context records.
+  const contextIds = new Map<ComposerContextId, ComposerContextId>();
+  for (const [index, source] of content.attachments.entries()) {
+    const uploaded = attachments[index];
+    if (uploaded?.type !== source.type || uploaded.id === source.id) continue;
+    contextIds.set(
+      toKindScopedComposerContextId(source.type, source.id),
+      toKindScopedComposerContextId(uploaded.type, uploaded.id),
+    );
+  }
+  const text =
+    contextIds.size === 0
+      ? content.text
+      : replaceComposerContextReferences(content.text, ({ source, kind, contextId }) => {
+          if (kind !== "image" && kind !== "file") return source;
+          const uploadedId = contextIds.get(contextId);
+          if (uploadedId === undefined) return source;
+          return (
+            source.slice(0, source.lastIndexOf("](") + 2) +
+            formatComposerContextHref(kind, uploadedId) +
+            ")"
+          );
+        });
+  return { ...content, text, attachments };
+}
 
 export interface LocalTaskDraft {
   readonly id: string;

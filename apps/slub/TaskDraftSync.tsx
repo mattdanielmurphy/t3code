@@ -29,6 +29,7 @@ import {
   TaskDraftBridge,
   type LocalTaskDraft,
   type TaskDraftSyncState,
+  withUploadedTaskDraftAttachments,
 } from "./taskDraftBridge.ts";
 import {
   taskDraftCommands,
@@ -174,21 +175,26 @@ function install(router: ReturnType<typeof useRouter>) {
             file: new File([blob], saved.name, { type: saved.mimeType }),
           });
         }
-      const files = [...images, ...(draft?.files ?? [])].filter((file) =>
-        local.content.attachments.some((item) => item.id === file.id),
+      const filesById = new Map(
+        [...images, ...(draft?.files ?? [])].map((file) => [file.id, file]),
       );
+      const files = local.content.attachments.map(({ id }) => {
+        const file = filesById.get(id);
+        if (!file) throw new Error("Draft attachment unavailable");
+        return file;
+      });
       for (const image of files)
         startAttachmentUpload({ environmentId, image, draftTarget: DraftId.make(local.id) });
       await awaitAttachmentUploads(files.map((file) => file.id));
       const attachments = getUploadedAttachments({ environmentId, images: files });
-      if (attachments === null || attachments.length !== local.content.attachments.length)
-        throw new Error("Attachments still uploading");
-      return {
-        ...local.content,
-        attachments: attachments.filter(
-          (attachment) => attachment.type === "image" || attachment.type === "file",
-        ) as TaskDraftContent["attachments"],
-      };
+      if (attachments === null) throw new Error("Attachments still uploading");
+      return withUploadedTaskDraftAttachments(
+        local.content,
+        attachments.filter(
+          (attachment): attachment is TaskDraftContent["attachments"][number] =>
+            attachment.type === "image" || attachment.type === "file",
+        ),
+      );
     },
     apply: async (remote, rawEnvironmentId, guard) => {
       const environmentId = rawEnvironmentId as EnvironmentId;
