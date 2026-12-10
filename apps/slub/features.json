@@ -288,7 +288,9 @@
         "apps/web/src/components/chat/TimelineToolActivityIcon.tsx",
         "apps/web/src/components/chat/V2LifecycleRow.tsx",
         "packages/shared/src/themePalettes.ts",
-        "apps/desktop/src/app/DesktopEnvironment.ts"
+        "apps/desktop/src/app/DesktopEnvironment.ts",
+        "apps/server/src/cloud/bootService.ts",
+        "apps/server/src/serviceLauncher.ts"
       ],
       "alsoTouches": [
         "apps/web/index.html",
@@ -559,6 +561,7 @@
         "apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx",
         "apps/mobile/src/features/settings/SettingsAuthRouteScreen.tsx",
         "apps/mobile/src/components/T3Wordmark.tsx",
+        "apps/mobile/src/components/CompactBrandTitle.tsx",
         "apps/mobile/src/components/brandAssets.ts",
         "apps/mobile/src/lib/mobileTheme.ts",
         "apps/mobile/global.css",
@@ -1261,6 +1264,20 @@
         "apps/mobile/src/features/settings/components/ScheduledTaskPromptField.tsx"
       ],
       "keywords": ["deepgram", "live dictation", "streaming transcription"]
+    },
+    {
+      "id": "mobile-quick-compose",
+      "name": "Quick compose on mobile",
+      "summary": "The workspace Compose action opens a draft with the keyboard ready. On a connected host with scratch workspace support, it defaults to a projectless draft with the project picker available inside. The optional Use last project setting keeps the established project-first behavior. Thread rows give title and status priority over provider icons.",
+      "area": "Mobile workspace navigation, composer and thread list",
+      "files": [],
+      "upstream": [
+        "apps/mobile/src/features/layout/AdaptiveWorkspaceLayout.tsx",
+        "apps/mobile/src/features/settings/ThreadSettingsSections.tsx",
+        "apps/mobile/src/features/threads/ThreadComposer.tsx",
+        "apps/mobile/src/features/threads/thread-list-v2-items.tsx"
+      ],
+      "keywords": ["new thread", "compose", "no project", "keyboard", "thread list"]
     }
   ]
 }

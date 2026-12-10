@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 58 features covering 234 upstream overrides.
+Pinned to T3 v0.1.13: 59 features covering 240 upstream overrides.
 
 ## Local document search for agents
 
@@ -333,6 +333,8 @@ Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (
   - `apps/web/src/components/chat/V2LifecycleRow.tsx`: 2 exact edits. Use the same chat icon in both created-thread layouts.
   - `packages/shared/src/themePalettes.ts`: 2 exact edits. Built-in Slub theme in the icon's green and straw.
   - `apps/desktop/src/app/DesktopEnvironment.ts`: 3 exact edits. Unofficial identity and own app ID.
+  - `apps/server/src/cloud/bootService.ts`: 5 exact edits. Run the macOS service launcher under Slub Code's signed application identity.
+  - `apps/server/src/serviceLauncher.ts`: 1 exact edit. Keep the bundled launcher's Electron compatibility flag out of provider environments.
 - **Also touches:** `apps/web/index.html`, `apps/web/public`, `apps/web/src`, `apps/server/src`, `apps/desktop/src`, `packages` (outside overrides.json)
 - **Upstream code it imports:**
   - `packages/shared/src/themePalettes.ts`: `ThemeAppearance`, `ThemeColors`, `ThemeDefinition`
@@ -560,6 +562,7 @@ A full-screen Slub account gate with Mac QR ticket or native email sign-in, rela
   - `apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx`: replaced by `mobile/ConnectionsNewRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/features/settings/SettingsAuthRouteScreen.tsx`: replaced by `mobile/SettingsAuthRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/components/T3Wordmark.tsx`: replaced by `mobile/T3Wordmark.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/components/CompactBrandTitle.tsx`: 6 exact edits. Use a single theme-colored Slub Code wordmark in the mobile header.
   - `apps/mobile/src/components/brandAssets.ts`: 1 exact edit. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/lib/mobileTheme.ts`: 3 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/global.css`: 4 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
@@ -1437,7 +1440,7 @@ Deepgram Live is an opt-in voice destination for web, desktop, and mobile. It sh
   - `apps/mobile/src/features/voice-input/voiceInputSession.ts`: 9 exact edits. Durable voice recording recovery without losing audio.
   - `apps/mobile/src/features/voice-input/useVoiceInputController.ts`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
   - `apps/mobile/src/features/voice-input/ComposerDictationControl.tsx`: 2 exact edits. Stream opt-in Deepgram dictation from Slub Code.
-  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
+  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 4 exact edits. Stream opt-in Deepgram dictation from Slub Code.
   - `apps/mobile/src/features/issues/IssueCommentComposer.tsx`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
   - `apps/mobile/src/features/settings/components/ScheduledTaskPromptField.tsx`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
 - **Upstream code it imports:**
@@ -1453,6 +1456,19 @@ Deepgram Live is an opt-in voice destination for web, desktop, and mobile. It sh
   - `packages/contracts/src/index.ts`: `SpeechStreamText`, `SpeechTranscriptionOptions`, `EnvironmentSpeechStatus`, `CloudSpeechModelId`, `CloudSpeechProvider`
   - `packages/shared/src/speech.ts`: `cloudSpeechLanguages`, `effectiveSpeechLanguage`
 - **Keywords the audit matches:** deepgram, live dictation, streaming transcription
+
+## Quick compose on mobile
+
+The workspace Compose action opens a draft with the keyboard ready. On a connected host with scratch workspace support, it defaults to a projectless draft with the project picker available inside. The optional Use last project setting keeps the established project-first behavior. Thread rows give title and status priority over provider icons.
+
+- **ID:** `mobile-quick-compose`
+- **Overlaps upstream:** Mobile workspace navigation, composer and thread list
+- **Upstream overrides:**
+  - `apps/mobile/src/features/layout/AdaptiveWorkspaceLayout.tsx`: 7 exact edits. Open a projectless draft directly from the shared Compose action.
+  - `apps/mobile/src/features/settings/ThreadSettingsSections.tsx`: 1 exact edit. The optional last-project preference matches the projectless Compose default.
+  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 4 exact edits. Stream opt-in Deepgram dictation from Slub Code.
+  - `apps/mobile/src/features/threads/thread-list-v2-items.tsx`: 4 exact edits. Remove decorative provider stacks and empty metadata rows while retaining actionable status.
+- **Keywords the audit matches:** new thread, compose, no project, keyboard, thread list
 
 ## Tooling (not features)
 

@@ -5642,6 +5642,18 @@
         {
           "before": "                  elapsedSeconds={voiceInput.elapsedSeconds}",
           "after": "                  elapsedSeconds={voiceInput.elapsedSeconds}\n                  liveTranscript={voiceInput.liveTranscript}"
+        },
+        {
+          "before": "import { StackActions, useFocusEffect, useNavigation } from \"@react-navigation/native\";",
+          "after": "import { StackActions, useFocusEffect, useNavigation, useRoute } from \"@react-navigation/native\";"
+        },
+        {
+          "before": "  const navigation = useNavigation();",
+          "after": "  const navigation = useNavigation();\n  const route = useRoute();\n  const newDraft =\n    route.name === \"Thread\"\n      ? (route.params as ReactNavigation.RootParamList[\"Thread\"])?.draft\n      : undefined;"
+        },
+        {
+          "before": "  const inputRef = props.editorRef ?? fallbackInputRef;",
+          "after": "  const inputRef = props.editorRef ?? fallbackInputRef;\n  const requestedFocus = props.isDraft && !props.hidden ? newDraft?.requestId : undefined;\n  const focusedRequest = useRef<string | undefined>(undefined);\n  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a new Compose request focuses the native editor, including when a split pane reuses it\n  useEffect(() => {\n    if (requestedFocus === undefined || focusedRequest.current === requestedFocus) return;\n    const frame = requestAnimationFrame(() => {\n      const editor = inputRef.current;\n      if (!editor || !navigation.isFocused()) return;\n      focusedRequest.current = requestedFocus;\n      editor.focus();\n    });\n    return () => cancelAnimationFrame(frame);\n  }, [inputRef, navigation, requestedFocus]);"
         }
       ]
     },
@@ -5664,6 +5676,106 @@
         {
           "before": "              elapsedSeconds={voice.elapsedSeconds}",
           "after": "              elapsedSeconds={voice.elapsedSeconds}\n              liveTranscript={voice.liveTranscript}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/components/CompactBrandTitle.tsx",
+      "blob": "bf70682462bf456b5b66a95ca8107e78d22e2b03",
+      "reason": "Use a single theme-colored Slub Code wordmark in the mobile header",
+      "edits": [
+        {
+          "before": "import { T3Wordmark } from \"./T3Wordmark\";\n",
+          "after": ""
+        },
+        {
+          "before": "const WORDMARK_SUFFIX = \"Code\";",
+          "after": "const PRODUCT_NAME = \"Slub Code\";"
+        },
+        {
+          "before": "      <T3Wordmark colorClassName=\"accent-icon\" height={Math.round(15 * scale)} />\n      {/* A logo beside a fixed-size wordmark: it may grow with Dynamic Type, not crowd the bar. */}\n",
+          "after": ""
+        },
+        {
+          "before": "className=\"font-t3-medium text-foreground-muted\"",
+          "after": "className=\"font-t3-bold text-foreground\""
+        },
+        {
+          "before": "{WORDMARK_SUFFIX}",
+          "after": "{PRODUCT_NAME}"
+        },
+        {
+          "before": "{showStage ? (",
+          "after": "{showStage && stageLabel !== \"Beta\" ? ("
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/layout/AdaptiveWorkspaceLayout.tsx",
+      "blob": "015d4641011e93dcf34398f3fd8e113556bd2bac",
+      "reason": "Open a projectless draft directly from the shared Compose action",
+      "edits": [
+        {
+          "before": "import { useAtomValue } from \"@effect/atom-react\";",
+          "after": "import { useAtomValue } from \"@effect/atom-react\";\nimport { isScratchProject } from \"@t3tools/client-runtime/state/projects\";\nimport { runAtomCommand } from \"@t3tools/client-runtime/state/runtime\";"
+        },
+        {
+          "before": "import { useProjects } from \"../../state/entities\";",
+          "after": "import { useProjects, useServerConfigs } from \"../../state/entities\";\nimport { projectEnvironment } from \"../../state/projects\";"
+        },
+        {
+          "before": "import { newTaskDestination, newTaskFilteredProject } from \"../threads/new-task-project-selection\";",
+          "after": "import {\n  newTaskDestination,\n  newTaskFilteredProject,\n  resolveNewTaskScratchOption,\n} from \"../threads/new-task-project-selection\";"
+        },
+        {
+          "before": "  const projects = useProjects();",
+          "after": "  const projects = useProjects();\n  const serverConfigs = useServerConfigs();\n  const openingScratch = useRef(false);"
+        },
+        {
+          "before": "    const connectedEnvironmentIds = new Set(\n      appAtomRegistry\n        .get(workspaceConnections.environmentsAtom)\n        .filter((environment) => environment.connectionState === \"connected\")\n        .map((environment) => environment.environmentId),\n    );",
+          "after": "    const environments = appAtomRegistry.get(workspaceConnections.environmentsAtom);\n    const connectedEnvironmentIds = new Set(\n      environments\n        .filter((environment) => environment.connectionState === \"connected\")\n        .map((environment) => environment.environmentId),\n    );"
+        },
+        {
+          "before": "    // Without a project the draft would only push the picker over itself a frame later; open it directly.\n    if (destination.draft.projectId === undefined) {\n      navigation.dispatch(CommonActions.navigate(\"NewTaskProject\"));\n      return;\n    }\n    handleSelectThreadRoute(destination);",
+          "after": "    if (destination.draft.projectId !== undefined) {\n      handleSelectThreadRoute(destination);\n      return;\n    }\n\n    const scratch = resolveNewTaskScratchOption({\n      environments,\n      serverConfigs,\n      selectedEnvironmentId: listEnvironmentId,\n    });\n    const openProjectPicker = () => navigation.dispatch(CommonActions.navigate(\"NewTaskProject\"));\n    if (!scratch?.ready) {\n      openProjectPicker();\n      return;\n    }\n\n    const { environmentId: scratchEnvironmentId } = scratch;\n    const scratchRoot = serverConfigs.get(scratchEnvironmentId)?.scratchWorkspaceRoot;\n    const showScratchDraft = (projectId: string) =>\n      handleSelectThreadRoute({\n        draft: {\n          requestId: destination.draft.requestId,\n          environmentId: scratchEnvironmentId,\n          projectId,\n        },\n      });\n\n    const existing = projects.find(\n      (project) =>\n        project.environmentId === scratchEnvironmentId &&\n        project.archivedAt == null &&\n        isScratchProject(project, scratchRoot),\n    );\n    if (existing) {\n      showScratchDraft(existing.id);\n      return;\n    }\n\n    if (openingScratch.current) return;\n    openingScratch.current = true;\n    void runAtomCommand(\n      appAtomRegistry,\n      projectEnvironment.openScratch,\n      { environmentId: scratchEnvironmentId, input: {} },\n      { reportFailure: false },\n    ).then((result) => {\n      openingScratch.current = false;\n      if (rootStackState(navigation) !== state) return;\n      if (result._tag === \"Success\") showScratchDraft(result.value.id);\n      else openProjectPicker();\n    });"
+        },
+        {
+          "before": "      useLastProject: saved?.useLastProjectForNewThreads,",
+          "after": "      useLastProject: saved?.useLastProjectForNewThreads === true,"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/thread-list-v2-items.tsx",
+      "blob": "c6b0f0d5352116ac7afca636024e4808c656bc7f",
+      "reason": "Remove decorative provider stacks and empty metadata rows while retaining actionable status",
+      "edits": [
+        {
+          "before": "import {\n  ProviderIcon,\n  ProviderInstanceIcon,\n  providerInstanceNameLabel,\n} from \"../../components/ProviderIcon\";",
+          "after": "import { providerInstanceNameLabel } from \"../../components/ProviderIcon\";"
+        },
+        {
+          "before": "  resolveThreadListV2ProviderDrivers,\n",
+          "after": ""
+        },
+        {
+          "before": "  const { providerDrivers, providerIconUrl } = useMemo(() => {\n    const provider = props.providers?.find(\n      (candidate) =>\n        candidate.instanceId ===\n        (thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId),\n    );\n    return {\n      providerDrivers: resolveThreadListV2ProviderDrivers(thread, props.providers),\n      providerIconUrl: provider?.iconUrl,\n    };\n  }, [thread, props.providers]);",
+          "after": "  const providerIconUrl = props.providers?.find(\n    (candidate) =>\n      candidate.instanceId ===\n      (thread.runtime?.providerInstanceId ?? thread.modelSelection.instanceId),\n  )?.iconUrl;"
+        },
+        {
+          "before": "      <View className=\"mt-1 flex-row items-center gap-2\" style={{ paddingLeft: titleTextInset }}>\n        {(rawStatus === \"failed\" || rawStatus === \"limited\") && thread.runtime?.lastError ? (\n          <Text\n            className={cn(\n              \"flex-1 text-xs\",\n              selected\n                ? selectedThreadRowColors.mutedForegroundClassName\n                : status === \"limited\"\n                  ? \"text-warning-foreground\"\n                  : \"text-danger-foreground\",\n            )}\n            numberOfLines={1}\n          >\n            {thread.runtime.lastError}\n          </Text>\n        ) : props.environmentLabel ? (\n          <View className=\"min-w-0 flex-1 flex-row items-center gap-1\">\n            {props.environmentMachine ? (\n              <EnvironmentMachineSymbol\n                kind={props.environmentMachine}\n                size={machineIconSize}\n                tintColorClassName={\n                  selected\n                    ? selectedThreadRowColors.mutedIconTintClassName\n                    : rowAppearance.tertiaryIconTintClassName\n                }\n              />\n            ) : null}\n            <Text\n              className={cn(\n                \"shrink text-xs\",\n                selected\n                  ? selectedThreadRowColors.mutedForegroundClassName\n                  : rowAppearance.tertiaryForegroundClassName,\n              )}\n              numberOfLines={1}\n            >\n              {props.environmentLabel}\n            </Text>\n          </View>\n        ) : (\n          <View className=\"flex-1\" />\n        )}\n        {pr ? (\n          <Pressable\n            // Padding cancelled by negative margin grows the touch target into\n            // the row padding without moving the badge.\n            className=\"-m-2.5 flex-row items-center gap-1 p-2.5\"\n            accessibilityRole=\"button\"\n            accessibilityLabel={prBadgeLabel ?? undefined}\n            onPress={handleOpenPullRequests}\n            // Handle long-press so opening the iOS row menu cannot also open the PR on release.\n            onLongPress={() => undefined}\n            style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}\n          >\n            <SymbolView\n              name={\n                pr.kind === \"stack\"\n                  ? PullRequestGlyph.stack\n                  : pr.state === null\n                    ? PullRequestGlyph.pullRequest\n                    : pullRequestStatus({ state: pr.state, isDraft: pr.isDraft }).icon\n              }\n              size={12}\n              tintColorClassName={\n                pr.state === null || pr.isDraft\n                  ? rowAppearance.mutedIconTintClassName\n                  : pr.state === \"open\"\n                    ? \"accent-adaptive-emerald-600-400\"\n                    : pr.state === \"closed\"\n                      ? \"accent-adaptive-rose-600-400\"\n                      : \"accent-adaptive-violet-600-400\"\n              }\n            />\n            <Text\n              accessibilityLabel={pr.accessibilityLabel}\n              className={cn(\"text-xs\", pr.textClassName)}\n              style={{ fontFamily: MONO_FONT }}\n            >\n              {pr.label}\n            </Text>\n          </Pressable>\n        ) : null}\n        {providerInstance ? (\n          <View className=\"flex-row items-center\">\n            {providerDrivers.slice(0, -1).map(\n              (driver, index) => (\n                /* oxlint-disable react/no-array-index-key -- Provider history can repeat a driver; these decorative icons have no local state. */ <View\n                  key={`${driver}:${index}`}\n                  className=\"-mr-1 opacity-30\"\n                >\n                  <ProviderIcon provider={driver} size={12} />\n                </View>\n              ) /* oxlint-enable react/no-array-index-key */,\n            )}\n            <ProviderInstanceIcon\n              iconUrl={providerIconUrl}\n              provider={providerInstance.driverKind}\n              size={14}\n              displayName={providerInstance.displayName}\n              accentColor={providerInstance.accentColor}\n              showBadge={providerInstance.showBadge}\n              surfaceColor={rowAppearance.providerIconSurfaceColor}\n            />\n            {providerNameLabel ? (\n              <Text\n                className={cn(\n                  \"ml-1.5 text-xs\",\n                  selected\n                    ? selectedThreadRowColors.mutedForegroundClassName\n                    : rowAppearance.tertiaryForegroundClassName,\n                )}\n                ellipsizeMode=\"middle\"\n                numberOfLines={1}\n                style={{ maxWidth: 140 }}\n              >\n                {providerNameLabel}\n              </Text>\n            ) : null}\n          </View>\n        ) : null}\n      </View>",
+          "after": "      {props.environmentLabel || pr || providerNameLabel ||\n      ((rawStatus === \"failed\" || rawStatus === \"limited\") && thread.runtime?.lastError) ? (\n        <View className=\"mt-1 flex-row items-center gap-2\" style={{ paddingLeft: titleTextInset }}>\n          {(rawStatus === \"failed\" || rawStatus === \"limited\") && thread.runtime?.lastError ? (\n            <Text\n              className={cn(\n                \"flex-1 text-xs\",\n                selected\n                  ? selectedThreadRowColors.mutedForegroundClassName\n                  : status === \"limited\"\n                    ? \"text-warning-foreground\"\n                    : \"text-danger-foreground\",\n              )}\n              numberOfLines={1}\n            >\n              {thread.runtime.lastError}\n            </Text>\n          ) : props.environmentLabel ? (\n            <View className=\"min-w-0 flex-1 flex-row items-center gap-1\">\n              {props.environmentMachine ? (\n                <EnvironmentMachineSymbol\n                  kind={props.environmentMachine}\n                  size={machineIconSize}\n                  tintColorClassName={\n                    selected\n                      ? selectedThreadRowColors.mutedIconTintClassName\n                      : rowAppearance.tertiaryIconTintClassName\n                  }\n                />\n          ) : null}\n              <Text\n                className={cn(\n                  \"shrink text-xs\",\n                  selected\n                    ? selectedThreadRowColors.mutedForegroundClassName\n                    : rowAppearance.tertiaryForegroundClassName,\n                )}\n                numberOfLines={1}\n              >\n                {props.environmentLabel}\n              </Text>\n            </View>\n          ) : (\n            <View className=\"flex-1\" />\n          )}\n          {pr ? (\n            <Pressable\n              // Padding cancelled by negative margin grows the touch target into\n              // the row padding without moving the badge.\n              className=\"-m-2.5 flex-row items-center gap-1 p-2.5\"\n              accessibilityRole=\"button\"\n              accessibilityLabel={prBadgeLabel ?? undefined}\n              onPress={handleOpenPullRequests}\n              // Handle long-press so opening the iOS row menu cannot also open the PR on release.\n              onLongPress={() => undefined}\n              style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}\n            >\n              <SymbolView\n                name={\n                  pr.kind === \"stack\"\n                    ? PullRequestGlyph.stack\n                    : pr.state === null\n                      ? PullRequestGlyph.pullRequest\n                      : pullRequestStatus({ state: pr.state, isDraft: pr.isDraft }).icon\n                }\n                size={12}\n                tintColorClassName={\n                  pr.state === null || pr.isDraft\n                    ? rowAppearance.mutedIconTintClassName\n                    : pr.state === \"open\"\n                      ? \"accent-adaptive-emerald-600-400\"\n                      : pr.state === \"closed\"\n                        ? \"accent-adaptive-rose-600-400\"\n                        : \"accent-adaptive-violet-600-400\"\n                }\n              />\n              <Text\n                accessibilityLabel={pr.accessibilityLabel}\n                className={cn(\"text-xs\", pr.textClassName)}\n                style={{ fontFamily: MONO_FONT }}\n              >\n                {pr.label}\n              </Text>\n            </Pressable>\n          ) : null}\n          {providerNameLabel ? (\n                <Text\n                  className={cn(\n                    \"ml-1.5 text-xs\",\n                    selected\n                      ? selectedThreadRowColors.mutedForegroundClassName\n                      : rowAppearance.tertiaryForegroundClassName,\n                  )}\n                  ellipsizeMode=\"middle\"\n                  numberOfLines={1}\n                  style={{ maxWidth: 140 }}\n                >\n                  {providerNameLabel}\n                </Text>\n          ) : null}\n        </View>\n      ) : null}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/settings/ThreadSettingsSections.tsx",
+      "blob": "f2ce0ca47cb756566b77e75af83dce05ae8659de",
+      "reason": "The optional last-project preference matches the projectless Compose default",
+      "edits": [
+        {
+          "before": "    AsyncResult.isSuccess(preferences) && preferences.value.useLastProjectForNewThreads !== false;",
+          "after": "    AsyncResult.isSuccess(preferences) && preferences.value.useLastProjectForNewThreads === true;"
         }
       ]
     }
