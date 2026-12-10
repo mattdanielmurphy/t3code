@@ -6151,7 +6151,7 @@
     {
       "upstream": "apps/mobile/src/features/threads/thread-list-v2-items.tsx",
       "blob": "c6b0f0d5352116ac7afca636024e4808c656bc7f",
-      "reason": "Use compact single-line rows on iPhone and retain actionable thread metadata",
+      "reason": "Give iPhone threads and drafts spacious cards with larger titles",
       "edits": [
         {
           "before": "import {\n  ProviderIcon,\n  ProviderInstanceIcon,\n  providerInstanceNameLabel,\n} from \"../../components/ProviderIcon\";",
@@ -6171,71 +6171,75 @@
         },
         {
           "before": "interface StatusLabel {",
-          "after": "const COMPACT_PHONE_ROWS = Platform.OS === \"ios\" && !Platform.isPad;\nconst COMPACT_ROW_CONTENT_CLASS_NAME = \"min-h-[26px] justify-center px-4 py-1\";\n\ninterface StatusLabel {"
+          "after": "const USE_IPHONE_THREAD_CARDS = Platform.OS === \"ios\" && !Platform.isPad;\nconst IPHONE_CARD_CLASS_NAME = \"bg-card\";\nconst IPHONE_CARD_CONTENT_CLASS_NAME = \"min-h-[96px] justify-center px-4 py-4\";\nconst IPHONE_CARD_CONTAINER_STYLE = {\n  marginHorizontal: 16,\n  marginBottom: 10,\n  borderRadius: 16,\n  overflow: \"hidden\",\n} as const;\n\ninterface StatusLabel {"
         },
         {
-          "before": "    \"mb-1.5 mt-4 flex-row items-center gap-2.5\",\n    props.pane === \"sidebar\" ? \"px-3\" : \"px-5\",",
-          "after": "    \"flex-row items-center gap-2.5\",\n    sidebarPane ? \"mb-1.5 mt-4 px-3\" : COMPACT_PHONE_ROWS ? \"mb-0.5 mt-2 px-4\" : \"mb-1.5 mt-4 px-5\","
-        },
-        {
-          "before": "  const titleTypography = useScaledTextRole(\"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const dormant = ",
-          "after": "  const compact = COMPACT_PHONE_ROWS && props.pane !== \"sidebar\";\n  const titleTypography = useScaledTextRole(compact ? \"label\" : \"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * (compact ? 1 : 1.25) * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const dormant = "
+          "before": "  const titleTypography = useScaledTextRole(\"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const dormant = useSwipeRowDormant(props.activationKey);",
+          "after": "  const phoneCard = USE_IPHONE_THREAD_CARDS && props.pane !== \"sidebar\";\n  const titleTypography = useScaledTextRole(phoneCard ? \"headline\" : \"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const dormant = useSwipeRowDormant(props.activationKey);"
         },
         {
           "before": "  const titleTypography = useScaledTextRole(\"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const gt = useGT();",
-          "after": "  const compact = COMPACT_PHONE_ROWS && props.pane !== \"sidebar\";\n  const titleTypography = useScaledTextRole(compact ? \"label\" : \"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * (compact ? 1 : 1.25) * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const gt = useGT();"
+          "after": "  const phoneCard = USE_IPHONE_THREAD_CARDS && props.pane !== \"sidebar\";\n  const titleTypography = useScaledTextRole(phoneCard ? \"headline\" : \"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const gt = useGT();"
         },
         {
           "before": "            \"flex-1 text-base font-t3-medium\",",
-          "after": "            \"flex-1 font-t3-medium\",\n            compact ? \"text-xs\" : \"text-base\","
+          "after": "            \"flex-1 font-t3-medium\",\n            phoneCard ? \"text-lg\" : \"text-base\","
         },
         {
           "before": "            \"flex-1 text-base\",\n            !recede",
-          "after": "            \"flex-1\",\n            compact ? \"text-xs\" : \"text-base\",\n            !recede"
+          "after": "            \"flex-1\",\n            phoneCard ? \"text-lg\" : \"text-base\",\n            !recede"
         },
         {
-          "before": "          numberOfLines={2}\n          onTextLayout={\n            Platform.OS === \"android\"\n              ? ({ nativeEvent }) => {\n                  const firstLine = nativeEvent.lines[0];\n                  if (firstLine && Math.abs(firstLine.height - titleLineHeight) > 0.5) {\n                    setTitleLineHeight(firstLine.height);\n                  }\n                }\n              : undefined\n          }\n        >\n          {pendingTask.title}\n",
-          "after": "          numberOfLines={compact ? 1 : 2}\n          onTextLayout={\n            Platform.OS === \"android\"\n              ? ({ nativeEvent }) => {\n                  const firstLine = nativeEvent.lines[0];\n                  if (firstLine && Math.abs(firstLine.height - titleLineHeight) > 0.5) {\n                    setTitleLineHeight(firstLine.height);\n                  }\n                }\n              : undefined\n          }\n        >\n          {pendingTask.title}\n"
+          "before": "className={rowAppearance.className}\n              interactionClassName={rowAppearance.interactionClassName}",
+          "after": "className={phoneCard ? IPHONE_CARD_CLASS_NAME : rowAppearance.className}\n              interactionClassName={rowAppearance.interactionClassName}"
         },
         {
-          "before": "          numberOfLines={2}\n          onTextLayout={\n            Platform.OS === \"android\"\n              ? ({ nativeEvent }) => {\n                  const firstLine = nativeEvent.lines[0];\n                  if (firstLine && Math.abs(firstLine.height - titleLineHeight) > 0.5) {\n                    setTitleLineHeight(firstLine.height);\n                  }\n                }\n              : undefined\n          }\n        >\n          {thread.title}\n",
-          "after": "          numberOfLines={compact ? 1 : 2}\n          onTextLayout={\n            Platform.OS === \"android\"\n              ? ({ nativeEvent }) => {\n                  const firstLine = nativeEvent.lines[0];\n                  if (firstLine && Math.abs(firstLine.height - titleLineHeight) > 0.5) {\n                    setTitleLineHeight(firstLine.height);\n                  }\n                }\n              : undefined\n          }\n        >\n          {thread.title}\n"
+          "before": "className={rowAppearance.className}\n        accessibilityHint={swipeAccessibilityHint}",
+          "after": "className={phoneCard ? IPHONE_CARD_CLASS_NAME : rowAppearance.className}\n        accessibilityHint={swipeAccessibilityHint}"
         },
         {
-          "before": "                  <View className={THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME}>{rowContent}</View>",
-          "after": "                  <View\n                    className={compact ? COMPACT_ROW_CONTENT_CLASS_NAME : THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME}\n                  >\n                    {rowContent}\n                  </View>"
+          "before": "className={rowAppearance.className}\n        onPress={() => {",
+          "after": "className={phoneCard ? IPHONE_CARD_CLASS_NAME : rowAppearance.className}\n        onPress={() => {"
         },
         {
-          "before": "            <View className={THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME}>{fadedCardContent}</View>",
-          "after": "            <View\n              className={compact ? COMPACT_ROW_CONTENT_CLASS_NAME : THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME}\n            >\n              {fadedCardContent}\n            </View>"
+          "before": "containerStyle={rowAppearance.swipeContainerStyle}\n        enableTrackpadSwipe\n        fullSwipeAction=\"primary\"\n        fullSwipeWidth={props.fullSwipeWidth ?? windowWidth - 32}\n        listAnimatesLayout\n        onDelete={handleDelete}\n        onSwipeableClose={props.onSwipeableClose}\n        onSwipeableWillOpen={props.onSwipeableWillOpen}\n        primaryAction={deleteAction}",
+          "after": "containerStyle={\n          phoneCard ? IPHONE_CARD_CONTAINER_STYLE : rowAppearance.swipeContainerStyle\n        }\n        enableTrackpadSwipe\n        fullSwipeAction=\"primary\"\n        fullSwipeWidth={props.fullSwipeWidth ?? windowWidth - 32}\n        listAnimatesLayout\n        onDelete={handleDelete}\n        onSwipeableClose={props.onSwipeableClose}\n        onSwipeableWillOpen={props.onSwipeableWillOpen}\n        primaryAction={deleteAction}"
+        },
+        {
+          "before": "containerStyle={rowAppearance.swipeContainerStyle}\n        enableTrackpadSwipe\n        fullSwipeAction=\"primary\"\n        fullSwipeWidth={props.fullSwipeWidth ?? windowWidth - 32}\n        listAnimatesLayout\n        onDelete={handleDelete}\n        onSwipeableClose={props.onSwipeableClose}\n        onSwipeableWillOpen={props.onSwipeableWillOpen}\n        primaryAction={primaryAction}",
+          "after": "containerStyle={\n          phoneCard ? IPHONE_CARD_CONTAINER_STYLE : rowAppearance.swipeContainerStyle\n        }\n        enableTrackpadSwipe\n        fullSwipeAction=\"primary\"\n        fullSwipeWidth={props.fullSwipeWidth ?? windowWidth - 32}\n        listAnimatesLayout\n        onDelete={handleDelete}\n        onSwipeableClose={props.onSwipeableClose}\n        onSwipeableWillOpen={props.onSwipeableWillOpen}\n        primaryAction={primaryAction}"
+        },
+        {
+          "before": "  if (!canSwipe)\n    return <View style={rowAppearance.swipeContainerStyle}>{rowContent(() => {})}</View>;",
+          "after": "  if (!canSwipe) {\n    return (\n      <View style={phoneCard ? IPHONE_CARD_CONTAINER_STYLE : rowAppearance.swipeContainerStyle}>\n        {rowContent(() => {})}\n      </View>\n    );\n  }"
+        },
+        {
+          "before": "<View className={THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME}>{rowContent}</View>",
+          "after": "<View\n                    className={phoneCard ? IPHONE_CARD_CONTENT_CLASS_NAME : THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME}\n                  >\n                    {rowContent}\n                  </View>"
+        },
+        {
+          "before": "<View className={THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME}>{fadedCardContent}</View>",
+          "after": "<View\n              className={phoneCard ? IPHONE_CARD_CONTENT_CLASS_NAME : THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME}\n            >\n              {fadedCardContent}\n            </View>"
+        },
+        {
+          "before": "THREAD_LIST_V2_ROW_DIVIDERS && props.showTrailingDivider !== false ? (\n                    <View className=\"ml-5 h-px bg-border-subtle\" />",
+          "after": "!phoneCard && THREAD_LIST_V2_ROW_DIVIDERS && props.showTrailingDivider !== false ? (\n                    <View className=\"ml-5 h-px bg-border-subtle\" />"
+        },
+        {
+          "before": "THREAD_LIST_V2_ROW_DIVIDERS && props.showTrailingDivider !== false ? (\n              <View className=\"ml-5 h-px bg-border-subtle\" />",
+          "after": "!phoneCard && THREAD_LIST_V2_ROW_DIVIDERS && props.showTrailingDivider !== false ? (\n              <View className=\"ml-5 h-px bg-border-subtle\" />"
         },
         {
           "before": "            THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME,\n            \"min-h-[44px] flex-row items-center gap-2 py-2\",",
-          "after": "            \"flex-row items-center gap-2\",\n            compact\n              ? \"min-h-[26px] px-4 py-1\"\n              : cn(THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME, \"min-h-[44px] py-2\"),"
+          "after": "            \"flex-row items-center gap-2\",\n            phoneCard\n              ? IPHONE_CARD_CONTENT_CLASS_NAME\n              : cn(THREAD_LIST_V2_ROW_CONTENT_CLASS_NAME, \"min-h-[44px] py-2\"),"
         },
         {
           "before": "                \"text-base\",\n                selected",
-          "after": "                compact ? \"text-xs\" : \"text-base\",\n                selected"
+          "after": "                phoneCard ? \"text-lg\" : \"text-base\",\n                selected"
         },
         {
-          "before": "              \"text-sm tabular-nums\",",
-          "after": "              \"tabular-nums\",\n              compact ? \"text-2xs\" : \"text-sm\","
-        },
-        {
-          "before": "\"text-xs font-t3-bold\",\n                selected\n                  ? selectedThreadRowColors.foregroundClassName\n                  : \"text-adaptive-amber-700-300\",\n              )}\n            >\n              <T>Draft</T>",
-          "after": "\"font-t3-bold\",\n                compact ? \"text-2xs\" : \"text-xs\",\n                selected\n                  ? selectedThreadRowColors.foregroundClassName\n                  : \"text-adaptive-amber-700-300\",\n              )}\n            >\n              <T>Draft</T>"
-        },
-        {
-          "before": "\"text-xs font-t3-bold\",\n                  selected\n                    ? selectedThreadRowColors.foregroundClassName\n                    : \"text-warning-foreground\",\n                )}\n              >\n                {gt(\"Woke\",",
-          "after": "\"font-t3-bold\",\n                  compact ? \"text-2xs\" : \"text-xs\",\n                  selected\n                    ? selectedThreadRowColors.foregroundClassName\n                    : \"text-warning-foreground\",\n                )}\n              >\n                {gt(\"Woke\","
-        },
-        {
-          "before": "\"text-xs font-t3-bold\",\n                  selected ? selectedThreadRowColors.foregroundClassName : statusLabel.className,\n                )}\n              >\n                {statusLabel.label}",
-          "after": "\"font-t3-bold\",\n                  compact ? \"text-2xs\" : \"text-xs\",\n                  selected ? selectedThreadRowColors.foregroundClassName : statusLabel.className,\n                )}\n              >\n                {statusLabel.label}"
-        },
-        {
-          "before": "                \"text-xs tabular-nums\",",
-          "after": "                \"tabular-nums\",\n                compact ? \"text-2xs\" : \"text-xs\","
+          "before": "              numberOfLines={1}\n            >\n              {thread.title}",
+          "after": "              numberOfLines={phoneCard ? 2 : 1}\n            >\n              {thread.title}"
         }
       ]
     },
