@@ -2,6 +2,44 @@
   "baseTag": "v0.1.13",
   "overrides": [
     {
+      "upstream": "apps/server/src/cloud/bootService.ts",
+      "blob": "6d11d575e97a0ec322deb3336de9c7ba04e23b50",
+      "reason": "Run the macOS service launcher under Slub Code's signed application identity",
+      "edits": [
+        {
+          "before": "/** Launch agents cannot rely on the user's shell or PATH. */",
+          "after": "export function slubMacServiceProgram(executable: string): ReadonlyArray<string> | undefined {\n  const suffix = \".app/Contents/MacOS/Slub\";\n  if (!executable.endsWith(suffix)) return undefined;\n  const contents = executable.slice(0, -\"/MacOS/Slub\".length);\n  return [executable, `${contents}/Resources/app/apps/server/dist/bin.mjs`, \"__service-launcher\"];\n}\n\n/** Launch agents cannot rely on the user's shell or PATH. */"
+        },
+        {
+          "before": "  // AbandonProcessGroup=false reaps agents only on launcher exit, preserving them across child updates.\n  return [",
+          "after": "  // AbandonProcessGroup=false reaps agents only on launcher exit, preserving them across child updates.\n  // macOS attributes privacy requests to the launcher executable, not the plist's association alone.\n  const bundledLauncher = slubMacServiceProgram(plan.program[0] ?? \"\") !== undefined;\n  return ["
+        },
+        {
+          "before": "    `  <string>${BOOT_SERVICE_LAUNCHD_LABEL}</string>`,\n    `  <key>ProgramArguments</key>`,",
+          "after": "    `  <string>${BOOT_SERVICE_LAUNCHD_LABEL}</string>`,\n    ...(bundledLauncher\n      ? [`  <key>AssociatedBundleIdentifiers</key>`, `  <array><string>ca.mattmurphy.slub</string></array>`]\n      : []),\n    `  <key>ProgramArguments</key>`,"
+        },
+        {
+          "before": "    `  <key>EnvironmentVariables</key>`,\n    `  <dict>`,\n    `    <key>PATH</key>`,",
+          "after": "    `  <key>EnvironmentVariables</key>`,\n    `  <dict>`,\n    ...(bundledLauncher ? [`    <key>ELECTRON_RUN_AS_NODE</key>`, `    <string>1</string>`] : []),\n    `    <key>PATH</key>`,"
+        },
+        {
+          "before": "      program: [runtimePaths.entryPath, \"__service-launcher\"],",
+          "after": "      program: (platform === \"darwin\" ? slubMacServiceProgram(host.execPath) : undefined) ?? [\n        runtimePaths.entryPath,\n        \"__service-launcher\",\n      ],"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/serviceLauncher.ts",
+      "blob": "e4790ceeddeb15596120d6f378ea1dd5fe3b46b7",
+      "reason": "Keep the bundled launcher's Electron compatibility flag out of provider environments",
+      "edits": [
+        {
+          "before": "    const managerEnvironment = {\n      ...process.env,",
+          "after": "    const { ELECTRON_RUN_AS_NODE: _runLauncherAsNode, ...inheritedEnvironment } = process.env;\n    const managerEnvironment = {\n      ...inheritedEnvironment,"
+        }
+      ]
+    },
+    {
       "upstream": "apps/server/src/auth/mcpOAuthHttp.ts",
       "blob": "c9ffde0ecda999c1e5da327d9762d9587dc169c4",
       "reason": "Keep MCP approval on the Slub environment that received the validated request",
