@@ -6,7 +6,41 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 59 features covering 240 upstream overrides.
+Pinned to T3 v0.1.13: 61 features covering 242 upstream overrides.
+
+## Delegated task check-ins and deadlines
+
+A local delegation can wake its parent for a progress review or stop at a requested elapsed time. Automatic continuations share the original clock.
+
+- **ID:** `delegated-task-elapsed`
+- **Overlaps upstream:** Host agent tools and supervision
+- **Slub files:** `delegatedTaskElapsedServer.ts`
+- **Upstream overrides:**
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 10 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child; optional elapsed check-ins and deadlines for delegated work.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 42 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock; optional elapsed check-ins and deadlines for delegated work.
+  - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 11 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project; optional elapsed check-ins and deadlines for delegated work.
+  - `packages/contracts/src/orchestrationV2.ts`: 17 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too; optional elapsed check-ins and deadlines for delegated work.
+  - `packages/contracts/src/orchestratorMcp.ts`: 5 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card; optional elapsed check-ins and deadlines for delegated work.
+- **Upstream code it imports:**
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`
+  - `apps/server/src/orchestration-v2/ProjectionStore.ts`
+  - `apps/server/src/orchestration-v2/ThreadManagementService.ts`
+  - `apps/server/src/scheduling/Scheduler.ts`
+  - `packages/contracts/src/index.ts`: `CommandId`, `MessageId`, `NodeId`, `ThreadId`
+  - `packages/shared/src/nodeSqliteClient.ts`
+- **Keywords the audit matches:** delegation, elapsed time, check-in, deadline
+
+## Inline formatting in the iOS composer
+
+The iOS composer renders bold, italic and underlined prompt text while preserving source offsets.
+
+- **ID:** `ios-inline-prompt-formatting`
+- **Overlaps upstream:** Native iOS text editor
+- **Upstream overrides:**
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 2 exact edits. Render bold, italic and underlined prompt text in the native Slub iOS composer while preserving source offsets..
+  - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 1 exact edit. Compile Slub prompt formatting in the native composer test harness..
+- **Also touches:** `apps/slub/mobile/ComposerFormatting.swift` (outside overrides.json)
+- **Keywords the audit matches:** iOS editor, inline formatting
 
 ## Local document search for agents
 
@@ -617,8 +651,8 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
 - **Overlaps upstream:** Thread lifecycle on web, desktop and MCP
 - **Slub files:** `settlement.ts`, `SettlementLines.tsx`, `SettleWithNoteButton.tsx`, `SettleNoteField.tsx`, `useSaveSettlement.ts`
 - **Upstream overrides:**
-  - `packages/contracts/src/orchestrationV2.ts`: 14 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 33 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
+  - `packages/contracts/src/orchestrationV2.ts`: 17 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too; optional elapsed check-ins and deadlines for delegated work.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 42 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts`: 2 exact edits. thinking-effort: the send path reads a model's effort choices from the provider's snapshot (Auto's normal tier is the model's own default).
   - `apps/server/src/orchestration-v2/ProjectionStore.ts`: 5 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
@@ -703,11 +737,11 @@ Each thread keeps a rolling summary, updated with the text-generation model when
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `packages/contracts/src/settings.ts`: 17 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
-  - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
+  - `packages/contracts/src/orchestratorMcp.ts`: 5 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 20 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/server.ts`: 11 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card; lists threads that wait on the user or hold an unseen reply for the Mac Bottom Bar.
-  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 7 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child.
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 10 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child; optional elapsed check-ins and deadlines for delegated work.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
   - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog; and the Asana board, card, link and setup items.
@@ -741,14 +775,14 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
 - **Overlaps upstream:** Server send path, context boundary, websocket methods, timeline divider, Settings
 - **Slub files:** `chainRotationContract.ts`, `chainRotationServer.ts`, `chainRotationStore.ts`, `ChainRotation.tsx`
 - **Upstream overrides:**
-  - `packages/contracts/src/orchestrationV2.ts`: 14 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
+  - `packages/contracts/src/orchestrationV2.ts`: 17 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too; optional elapsed check-ins and deadlines for delegated work.
   - `packages/contracts/src/settings.ts`: 17 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 33 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 42 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/orchestration-v2/contextBoundary.ts`: 1 exact edit. Chain rotation: an undone summary rotation is not a context boundary.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
-  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 7 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child.
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 10 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 20 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/server.ts`: 11 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card; lists threads that wait on the user or hold an unseen reply for the Mac Bottom Bar.
@@ -829,10 +863,10 @@ Claude and Codex support Auto and fixed effort levels. The web composer offers a
   - `apps/web/src/i18n/translations/ru.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/web/src/i18n/translations/sv.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/web/src/i18n/translations/zh.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
-  - `packages/contracts/src/orchestrationV2.ts`: 14 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 33 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
-  - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
-  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 7 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child.
+  - `packages/contracts/src/orchestrationV2.ts`: 17 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too; optional elapsed check-ins and deadlines for delegated work.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 42 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock; optional elapsed check-ins and deadlines for delegated work.
+  - `packages/contracts/src/orchestratorMcp.ts`: 5 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card; optional elapsed check-ins and deadlines for delegated work.
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 10 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/orchestration-v2/modelSwitch.ts`: 5 exact edits. Auto thinking level: effort changes Auto made itself show no divider; the user message records the Auto level.
   - `apps/server/src/orchestration-v2/ProjectionStore.ts`: 5 exact edits. Settlements: carry the settle note and outcome through the server.
   - `packages/provider-core/src/server/notification.ts`: 2 exact edits. Show manual resume model and effort changes on the timeline.
@@ -907,8 +941,8 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/toolkits/thread/tools.ts`: 8 exact edits. Settlements: carry the settle note and outcome through the server.
-  - `packages/contracts/src/orchestratorMcp.ts`: 2 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card.
-  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 7 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child.
+  - `packages/contracts/src/orchestratorMcp.ts`: 5 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card; optional elapsed check-ins and deadlines for delegated work.
+  - `apps/server/src/mcp/OrchestratorMcpService.ts`: 10 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/server.ts`: 11 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card; lists threads that wait on the user or hold an unseen reply for the Mac Bottom Bar.
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
   - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog; and the Asana board, card, link and setup items.
@@ -991,14 +1025,14 @@ Right-click a thread in the sidebar and choose Move to project… to pick anothe
 - **Overlaps upstream:** Server service, websocket method, MCP orchestrator tool, sidebar thread menu, undo notice
 - **Slub files:** `threadMoveContract.ts`, `threadMoveServer.ts`, `threadMoveStore.ts`, `MoveThreadDialog.tsx`
 - **Upstream overrides:**
-  - `packages/contracts/src/orchestrationV2.ts`: 14 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 33 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
+  - `packages/contracts/src/orchestrationV2.ts`: 17 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too; optional elapsed check-ins and deadlines for delegated work.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 42 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock; optional elapsed check-ins and deadlines for delegated work.
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 20 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
-  - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 9 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project.
+  - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 11 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/mcp/toolkits/orchestrator/tools.ts`: 4 exact edits. Auto thinking level: the send description says `effort` takes `auto`.
   - `apps/server/src/mcp/toolkits/orchestrator/handlers.ts`: 2 exact edits. Move a thread to another project (Slub thread move).
   - `packages/shared/src/t3McpToolPresentation.ts`: 3 exact edits. The Asana card tool has a name in the activity feed.
@@ -1047,7 +1081,7 @@ Cmd+N opens a projectless draft whose default Send destination is Auto. On send,
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 20 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
-  - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 9 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project.
+  - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 11 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project; optional elapsed check-ins and deadlines for delegated work.
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`
   - `apps/server/src/project/ManagedProjectFolders.ts`
@@ -1274,14 +1308,14 @@ Type /new (or /new <focus>) in a thread's composer: the box clears at once and a
   - `apps/web/src/components/chat/useComposerMenuItems.ts`: 2 exact edits. Continue a thread with /new and a handoff.
   - `apps/web/src/components/chat/useComposerSend.ts`: 15 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
   - `apps/server/src/orchestration-v2/ThreadLaunchService.ts`: 2 exact edits. Continue a thread with /new and a handoff.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 33 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
-  - `packages/contracts/src/orchestrationV2.ts`: 14 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 42 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock; optional elapsed check-ins and deadlines for delegated work.
+  - `packages/contracts/src/orchestrationV2.ts`: 17 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too; optional elapsed check-ins and deadlines for delegated work.
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 20 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
-  - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 9 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project.
+  - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 11 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/mcp/toolkits/thread/tools.ts`: 8 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 5 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
@@ -1358,8 +1392,8 @@ When you send a typed message while the agent's question box has unanswered ques
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `apps/server/src/ws.ts`: 20 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
-  - `packages/contracts/src/orchestrationV2.ts`: 14 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too.
-  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 33 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock.
+  - `packages/contracts/src/orchestrationV2.ts`: 17 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too; optional elapsed check-ins and deadlines for delegated work.
+  - `apps/server/src/orchestration-v2/Orchestrator.ts`: 42 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/orchestration-v2/ThreadQuestions.ts`: 2 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `apps/server/src/mcp/toolkits/message/tools.ts`: 3 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `apps/server/src/mcp/toolkits/message/handlers.ts`: 1 exact edit. Allow an agent to clear obsolete reply-form questions on its own thread.
@@ -1467,7 +1501,7 @@ The workspace Compose action opens a draft with the keyboard ready. On a connect
   - `apps/mobile/src/features/layout/AdaptiveWorkspaceLayout.tsx`: 7 exact edits. Open a projectless draft directly from the shared Compose action.
   - `apps/mobile/src/features/settings/ThreadSettingsSections.tsx`: 1 exact edit. The optional last-project preference matches the projectless Compose default.
   - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 4 exact edits. Stream opt-in Deepgram dictation from Slub Code.
-  - `apps/mobile/src/features/threads/thread-list-v2-items.tsx`: 4 exact edits. Remove decorative provider stacks and empty metadata rows while retaining actionable status.
+  - `apps/mobile/src/features/threads/thread-list-v2-items.tsx`: 21 exact edits. Use compact single-line rows on iPhone and retain actionable thread metadata.
 - **Keywords the audit matches:** new thread, compose, no project, keyboard, thread list
 
 ## Tooling (not features)

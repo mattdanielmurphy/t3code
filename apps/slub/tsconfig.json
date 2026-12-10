@@ -23,6 +23,8 @@
     "../web/src/router.ts"
   ],
   "exclude": [
+    "delegatedTaskElapsedServer.ts",
+    "tests/delegatedTaskElapsed.slub.ts",
     "taskDraftServer.ts",
     "taskDraftMcp.ts",
     "tests/taskDraftServer.slub.ts",

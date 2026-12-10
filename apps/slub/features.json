@@ -2,6 +2,34 @@
   "$comment": "Every Slub feature. scripts/features.ts renders SLUB_FEATURES.md from this file, overrides.json and the overlay source imports; tests/features.test.ts fails when an override or overlay source file belongs to no feature.",
   "features": [
     {
+      "id": "delegated-task-elapsed",
+      "name": "Delegated task check-ins and deadlines",
+      "summary": "A local delegation can wake its parent for a progress review or stop at a requested elapsed time. Automatic continuations share the original clock.",
+      "area": "Host agent tools and supervision",
+      "files": ["delegatedTaskElapsedServer.ts"],
+      "upstream": [
+        "apps/server/src/mcp/OrchestratorMcpService.ts",
+        "apps/server/src/orchestration-v2/Orchestrator.ts",
+        "apps/server/src/orchestration-v2/runtimeLayer.ts",
+        "packages/contracts/src/orchestrationV2.ts",
+        "packages/contracts/src/orchestratorMcp.ts"
+      ],
+      "keywords": ["delegation", "elapsed time", "check-in", "deadline"]
+    },
+    {
+      "id": "ios-inline-prompt-formatting",
+      "name": "Inline formatting in the iOS composer",
+      "summary": "The iOS composer renders bold, italic and underlined prompt text while preserving source offsets.",
+      "area": "Native iOS text editor",
+      "files": [],
+      "alsoTouches": ["apps/slub/mobile/ComposerFormatting.swift"],
+      "upstream": [
+        "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift",
+        "apps/mobile/modules/t3-composer-editor/tests/run-ios.sh"
+      ],
+      "keywords": ["iOS editor", "inline formatting"]
+    },
+    {
       "id": "qmd-document-search",
       "name": "Local document search for agents",
       "summary": "Slub checks for QMD on desktop launch and first search, refreshes its local index, and exposes the selected Markdown collections to agents running on the host.",

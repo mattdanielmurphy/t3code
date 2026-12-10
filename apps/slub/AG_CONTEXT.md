@@ -18,3 +18,4 @@
 - Draft wording review invokes the existing classifier providers only from its composer action. It renders one flag for a unique excerpt and applies a replacement through the guarded editor transaction.
 - QMD checks run on the desktop host and use the local `slub-code` index. The MCP search tool serves local thread sessions and returns paths and titles from explicitly added collections.
 - Claude screenshot placement uses composer context IDs joined to persisted image attachment IDs. Normal user turns interleave known images with the matching text. Skill dispatch keeps its required image-first order.
+- Local delegated tasks can request an elapsed check-in or a deadline. A shared scheduler reviews persisted due times after restarts and targets the individual assignment.

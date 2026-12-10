@@ -2151,7 +2151,7 @@
     {
       "upstream": "packages/contracts/src/orchestrationV2.ts",
       "blob": "fdd711ad6457b8e4fbab1fe7c8e865128340774f",
-      "reason": "Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too",
+      "reason": "Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too; optional elapsed check-ins and deadlines for delegated work",
       "edits": [
         {
           "before": "import { ThreadQuestion } from \"./formReplies.ts\";",
@@ -2208,13 +2208,25 @@
         {
           "before": "    addQuestions: Schema.optional(Schema.Array(ThreadQuestion)),",
           "after": "    addQuestions: Schema.optional(Schema.Array(ThreadQuestion)),\n    removeQuestionIds: Schema.optional(Schema.Array(ThreadQuestion.fields.id)),"
+        },
+        {
+          "before": "export const OrchestrationV2Subagent = Schema.Struct({\n",
+          "after": "const elapsedAction = Schema.Literals([\"check_in\", \"stop\"]);\nconst elapsedMinutes = PositiveInt.check(Schema.isLessThanOrEqualTo(525_600));\nexport const DelegatedTaskElapsedPolicy = Schema.Struct({\n  action: elapsedAction,\n  minutes: Schema.optional(elapsedMinutes),\n});\n\nexport const OrchestrationV2Subagent = Schema.Struct({\n"
+        },
+        {
+          "before": "  // The run whose unfinished task was cancelled, committed with its Stop.\n",
+          "after": "  elapsed: Schema.optional(\n    Schema.Struct({\n      action: elapsedAction,\n      minutes: elapsedMinutes,\n      dueAt: IsoDateTime,\n      assignmentId: NodeId,\n    }),\n  ),\n  // The run whose unfinished task was cancelled, committed with its Stop.\n"
+        },
+        {
+          "before": "    // Defaults to settled_only; fire-and-forget wakes require always.\n",
+          "after": "    elapsed: Schema.optional(DelegatedTaskElapsedPolicy),\n    // Defaults to settled_only; fire-and-forget wakes require always.\n"
         }
       ]
     },
     {
       "upstream": "apps/server/src/orchestration-v2/Orchestrator.ts",
       "blob": "cb0981623d47c74defc6810f7908fba662e6d7ba",
-      "reason": "Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock",
+      "reason": "Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock; optional elapsed check-ins and deadlines for delegated work",
       "edits": [
         {
           "before": "import { addThreadQuestions, resolveThreadQuestions } from \"./formReplies.ts\";",
@@ -2347,6 +2359,42 @@
         {
           "before": "openQuestions: addedQuestions,",
           "after": "openQuestions: updatedQuestions,"
+        },
+        {
+          "before": "    readonly stopDescendants: (\n",
+          "after": "    readonly onlyIfUnfinished?: boolean;\n    readonly stopDescendants: (\n"
+        },
+        {
+          "before": "        status: \"running\",\n        result: null,\n        startedAt: now,\n        completedAt: null,\n        updatedAt: now,\n      };\n",
+          "after": "        ...(elapsed === undefined\n          ? {}\n          : {\n              elapsed: {\n                action: elapsed.action,\n                minutes: elapsed.minutes ?? 30,\n                dueAt: DateTime.formatIso(\n                  DateTime.add(now, { minutes: elapsed.minutes ?? 30 }),\n                ),\n                assignmentId: taskNodeId,\n              },\n            }),\n        status: \"running\",\n        result: null,\n        startedAt: now,\n        completedAt: null,\n        updatedAt: now,\n      };\n"
+        },
+        {
+          "before": "    const latestFollowupId =\n      command.notification === undefined\n        ? undefined\n        : (yield* projectionStore\n            .getThreadRecords(command.threadId, [\"runs\"])\n            .pipe(mapDispatchError(command))).runs\n            .filter((row) => row.id !== run.id && row.delegatedTaskId !== undefined)\n            .toSorted((a, b) => b.ordinal - a.ordinal)[0]?.delegatedTaskId;\n    const parent = yield* projectionStore\n",
+          "after": "    const automaticContinuation =\n      command.notification !== undefined || command.usageLimitContinuationOfRunId !== undefined;\n    const latestFollowupId = !automaticContinuation\n      ? undefined\n      : (yield* projectionStore\n          .getThreadRecords(command.threadId, [\"runs\"])\n          .pipe(mapDispatchError(command))).runs\n          .filter((row) => row.id !== run.id && row.delegatedTaskId !== undefined)\n          .toSorted((a, b) => b.ordinal - a.ordinal)[0]?.delegatedTaskId;\n    const parent = yield* projectionStore\n"
+        },
+        {
+          "before": "      completionWake: \"always\",\n",
+          "after": "      elapsed: automaticContinuation\n        ? (latestFollowupId === undefined\n            ? original\n            : parent.subagents.find((task) => task.id === latestFollowupId)\n          )?.elapsed\n        : undefined,\n      completionWake: \"always\",\n"
+        },
+        {
+          "before": "            // Hold intake closed until descendants stop and this thread's Stop commits.\n",
+          "after": "            // A due timer targets an assignment; a later user turn can reuse the child thread.\n            if (\n              input.onlyIfUnfinished &&\n              (task === undefined || task.result !== null || !unsettled)\n            )\n              return;\n            // Hold intake closed until descendants stop and this thread's Stop commits.\n"
+        },
+        {
+          "before": "    // An unknown task gives no evidence the question is obsolete.",
+          "after": "    // Check-ins are actionable while their assignment remains open, including after a restart.\n    if (messageId.startsWith(\"message:delegated-task-check-in:\")) return task?.result !== null;\n    // An unknown task gives no evidence the question is obsolete."
+        },
+        {
+          "before": "      const childMessageId = idAllocator.derive.delegatedTaskMessage({",
+          "after": "      const elapsed = command.elapsed ??\n        (/(?:^|[/:.])(?:claude-)?fable(?:$|[-.\\[])/i.test(command.modelSelection.model)\n          ? { action: \"check_in\" as const, minutes: 30 } : undefined);\n      const childMessageId = idAllocator.derive.delegatedTaskMessage({"
+        },
+        {
+          "before": "            isOrchestrationV2WorkActive(candidate.status),\n        );\n        const child = yield* projectionStore",
+          "after": "            (isOrchestrationV2WorkActive(candidate.status) ||\n              (input.onlyIfUnfinished === true && candidate.status === \"idle\")),\n        );\n        const child = yield* projectionStore"
+        },
+        {
+          "before": "            yield* dispatchWithReceiptEffect(command, [], cancelledTask);",
+          "after": "            yield* dispatchWithReceiptEffect(command, [], cancelledTask);\n            if (input.onlyIfUnfinished && cancelledTask !== undefined) {\n              // A normal thread Stop holds its queue. The deadline must also retire this task's\n              // queued follow-ups, leaving unrelated queued work available to its owner.\n              for (const queued of child.runs) {\n                if (queued.status !== \"queued\" || (queued.delegatedTaskId !== input.taskId && queued.id !== cancelledTask.cancelledRunId)) continue;\n                yield* dispatchWithReceiptEffect({\n                  type: \"queued-run.cancel\",\n                  commandId: CommandId.make(`${command.commandId}:queue:${queued.id}`),\n                  threadId: command.threadId,\n                  runId: queued.id,\n                });\n              }\n            }"
         }
       ]
     },
@@ -2666,7 +2714,7 @@
     {
       "upstream": "packages/contracts/src/orchestratorMcp.ts",
       "blob": "49595364ad78677fe9d15f26e2314c692ec4a2cd",
-      "reason": "Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card",
+      "reason": "Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card; optional elapsed check-ins and deadlines for delegated work",
       "edits": [
         {
           "before": "  earlierPosition: Schema.optional(Schema.NullOr(NonNegativeInt)),\n});\nexport type OrchestratorMcpThreadReadResult",
@@ -2675,13 +2723,25 @@
         {
           "before": "  mode: Schema.optional(Schema.Literals([\"auto\", \"queue\", \"steer\", \"restart\"])),\n  freshContext: Schema.optional(\n    Schema.Boolean.annotate({\n      description:\n        \"Start a new provider session without the thread's earlier context, like /clear. Never steers.\",\n    }),\n  ),\n  outputSchema: Schema.optional(\n    Schema.Record(Schema.String, Schema.Json).annotate({\n      description:\n        \"JSON Schema for a result the turn must return as data, read back as `output` from `t3_thread_wait`. Never steers.\",\n    }),\n  ),\n  clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),\n});\nexport type OrchestratorMcpThreadSendInput",
           "after": "  mode: Schema.optional(Schema.Literals([\"auto\", \"queue\", \"steer\", \"restart\"])),\n  effort: Schema.optional(\n    Schema.String.annotate({\n      description:\n        \"Thinking level for this message only: `auto` (a level picked from the prompt) or a provider level such as `low`, `medium`, `high`. Claude and Codex only. Omit to follow the thread's own mode (Auto unless locked).\",\n    }),\n  ),\n  freshContext: Schema.optional(\n    Schema.Boolean.annotate({\n      description:\n        \"Start a new provider session without the thread's earlier context, like /clear. Never steers.\",\n    }),\n  ),\n  outputSchema: Schema.optional(\n    Schema.Record(Schema.String, Schema.Json).annotate({\n      description:\n        \"JSON Schema for a result the turn must return as data, read back as `output` from `t3_thread_wait`. Never steers.\",\n    }),\n  ),\n  clientRequestId: Schema.optional(OrchestratorMcpClientRequestId),\n});\nexport type OrchestratorMcpThreadSendInput"
+        },
+        {
+          "before": "  OrchestrationV2Actor,\n",
+          "after": "  DelegatedTaskElapsedPolicy,\n  OrchestrationV2Actor,\n"
+        },
+        {
+          "before": "  timeoutMs: Schema.optional(Schema.Finite).annotate({\n",
+          "after": "  elapsed: Schema.optional(DelegatedTaskElapsedPolicy).annotate({\n    description:\n      \"Optional local delegation clock, measured from launch across turns. Defaults to 30 minutes when set. 'check_in' wakes the parent for a progress review and lets the child continue. 'stop' cancels unfinished work.\",\n  }),\n  timeoutMs: Schema.optional(Schema.Finite).annotate({\n"
+        },
+        {
+          "before": "    incrementalThreadRead: Schema.Boolean,",
+          "after": "    incrementalThreadRead: Schema.Boolean,\n    delegatedTaskElapsed: Schema.optional(Schema.Struct({\n      actions: Schema.Array(Schema.Literals([\"check_in\", \"stop\"])),\n      fableCheckInMinutes: PositiveInt,\n    })),"
         }
       ]
     },
     {
       "upstream": "apps/server/src/mcp/OrchestratorMcpService.ts",
       "blob": "5c80c95805dea2ca0b72d942a7daf8e45cfd3a9b",
-      "reason": "t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child",
+      "reason": "t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child; optional elapsed check-ins and deadlines for delegated work",
       "edits": [
         {
           "before": "import { formatThreadLink } from \"@t3tools/shared/threadLinks\";",
@@ -2710,6 +2770,18 @@
         {
           "before": "      modelSelection: { instanceId, model, ...(options === undefined ? {} : { options }) },\n      supportedRuntimeModes: provider.supportedRuntimeModes,",
           "after": "      // An effort the agent asked for locks the child at that level; without one it starts on Auto.\n      modelSelection: requestedEffortLock(\n        { instanceId, model, ...(options === undefined ? {} : { options }) },\n        provider.driver,\n        requestedOptions,\n      ),\n      supportedRuntimeModes: provider.supportedRuntimeModes,"
+        },
+        {
+          "before": "        // The task's child runs as an ordinary thread there; this thread keeps the task.\n",
+          "after": "        if (input.elapsed !== undefined) {\n          return yield* failure(\"invalid_request\", \"Elapsed policies require a local delegation.\");\n        }\n        // The task's child runs as an ordinary thread there; this thread keeps the task.\n"
+        },
+        {
+          "before": "              // Async delegations wake the parent on every child terminal; wait\n",
+          "after": "              elapsed: input.elapsed,\n              // Async delegations wake the parent on every child terminal; wait\n"
+        },
+        {
+          "before": "          incrementalThreadRead: true,",
+          "after": "          incrementalThreadRead: true,\n          delegatedTaskElapsed: { actions: [\"check_in\", \"stop\"], fableCheckInMinutes: 30 },"
         }
       ]
     },
@@ -4180,7 +4252,7 @@
     {
       "upstream": "apps/server/src/orchestration-v2/runtimeLayer.ts",
       "blob": "cbf1bba1ca802773932f2052e6cd6cef1e07b57c",
-      "reason": "Move a thread to another project (Slub thread move) and guess a draft's project",
+      "reason": "Move a thread to another project (Slub thread move) and guess a draft's project; optional elapsed check-ins and deadlines for delegated work",
       "edits": [
         {
           "before": "import * as TaskFolderStore from \"../workspace/TaskFolderStore.ts\";\n",
@@ -4217,6 +4289,14 @@
         {
           "before": "  layerSlubThreadMoveProvided,",
           "after": "  layerSlubThreadMoveProvided,\n  layerSlubNewThreadProvided,"
+        },
+        {
+          "before": "import * as Scheduler from \"../scheduling/Scheduler.ts\";\n",
+          "after": "import * as DelegatedTaskElapsed from \"../../../slub/delegatedTaskElapsedServer.ts\";\nimport * as Scheduler from \"../scheduling/Scheduler.ts\";\n"
+        },
+        {
+          "before": "  WorktreeBranchSync.layer.pipe(\n",
+          "after": "  Layer.effectDiscard(DelegatedTaskElapsed.start).pipe(\n    Layer.provide(\n      Layer.mergeAll(\n        ProjectionStore.layer,\n        layerThreadManagementProvided,\n        layerOrchestratorProvided,\n      ),\n    ),\n  ),\n  WorktreeBranchSync.layer.pipe(\n"
         }
       ]
     },

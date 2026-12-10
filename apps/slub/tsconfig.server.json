@@ -2,6 +2,8 @@
   "extends": "../server/tsconfig.json",
   "compilerOptions": { "composite": false, "rootDir": "../..", "types": ["node"] },
   "include": [
+    "delegatedTaskElapsedServer.ts",
+    "tests/delegatedTaskElapsed.slub.ts",
     "taskDraftServer.ts",
     "taskDraftMcp.ts",
     "taskDraftContract.ts",
