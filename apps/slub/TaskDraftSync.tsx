@@ -149,6 +149,8 @@ function install(router: ReturnType<typeof useRouter>) {
             ? "Mac"
             : "Web",
     snapshot,
+    isPromoting: (id) =>
+      useComposerDraftStore.getState().getDraftSession(DraftId.make(id))?.promotedTo != null,
     uuid: () => crypto.randomUUID(),
     persist: async (value) => {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(value));
@@ -294,8 +296,7 @@ function install(router: ReturnType<typeof useRouter>) {
   });
   bridge.localChanged();
   const stopStore = useComposerDraftStore.subscribe((state) => {
-    for (const [id, session] of Object.entries(state.draftThreadsByThreadKey))
-      if (session.promotedTo) bridge.markSent(id, session.promotedTo.threadId);
+    // The redirect is recorded only when the thread owns the send and can replace the draft.
     for (const [id, ref] of Object.entries(state.promotedDraftRedirects))
       bridge.markSent(id, ref.threadId);
     bridge.localChanged();

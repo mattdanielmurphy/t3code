@@ -62,6 +62,7 @@ function setup(state: TaskDraftSyncState = { deviceId: "client", entries: {} }) 
     deletion: input.action === "restore" ? null : input.action === "sent" ? "sent" : "discarded",
   }));
   const persisted: TaskDraftSyncState[] = [];
+  const promoting = new Set<string>();
   const apply = vi.fn(async (value: TaskDraft, environmentId: string, guard: () => boolean) => {
     if (!guard()) return false;
     locals.set(value.id, { ...local(value.content.text, environmentId), id: value.id });
@@ -69,10 +70,14 @@ function setup(state: TaskDraftSyncState = { deviceId: "client", entries: {} }) 
   });
   let sequence = 0;
   const cleared = vi.fn();
+  const remove = vi.fn((id: string) => {
+    locals.delete(id);
+  });
   const bridge = new TaskDraftBridge(state, {
     device: "iPhone",
     uuid: () => `op-${++sequence}`,
     snapshot: () => locals,
+    isPromoting: (id: string) => promoting.has(id),
     persist: async (value) => {
       persisted.push(value);
     },
@@ -80,13 +85,11 @@ function setup(state: TaskDraftSyncState = { deviceId: "client", entries: {} }) 
     change: changed,
     prepare: async (value) => value.content,
     apply,
-    remove: (id) => {
-      locals.delete(id);
-    },
+    remove,
     cleared,
   });
   bridges.push(bridge);
-  return { bridge, locals, saved, changed, persisted, state, apply, cleared };
+  return { bridge, locals, saved, changed, persisted, state, apply, cleared, promoting, remove };
 }
 
 it("updates a clean open draft, while preserving typing and the old base revision", async () => {
@@ -178,6 +181,29 @@ it("removes a sent draft on another device only after the send mutation succeeds
   await b.bridge.receive("server", { snapshot: false, drafts: [sent] });
   expect(b.locals.has("draft")).toBe(false);
   expect(a.changed.mock.calls.at(-1)?.[1]).toMatchObject({ action: "sent", threadId: "thread" });
+});
+
+it("leaves a promoting draft to the web store until it can redirect to its thread", async () => {
+  const h = setup();
+  await h.bridge.receive("server", { snapshot: true, drafts: [remote()] });
+  h.promoting.add("draft");
+  h.locals.delete("draft");
+  h.bridge.localChanged();
+  await h.bridge.flush();
+  expect(h.changed).not.toHaveBeenCalled();
+
+  const sent: TaskDraft = {
+    ...remote("words", 2),
+    deletedAt: "2026-12-01T00:00:01.000Z",
+    deletion: "sent",
+  };
+  await h.bridge.receive("server", { snapshot: false, drafts: [sent] });
+  expect(h.remove).not.toHaveBeenCalled();
+
+  h.promoting.delete("draft");
+  h.bridge.markSent("draft", "thread");
+  await h.bridge.flush();
+  expect(h.changed.mock.calls[0]?.[1]).toMatchObject({ action: "sent", threadId: "thread" });
 });
 
 it("routes a moved draft to its new server and queues removal from the old server", async () => {

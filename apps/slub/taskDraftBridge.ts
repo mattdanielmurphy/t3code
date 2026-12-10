@@ -30,6 +30,7 @@ export interface TaskDraftSyncState {
 export interface TaskDraftBridgeAdapter {
   readonly device: string;
   readonly snapshot: () => ReadonlyMap<string, LocalTaskDraft>;
+  readonly isPromoting?: (id: string) => boolean;
   readonly persist: (state: TaskDraftSyncState) => Promise<void>;
   readonly save: (environmentId: string, input: TaskDraftSave) => Promise<TaskDraft>;
   readonly change: (environmentId: string, input: TaskDraftChange) => Promise<TaskDraft>;
@@ -159,6 +160,7 @@ export class TaskDraftBridge {
     if (this.state.outbox?.length) return true;
     const locals = this.adapter.snapshot();
     return Object.entries(this.state.entries).some(([id, entry]) => {
+      if (this.adapter.isPromoting?.(id)) return false;
       const local = locals.get(id);
       return (
         entry.pending ||
@@ -175,6 +177,7 @@ export class TaskDraftBridge {
       const previous = this.remote.get(draft.id);
       if (previous && previous.revision > draft.revision) continue;
       this.remote.set(draft.id, draft);
+      if (this.adapter.isPromoting?.(draft.id)) continue;
       const local = this.adapter.snapshot().get(draft.id);
       const entry = this.state.entries[draft.id];
       // A pending save keeps its original revision, including while attachment uploads finish.
@@ -207,6 +210,7 @@ export class TaskDraftBridge {
           environmentId,
           () =>
             this.remote.get(draft.id)?.revision === draft.revision &&
+            !this.adapter.isPromoting?.(draft.id) &&
             this.adapter.snapshot().get(draft.id)?.signature === signature &&
             !this.state.entries[draft.id]?.pending,
         );
@@ -228,6 +232,7 @@ export class TaskDraftBridge {
           entry.environmentId !== environmentId ||
           entry.revision === 0 ||
           ids.has(id) ||
+          this.adapter.isPromoting?.(id) ||
           entry.pending
         )
           continue;
@@ -292,7 +297,7 @@ export class TaskDraftBridge {
       }
     }
     for (const [id, entry] of Object.entries(this.state.entries)) {
-      if (this.disposed || this.applying.has(id)) continue;
+      if (this.disposed || this.applying.has(id) || this.adapter.isPromoting?.(id)) continue;
       try {
         let local = this.adapter.snapshot().get(id);
         if (!entry.pending) {

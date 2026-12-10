@@ -1,5 +1,15 @@
 # Slub Code ideas
 
+## 2026-12-09 · Follow new threads and send longer work to the background on demand
+
+**Idea (Matt)** Open the conversation when sending the first message. For larger requests, sometimes start the thread and move on.
+
+**Take** Keep Send predictable. Slub Code already supports the second path through the Composer: Start in Background shortcut. The feature to consider is making that action easier to discover beside Send.
+
+**Matt's words (verbatim)**
+
+> When you start a thread, it immediately disappears in Slub Code. Like, from the new thread screen, you press send, and it just clears it. You don't actually see the thread from that point on. Which, I guess maybe I kind of see the, it's almost kind of a happy accident. Because I see there being a little bit of wisdom in it in terms of, Sometimes you just want to send something off and not look at it, like when it's a big ask. But then again, it's like sometimes I ask a question or it just makes more sense to show the thread, to not, yeah, to follow the thread wherever it goes, basically, after you start it.
+
 ## 2026-12-01 · Click any UI element in any app to leave feedback on it
 
 **Idea (Matt):** A special click (a long hold, or a click with a modifier) on any element, in any app, instantly opens a small text box for feedback on that exact element in that app. It saves as a draft, and the smart queue (2026-11-29 quick queue) later picks it up and groups it with similar tasks.
