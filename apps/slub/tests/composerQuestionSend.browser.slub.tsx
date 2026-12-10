@@ -60,6 +60,7 @@ async function openThreadWithQuestion(
   name: string,
   running = false,
   check: { readonly verdicts: ReadonlyArray<unknown>; readonly failure?: string } = UNCHECKED,
+  questions: readonly ThreadQuestion[] = [QUESTION],
 ) {
   const checkInputs: unknown[] = [];
   const checkRpc = answerRpc(QUESTION_CHECK_METHOD, (input) => {
@@ -90,7 +91,7 @@ async function openThreadWithQuestion(
     branch: "main",
     worktreePath: null,
     activeProviderThreadId: null,
-    openQuestions: [QUESTION],
+    openQuestions: questions,
     lineage: { rootThreadId: thread.id, parentThreadId: null, relationshipToParent: null },
     forkedFrom: null,
     createdBy: "user",
@@ -150,18 +151,34 @@ async function openThreadWithQuestion(
   );
   await router.load();
   const app = await render(<AppRoot router={router} />, { router: false });
-  await expect.element(page.getByText("Which format?")).toBeVisible();
   const rpcs = {
     [Symbol.dispose]: () => {
       shellRpc[Symbol.dispose]();
       checkRpc[Symbol.dispose]();
     },
   };
+  try {
+    const question = questions[0]!;
+    await expect
+      .element(
+        app.getByRole("group", {
+          name: question.required ? `${question.text} Required` : question.text,
+        }),
+      )
+      .toBeVisible();
+  } catch (error) {
+    await app[Symbol.asyncDispose]();
+    rpcs[Symbol.dispose]();
+    environment[Symbol.dispose]();
+    throw error;
+  }
   return { app, environment, shellRpc: rpcs, checkInputs };
 }
 
 const sentMessages = () =>
   dispatchedCommands().filter((command) => command.type === "message.dispatch");
+
+const waitForConfirmation = () => new Promise((resolve) => setTimeout(resolve, 1100));
 
 it("Send anyway sends the typed message and skips the open question", async () => {
   const { app, environment, shellRpc } = await openThreadWithQuestion("question-send");
@@ -182,7 +199,7 @@ it("Send anyway sends the typed message and skips the open question", async () =
   );
 });
 
-it("a second Enter sends the typed message and skips the open question", async () => {
+it("a second Enter sends the typed message as the answer to an optional question", async () => {
   const { app, environment, shellRpc } = await openThreadWithQuestion("question-send");
   await using _app = app;
   using _environment = environment;
@@ -190,12 +207,86 @@ it("a second Enter sends the typed message and skips the open question", async (
   await userEvent.click(page.getByTestId("composer-editor"));
   await userEvent.keyboard("Use whatever fits{Enter}");
   await expect.element(page.getByText("1 question unanswered")).toBeVisible();
+  await waitForConfirmation();
   await userEvent.keyboard("{Enter}");
   await vi.waitFor(() => expect(sentMessages()).toHaveLength(1));
   expect(sentMessages()[0]).toMatchObject({
     text: expect.stringContaining("Use whatever fits"),
-    context: { questionAnswers: [{ questionId: "format", skipped: true }] },
+    context: {
+      questionAnswers: [
+        { questionId: "format", text: "Answered in my message above.", skipped: false },
+      ],
+    },
   });
+});
+
+it.each(["button", "Enter"] as const)(
+  "sends a free-text answer to a required question after the checker disagrees (%s)",
+  async (method) => {
+    const { app, environment, shellRpc, checkInputs } = await openThreadWithQuestion(
+      `required-question-${method}`,
+      false,
+      { verdicts: [{ questionId: "format", verdict: "unanswered" }] },
+      [{ ...QUESTION, required: true }],
+    );
+    await using _app = app;
+    using _environment = environment;
+    using _shellRpc = shellRpc;
+
+    await userEvent.click(page.getByTestId("composer-editor"));
+    await userEvent.keyboard("Use whatever fits{Enter}");
+    await expect.element(page.getByText("1 question unanswered")).toBeVisible();
+    expect(sentMessages()).toHaveLength(0);
+    await expect
+      .element(page.getByRole("button", { name: "Skip", exact: true }))
+      .not.toBeInTheDocument();
+    if (method === "button") {
+      await userEvent.click(page.getByRole("button", { name: "I answered the question" }));
+    } else {
+      await userEvent.keyboard("{Enter}");
+      expect(sentMessages()).toHaveLength(0);
+      await waitForConfirmation();
+      expect(sentMessages()).toHaveLength(0);
+      await userEvent.keyboard("{Enter}");
+    }
+    await vi.waitFor(() => expect(sentMessages()).toHaveLength(1));
+    expect(sentMessages()[0]).toMatchObject({
+      text: expect.stringContaining("Use whatever fits"),
+      context: {
+        questionAnswers: [
+          {
+            questionId: "format",
+            selections: [],
+            text: "Answered in my message above.",
+            skipped: false,
+          },
+        ],
+      },
+    });
+    expect(checkInputs).toHaveLength(1);
+  },
+);
+
+it("requires a reply before a required question can be answered from the message", async () => {
+  const { app, environment, shellRpc, checkInputs } = await openThreadWithQuestion(
+    "required-question-empty",
+    false,
+    UNCHECKED,
+    [{ ...QUESTION, required: true }],
+  );
+  await using _app = app;
+  using _environment = environment;
+  using _shellRpc = shellRpc;
+
+  await userEvent.click(page.getByRole("button", { name: "Submit message" }));
+  await expect.element(page.getByText("1 question unanswered")).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "I answered the question" }))
+    .not.toBeInTheDocument();
+  await waitForConfirmation();
+  await userEvent.click(page.getByRole("button", { name: "Submit message" }));
+  expect(sentMessages()).toHaveLength(0);
+  expect(checkInputs).toHaveLength(0);
 });
 
 it("Send anyway sends while the agent is still running", async () => {
@@ -221,6 +312,7 @@ it("a second Enter sends while the agent is still running", async () => {
   await userEvent.click(page.getByTestId("composer-editor"));
   await userEvent.keyboard("Use whatever fits{Enter}");
   await expect.element(page.getByText("1 question unanswered")).toBeVisible();
+  await waitForConfirmation();
   await userEvent.keyboard("{Enter}");
   await vi.waitFor(() => expect(sentMessages()).toHaveLength(1));
 });
@@ -234,25 +326,26 @@ it("pressing the Send button, then Send anyway, sends after a pause", async () =
   await userEvent.keyboard("Use whatever fits");
   await userEvent.click(page.getByRole("button", { name: "Submit message" }));
   await expect.element(page.getByText("1 question unanswered")).toBeVisible();
-  await new Promise((resolve) => setTimeout(resolve, 1500));
+  await waitForConfirmation();
   await userEvent.click(page.getByRole("button", { name: "Submit message" }));
   await vi.waitFor(() => expect(sentMessages()).toHaveLength(1));
 });
 
-it("sends straight away, with no hold, when the typed message already answers the question", async () => {
+it("sends straight away when the checker recognizes a rejection of the proposed option", async () => {
   const { app, environment, shellRpc, checkInputs } = await openThreadWithQuestion(
-    "question-send",
+    "required-question-answered",
     false,
     { verdicts: [{ questionId: "format", verdict: "answered" }] },
+    [{ id: "format", text: "Should I use the paid converter?", required: true }],
   );
   await using _app = app;
   using _environment = environment;
   using _shellRpc = shellRpc;
   await userEvent.click(page.getByTestId("composer-editor"));
-  await userEvent.keyboard("CSV is fine{Enter}");
+  await userEvent.keyboard("Find a free converter{Enter}");
   await vi.waitFor(() => expect(sentMessages()).toHaveLength(1));
   expect(sentMessages()[0]).toMatchObject({
-    text: expect.stringContaining("CSV is fine"),
+    text: expect.stringContaining("Find a free converter"),
     context: {
       questionAnswers: [
         { questionId: "format", text: "Answered in my message above.", skipped: false },
@@ -260,7 +353,10 @@ it("sends straight away, with no hold, when the typed message already answers th
     },
   });
   expect(checkInputs).toHaveLength(1);
-  expect(checkInputs[0]).toMatchObject({ draft: "CSV is fine", questions: [{ id: "format" }] });
+  expect(checkInputs[0]).toMatchObject({
+    draft: "Find a free converter",
+    questions: [{ id: "format", required: true }],
+  });
   await expect.element(page.getByText("1 question unanswered")).not.toBeInTheDocument();
 });
 
@@ -293,6 +389,7 @@ it("still holds when the check says the question is unanswered", async () => {
   await expect.element(page.getByText("1 question unanswered")).toBeVisible();
   expect(sentMessages()).toHaveLength(0);
   expect(checkInputs).toHaveLength(1);
+  await waitForConfirmation();
   await userEvent.keyboard("{Enter}");
   await vi.waitFor(() => expect(sentMessages()).toHaveLength(1));
   expect(checkInputs).toHaveLength(1);

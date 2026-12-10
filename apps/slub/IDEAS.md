@@ -36,6 +36,12 @@
 
 **Dropped 2026-12-03 (Matt): no paid triage at send.** "the idea that I'm going to keep starting new threads and paying JUST to be able to, in the laziest way ever avoid just hitting a key and typing the first few letters of a project seems a little nuts. It's a UI problem." Instead: ⌘N opens a spatial grid of project icons you arrange yourself (positions stick), and each project gets one home thread that acts as its coordinator, kept fresh by chains and background handoffs. **Take:** right call, and it removes the API key need. See "⌘N project grid + one home thread per project" below.
 
+**Update 2026-12-10 (Matt):** Prefer a user's connected subscription for triage, including Auto thinking. Use Slub Business for your own account. The overlap with Conversation Mode is deciding when to give a quick reply and when to hand a request to a stronger model.
+
+**Take:** Both can reuse a fast decision about the work a message needs. Keep the user's explicit model and effort choices ahead of that decision, and measure the time the classification adds to Send.
+
+> speaking of which we gotta switch from Claude API for this, just use one of the users' own subscriptions. For me, I want you to use Slub Business of course. That should be the model that does the auto thinking level (which honestly, it's a dead simple job at the moment especially since we've got an insane amount of tokens to burn through, so I'm just using xhigh for everything right now; but still, we DO want a great triage experience so I can get a quick reply when I want but also get a detailed answer from a smarter model—it's basically a big overlap with Conversation Mode really now that I think about it) etc.
+
 ## 2026-12-01 · ⌘N starts projectless and guesses the project as you type
 
 **Idea (Matt):** ⌘N should open what ⌘⌥N opens (a new thread with no project). As you write, even when you only paste a screenshot and before you send, a cheap model guesses the project from the content. The send button then says "Send to X", with a way to pick another project, create a new one, or keep it projectless.

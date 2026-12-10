@@ -2667,7 +2667,7 @@
         },
         {
           "before": "import { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\n",
-          "after": "import { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\nimport {\n  startQuestionAnswerCheck,\n  useQuestionCheckRunning,\n} from \"../../../../slub/questionAnswerCheckClient\";\n"
+          "after": "import { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\nimport {\n  startQuestionAnswerCheck,\n  useQuestionCheckRunning,\n} from \"../../../../slub/questionAnswerCheckClient\";\nimport { ANSWERED_IN_MESSAGE } from \"../../../../slub/questionAnswerCheck\";\n"
         },
         {
           "before": "  const composerSendHeld = useComposerSendHeld(composerDraftTargetKey);\n",
@@ -2678,8 +2678,8 @@
           "after": "  const collapsedComposerPrimaryActionLabel = composerSendHeld\n    ? questionCheckRunning\n      ? gt(\"Checking your answer…\")\n      : gt(\"Sending when ready\")\n"
         },
         {
-          "before": "    if (questionSend.kind === \"hold\") {\n      event?.preventDefault();\n      setHeldQuestionsKey(openQuestionsKey);\n      return false;\n    }\n",
-          "after": "    if (questionSend.kind === \"hold\") {\n      event?.preventDefault();\n      // Slub: before the \"unanswered\" hold, a fast model checks whether the typed message already\n      // answers or makes moot the open questions; if so it sends at once, else the hold shows.\n      const draftAtPress = promptRef.current;\n      const keyAtPress = composerDraftTargetKey;\n      if (\n        !heldQuestions &&\n        startQuestionAnswerCheck({\n          draftKey: keyAtPress,\n          environmentId,\n          questions: openQuestions,\n          unanswered: openQuestions.filter(\n            (question) => !questionHasAnswer(formAnswersRef.current[keyAtPress]?.[question.id]),\n          ),\n          draft: draftAtPress,\n          isCurrent: () =>\n            composerDraftTargetKeyRef.current === keyAtPress && promptRef.current === draftAtPress,\n          send: (answers) => {\n            for (const answer of answers) changeQuestionAnswer(answer);\n            submitComposerRef.current(dispatchMode, submissionIntent);\n          },\n          hold: () => setHeldQuestionsKey(openQuestionsKey),\n        })\n      ) {\n        return false;\n      }\n      setHeldQuestionsKey(openQuestionsKey);\n      return false;\n    }\n"
+          "before": "    if (questionSend.kind === \"hold\") {\n      event?.preventDefault();\n      setHeldQuestionsKey(openQuestionsKey);\n      return false;\n    }\n    if (questionSend.kind === \"skip-and-send\") {",
+          "after": "    if (questionSend.kind !== \"send\" && heldQuestions && !options?.confirmQuestionReply) {\n      // A fast double submit can be accidental. Give the warning a full second before\n      // treating another submit as confirmation.\n      if (performance.now() - questionHold.since < 1000) {\n        event?.preventDefault();\n        return false;\n      }\n    }\n    if (questionSend.kind !== \"send\" && heldQuestions && composerSendState.hasSendableContent) {\n      for (const question of openQuestions) {\n        if (!questionHasAnswer(formAnswersRef.current[composerDraftTargetKey]?.[question.id])) {\n          changeQuestionAnswer({\n            questionId: question.id,\n            selections: [],\n            text: ANSWERED_IN_MESSAGE,\n            skipped: false,\n          });\n        }\n      }\n    } else if (questionSend.kind === \"hold\") {\n      event?.preventDefault();\n      // Slub: before the \"unanswered\" hold, a fast model checks whether the typed message already\n      // answers or makes moot the open questions; if so it sends at once, else the hold shows.\n      const draftAtPress = promptRef.current;\n      const keyAtPress = composerDraftTargetKey;\n      if (\n        !heldQuestions &&\n        startQuestionAnswerCheck({\n          draftKey: keyAtPress,\n          environmentId,\n          questions: openQuestions,\n          unanswered: openQuestions.filter(\n            (question) => !questionHasAnswer(formAnswersRef.current[keyAtPress]?.[question.id]),\n          ),\n          draft: draftAtPress,\n          isCurrent: () =>\n            composerDraftTargetKeyRef.current === keyAtPress && promptRef.current === draftAtPress,\n          send: (answers) => {\n            for (const answer of answers) changeQuestionAnswer(answer);\n            submitComposerRef.current(dispatchMode, submissionIntent);\n          },\n          hold: holdOpenQuestions,\n        })\n      ) {\n        return false;\n      }\n      holdOpenQuestions();\n      return false;\n    } else if (questionSend.kind === \"skip-and-send\") {"
         },
         {
           "before": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";",
@@ -2708,6 +2708,22 @@
         {
           "before": "            <ComposerPromptLengthValidation\n",
           "after": "            {canOperateThread && !isComposerCollapsedMobile && !activePendingProgress ? (\n              <AmbiguityReview\n                key={composerDraftTargetKey}\n                draft={prompt}\n                environmentId={environmentId}\n                apply={(start, end, replacement, excerpt) =>\n                  applyPromptReplacementStable(start, end, replacement, { expectedText: excerpt })\n                }\n              />\n            ) : null}\n            <ComposerPromptLengthValidation\n"
+        },
+        {
+          "before": "  // Keyed by the open question ids so a hold never carries over to a different set of questions.\n  const openQuestionsKey = openQuestions.map((question) => question.id).join(\"\\0\");\n  const [heldQuestionsKey, setHeldQuestionsKey] = useState<string | null>(null);\n  const heldQuestions = heldQuestionsKey === openQuestionsKey;\n",
+          "after": "  // Confirmation belongs to this thread and this set of open questions.\n  const openQuestionsKey = JSON.stringify([\n    composerDraftTargetKey,\n    openQuestions.map((question) => question.id),\n  ]);\n  const [questionHold, setQuestionHold] = useState<{ key: string; since: number } | null>(null);\n  const heldQuestions = questionHold?.key === openQuestionsKey;\n  const holdOpenQuestions = () => {\n    const since = performance.now();\n    setQuestionHold((current) => current?.key === openQuestionsKey ? current : { key: openQuestionsKey, since });\n  };\n"
+        },
+        {
+          "before": "      options?: { readonly afterDictation?: boolean },\n    ) => void\n  >(() => {});\n  const submitComposer = (\n    event?: { preventDefault: () => void },\n    dispatchMode?: ComposerDispatchMode,\n    submissionIntent?: ComposerSubmissionIntent,\n    options?: { readonly afterDictation?: boolean },\n",
+          "after": "      options?: { readonly afterDictation?: boolean; readonly confirmQuestionReply?: boolean },\n    ) => void\n  >(() => {});\n  const submitComposer = (\n    event?: { preventDefault: () => void },\n    dispatchMode?: ComposerDispatchMode,\n    submissionIntent?: ComposerSubmissionIntent,\n    options?: { readonly afterDictation?: boolean; readonly confirmQuestionReply?: boolean },\n"
+        },
+        {
+          "before": "    setHeldQuestionsKey(null);",
+          "after": "    setQuestionHold(null);"
+        },
+        {
+          "before": "            projectId={activeProjectId}\n            onSendAnyway={() => {",
+          "after": "            projectId={activeProjectId}\n            onAnsweredInMessage={\n              composerSendState.hasSendableContent\n                ? () => submitComposerStable(undefined, undefined, undefined, { confirmQuestionReply: true })\n                : undefined\n            }\n            onSendAnyway={() => {"
         }
       ]
     },
@@ -4434,11 +4450,31 @@
     {
       "upstream": "apps/web/src/components/chat/ComposerQuestions.tsx",
       "blob": "4b4add7e5c19d0634bbf46ebd5961c984c8ec9e8",
-      "reason": "Stable semantic hooks for accessibility and the feedback picker",
+      "reason": "Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it",
       "edits": [
         {
           "before": "<div data-composer-questions>",
           "after": "<div role=\"group\" aria-label=\"Question card\" data-composer-questions>"
+        },
+        {
+          "before": "  onSendAnyway,\n",
+          "after": "  onSendAnyway,\n  onAnsweredInMessage,\n"
+        },
+        {
+          "before": "  onSendAnyway: () => void;\n",
+          "after": "  onSendAnyway: () => void;\n  onAnsweredInMessage?: (() => void) | undefined;\n"
+        },
+        {
+          "before": "              {required ? (\n",
+          "after": "              {onAnsweredInMessage ? (\n                <p>{gt(\"After a moment, press Enter again to send your reply as the answer.\")}</p>\n              ) : required ? (\n"
+        },
+        {
+          "before": "              <div className=\"flex gap-2\">",
+          "after": "              <div className=\"flex flex-wrap gap-2\">"
+        },
+        {
+          "before": "                {!required && (\n",
+          "after": "                {onAnsweredInMessage && (\n                  <Button size=\"xs\" variant=\"secondary\" disabled={disabled} onClick={onAnsweredInMessage}>\n                    {gt(\"I answered the question\")}\n                  </Button>\n                )}\n                {!required && (\n"
         }
       ]
     },

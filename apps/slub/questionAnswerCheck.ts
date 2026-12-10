@@ -47,7 +47,7 @@ export interface QuestionAnswerCheck {
 export const QUESTION_ANSWER_CHECK_SYSTEM = `An AI agent asked the user some questions. Instead of using the question form, the user typed a free-text reply. For each question, decide whether the reply deals with it.
 
 Verdicts:
-- answered: the reply clearly gives the answer, or clearly picks one of the options or says to use the default or the agent's judgment. Wording may differ from the option labels.
+- answered: the reply clearly gives the answer, picks an option, delegates the choice, or rejects the proposed action. The reply can answer indirectly by giving an incompatible constraint or directing the agent to use a different approach. For example, "Find a free option" answers "Should I try the subscription?" without saying "no". Tone and wording do not affect whether the decision is clear.
 - moot: the reply clearly changes direction so the question no longer matters (for example "scrap that, do something else", "forget the migration").
 - unanswered: the reply says nothing about it, or it is unclear. When unsure, say unanswered.
 
