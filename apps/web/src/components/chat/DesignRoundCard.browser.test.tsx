@@ -6,7 +6,7 @@ import { render } from "../../../test/render";
 import "~/index.css";
 
 vi.mock(import("~/assets/longLivedAssetUrls"), () => ({
-  useLongLivedAssetUrl: (_environmentId: EnvironmentId, resource: AssetResource) => ({
+  useLongLivedAssetUrl: (_environmentId: EnvironmentId | null, resource: AssetResource) => ({
     _tag: "Success",
     url:
       resource._tag === "attachment" && resource.attachmentId === "responsive-mockup"
