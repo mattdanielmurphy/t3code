@@ -21,6 +21,7 @@ const ROOTS = [
 const SLUB_ROOTS = [
   // The server imports this through autoEffortClassifierServer.ts, outside the override manifest.
   "apps/slub/autoEffortClassifier.ts",
+  "apps/slub/subscriptionClassifier.ts",
   "apps/slub/webLane.ts",
   "apps/slub/assets",
   "apps/slub/scripts/build.ts",

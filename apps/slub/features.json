@@ -784,7 +784,7 @@
     {
       "id": "thinking-effort",
       "name": "Auto thinking and scoped thinking defaults",
-      "summary": "Claude and Codex support Auto and fixed effort levels. The web composer offers a pick for the next message plus thread, project and app defaults. Mobile exposes the defaults in Thread settings. An explicit Auto runs the classifier at that scope. Inherit uses the broader default. A one-message pick takes precedence, followed by thread, project and app. Project and app defaults are stored on the connected server, and legacy project locks continue to apply. Auto classifies the prompt at send time and labels the selected level below the message. Codex Sol uses High for routine Auto turns and Extra High for harder ones, when supported. Low and normal Auto turns in Opus side chats use Sonnet. A manual resume shows a divider when the model or thinking level changes.",
+      "summary": "Claude and Codex support Auto and fixed effort levels. The web composer offers a pick for the next message plus thread, project and app defaults. Mobile exposes the defaults in Thread settings. An explicit Auto runs the classifier at that scope. Inherit uses the broader default. A one-message pick takes precedence, followed by thread, project and app. Project and app defaults are stored on the connected server, and legacy project locks continue to apply. Auto classifies the prompt at send time using a signed-in Codex subscription and labels the selected level below the message. If the subscription is unavailable, Auto uses local rules. Codex Sol uses High for routine Auto turns and Extra High for harder ones, when supported. Low and normal Auto turns in Opus side chats use Sonnet. A manual resume shows a divider when the model or thinking level changes.",
       "area": "Server send path (Orchestrator), provider option descriptors, composer, Settings default pickers, message rows (web, mobile), MCP send and launch",
       "files": [
         "thinkingEffort.ts",
@@ -1176,13 +1176,14 @@
     {
       "id": "question-answer-check",
       "name": "Typed message answers open questions",
-      "summary": "When you send a typed message while the agent's question box has unanswered questions, a small fast model (Groq gpt-oss-120b with the dictation Groq key, else OpenRouter; about 2.5 s at most) first reads your message and says per question whether it already answers it or makes it moot. If every question is answered or moot the message sends straight away, with no \"N questions unanswered\" hold: answered questions reach the agent as \"Answered in my message above.\" and moot optional ones as Skipped. A required question clears only on answered, never on moot. The Send button reads \"Checking your answer…\" while it runs. If the check fails, times out or is unsure, the ordinary hold appears, and Send anyway or a second Enter then sends your message with the open questions marked skipped. One request per send press, never per keystroke. The check is a server method (server.slubQuestionCheck) so agents can call it later; it needs a full app restart, not just a web refresh. Agents can withdraw obsolete questions by id in their own thread, including required questions that were resolved outside the form.",
+      "summary": "On Send, Slub checks whether your message already answers the open questions using a signed-in Codex subscription. Clear answers send immediately. If the check is unsure or unavailable, choose \"I answered the question\" or press Enter again after a one-second pause to use your message as the answer. Questions already answered in the form keep those answers. Optional questions can still be skipped.",
       "area": "Chat composer and server RPC",
       "files": [
         "questionAnswerCheck.ts",
         "questionAnswerCheckClient.ts",
         "questionAnswerCheckContract.ts",
-        "questionAnswerCheckServer.ts"
+        "questionAnswerCheckServer.ts",
+        "subscriptionClassifier.ts"
       ],
       "upstream": [
         "apps/web/src/components/chat/ChatComposer.tsx",
@@ -1200,9 +1201,19 @@
         "packages/provider-core/src/server/orchestrationInstructions.ts",
         "apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts",
         "packages/shared/src/t3McpToolPresentation.ts",
-        "apps/mobile/src/features/threads/ThreadDetailScreen.tsx"
+        "apps/mobile/src/features/threads/ThreadDetailScreen.tsx",
+        "packages/provider-core/src/server/textGenerationOperations.ts",
+        "apps/server/src/textGeneration/CodexTextGeneration.ts",
+        "apps/server/src/provider/Drivers/CodexManagedProvider.ts"
       ],
-      "keywords": ["question", "unanswered", "send anyway", "composer", "answer", "classifier"]
+      "keywords": [
+        "question",
+        "unanswered",
+        "send anyway",
+        "composer",
+        "answer",
+        "classifier"
+      ]
     },
     {
       "id": "model-icon-reveal",

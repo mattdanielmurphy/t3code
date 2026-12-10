@@ -1556,6 +1556,10 @@
         {
           "before": "        [WS_METHODS.serverSlubQuestionCheck]: (input) => slubQuestionCheckEffect(input, serverSettings),\n",
           "after": "        [WS_METHODS.serverSlubQuestionCheck]: (input) => slubQuestionCheckEffect(input, serverSettings),\n        [WS_METHODS.serverSlubAmbiguityCheck]: (input) => slubAmbiguityCheckEffect(input, serverSettings),\n"
+        },
+        {
+          "before": "[WS_METHODS.serverSlubQuestionCheck]: (input) => slubQuestionCheckEffect(input, serverSettings),",
+          "after": "[WS_METHODS.serverSlubQuestionCheck]: (input) => slubQuestionCheckEffect(input),"
         }
       ]
     },
@@ -2395,6 +2399,10 @@
         {
           "before": "            yield* dispatchWithReceiptEffect(command, [], cancelledTask);",
           "after": "            yield* dispatchWithReceiptEffect(command, [], cancelledTask);\n            if (input.onlyIfUnfinished && cancelledTask !== undefined) {\n              // A normal thread Stop holds its queue. The deadline must also retire this task's\n              // queued follow-ups, leaving unrelated queued work available to its owner.\n              for (const queued of child.runs) {\n                if (queued.status !== \"queued\" || (queued.delegatedTaskId !== input.taskId && queued.id !== cancelledTask.cancelledRunId)) continue;\n                yield* dispatchWithReceiptEffect({\n                  type: \"queued-run.cancel\",\n                  commandId: CommandId.make(`${command.commandId}:queue:${queued.id}`),\n                  threadId: command.threadId,\n                  runId: queued.id,\n                });\n              }\n            }"
+        },
+        {
+          "before": "  const slubAutoEffort = yield* makeSlubAutoEffortClassifier(serverSettings);",
+          "after": "  const slubAutoEffort = yield* makeSlubAutoEffortClassifier();"
         }
       ]
     },
@@ -3565,6 +3573,50 @@
         {
           "before": "          : getModelSelectionStringOptionValue(modelSelection, \"reasoningEffort\")) ??",
           "after": "          : unlessAuto(getModelSelectionStringOptionValue(modelSelection, \"reasoningEffort\"))) ??"
+        },
+        {
+          "before": "const CODEX_MCP_LIST_TIMEOUT_MS = 10_000;",
+          "after": "const CODEX_MCP_LIST_TIMEOUT_MS = 10_000;\nconst CLASSIFIER_ARGS = [\n  \"--config\", \"features.shell_tool=false\",\n  \"--config\", \"features.view_image=false\",\n  \"--config\", \"features.multi_agent=false\",\n  \"--config\", \"features.multi_agent_v2=false\",\n  \"--config\", 'web_search=\"disabled\"',\n  \"--config\", \"project_doc_max_bytes=0\",\n] as const;"
+        },
+        {
+          "before": "        return [];\n      }\n      const servers = yield* decodeCodexMcpServers",
+          "after": "        return null;\n      }\n      const servers = yield* decodeCodexMcpServers"
+        },
+        {
+          "before": ".pipe(Effect.as<ReadonlyArray<string>>([])),",
+          "after": ".pipe(Effect.as(null)),"
+        },
+        {
+          "before": "    Effect.orElseSucceed((): ReadonlyArray<string> => []),\n  );",
+          "after": "    Effect.orElseSucceed(() => null),\n  );"
+        },
+        {
+          "before": "    const imagePaths = yield* materializeImageAttachments(attachments);",
+          "after": "    const classify = operation === \"classifyText\";\n    const imagePaths = yield* materializeImageAttachments(attachments);"
+        },
+        {
+          "before": "      const effectiveEnvironment = resolved?.environment ?? resolvedEnvironment;",
+          "after": "      const effectiveEnvironment = { ...(resolved?.environment ?? resolvedEnvironment) };\n      if (classify) {\n        delete effectiveEnvironment.OPENAI_API_KEY;\n        delete effectiveEnvironment.CODEX_API_KEY;\n        delete effectiveEnvironment.OPENAI_BASE_URL;\n        delete effectiveEnvironment.ACCESS_TOKEN;\n      }"
+        },
+        {
+          "before": "      const enabledMcpServers = yield* listEnabledMcpServers({",
+          "after": "      const discoveredMcpServers = yield* listEnabledMcpServers({"
+        },
+        {
+          "before": "      const mcpServersOff = codexMcpServersOff(enabledMcpServers);",
+          "after": "      if (classify && discoveredMcpServers === null) {\n        return yield* new TextGenerationError({\n          operation,\n          detail: \"Could not verify which MCP servers need to be disabled for classification.\",\n        });\n      }\n      const enabledMcpServers = discoveredMcpServers ?? [];\n      const mcpServersOff = codexMcpServersOff(enabledMcpServers);"
+        },
+        {
+          "before": "          ...codexMcpServerOffFlags(enabledMcpServers),",
+          "after": "          ...codexMcpServerOffFlags(enabledMcpServers),\n          ...(classify ? CLASSIFIER_ARGS : []),\n          ...(classify && !resolved\n            ? [\"--config\", 'forced_login_method=\"chatgpt\"', \"--config\", 'model_provider=\"openai\"']\n            : []),"
+        },
+        {
+          "before": "      const command = ChildProcess.make(spawnCommand.command, spawnCommand.args, {\n        env,",
+          "after": "      const command = ChildProcess.make(spawnCommand.command, spawnCommand.args, {\n        env,\n        ...(classify ? { extendEnv: false } : {}),"
+        },
+        {
+          "before": "  return TextGenerationOperations.fromRunner(\"CodexTextGeneration\", runCodexJson);",
+          "after": "  return {\n    ...TextGenerationOperations.fromRunner(\"CodexTextGeneration\", runCodexJson),\n    classifyText: <S extends Schema.Top>(request: Omit<TextGenerationOperations.Request<S>, \"operation\">) =>\n      runCodexJson({ ...request, operation: \"classifyText\" }),\n  };"
         }
       ]
     },
@@ -5986,6 +6038,32 @@
         {
           "before": "source = source.replace(\"import ExpoModulesCore\\n\", \"\")",
           "after": "source = source.replace(\"import ExpoModulesCore\\n\", \"\")\nsource += \"\\n\" + (module / \"ios/ComposerFormatting.swift\").read_text()"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/provider-core/src/server/textGenerationOperations.ts",
+      "blob": "5e7bd0caab0d452ecfd0b3508240b261d47eb83e",
+      "reason": "Run bounded classification with the selected signed-in Codex subscription",
+      "edits": [
+        {
+          "before": "export type Operation = keyof ProviderTextGeneration;",
+          "after": "export type Operation = keyof ProviderTextGeneration | \"classifyText\";"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/provider/Drivers/CodexManagedProvider.ts",
+      "blob": "f182245f8840d6469f5b96e22e22798e08a8add2",
+      "reason": "Run bounded classification with the selected signed-in Codex subscription",
+      "edits": [
+        {
+          "before": "  const protect = <A>(operation: string, effect: Effect.Effect<A, TextGenerationError>) =>",
+          "after": "  const protect = <A, R>(operation: string, effect: Effect.Effect<A, TextGenerationError, R>) =>"
+        },
+        {
+          "before": "  const textGeneration: ProviderInstance[\"textGeneration\"] = {",
+          "after": "  const textGeneration: ProviderInstance[\"textGeneration\"] & Pick<typeof nativeGeneration, \"classifyText\"> = {\n    classifyText: (value) => protect(\"classifyText\", nativeGeneration.classifyText(value)),"
         }
       ]
     }

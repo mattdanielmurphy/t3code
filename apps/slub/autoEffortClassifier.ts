@@ -199,12 +199,19 @@ export function parseClassifierReply(
   const { tier, reason } = parsed as { tier?: unknown; reason?: unknown };
   const normalized = typeof tier === "string" ? tier.trim().toLowerCase() : "";
   if (!(TIERS as ReadonlyArray<string>).includes(normalized)) return null;
-  const words =
-    typeof reason === "string" ? reason.replace(/\s+/g, " ").trim().split(" ").filter(Boolean) : [];
   return {
     tier: normalized as AutoEffortTier,
-    reason: words.slice(0, AUTO_EFFORT_CLASSIFIER.reasonMaxWords).join(" ").replace(/[.]$/, ""),
+    reason: formatAutoEffortReason(typeof reason === "string" ? reason : ""),
   };
+}
+
+export function formatAutoEffortReason(reason: string): string {
+  return reason
+    .trim()
+    .split(/\s+/)
+    .slice(0, AUTO_EFFORT_CLASSIFIER.reasonMaxWords)
+    .join(" ")
+    .replace(/[.]$/, "");
 }
 
 type Fetch = ClassifierFetch;

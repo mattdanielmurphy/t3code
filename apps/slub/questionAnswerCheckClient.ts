@@ -8,17 +8,18 @@ import {
   type CheckedQuestionAnswer,
   type QuestionToCheck,
 } from "./questionAnswerCheck.ts";
-import type {
-  SlubQuestionCheckInput,
-  SlubQuestionCheckResult,
+import {
+  QUESTION_SUBSCRIPTION_CHECK_TIMEOUT_MS,
+  type SlubQuestionCheckInput,
+  type SlubQuestionCheckResult,
 } from "./questionAnswerCheckContract.ts";
 
 // Pressing Send with open questions and a typed message first asks a small fast model whether the
 // message already answers them. The composer holds its Send button ("Checking your answer…") while
 // that runs, and falls back to the ordinary "N questions unanswered" hold on any failure.
 
-/** The client gives up a little after the server's own 2.5 s budget. */
-export const QUESTION_CHECK_CLIENT_TIMEOUT_MS = 3000;
+/** Allow for the server's response to reach the composer after classification. */
+export const QUESTION_CHECK_CLIENT_TIMEOUT_MS = QUESTION_SUBSCRIPTION_CHECK_TIMEOUT_MS + 500;
 
 /** The open-question shape the composer holds; declared here as the pinned upstream tag lacks the type. */
 type ThreadQuestion = QuestionToCheck;

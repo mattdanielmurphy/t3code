@@ -1,5 +1,7 @@
 import * as Schema from "effect/Schema";
 
+export const QUESTION_SUBSCRIPTION_CHECK_TIMEOUT_MS = 6000;
+
 export class SlubQuestionCheckError extends Schema.TaggedError<SlubQuestionCheckError>()(
   "SlubQuestionCheckError",
   { message: Schema.String },

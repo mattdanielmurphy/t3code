@@ -10,11 +10,12 @@ import type * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Stream from "effect/Stream";
-import { expect, it, vi } from "vite-plus/test";
+import { beforeEach, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { AppRoot } from "../../web/src/AppRoot";
 import "../../web/src/components/ChatView";
 import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
+import { appAtomRegistry } from "../../web/src/rpc/atomRegistry";
 import { getRouter } from "../../web/src/router";
 import {
   ENVIRONMENT_ID,
@@ -55,6 +56,9 @@ const UNCHECKED = {
   verdicts: [{ questionId: "format", verdict: "unanswered" }],
   failure: "no key",
 } as const;
+
+// Every test serves a new shell for the same environment id.
+beforeEach(() => appAtomRegistry.reset());
 
 async function openThreadWithQuestion(
   name: string,

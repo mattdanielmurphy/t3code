@@ -1,31 +1,52 @@
 import * as Effect from "effect/Effect";
-import type * as ServerSettings from "../server/src/serverSettings.ts";
-import { makeClassifierKeyReader } from "./classifierKeysServer.ts";
-import { checkQuestionAnswers } from "./questionAnswerCheck.ts";
-import type {
-  SlubQuestionCheckInput,
-  SlubQuestionCheckResult,
+import * as Schema from "effect/Schema";
+import {
+  buildQuestionCheckPrompt,
+  QUESTION_ANSWER_CHECK_SYSTEM,
+  type QuestionAnswerCheck,
+} from "./questionAnswerCheck.ts";
+import {
+  QUESTION_SUBSCRIPTION_CHECK_TIMEOUT_MS,
+  type SlubQuestionCheckInput,
+  type SlubQuestionCheckResult,
 } from "./questionAnswerCheckContract.ts";
+import { makeSubscriptionClassifier } from "./subscriptionClassifier.ts";
 
-/**
- * The websocket method: does the typed message already answer the open questions? Needs only the
- * server settings (for the Groq or OpenRouter key saved for dictation), so the handler passes them
- * in and no service or layer is added. Never fails: a model or key problem is a `failure` result,
- * which the composer treats as "unchecked".
- */
+const QuestionOutput = Schema.Struct({
+  verdicts: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      verdict: Schema.Literals(["answered", "moot", "unanswered"]),
+    }),
+  ),
+});
+
 export const slubQuestionCheckEffect = Effect.fn("slubQuestionCheckEffect")(function* (
   input: SlubQuestionCheckInput,
-  settings: ServerSettings.ServerSettingsService["Service"],
 ) {
-  const readKeys = yield* makeClassifierKeyReader(settings);
-  const keys = yield* readKeys();
-  const check = yield* Effect.promise(() =>
-    checkQuestionAnswers({
-      questions: input.questions,
-      draft: input.draft,
-      keys: async () => keys,
-    }),
-  );
+  const unchecked = (failure: string): QuestionAnswerCheck => ({
+    verdicts: input.questions.map(({ id }) => ({ questionId: id, verdict: "unanswered" })),
+    failure,
+  });
+  if (input.draft.trim() === "" || input.questions.length === 0)
+    return unchecked("nothing to check");
+  const classify = yield* makeSubscriptionClassifier();
+  const response = yield* classify({
+    system: QUESTION_ANSWER_CHECK_SYSTEM,
+    content: buildQuestionCheckPrompt(input.questions, input.draft),
+    schema: QuestionOutput,
+    timeoutMs: QUESTION_SUBSCRIPTION_CHECK_TIMEOUT_MS,
+  });
+  const check: QuestionAnswerCheck =
+    "failure" in response
+      ? unchecked(response.failure)
+      : {
+          verdicts: input.questions.map(({ id }) => ({
+            questionId: id,
+            verdict:
+              response.value.verdicts.find((entry) => entry.id === id)?.verdict ?? "unanswered",
+          })),
+        };
   yield* Effect.logInfo("Question answer check").pipe(
     Effect.annotateLogs({
       questions: input.questions.length,
