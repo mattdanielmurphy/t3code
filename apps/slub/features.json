@@ -1145,13 +1145,14 @@
     {
       "id": "bottom-bar-quota",
       "name": "Bottom Bar quota handoff",
-      "summary": "The macOS desktop hides its compact quota strip while the local Bottom Bar is visible; pinned usage limits stay available.",
+      "summary": "The macOS desktop moves quota and active-thread context meters to the local Bottom Bar while it is visible; pinned usage limits stay available.",
       "area": "Desktop preload and chat usage strip",
       "files": ["bottomBarPresence.ts", "useBottomBarPresence.ts"],
       "upstream": [
         "apps/desktop/src/main.ts",
         "apps/desktop/src/preload.ts",
-        "apps/web/src/components/chat/UsageStrip.tsx"
+        "apps/web/src/components/chat/UsageStrip.tsx",
+        "apps/web/src/components/chat/ThreadDetailsPanel.tsx"
       ],
       "keywords": ["quota", "Bottom Bar", "usage strip"]
     },
@@ -1206,14 +1207,7 @@
         "apps/server/src/textGeneration/CodexTextGeneration.ts",
         "apps/server/src/provider/Drivers/CodexManagedProvider.ts"
       ],
-      "keywords": [
-        "question",
-        "unanswered",
-        "send anyway",
-        "composer",
-        "answer",
-        "classifier"
-      ]
+      "keywords": ["question", "unanswered", "send anyway", "composer", "answer", "classifier"]
     },
     {
       "id": "model-icon-reveal",

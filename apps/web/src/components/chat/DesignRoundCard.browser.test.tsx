@@ -1,18 +1,39 @@
 import { EnvironmentId, type DesignRound } from "@t3tools/contracts";
+import { HTML_RENDER_COLUMN_WIDTH } from "@t3tools/shared/htmlRender";
 import { expect, it, vi } from "vite-plus/test";
-import { userEvent } from "vite-plus/test/browser";
+import { commands, page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
 import "~/index.css";
 
 vi.mock(import("~/assets/longLivedAssetUrls"), () => ({
-  useLongLivedAssetUrl: () => ({
+  useLongLivedAssetUrl: (_environmentId, resource) => ({
     _tag: "Success",
-    url: "about:blank",
+    url: String(resource.attachmentId).startsWith("responsive") ? responsiveMockup : "about:blank",
     expiresAt: Number.MAX_SAFE_INTEGER,
   }),
 }));
 
 import { DesignRoundCard } from "./DesignRoundCard";
+
+const responsiveMockup = `data:text/html,${encodeURIComponent(`
+  <!doctype html>
+  <style>
+    body { margin: 0; height: 420px; }
+    main { display: grid; grid-template-columns: 1fr 1fr; }
+    section { padding: 40px 24px; }
+    @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+  </style>
+  <main><section>Library</section><section><div id="lyrics">Current lyric</div></section></main>
+  <script>
+    function report() {
+      const { x, y, width, height } = document.querySelector("#lyrics").getBoundingClientRect();
+      parent.postMessage({ type: "mockup-geometry", viewport: [innerWidth, innerHeight], x, y, width, height }, "*");
+      parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/size-changed", params: { height: 420 } }, "*");
+    }
+    addEventListener("load", report);
+    addEventListener("resize", report);
+  </script>
+`)}`;
 
 function round(title: string): DesignRound {
   const option = (label: string) => ({
@@ -77,13 +98,124 @@ it("keeps picks and comments local until Send, then sends only changes", async (
     .toHaveValue("Still typing");
 });
 
-it("zooms when the option is clicked", async () => {
+it("keeps the mockup and its comment box aligned through expansion, zoom and fit", async () => {
   localStorage.clear();
-  await using screen = await render(
-    <DesignRoundCard round={round("Zoom")} environmentId={EnvironmentId.make("test")} />,
+  await page.viewport(1280, 800);
+  const geometry = new Map<
+    MessageEventSource,
+    { viewport: number[]; x: number; y: number; width: number; height: number }
+  >();
+  const listener = new AbortController();
+  window.addEventListener(
+    "message",
+    (event) => {
+      if (event.source && event.data?.type === "mockup-geometry") {
+        geometry.set(event.source, event.data);
+      }
+    },
+    { signal: listener.signal },
   );
-  await userEvent.click(screen.getByRole("button", { name: "Zoom X", exact: true }));
-  await expect.element(screen.getByRole("dialog")).toBeVisible();
+  try {
+    const design = round("Zoom");
+    const step = design.steps[0]!;
+    const onSend = vi.fn(async (_text: string) => {});
+    await using screen = await render(
+      <div style={{ width: 360 }}>
+        <DesignRoundCard
+          round={{
+            ...design,
+            steps: [
+              {
+                ...step,
+                X: {
+                  ...step.X,
+                  page: { ...step.X.page, attachmentId: "responsive-mockup" },
+                },
+              },
+            ],
+          }}
+          environmentId={EnvironmentId.make("test")}
+          onSend={onSend}
+        />
+      </div>,
+    );
+    const inline = document.querySelector<HTMLIFrameElement>('iframe[title="First"]')!;
+    const readGeometry = (frame: HTMLIFrameElement) => geometry.get(frame.contentWindow!);
+    await expect
+      .poll(() => readGeometry(inline)?.viewport)
+      .toEqual([HTML_RENDER_COLUMN_WIDTH, 420]);
+    const lyric = readGeometry(inline)!;
+    const rect = () => inline.getBoundingClientRect();
+    const inlineScale = rect().width / HTML_RENDER_COLUMN_WIDTH;
+    await userEvent.click(screen.getByRole("button", { name: "Mark up · X" }));
+    const markup = screen.getByRole("img", { name: "Draw a box" });
+    await userEvent.hover(markup, {
+      position: { x: lyric.x * inlineScale, y: lyric.y * inlineScale },
+    });
+    await commands.pointerDown();
+    try {
+      await userEvent.hover(markup, {
+        position: {
+          x: (lyric.x + lyric.width) * inlineScale,
+          y: (lyric.y + lyric.height) * inlineScale,
+        },
+      });
+    } finally {
+      await commands.pointerUp();
+    }
+
+    const zoom = screen.getByRole("button", { name: "Zoom X", exact: true });
+    await userEvent.click(zoom, { position: { x: 10, y: 10 } });
+    const dialog = screen.getByRole("dialog");
+    await expect.element(dialog).toBeVisible();
+    const expanded = dialog.element().querySelector("iframe")!;
+    const checkAlignment = async () => {
+      await expect.poll(() => readGeometry(expanded)).toEqual(lyric);
+      const frame = expanded.getBoundingClientRect();
+      const box = dialog
+        .getByRole("img", { name: "Marked area" })
+        .element()
+        .getBoundingClientRect();
+      const scale = frame.width / HTML_RENDER_COLUMN_WIDTH;
+      expect(frame.height).toBeCloseTo(420 * scale, 0);
+      // Playwright pointer coordinates are integer CSS pixels at inline scale.
+      expect(Math.abs(box.left - frame.left - lyric.x * scale)).toBeLessThan(5);
+      expect(Math.abs(box.top - frame.top - lyric.y * scale)).toBeLessThan(5);
+      expect(Math.abs(box.right - frame.left - (lyric.x + lyric.width) * scale)).toBeLessThan(5);
+      expect(Math.abs(box.bottom - frame.top - (lyric.y + lyric.height) * scale)).toBeLessThan(5);
+      return frame.width;
+    };
+    const fitWidth = await checkAlignment();
+    expect(fitWidth).toBeGreaterThan(rect().width);
+    await userEvent.click(dialog.getByRole("button", { name: "Zoom in" }));
+    expect(await checkAlignment()).toBeCloseTo(fitWidth * 1.25, 0);
+    await page.viewport(600, 390);
+    await userEvent.click(dialog.getByRole("button", { name: "Reset zoom" }));
+    const smallerFit = await checkAlignment();
+    expect(smallerFit).toBeLessThan(fitWidth);
+    expect(expanded.getBoundingClientRect().height).toBeLessThan(230);
+    await userEvent.click(dialog.getByRole("button", { name: "Zoom out" }));
+    expect(await checkAlignment()).toBeCloseTo(smallerFit * 0.75, 0);
+
+    await userEvent.click(dialog.getByRole("button", { name: "Close" }));
+    await userEvent.fill(
+      screen.getByRole("textbox", { name: "Comment on X" }),
+      "Adjust this lyric",
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add comment" }));
+    await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
+    const sent = onSend.mock.calls[0]?.[0] ?? "";
+    expect(sent).toContain("Adjust this lyric");
+    const anchor = JSON.parse(
+      sent.match(/Box \(fractions of the option\): (\{[^\n]+\})/)?.[1] ?? "{}",
+    );
+    expect(anchor.x).toBeCloseTo(lyric.x / HTML_RENDER_COLUMN_WIDTH, 2);
+    expect(anchor.y).toBeCloseTo(lyric.y / 420, 2);
+    expect(anchor.width).toBeCloseTo(lyric.width / HTML_RENDER_COLUMN_WIDTH, 2);
+    expect(anchor.height).toBeCloseTo(lyric.height / 420, 2);
+  } finally {
+    listener.abort();
+  }
 });
 
 it("gives each preview the full lane when the comparison is constrained", async () => {

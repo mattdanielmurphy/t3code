@@ -5151,7 +5151,7 @@
       "edits": [
         {
           "before": "import * as Electron from \"electron\";",
-          "after": "import * as Electron from \"electron\";\nimport { BOTTOM_BAR_CHANNEL, bottomBarPresent } from \"../../slub/bottomBarPresence\";\n\nElectron.ipcMain.handle(BOTTOM_BAR_CHANNEL, () => bottomBarPresent());"
+          "after": "import * as Electron from \"electron\";\nimport {\n  BOTTOM_BAR_CHANNEL, BOTTOM_BAR_CONTEXT_CHANNEL, bottomBarPresent, writeBottomBarContext,\n} from \"../../slub/bottomBarPresence\";\n\nElectron.ipcMain.handle(BOTTOM_BAR_CHANNEL, () => bottomBarPresent());\nElectron.ipcMain.handle(BOTTOM_BAR_CONTEXT_CHANNEL, (event, reading: unknown) => {\n  if (!Electron.BrowserWindow.fromWebContents(event.sender)?.isFocused()) return false;\n  return writeBottomBarContext(reading);\n});"
         }
       ]
     },
@@ -5162,7 +5162,7 @@
       "edits": [
         {
           "before": "contextBridge.exposeInMainWorld(\"desktopBridge\", {",
-          "after": "contextBridge.exposeInMainWorld(\"slubBottomBar\", {\n  isPresent: () => ipcRenderer.invoke(\"slub:bottom-bar-present\"),\n});\n\ncontextBridge.exposeInMainWorld(\"desktopBridge\", {"
+          "after": "contextBridge.exposeInMainWorld(\"slubBottomBar\", {\n  isPresent: () => ipcRenderer.invoke(\"slub:bottom-bar-present\"),\n  context: (reading: unknown) => ipcRenderer.invoke(\"slub:bottom-bar-context\", reading),\n});\n\ncontextBridge.exposeInMainWorld(\"desktopBridge\", {"
         }
       ]
     },
@@ -5182,6 +5182,29 @@
         {
           "before": "  if (primary === null) return null;",
           "after": "  if (primary === null || (barPresent && !pinned)) return null;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ThreadDetailsPanel.tsx",
+      "blob": "32de434760a451544d069965cb6698430a067ade",
+      "reason": "Use the local Bottom Bar for quota and active thread context when it is available",
+      "edits": [
+        {
+          "before": "import { useState, type ComponentProps } from \"react\";",
+          "after": "import { useState, type ComponentProps } from \"react\";\nimport { useBottomBarContext, useBottomBarPresence } from \"../../../../slub/useBottomBarPresence\";"
+        },
+        {
+          "before": "  const visible = useClientSettings(resolveThreadDetailsVisibility);",
+          "after": "  const visible = useClientSettings(resolveThreadDetailsVisibility);\n  const barPresent = useBottomBarPresence();\n  const contextInBar = useBottomBarContext(props.usage.contextWindow);"
+        },
+        {
+          "before": "{visible.usage ? <ThreadDetailsUsage {...props.usage} /> : null}",
+          "after": "{visible.usage && !barPresent ? <ThreadDetailsUsage {...props.usage} /> : null}"
+        },
+        {
+          "before": "{visible.context && props.usage.contextWindow ? (",
+          "after": "{visible.context && !(barPresent && contextInBar) && props.usage.contextWindow ? ("
         }
       ]
     },
