@@ -133,13 +133,16 @@ finish_pending() {
   local package backup old_start
   package=$(<"$WORK/pending-package")
   [[ -d "$package" ]] || { echo "Pending package is missing: $package"; return 1; }
+  local noun label="Slub Code"
+  noun=$(plutil -extract BuildName raw "$package/Contents/Info.plist" 2>/dev/null) || noun=""
+  if [[ "$noun" =~ '^[A-Z][a-z]{1,15}$' ]]; then label="Slub Code · $noun"; fi
   # A receipt means a previous tick stopped during a swap. Recover before doing anything else.
   if [[ ! -s "$WORK/previous-app" ]]; then
-    if [[ ! -f "$WORK/install-when-ready" ]] && ! safe_to_swap; then write_status waiting "Slub Code update ready; installs once no threads are running and Slub Code is in the background"; return 0; fi
-    notify "Installing the ready Slub Code update"
+    if [[ ! -f "$WORK/install-when-ready" ]] && ! safe_to_swap; then write_status waiting "$label update ready; installs once no threads are running and Slub Code is in the background"; return 0; fi
+    notify "Installing the ready $label update"
     OLD_START=$(read_field "$SLUB_HOME/userdata/server-runtime.json" startedAt 2>/dev/null || true)
     put old-start "$OLD_START"
-    write_status updating "Installing Slub Code in the background"
+    write_status updating "Installing $label in the background"
     if ! switch_over --detached --background --home "$SLUB_HOME" --app "$APP" --package "$package" --previous-file "$WORK/previous-app"; then
       [[ -s "$WORK/previous-app" ]] || return 1
     fi
@@ -152,7 +155,7 @@ finish_pending() {
       mv "$WORK/pending-commit" "$WORK/handled-commit"
       mv "$WORK/previous-app" "$WORK/last-previous-app"
       discard pending-package install-when-ready
-      write_status updated "Slub Code updated"
+      write_status updated "$label updated"
       return 0
     fi
     sleep 2

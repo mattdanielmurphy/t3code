@@ -3,7 +3,7 @@ import { msg } from "gt-react";
 
 import { m } from "../web/src/i18n/messages";
 import { toastManager } from "../web/src/components/ui/toast";
-import { WEB_ALPHA_HOST, WEB_LANE_HEADER, WEB_STAMP_FILE, type WebStamp } from "./webLane";
+import { WEB_ALPHA_HOST, WEB_LANE_HEADER, WEB_STAMP_FILE, webBuildLabel, type WebStamp } from "./webLane";
 
 /** How often an open window asks whether a newer web bundle was shipped. */
 const CHECK_MS = 60_000;
@@ -58,7 +58,7 @@ export function useWebUpdate() {
       offered = true;
       toastManager.add({
         title: m(msg("Slub Code updated")),
-        description: next.stamp,
+        description: webBuildLabel(next),
         timeout: 0,
         actionProps: { children: m(msg("Reload")), onClick: reload },
       });

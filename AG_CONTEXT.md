@@ -1,3 +1,4 @@
 - Slub Code is a fork of T3 Code; fork-specific changes live in `apps/slub` and upstream patches are applied by `apps/slub/overrides.json`.
 - Speechify Reader read-aloud plays in the device's signed-in webview. Desktop uses the Browser panel, mobile uses a local WebView, and the server browser stream carries video only.
 - The Hootie route keeps the real ChatGPT Dot guest in the desktop app shell across thread navigation. It shares the local ChatGPT Voice profile for sign-in, so the transcript and forms stay in ChatGPT.
+- The Slub-specific desktop packager stamps `BuildName` and the packaged About metadata before signing. Slub's TestFlight archive and OTA web lanes use the same HUD Kit allocator under distinct app/channel IDs. Desktop commit checks and OTA compatibility keys retain their existing formats.

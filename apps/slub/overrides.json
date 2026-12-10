@@ -2,6 +2,25 @@
   "baseTag": "v0.1.13",
   "overrides": [
     {
+      "upstream": "apps/desktop/src/app/DesktopAppIdentity.ts",
+      "blob": "5fd6983c666822ed5effd50ab8c9e75a3bfde165",
+      "reason": "Show the signed package's spoken build name in About",
+      "edits": [
+        {
+          "before": "  t3codeCommitHash: Schema.optional(Schema.String),",
+          "after": "  t3codeCommitHash: Schema.optional(Schema.String),\n  slubBuildName: Schema.optional(Schema.String),"
+        },
+        {
+          "before": "    yield* electronApp.setAboutPanelOptions({",
+          "after": "    const buildName = environment.isPackaged\n      ? yield* fileSystem.readFileString(environment.path.join(environment.appRoot, \"package.json\")).pipe(\n          Effect.flatMap(decodeAppPackageMetadata),\n          Effect.map((metadata) => metadata.slubBuildName),\n          Effect.orElseSucceed(() => undefined),\n        )\n      : undefined;\n    yield* electronApp.setAboutPanelOptions({"
+        },
+        {
+          "before": "      applicationVersion: environment.appVersion,",
+          "after": "      applicationVersion: buildName && /^[A-Z][a-z]{1,15}$/.test(buildName)\n        ? `${environment.appVersion} · ${buildName}`\n        : environment.appVersion,"
+        }
+      ]
+    },
+    {
       "upstream": "apps/server/src/cloud/bootService.ts",
       "blob": "6d11d575e97a0ec322deb3336de9c7ba04e23b50",
       "reason": "Run the macOS service launcher under Slub Code's signed application identity",

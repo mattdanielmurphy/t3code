@@ -18,6 +18,7 @@ import type { Override } from "./overlay.ts";
 import { repo, slub } from "./paths.ts";
 import { buildWebClient } from "./webClient.ts";
 import { webShipments } from "./webShipments.ts";
+import { assignBuildName } from "./buildName.ts";
 
 const args = process.argv.slice(2);
 const option = (name: string) => {
@@ -73,10 +74,12 @@ process.env.T3CODE_DISABLE_AUTO_UPDATE = "1";
 const stageApp = NodePath.join(slub, "tmp/ship-web/app");
 const stage = NodePath.join(stageApp, "apps/server/dist/client");
 NodeFS.rmSync(NodePath.join(slub, "tmp/ship-web"), { recursive: true, force: true });
+const name = String(Date.now());
 const stamp = {
   stamp: buildStamp(repo),
   commit: buildCommit(repo),
   key,
+  buildName: assignBuildName(`web/${link}`, name),
   ...(alpha ? { lane: "alpha" as const } : {}),
 };
 await buildWebClient(stage, stamp);
@@ -100,7 +103,6 @@ for (const dir of oldBundles) {
   }
 }
 
-const name = String(Date.now());
 NodeFS.mkdirSync(webRoot, { recursive: true });
 // Staged inside the slub checkout, so copy across volumes, then rename into place.
 const incoming = NodePath.join(webRoot, `.incoming-${name}`);
@@ -112,8 +114,8 @@ lanes.prune();
 console.log(
   `${
     alpha
-      ? `Shipped web ${stamp.stamp} to the alpha lane in ${webRoot}. The alpha window reloads in a few seconds.`
-      : `Shipped web ${stamp.stamp} to ${webRoot}. Open windows pick it up within a minute.`
+      ? `Shipped web ${stamp.buildName} · ${stamp.stamp} to the alpha lane in ${webRoot}. The alpha window reloads in a few seconds.`
+      : `Shipped web ${stamp.buildName} · ${stamp.stamp} to ${webRoot}. Open windows pick it up within a minute.`
   }\nUndo: bun run ship-web --rollback${flags}`,
 );
 if (!NodeFS.existsSync(NodePath.join(shippedWebDir(home, link), WEB_STAMP_FILE)))

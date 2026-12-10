@@ -10,6 +10,7 @@ import { selectDesktopRuntimeExternalDependencies } from "../../../scripts/lib/d
 import { selectCliRuntimeExternalDependencies } from "../../../scripts/lib/cli-external-packages.ts";
 import { app, repo, slub } from "./paths.ts";
 import { WEB_STAMP_FILE } from "../webLane.ts";
+import { assignBuildName, stampBuildName } from "./buildName.ts";
 
 // oxlint-disable-next-line t3code/no-global-process-runtime -- The local packager needs macOS signing tools.
 if (process.platform !== "darwin") throw new Error("Slub currently packages macOS only");
@@ -49,7 +50,9 @@ const requireDesktop = NodeModule.createRequire(
   NodePath.resolve(repo, "apps/desktop/package.json"),
 );
 const executable = requireDesktop("electron") as string;
-const output = NodePath.resolve(slub, `release/${Date.now()}/Slub Code.app`);
+const packageId = String(Date.now());
+const output = NodePath.resolve(slub, `release/${packageId}/Slub Code.app`);
+const buildName = assignBuildName("desktop", packageId);
 await NodeFSP.mkdir(NodePath.dirname(output), { recursive: true });
 function command(cmd: string, args: string[]) {
   const result = NodeChildProcess.spawnSync(cmd, args, { stdio: "inherit" });
@@ -62,6 +65,9 @@ await NodeFSP.cp(app, destination, {
   recursive: true,
   filter: (path) => NodePath.basename(path) !== "node_modules",
 });
+const appMetadata = NodePath.join(destination, "package.json");
+const appManifest = JSON.parse(await NodeFSP.readFile(appMetadata, "utf8"));
+await NodeFSP.writeFile(appMetadata, JSON.stringify({ ...appManifest, slubBuildName: buildName }, null, 2));
 await NodeFSP.cp(
   NodePath.resolve(slub, "dist/resources/apple-speech"),
   NodePath.resolve(resources, "apple-speech"),
@@ -169,6 +175,7 @@ for (const [key, value] of Object.entries({
   CFBundleVersion: appVersion,
 }))
   command("/usr/libexec/PlistBuddy", ["-c", `Set :${key} ${value}`, info]);
+stampBuildName(info, buildName);
 // Claim t3code:// (sign-in callbacks, so the old T3 Code app stays asleep) and Slub's own slubcode://.
 command("/usr/libexec/PlistBuddy", ["-c", "Add :SlubLauncherComposer bool true", info]);
 command("/usr/libexec/PlistBuddy", [

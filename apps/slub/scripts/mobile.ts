@@ -5,6 +5,7 @@ import * as NodeChildProcess from "node:child_process";
 import { loadSlubPublicEnvironment, readRelayEnv } from "./relayEnv.ts";
 import { stageUpstream } from "./stageUpstream.ts";
 import { slub } from "./paths.ts";
+import { assignBuildName, stampBuildName } from "./buildName.ts";
 
 const action = process.argv[2] ?? "prebuild";
 if (!["prebuild", "archive", "upload"].includes(action))
@@ -102,7 +103,8 @@ if (action === "upload") {
   if (!project) throw new Error("Prebuild did not produce an Xcode project");
   const scheme = project.slice(0, -".xcodeproj".length);
   const pbx = NodeFS.readFileSync(NodePath.join(ios, project, "project.pbxproj"), "utf8");
-  const plist = NodeFS.readFileSync(NodePath.join(ios, scheme, "Info.plist"), "utf8");
+  const info = NodePath.join(ios, scheme, "Info.plist");
+  const plist = NodeFS.readFileSync(info, "utf8");
   const entitlements = NodeFS.readFileSync(
     NodePath.join(ios, scheme, `${scheme}.entitlements`),
     "utf8",
@@ -128,6 +130,10 @@ if (action === "upload") {
     "Verified Slub Code iOS identity, team, production push and absence of extensions/T3 domains",
   );
   if (action === "archive") {
+    const version = NodeChildProcess.execFileSync("plutil", ["-extract", "CFBundleShortVersionString", "raw", info], { encoding: "utf8" }).trim();
+    const name = assignBuildName("ios/testflight", `${version}/${process.env.SLUB_IOS_BUILD_NUMBER}`);
+    stampBuildName(info, name);
+    console.log(`Slub Code iOS build ${name}`);
     const auth = authFlags();
     run("pod", ["install"], ios);
     NodeFS.mkdirSync(release, { recursive: true });

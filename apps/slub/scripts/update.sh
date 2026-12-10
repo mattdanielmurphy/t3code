@@ -46,7 +46,8 @@ for r in sorted(rs, key=lambda r: r["published_at"], reverse=True):
 ') || true
 [[ -n "${TAG:-}" ]] || { echo "No Slub Code release found."; exit 1; }
 if [[ -d "$APP" && "$(cat "$STATE" 2>/dev/null)" == "$TAG" ]]; then
-  echo "Slub Code is up to date ($TAG)."; exit 0
+  NAME=$(plutil -extract BuildName raw "$APP/Contents/Info.plist" 2>/dev/null) || NAME=""
+  echo "Slub Code is up to date ($TAG${NAME:+ · $NAME})."; exit 0
 fi
 
 if [[ "${1:-}" == --check ]] && pgrep -xq Slub; then
@@ -68,6 +69,7 @@ hdiutil attach -quiet -nobrowse -readonly -mountpoint "$WORK/mnt" "$WORK/slub.dm
 NEW="$WORK/mnt/Slub Code.app"
 [[ -d "$NEW" ]] || { echo "The DMG has no Slub Code.app."; exit 1; }
 spctl --assess --type execute "$NEW" || { echo "Gatekeeper rejected the download; not installing."; exit 1; }
+NAME=$(plutil -extract BuildName raw "$NEW/Contents/Info.plist" 2>/dev/null) || NAME=""
 
 WAS_OPEN=0
 if pgrep -xq Slub; then
@@ -79,6 +81,6 @@ fi
 [[ -d "$APP" ]] && mv "$APP" ~/.Trash/"Slub Code old $(date +%s).app"
 ditto "$NEW" "$APP"
 echo "$TAG" >"$STATE"
-echo "Installed Slub Code $TAG."
+echo "Installed Slub Code $TAG${NAME:+ · $NAME}."
 [[ $WAS_OPEN == 1 || "${1:-}" == --detached ]] && open "$APP"
 exit 0

@@ -12,9 +12,17 @@ export type WebStamp = {
   readonly key: string;
   /** Full commit the bundle was built from; older builds only carry the short hash in `stamp`. */
   readonly commit?: string;
+  /** Optional spoken name. Compatibility still uses key. */
+  readonly buildName?: string;
   /** Set on bundles `ship-web --alpha` shipped. */
   readonly lane?: "alpha";
 };
+
+export function webBuildLabel(build: Pick<WebStamp, "buildName" | "stamp">): string {
+  return typeof build.buildName === "string" && /^[A-Z][a-z]{1,15}$/.test(build.buildName)
+    ? `${build.buildName} · ${build.stamp}`
+    : build.stamp;
+}
 
 export function readWebStamp(dir: string): WebStamp | undefined {
   try {

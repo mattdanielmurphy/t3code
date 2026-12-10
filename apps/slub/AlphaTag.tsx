@@ -3,6 +3,7 @@ import { useGT } from "gt-react";
 
 import { Badge } from "../web/src/components/ui/badge";
 import { type ServedWebStamp, fetchStamp, isAlphaWindow } from "./useWebUpdate";
+import { webBuildLabel } from "./webLane";
 
 /** Marks the alpha window under the sidebar header with the build it shows. */
 export function AlphaTag() {
@@ -20,10 +21,11 @@ export function AlphaTag() {
     };
   }, [alpha]);
   if (!alpha) return null;
-  const built = served?.stamp.split(" · ")[0];
+  const label = served ? webBuildLabel(served) : undefined;
+  const built = label?.split(" · ")[0];
   return (
     <div className="flex px-3 pb-1">
-      <Badge size="sm" title={served?.stamp} variant={served?.sameAsStable ? "secondary" : "info"}>
+      <Badge size="sm" title={label} variant={served?.sameAsStable ? "secondary" : "info"}>
         {served?.sameAsStable
           ? gt("Alpha · same as stable")
           : built
