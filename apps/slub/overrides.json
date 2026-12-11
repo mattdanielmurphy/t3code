@@ -2,6 +2,32 @@
   "baseTag": "v0.1.13",
   "overrides": [
     {
+      "upstream": "apps/mobile/modules/t3-composer-editor/tests/ios/main.swift",
+      "blob": "83c1920bfd133c7b466619fa3175c9f979e59ec1",
+      "reason": "Keep the native composer test image provider on the PNG fallback path when UIKit also advertises HEIC",
+      "edits": [
+        {
+          "before": "  override func loadObject(\n    ofClass aClass: NSItemProviderReading.Type,",
+          "after": "  override var registeredTypeIdentifiers: [String] { [UTType.image.identifier] }\n\n  override func loadObject(\n    ofClass aClass: NSItemProviderReading.Type,"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/native/T3ComposerEditor.types.ts",
+      "blob": "bc7eda7b2984e4d69e7dd38a6d5626e51023c6a2",
+      "reason": "Pass the project tag environment to the iOS composer for project icons and display names",
+      "edits": [
+        {
+          "before": "import type { OrchestrationMessageContext, ServerProviderSkill }",
+          "after": "import type { EnvironmentId, OrchestrationMessageContext, ServerProviderSkill }"
+        },
+        {
+          "before": "  readonly ref?: Ref<ComposerEditorHandle>;\n  readonly value: string;",
+          "after": "  readonly ref?: Ref<ComposerEditorHandle>;\n  readonly value: string;\n  readonly projectTagEnvironmentId?: EnvironmentId | undefined;"
+        }
+      ]
+    },
+    {
       "upstream": "apps/mobile/src/state/thread-outbox-model.ts",
       "blob": "e7e9fe9a302a0f0fa7361f0b3c80a83105ff050d",
       "reason": "Use the draft text without routing markers when titling a new iPhone thread",
@@ -129,6 +155,14 @@
         {
           "before": "          const path = composerMentionPath(selection.source, draft.context);",
           "after": "          if (!props.readOnly && onProjectTagPress?.(selection.source)) return;\n          const path = composerMentionPath(selection.source, draft.context);"
+        },
+        {
+          "before": "import { useEffect, useState } from \"react\";",
+          "after": "import { useEffect, useState } from \"react\";\nimport { Platform } from \"react-native\";"
+        },
+        {
+          "before": "        models={models}",
+          "after": "        {...(Platform.OS === \"ios\" ? { projectTagEnvironmentId: environmentId ?? draft.project?.environmentId } : {})}\n        models={models}"
         }
       ]
     },
@@ -139,19 +173,23 @@
       "edits": [
         {
           "before": "import { collectComposerInlineTokens }",
-          "after": "import { projectTagTokens } from \"../slub/projectTags\";\nimport { continueProjectTag } from \"../slub/projectTagEditing\";\nimport { collectComposerInlineTokens }"
+          "after": "import { createProjectFieldTheme, useProjectFieldTokens } from \"../slub/projectFieldPresentation\";\nimport { continueProjectTag } from \"../slub/projectTagEditing\";\nimport { collectComposerInlineTokens }"
         },
         {
-          "before": "    return JSON.stringify(\n      composerContextEditorTokens(props.value, tokens, skillLabels, modelTokens).map((token) => {",
-          "after": "    const projectTokens = projectTagTokens(props.value).map(({ start, end, source, tag }) => ({\n      type: \"project\",\n      label: tag.continuation ? \"↳\" : `#${tag.name}`,\n      accent: chipTextColor,\n      start,\n      end,\n      source,\n    }));\n    const inlineTokens = composerContextEditorTokens(props.value, tokens, skillLabels, modelTokens).map((token) => {"
+          "before": "  const tokensJson = useMemo(() => {\n    return JSON.stringify(\n      composerContextEditorTokens(props.value, tokens, skillLabels, modelTokens).map((token) => {",
+          "after": "  const projectTokens = useProjectFieldTokens(props.value, props.projectTagEnvironmentId);\n  const tokensJson = useMemo(() => {\n    const inlineTokens = composerContextEditorTokens(props.value, tokens, skillLabels, modelTokens).map((token) => {"
         },
         {
           "before": "      }),\n    );\n  }, [\n    props.value,",
-          "after": "      });\n    return JSON.stringify([...inlineTokens, ...projectTokens].sort((left, right) => left.start - right.start));\n  }, [\n    props.value,"
+          "after": "      });\n    return JSON.stringify([...inlineTokens, ...projectTokens].sort((left, right) => left.start - right.start));\n  }, [\n    props.value,\n    projectTokens,"
         },
         {
           "before": "  const applyNativeChange = (event: NativeEditorEvent[\"nativeEvent\"]) => {\n    const acknowledgedEventCount = acceptNativeEvent(event);\n    if (acknowledgedEventCount === false) return;\n    onChangeText(event.value);\n    onSelectionChange?.(event.selection);",
           "after": "  const applyNativeChange = (event: NativeEditorEvent[\"nativeEvent\"]) => {\n    const previous = nativeEventSnapshotsRef.current.at(-1)?.value ?? props.value;\n    const acknowledgedEventCount = acceptNativeEvent(event);\n    if (acknowledgedEventCount === false) return;\n    const edit = continueProjectTag(previous, event.value, event.selection);\n    onChangeText(edit?.value ?? event.value);\n    onSelectionChange?.(edit?.selection ?? event.selection);"
+        },
+        {
+          "before": "  const themeJson = JSON.stringify(createNativeComposerTheme(theme));",
+          "after": "  const themeJson = JSON.stringify({ ...createNativeComposerTheme(theme), ...createProjectFieldTheme(theme) });"
         }
       ]
     },
@@ -6623,26 +6661,82 @@
     {
       "upstream": "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift",
       "blob": "2f24b0d98752c926a3ececd00757cdd11353def2",
-      "reason": "Render bold, italic and underlined prompt text in the native Slub iOS composer while preserving source offsets.",
+      "reason": "Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields",
       "edits": [
         {
-          "before": "    emitTextChange()\n  }\n\n  public func textViewDidChangeSelection",
-          "after": "    if textView.markedTextRange == nil, let font = baseAttributes()[.font] as? UIFont {\n      SlubComposerFormatting.apply(to: textView.textStorage, font: font)\n      restoreBaseTypingAttributes()\n    }\n    emitTextChange()\n  }\n\n  public func textViewDidChangeSelection"
+          "before": "private struct ComposerTokenPayload",
+          "after": "struct ComposerTokenPayload"
         },
         {
-          "before": "    return result\n  }\n\n  private func appendPlainText",
-          "after": "    if let font = baseAttributes()[.font] as? UIFont {\n      SlubComposerFormatting.apply(to: result, font: font)\n    }\n    return result\n  }\n\n  private func appendPlainText"
+          "before": "  let detail: String?\n  var start: Int",
+          "after": "  let detail: String?\n  let projectId: String?\n  let projectBlockId: String?\n  let projectContinuation: Bool?\n  var start: Int"
+        },
+        {
+          "before": "  let placeholder: String\n}",
+          "after": "  let placeholder: String\n  var projectSurface: String? = nil\n  var projectBorder: String? = nil\n  var projectActive: String? = nil\n}"
+        },
+        {
+          "before": "private final class ComposerTextAttachment",
+          "after": "class ComposerTextAttachment"
+        },
+        {
+          "before": "init(token: ComposerTokenPayload, image: UIImage, size: CGSize",
+          "after": "init(token: ComposerTokenPayload, image: UIImage?, size: CGSize"
+        },
+        {
+          "before": "  var onPasteImages: (([String]) -> Void)?",
+          "after": "  var onDidUnmarkText: (() -> Void)?\n\n  override func unmarkText() {\n    super.unmarkText()\n    onDidUnmarkText?()\n  }\n\n  var onPasteImages: (([String]) -> Void)?"
+        },
+        {
+          "before": "  private let textView = ComposerTextView(usingTextLayoutManager: false)",
+          "after": "  private let textView: ComposerTextView = {\n    let storage = NSTextStorage()\n    let layout = SlubComposerLayout()\n    let container = NSTextContainer(size: CGSize(width: 0, height: CGFloat.greatestFiniteMagnitude))\n    container.widthTracksTextView = true\n    storage.addLayoutManager(layout)\n    layout.addTextContainer(container)\n    return ComposerTextView(frame: .zero, textContainer: container)\n  }()\n  private var slubLayout: SlubComposerLayout { textView.layoutManager as! SlubComposerLayout }\n  private var slubPresentationNeedsRefresh = false"
+        },
+        {
+          "before": "    textView.delegate = self\n",
+          "after": "    textView.delegate = self\n    textView.onDidUnmarkText = { [weak self] in\n      guard let self, !self.isApplyingControlledValue else { return }\n      self.refreshSlubPresentation()\n    }\n"
+        },
+        {
+          "before": "    restoreBaseTypingAttributes()\n    // UIKit moves the selection",
+          "after": "    // UIKit moves the selection"
+        },
+        {
+          "before": "    emitTextChange()\n  }\n\n  public func textViewDidChangeSelection",
+          "after": "    refreshSlubPresentation(documentChanged: true)\n    emitTextChange()\n  }\n\n  public func textViewDidChangeSelection"
+        },
+        {
+          "before": "    emitSelection()\n  }",
+          "after": "    refreshSlubPresentation()\n    emitSelection()\n  }\n\n  private func refreshSlubPresentation(documentChanged: Bool = false) {\n    slubPresentationNeedsRefresh = slubPresentationNeedsRefresh || documentChanged\n    guard textView.markedTextRange == nil else { return }\n    let wasApplying = isApplyingControlledValue\n    isApplyingControlledValue = true\n    defer { isApplyingControlledValue = wasApplying }\n    if slubPresentationNeedsRefresh {\n      slubPresentationNeedsRefresh = false\n      slubLayout.updateDocument(\n        attributes: baseAttributes(), placeholder: placeholderLabel.textColor ?? .placeholderText,\n        selection: textView.selectedRange\n      )\n      revealSelectionAfterLayout()\n    } else if slubLayout.updateSelection(textView.selectedRange) {\n      revealSelectionAfterLayout()\n    }\n    restoreBaseTypingAttributes()\n  }"
+        },
+        {
+          "before": "    textView.selectedRange = displayRange(for: targetSelection)\n    restoreBaseTypingAttributes()",
+          "after": "    textView.selectedRange = displayRange(for: targetSelection)\n    refreshSlubPresentation(documentChanged: true)"
+        },
+        {
+          "before": "    textView.selectedRange = nextRange\n    isApplyingControlledValue = false",
+          "after": "    textView.selectedRange = nextRange\n    refreshSlubPresentation()\n    isApplyingControlledValue = false"
+        },
+        {
+          "before": "    let image = renderChip(\n      label: token.label,",
+          "after": "    if token.type == \"project\", let palette = slubLayout.projectPalette {\n      let attachment = SlubProjectChipAttachment(token: token, icon: icon, font: chipFont, color: color, palette: palette)\n      var attributes = baseAttributes()\n      attributes[.attachment] = attachment\n      return NSAttributedString(string: \"\\u{fffc}\", attributes: attributes)\n    }\n    let image = renderChip(\n      label: token.label,"
+        },
+        {
+          "before": "    tintColor = UIColor.systemBlue",
+          "after": "    if let surface = theme.projectSurface.flatMap({ UIColor(composerHex: $0) }),\n       let border = theme.projectBorder.flatMap({ UIColor(composerHex: $0) }) {\n      slubLayout.projectPalette = SlubProjectFieldPalette(\n        surface: surface, border: border,\n        active: theme.projectActive.flatMap({ UIColor(composerHex: $0) }) ?? textView.textColor ?? .label\n      )\n    } else {\n      slubLayout.projectPalette = nil\n    }\n    tintColor = UIColor.systemBlue"
         }
       ]
     },
     {
       "upstream": "apps/mobile/modules/t3-composer-editor/tests/run-ios.sh",
       "blob": "2350130889a21c6b394326f9b911258f2be0a685",
-      "reason": "Compile Slub prompt formatting in the native composer test harness.",
+      "reason": "Compile Slub presentation and layout in the native composer test harness",
       "edits": [
         {
+          "before": "output=$(mktemp -d)\ntrap 'rm -rf \"$output\"' EXIT",
+          "after": "output=$(mktemp -d \"${TMPDIR:-$PWD}/slub-composer.XXXXXX\")\ntrap 'mv \"$output\" \"$HOME/.Trash/\"' EXIT"
+        },
+        {
           "before": "source = source.replace(\"import ExpoModulesCore\\n\", \"\")",
-          "after": "source = source.replace(\"import ExpoModulesCore\\n\", \"\")\nsource += \"\\n\" + (module / \"ios/ComposerFormatting.swift\").read_text()"
+          "after": "source = source.replace(\"import ExpoModulesCore\\n\", \"\")\nfor name in [\"ComposerFormatting\", \"ComposerLayout\", \"ComposerProjectFields\"]:\n    source += \"\\n\" + (module / f\"ios/{name}.swift\").read_text()"
         }
       ]
     },

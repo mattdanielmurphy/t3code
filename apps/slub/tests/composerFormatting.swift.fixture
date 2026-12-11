@@ -1,19 +1,195 @@
 do {
-  let value = "*lets see* and **bold** and <u>under</u> plus `*code*`"
+  let value = "start *lets see* and **bold** and <u>under</u> plus `*code*`, ``**ticks**``, *open\n~~~js\n**fenced**\n~~~"
   let view = makeEditor(value)
+  view.layoutIfNeeded()
+  let editor = view.editor
+  let layout = editor.layoutManager
   let ns = value as NSString
-  let storage = view.editor.textStorage
+  let storage = editor.textStorage
   func traits(_ word: String) -> UIFontDescriptor.SymbolicTraits {
     (storage.attribute(.font, at: ns.range(of: word).location, effectiveRange: nil) as! UIFont).fontDescriptor.symbolicTraits
+  }
+  func isHidden(_ offset: Int) -> Bool {
+    let glyph = layout.glyphIndexForCharacter(at: offset)
+    return layout.propertyForGlyph(at: glyph).contains(.null)
+  }
+  func x(_ offset: Int) -> CGFloat {
+    layout.ensureLayout(for: editor.textContainer)
+    return layout.location(forGlyphAt: layout.glyphIndexForCharacter(at: offset)).x
   }
   check(traits("lets see").contains(.traitItalic), "Expected real italic text")
   check(traits("bold").contains(.traitBold), "Expected real bold text")
   check(!traits("code").contains(.traitItalic), "Inline code must stay literal")
   check(storage.attribute(.underlineStyle, at: ns.range(of: "under").location, effectiveRange: nil) != nil, "Expected underline")
+  let bold = ns.range(of: "**bold**")
+  let opening = bold.location
+  let closing = NSMaxRange(bold) - 2
+  for marker in ["*lets", "**bold", "<u>", "</u>"] {
+    check(isHidden(ns.range(of: marker).location), "\(marker) should be zero-width away from the caret")
+  }
+  for marker in ["*code", "**ticks", "*open", "**fenced"] {
+    check(!isHidden(ns.range(of: marker).location), "\(marker) should stay literal")
+  }
+  let hiddenWidth = x(NSMaxRange(bold)) - x(bold.location)
+  let bodyFont = storage.attribute(.font, at: opening + 2, effectiveRange: nil) as! UIFont
+  let textWidth = ("bold" as NSString).size(withAttributes: [.font: bodyFont]).width
+  check(abs(hiddenWidth - textWidth) < 0.6, "Hidden glyphs left a gap: \(hiddenWidth) vs \(textWidth)")
+  let lineHeight = layout.lineFragmentRect(forGlyphAt: opening, effectiveRange: nil).height
+  for selection in [
+    NSRange(location: opening, length: 0),
+    NSRange(location: opening + 3, length: 0),
+    NSRange(location: NSMaxRange(bold), length: 0),
+    NSRange(location: opening - 1, length: 3),
+  ] {
+    view.setSelection(start: selection.location, end: NSMaxRange(selection))
+    check(editor.selectedRange == selection, "Selection moved when revealing delimiters")
+    check(!isHidden(opening) && !isHidden(closing), "Both markers should reveal for \(selection)")
+    let color = storage.attribute(.foregroundColor, at: opening, effectiveRange: nil) as? UIColor
+    check(color == view.subviews.compactMap { $0 as? UILabel }.first?.textColor, "Delimiters must use the placeholder color")
+    check(!traits("**bold").contains(.traitBold) && !traits("**bold").contains(.traitItalic), "Delimiters should be regular and upright")
+  }
+  let revealedWidth = x(NSMaxRange(bold)) - x(bold.location)
+  check(revealedWidth > hiddenWidth, "Visible delimiters must have width")
+  check(layout.lineFragmentRect(forGlyphAt: opening, effectiveRange: nil).height == lineHeight, "Revealing glyphs changed line height")
+  view.setSelection(start: 0, end: 0)
+  check(isHidden(opening) && isHidden(closing), "Moving away did not hide the markers again")
+  check(view.onComposerChange.payloads.isEmpty, "Presentation-only edits emitted onChange")
   check(view.text == value, "Formatting must preserve the exact prompt")
+  for offset in 0...ns.length {
+    view.setSelection(start: offset, end: offset)
+    check(editor.selectedRange.location == offset, "Display offset \(offset) changed")
+    check((view.readState()["selection"] as? [String: Int])?["start"] == offset, "Source offset \(offset) changed")
+  }
+  view.setSelection(start: NSMaxRange(bold), end: NSMaxRange(bold))
+  editor.insertText("x")
+  let typedFont = storage.attribute(.font, at: NSMaxRange(bold), effectiveRange: nil) as! UIFont
+  check(!typedFont.fontDescriptor.symbolicTraits.contains(.traitBold), "Typing after bold inherited the span's font")
+  check(!isHidden(NSMaxRange(bold)), "Typing after a marker was invisible")
+  check(view.onComposerChange.payloads.count == 1, "A keystroke should emit one source change")
+  check((view.onComposerChange.payloads.last?["value"] as? String)?.contains("**bold**x") == true, "Native change lost the Markdown source")
+
   let fresh = makeEditor("")
-  fresh.editor.insertText("*typed*")
-  fresh.textViewDidChange(fresh.editor)
+  fresh.editor.insertText("*typed* ")
   let face = fresh.editor.textStorage.attribute(.font, at: 2, effectiveRange: nil) as? UIFont
   check(face?.fontDescriptor.symbolicTraits.contains(.traitItalic) == true, "Typed text never gained italics")
+  let freshLayout = fresh.editor.layoutManager
+  check(freshLayout.propertyForGlyph(at: freshLayout.glyphIndexForCharacter(at: 0)).contains(.null), "Typed closed span should hide away from the caret")
+
+  let movement = makeEditor("a **bold** z")
+  movement.layoutIfNeeded()
+  let input = movement.editor
+  movement.setSelection(start: 1, end: 1)
+  let entering = input.position(from: input.selectedTextRange!.start, in: .right, offset: 1)!
+  let enteringOffset = input.offset(from: input.beginningOfDocument, to: entering)
+  check((2...4).contains(enteringOffset), "Moving right jumped over visible text at \(enteringOffset)")
+  input.selectedTextRange = input.textRange(from: entering, to: entering)
+  movement.textViewDidChangeSelection(input)
+  let movementLayout = input.layoutManager
+  check(!movementLayout.propertyForGlyph(at: movementLayout.glyphIndexForCharacter(at: 2)).contains(.null),
+        "Entering a span with UIKit movement did not reveal it")
+  let next = input.position(from: entering, in: .right, offset: 1)!
+  check(input.offset(from: entering, to: next) == 1, "Caret got stuck on the revealed marker")
+
+  let composition = makeEditor("x *typed* y")
+  composition.setSelection(start: 0, end: 0)
+  let composingEditor = composition.editor
+  composingEditor.setMarkedText("long ", selectedRange: NSRange(location: 5, length: 0))
+  check(composingEditor.markedTextRange != nil, "Expected active IME text")
+  let markedLayout = composingEditor.layoutManager
+  check(!markedLayout.propertyForGlyph(at: markedLayout.glyphIndexForCharacter(at: 2)).contains(.null),
+        "A stale delimiter position hid marked text")
+  composingEditor.unmarkText()
+  let marker = (composingEditor.text as NSString).range(of: "*typed*").location
+  check(composingEditor.layoutManager.propertyForGlyph(at: composingEditor.layoutManager.glyphIndexForCharacter(at: marker)).contains(.null),
+        "IME commit did not restore Markdown presentation")
+
+  let chip = makeEditor("**@README.md**", tokensJson: mention("README.md", at: 2))
+  check(!chip.editor.layoutManager.propertyForGlyph(at: 0).contains(.null), "Markdown surrounding a chip should stay raw")
 }
+print("Composer Markdown visibility, source-offset and typing checks passed")
+
+do {
+  let value = "plain before\n{A} First line\n{a}Continuation in the same field\n{B} Second project\nplain after"
+  let ns = value as NSString
+  let tokens = [
+    ("{A}", "A", "first", false),
+    ("{a}", "A", "first", true),
+    ("{B}", "B", "second", false),
+  ].map { source, title, block, continuation in
+    [
+      "type": "project", "source": source, "label": continuation ? "" : "#\(title)",
+      "start": ns.range(of: source).location, "end": NSMaxRange(ns.range(of: source)),
+      "projectId": title, "projectBlockId": block, "projectContinuation": continuation,
+    ] as [String: Any]
+  }
+  let tokenData = try! JSONSerialization.data(withJSONObject: tokens)
+  let tokenJson = String(data: tokenData, encoding: .utf8)!
+  let view = T3ComposerEditorView()
+  view.frame = CGRect(x: 0, y: 0, width: 190, height: 250)
+  let editor = view.editor
+  let layout = editor.layoutManager as! SlubComposerLayout
+  layout.projectPalette = SlubProjectFieldPalette(surface: .secondarySystemFill, border: .separator, active: .label)
+  view.setControlledDocumentJson(document(value, revision: 0, tokensJson: tokenJson))
+  view.layoutIfNeeded()
+  func panels() -> [SlubComposerLayout.ProjectPanel] {
+    let container = editor.textContainer
+    layout.ensureLayout(for: container)
+    return layout.projectPanels(in: container, showing: layout.glyphRange(for: container))
+  }
+  let initial = panels()
+  check(initial.count == 2, "Expected two panels for two contiguous blocks")
+  check(!initial[0].active && !initial[1].active, "Caret in ordinary text activated a panel")
+  check(initial[0].rect.minY > 20, "Panel overlaps ordinary text above")
+  check(initial[0].rect.maxY < initial[1].rect.minY, "Adjacent panel backgrounds touch or overlap: \(initial.map(\.rect))")
+  check(initial[0].rect.height >= initial[1].rect.height + 20, "Continuation is outside its parent panel")
+  check(initial[1].rect.height >= 26 && initial[1].rect.height <= 32, "A one-line panel should be padded by a few points")
+  check(initial.allSatisfy { $0.rect.width == editor.textContainer.size.width }, "Panels do not fill the editor")
+  let secondLine = (editor.text as NSString).range(of: "Continuation").location
+  let continuationGlyph = layout.glyphIndexForCharacter(at: secondLine - 1)
+  let bodyX = layout.location(forGlyphAt: layout.glyphIndexForCharacter(at: secondLine)).x
+  check(layout.propertyForGlyph(at: continuationGlyph).contains(.null) && bodyX == SlubComposerProjectFields.indent,
+        "Continuation chip has an advance before the text at \(bodyX)")
+  check(view.text == value, "Hiding continuation chip changed source")
+  let sourceContinuation = NSMaxRange(ns.range(of: "{a}"))
+  view.setSelection(start: sourceContinuation, end: sourceContinuation)
+  check(panels().map(\.active) == [true, false], "Caret on continuation should activate its block")
+  let other = ns.range(of: "Second").location
+  view.setSelection(start: other, end: other)
+  check(panels().map(\.active) == [false, true], "Moving to the next block should update both states")
+  view.setSelection(start: sourceContinuation, end: other + 1)
+  check(panels().map(\.active) == [true, true], "Selection across fields should activate both")
+  let ordinary = ns.range(of: "plain after").location
+  view.setSelection(start: ordinary, end: ordinary)
+  check(panels().map(\.active) == [false, false], "Caret below blocks left an active panel")
+  let ordinaryGlyph = layout.glyphIndexForCharacter(at: (editor.text as NSString).range(of: "plain after").location)
+  check(layout.lineFragmentUsedRect(forGlyphAt: ordinaryGlyph, effectiveRange: nil).minY > initial[1].rect.maxY, "Panel overlaps ordinary text below")
+  view.frame.size.width = 120
+  view.setNeedsLayout()
+  view.layoutIfNeeded()
+  check(panels()[0].rect.height > initial[0].rect.height, "Panel did not grow to fit wrapping after resize")
+
+  view.setSelection(start: sourceContinuation, end: sourceContinuation)
+  editor.deleteBackward()
+  check(view.text == value.replacingOccurrences(of: "{a}", with: ""), "Backspace should still delete the continuation marker")
+  let untagged = (editor.text as NSString).range(of: "Continuation").location
+  let style = editor.textStorage.attribute(.paragraphStyle, at: untagged, effectiveRange: nil) as? NSParagraphStyle
+  check(style?.firstLineHeadIndent == 0, "Deleting the continuation retained its project indent")
+
+  view.setControlledDocumentJson(document(value, revision: 10, tokensJson: tokenJson))
+  let start = ns.range(of: "{A}").location
+  let end = NSMaxRange(ns.range(of: "{B} Second project"))
+  let atBounds = ns.substring(with: NSRange(location: start, length: end - start))
+  let adjusted = tokens.map { token in
+    var chip = token
+    chip["start"] = (token["start"] as! Int) - start
+    chip["end"] = (token["end"] as! Int) - start
+    return chip
+  }
+  let adjustedJson = String(data: try! JSONSerialization.data(withJSONObject: adjusted), encoding: .utf8)!
+  view.setControlledDocumentJson(document(atBounds, revision: 10, tokensJson: adjustedJson))
+  let bounded = panels()
+  let used = layout.usedRect(for: editor.textContainer)
+  check(bounded.first!.rect.minY >= 0, "Panel padding was clipped at the start")
+  check(bounded.last!.rect.maxY <= used.maxY, "Panel padding was clipped at the end: \(bounded.last!.rect.maxY) > \(used.maxY)")
+}
+print("Composer project panel geometry, active state and zero-width continuation checks passed")

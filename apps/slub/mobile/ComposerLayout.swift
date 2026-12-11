@@ -1,0 +1,142 @@
+import UIKit
+
+final class SlubComposerLayout: NSLayoutManager, NSLayoutManagerDelegate {
+  var projectPalette: SlubProjectFieldPalette?
+  private var spans: [SlubComposerFormatting.Span] = []
+  private var hiddenGlyphs = IndexSet()
+  private var continuations = IndexSet()
+  private var blocks: [SlubComposerProjectFields.Block] = []
+  private var activeBlocks = IndexSet()
+
+  override init() {
+    super.init()
+    delegate = self
+  }
+
+  required init?(coder: NSCoder) { nil }
+
+  func updateDocument(attributes: [NSAttributedString.Key: Any], placeholder: UIColor, selection: NSRange) {
+    guard let textStorage, let font = attributes[.font] as? UIFont,
+          let foreground = attributes[.foregroundColor] as? UIColor,
+          let paragraph = attributes[.paragraphStyle] as? NSParagraphStyle else { return }
+    textStorage.beginEditing()
+    spans = SlubComposerFormatting.apply(to: textStorage, font: font, foreground: foreground, placeholder: placeholder)
+    if !blocks.isEmpty || textStorage.string.contains("\u{fffc}") {
+      (blocks, continuations) = SlubComposerProjectFields.apply(to: textStorage, paragraphStyle: paragraph)
+    }
+    textStorage.endEditing()
+    updateSelection(selection)
+  }
+
+  @discardableResult
+  func updateSelection(_ selection: NSRange) -> Bool {
+    guard let textStorage else { return false }
+    var nextHidden = continuations
+    for span in spans where selection.location > NSMaxRange(span.range)
+      || NSMaxRange(selection) < span.range.location {
+      nextHidden.insert(integersIn: span.opening.location..<NSMaxRange(span.opening))
+      nextHidden.insert(integersIn: span.closing.location..<NSMaxRange(span.closing))
+    }
+    let changedGlyphs = hiddenGlyphs.symmetricDifference(nextHidden)
+    hiddenGlyphs = nextHidden
+    for run in changedGlyphs.rangeView where run.lowerBound < textStorage.length {
+      let range = NSRange(location: run.lowerBound, length: min(run.upperBound, textStorage.length) - run.lowerBound)
+      invalidateGlyphs(forCharacterRange: range, changeInLength: 0, actualCharacterRange: nil)
+    }
+
+    let nextActive = IndexSet(blocks.indices.filter { blocks[$0].contains(selection) })
+    for index in activeBlocks.symmetricDifference(nextActive) where index < blocks.count {
+      invalidateDisplay(forCharacterRange: blocks[index].range)
+    }
+    activeBlocks = nextActive
+    return !changedGlyphs.isEmpty
+  }
+
+  func layoutManager(
+    _ layoutManager: NSLayoutManager, shouldGenerateGlyphs glyphs: UnsafePointer<CGGlyph>,
+    properties: UnsafePointer<NSLayoutManager.GlyphProperty>, characterIndexes: UnsafePointer<Int>,
+    font: UIFont, forGlyphRange glyphRange: NSRange
+  ) -> Int {
+    guard !hiddenGlyphs.isEmpty, let textStorage else { return 0 }
+    var replacement = Array(UnsafeBufferPointer(start: properties, count: glyphRange.length))
+    var changed = false
+    for offset in replacement.indices where hiddenGlyphs.contains(characterIndexes[offset]) {
+      let index = characterIndexes[offset]
+      let marker = textStorage.attribute(SlubComposerFormatting.delimiter, at: index, effectiveRange: nil)
+      let attachment = textStorage.attribute(.attachment, at: index, effectiveRange: nil) as? ComposerTextAttachment
+      // Marked-text edits can move the tagged characters before presentation refreshes.
+      guard marker != nil || attachment?.token.projectContinuation == true else { continue }
+      // Null glyphs have no advance. Their character indexes still belong to UITextView's source.
+      replacement[offset].insert(.null)
+      changed = true
+    }
+    guard changed else { return 0 }
+    replacement.withUnsafeBufferPointer { buffer in
+      setGlyphs(glyphs, properties: buffer.baseAddress!, characterIndexes: characterIndexes, font: font, forGlyphRange: glyphRange)
+    }
+    return glyphRange.length
+  }
+
+  func layoutManager(
+    _ layoutManager: NSLayoutManager, shouldSetLineFragmentRect fragment: UnsafeMutablePointer<CGRect>,
+    lineFragmentUsedRect used: UnsafeMutablePointer<CGRect>, baselineOffset: UnsafeMutablePointer<CGFloat>,
+    in container: NSTextContainer, forGlyphRange glyphs: NSRange
+  ) -> Bool {
+    guard let first = blocks.first, let last = blocks.last else { return false }
+    let chars = characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
+    let edgeSpace = SlubComposerProjectFields.padding + SlubComposerProjectFields.gap
+    // TextKit drops paragraph spacing at the document edges.
+    let top = first.range.location == 0 && chars.location == 0 ? edgeSpace : 0
+    let bottom = last.contentEnd == textStorage?.length && NSMaxRange(chars) == last.contentEnd ? edgeSpace : 0
+    guard top > 0 || bottom > 0 else { return false }
+    fragment.pointee.size.height += top + bottom
+    used.pointee.origin.y += top
+    used.pointee.size.height += bottom
+    baselineOffset.pointee += top
+    return true
+  }
+
+  struct ProjectPanel {
+    let rect: CGRect
+    let active: Bool
+  }
+
+  func projectPanels(in container: NSTextContainer, showing visibleGlyphs: NSRange) -> [ProjectPanel] {
+    blocks.enumerated().compactMap { index, block in
+      let glyphs = glyphRange(forCharacterRange: block.range, actualCharacterRange: nil)
+      guard NSIntersectionRange(visibleGlyphs, glyphs).length > 0 else { return nil }
+      let first = lineFragmentUsedRect(forGlyphAt: glyphs.location, effectiveRange: nil)
+      let last = lineFragmentUsedRect(forGlyphAt: NSMaxRange(glyphs) - 1, effectiveRange: nil)
+      let padding = SlubComposerProjectFields.padding
+      let endSpace = block.contentEnd == textStorage?.length ? padding + SlubComposerProjectFields.gap : 0
+      let rect = CGRect(x: 0, y: first.minY - padding, width: container.size.width,
+                        height: last.maxY - first.minY + padding * 2 - endSpace)
+      return ProjectPanel(rect: rect, active: activeBlocks.contains(index))
+    }
+  }
+
+  override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: CGPoint) {
+    if !blocks.isEmpty, let palette = projectPalette, let container = textContainers.first,
+       let context = UIGraphicsGetCurrentContext() {
+      for panel in projectPanels(in: container, showing: glyphsToShow) {
+        let rect = panel.rect.offsetBy(dx: origin.x, dy: origin.y)
+        let shape = UIBezierPath(roundedRect: rect, cornerRadius: 8)
+        palette.surface.setFill()
+        shape.fill()
+        let rule = panel.active ? palette.active : palette.border
+        context.saveGState()
+        shape.addClip()
+        rule.setFill()
+        UIRectFill(CGRect(x: rect.minX, y: rect.minY, width: 2, height: rect.height))
+        context.restoreGState()
+        if panel.active {
+          let outline = UIBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 8)
+          rule.setStroke()
+          outline.lineWidth = 1
+          outline.stroke()
+        }
+      }
+    }
+    super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
+  }
+}

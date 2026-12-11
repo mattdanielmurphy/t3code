@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 64 features covering 264 upstream overrides.
+Pinned to T3 v0.1.13: 64 features covering 266 upstream overrides.
 
 ## Delegated task check-ins and deadlines
 
@@ -32,14 +32,15 @@ A local delegation can wake its parent for a progress review or stop at a reques
 
 ## Inline formatting in the iOS composer
 
-The iOS composer renders bold, italic and underlined prompt text while preserving source offsets.
+The iOS composer renders bold, italic and underlined prompt text in place. Delimiters have zero width until the caret or selection touches the span. The saved text and source offsets stay intact.
 
 - **ID:** `ios-inline-prompt-formatting`
 - **Overlaps upstream:** Native iOS text editor
 - **Upstream overrides:**
-  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 2 exact edits. Render bold, italic and underlined prompt text in the native Slub iOS composer while preserving source offsets..
-  - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 1 exact edit. Compile Slub prompt formatting in the native composer test harness..
-- **Also touches:** `apps/slub/mobile/ComposerFormatting.swift` (outside overrides.json)
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 15 exact edits. Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields.
+  - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 2 exact edits. Compile Slub presentation and layout in the native composer test harness.
+  - `apps/mobile/modules/t3-composer-editor/tests/ios/main.swift`: 1 exact edit. Keep the native composer test image provider on the PNG fallback path when UIKit also advertises HEIC.
+- **Also touches:** `apps/slub/mobile/ComposerFormatting.swift`, `apps/slub/mobile/ComposerLayout.swift`, `apps/slub/tests/composerFormatting.swift.fixture` (outside overrides.json)
 - **Keywords the audit matches:** iOS editor, inline formatting
 
 ## Local document search for agents
@@ -1182,7 +1183,7 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
 
 - **ID:** `project-tags`
 - **Overlaps upstream:** Composer editor, composer send path, new-thread bootstrap
-- **Slub files:** `ProjectTagExtension.tsx`, `projectTagDocument.ts`, `projectTags.ts`, `useProjectTagSend.ts`, `projectTagEditing.ts`, `mobile/projectTagOutbox.ts`
+- **Slub files:** `ProjectTagExtension.tsx`, `projectTagDocument.ts`, `projectTags.ts`, `useProjectTagSend.ts`, `projectTagEditing.ts`, `mobile/projectTagOutbox.ts`, `mobile/projectFieldPresentation.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 15 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/composer-rich-text-doc.ts`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer.
@@ -1190,8 +1191,10 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
   - `apps/mobile/src/features/threads/use-composer-command-menu.ts`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/threads/ComposerCommandPopover.tsx`: 10 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 10 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
-  - `apps/mobile/src/components/ComposerEditor.tsx`: 3 exact edits. iPhone project tags reuse the composer command picker and native editing.
-  - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 4 exact edits. iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/components/ComposerEditor.tsx`: 5 exact edits. iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 5 exact edits. iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/native/T3ComposerEditor.types.ts`: 2 exact edits. Pass the project tag environment to the iOS composer for project icons and display names.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 15 exact edits. Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields.
   - `apps/mobile/src/state/thread-outbox.ts`: 1 exact edit. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
   - `apps/mobile/src/state/thread-outbox-manager.ts`: 2 exact edits. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
   - `apps/mobile/src/state/thread-outbox-storage.ts`: 6 exact edits. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
@@ -1199,6 +1202,7 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
   - `apps/mobile/src/features/threads/NewTaskDraftScreen.tsx`: 5 exact edits. Server-synced new-task drafts; Build project-tag outbox entries alongside the normal iPhone message.
   - `apps/mobile/src/state/thread-outbox-model.ts`: 2 exact edits. Use the draft text without routing markers when titling a new iPhone thread.
   - `apps/mobile/src/state/threadOutboxDelivery.ts`: 1 exact edit. Use the draft text without routing markers when titling a new iPhone thread.
+- **Also touches:** `apps/slub/mobile/ComposerLayout.swift`, `apps/slub/mobile/ComposerProjectFields.swift`, `apps/slub/tests/composerFormatting.swift.fixture` (outside overrides.json)
 - **Upstream code it imports:**
   - `apps/web/src/commandPaletteBus.ts`: `openCommandPalette`
   - `apps/web/src/components/chat/chatViewSend.ts`: `startFanoutThread`, `prepareTurnAttachments`

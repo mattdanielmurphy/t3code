@@ -19,13 +19,18 @@
     {
       "id": "ios-inline-prompt-formatting",
       "name": "Inline formatting in the iOS composer",
-      "summary": "The iOS composer renders bold, italic and underlined prompt text while preserving source offsets.",
+      "summary": "The iOS composer renders bold, italic and underlined prompt text in place. Delimiters have zero width until the caret or selection touches the span. The saved text and source offsets stay intact.",
       "area": "Native iOS text editor",
       "files": [],
-      "alsoTouches": ["apps/slub/mobile/ComposerFormatting.swift"],
+      "alsoTouches": [
+        "apps/slub/mobile/ComposerFormatting.swift",
+        "apps/slub/mobile/ComposerLayout.swift",
+        "apps/slub/tests/composerFormatting.swift.fixture"
+      ],
       "upstream": [
         "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift",
-        "apps/mobile/modules/t3-composer-editor/tests/run-ios.sh"
+        "apps/mobile/modules/t3-composer-editor/tests/run-ios.sh",
+        "apps/mobile/modules/t3-composer-editor/tests/ios/main.swift"
       ],
       "keywords": ["iOS editor", "inline formatting"]
     },
@@ -1041,7 +1046,13 @@
         "projectTags.ts",
         "useProjectTagSend.ts",
         "projectTagEditing.ts",
-        "mobile/projectTagOutbox.ts"
+        "mobile/projectTagOutbox.ts",
+        "mobile/projectFieldPresentation.ts"
+      ],
+      "alsoTouches": [
+        "apps/slub/mobile/ComposerLayout.swift",
+        "apps/slub/mobile/ComposerProjectFields.swift",
+        "apps/slub/tests/composerFormatting.swift.fixture"
       ],
       "upstream": [
         "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
@@ -1052,6 +1063,8 @@
         "apps/mobile/src/features/threads/ThreadComposer.tsx",
         "apps/mobile/src/components/ComposerEditor.tsx",
         "apps/mobile/src/native/T3ComposerEditor.ios.tsx",
+        "apps/mobile/src/native/T3ComposerEditor.types.ts",
+        "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift",
         "apps/mobile/src/state/thread-outbox.ts",
         "apps/mobile/src/state/thread-outbox-manager.ts",
         "apps/mobile/src/state/thread-outbox-storage.ts",
