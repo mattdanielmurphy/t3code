@@ -675,6 +675,25 @@
       "keywords": ["send pill", "settle", "save draft", "mic", "composer footer", "attachments"]
     },
     {
+      "id": "confirm-thread-stop",
+      "name": "Confirm before stopping a thread",
+      "summary": "Stop asks for confirmation on mobile, desktop and web. A second tap on Send cannot interrupt the newly started turn. Confirmation is scoped to the selected run.",
+      "area": "Thread composer, keyboard shortcut, background work and child agent controls",
+      "files": [],
+      "upstream": [
+        "apps/mobile/src/features/threads/ThreadRouteScreen.tsx",
+        "apps/mobile/src/features/threads/ThreadDetailScreen.tsx",
+        "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
+        "apps/web/src/components/chat/ComposerFooterControls.tsx",
+        "apps/web/src/components/chat/ChatComposer.tsx",
+        "apps/web/src/components/ChatView.tsx",
+        "apps/web/src/components/chat/useThreadLifecycle.tsx",
+        "apps/web/src/components/chat/ThreadRelationshipsControl.tsx",
+        "apps/web/src/components/chat/ComposerPrimaryActions.browser.test.tsx"
+      ],
+      "keywords": ["stop", "interrupt", "confirmation", "double tap"]
+    },
+    {
       "id": "stop-button-theme",
       "name": "Stop button matches Send",
       "summary": "The composer's Stop button uses the same message-action colours as Send, so it reads as the same pill with a square icon instead of a loud red that clashes with the Slub theme.",

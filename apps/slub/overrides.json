@@ -2911,6 +2911,18 @@
         {
           "before": "  ) : null;\n  const toastThreadActionFailure =",
           "after": "  ) : null;\n  const threadStatusLine =\n    activeThreadRef === null ||\n    (baseThreadStatusLine === null && !activeThreadShell?.settlements?.length) ? (\n      baseThreadStatusLine\n    ) : (\n      <ThreadSettlementLines\n        environmentId={activeThreadRef.environmentId}\n        threadId={activeThreadRef.threadId}\n        settlements={activeThreadShell?.settlements}\n        settled={activeThreadSettled}\n        settledAt={settledAt}\n        canEdit={canTriageThread}\n        statusLine={baseThreadStatusLine}\n      />\n    );\n  const toastThreadActionFailure ="
+        },
+        {
+          "before": "import { readEnvironmentScope } from \"../../state/session\";",
+          "after": "import { readEnvironmentScope } from \"../../state/session\";\nimport { isConfirmDialogActive, requestConfirmDialog } from \"../../confirmDialog\";"
+        },
+        {
+          "before": "  const handleStopBackgroundWork = async () => {",
+          "after": "  const backgroundStopTarget = JSON.stringify([\n    environmentId,\n    activeThreadId,\n    pendingBackgroundTasks.map((task) => task.taskId).sort(),\n  ]);\n  const readBackgroundStopTarget = useStableCallback(() =>\n    !runIsLive && !isStoppingBackgroundWork && pendingBackgroundTasks.length > 0\n      ? backgroundStopTarget\n      : null,\n  );\n  const handleStopBackgroundWork = async () => {"
+        },
+        {
+          "before": "      !activeThread ||\n      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)\n    )\n      return;\n    const request: BackgroundWorkStopRequest = {",
+          "after": "      !activeThread ||\n      readBackgroundStopTarget() === null ||\n      isConfirmDialogActive() ||\n      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)\n    )\n      return;\n    const confirmed = await requestConfirmDialog(m(msg(\"Stop background work?\")), {\n      variant: \"destructive\",\n    });\n    if (\n      !confirmed ||\n      readBackgroundStopTarget() !== backgroundStopTarget ||\n      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)\n    ) return;\n\n    const request: BackgroundWorkStopRequest = {"
         }
       ]
     },
@@ -3086,6 +3098,14 @@
         {
           "before": "          <div className=\"surface-glass rounded-2xl border border-border/50 px-3 py-1 text-xs text-muted-foreground\">\n            {gt(\"Commenting on selected text\")}",
           "after": "          <div data-slub-comment-banner className=\"surface-glass rounded-2xl border border-border/50 px-3 py-1 text-xs text-muted-foreground\">\n            {gt(\"Commenting on selected text\")}"
+        },
+        {
+          "before": "  onInterrupt: () => void;",
+          "after": "  onInterrupt: (onConfirmed?: () => void) => void;"
+        },
+        {
+          "before": "  const handleInterruptPrimaryAction = () => {\n    void onInterrupt();\n  };",
+          "after": "  const handleInterruptPrimaryAction = (onConfirmed: () => void) => {\n    onInterrupt(onConfirmed);\n  };"
         }
       ]
     },
@@ -3351,6 +3371,22 @@
         {
           "before": "        {renderStopGenerationButton(false)}\n",
           "after": "        <ComposerFinishPill showSegments={false}>\n          {renderStopGenerationButton(false)}\n        </ComposerFinishPill>\n"
+        },
+        {
+          "before": "  onInterrupt: () => void;\n  compactBeforeSendTokens",
+          "after": "  onInterrupt: (onConfirmed: () => void) => void;\n  compactBeforeSendTokens"
+        },
+        {
+          "before": "  onStopRequested: () => void;\n  onInterrupt: () => void;",
+          "after": "  onStopRequested: () => void;\n  onInterrupt: (onConfirmed: () => void) => void;"
+        },
+        {
+          "before": "            onStopRequested();\n            onInterrupt();",
+          "after": "            onInterrupt(onStopRequested);"
+        },
+        {
+          "before": "  isEditingQueuedMessage: boolean;\n  onInterrupt: () => void;",
+          "after": "  isEditingQueuedMessage: boolean;\n  onInterrupt: (onConfirmed: () => void) => void;"
         }
       ]
     },
@@ -4362,6 +4398,22 @@
         {
           "before": "            <ThreadHeader\n              title={selectedThread.title}",
           "after": "            <ThreadHeader\n              asanaProjectId={String(selectedThread.projectId)}\n              title={selectedThread.title}"
+        },
+        {
+          "before": "import * as Dialog from \"../../components/ui/Dialog\";",
+          "after": "import * as Dialog from \"../../components/ui/Dialog\";\nimport { useStableCallback } from \"../../lib/useStableCallback\";"
+        },
+        {
+          "before": "  const handleStopThread = () => {\n    if (\n      !selectedThread ||\n      !readEnvironmentScope(selectedThread.environmentId, AuthOrchestrationOperateScope) ||\n      composer.interruptibleRunId === null\n    ) {\n      return;\n    }\n    return interruptThreadTurn({\n      environmentId: selectedThread.environmentId,\n      input: {\n        threadId: selectedThread.id,\n        runId: composer.interruptibleRunId,\n      },\n    });\n  };\n",
+          "after": ""
+        },
+        {
+          "before": "  const startLocalThread = useAtomCommand(threadEnvironment.startTurn, \"work locally\");",
+          "after": "  const stopConfirmationOpen = useRef(false);\n  const confirmStop = useStableCallback(\n    (environment: EnvironmentId, thread: ThreadId, run: typeof composer.interruptibleRunId, setup: boolean) => {\n      if (\n        !selectedThread ||\n        selectedThread.environmentId !== environment ||\n        selectedThread.id !== thread ||\n        !readEnvironmentScope(environment, AuthOrchestrationOperateScope)\n      ) return;\n      if (setup) {\n        if (awaitingBootstrapTurn) handleCancelWorktreeSetup();\n      } else if (run !== null && composer.interruptibleRunId === run) {\n        void interruptThreadTurn({\n          environmentId: environment,\n          input: { threadId: thread, runId: run },\n        });\n      }\n    },\n  );\n  const handleStopThread = () => {\n    if (!selectedThread || stopConfirmationOpen.current) return;\n    const { environmentId, id } = selectedThread;\n    const runId = composer.interruptibleRunId;\n    if (\n      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope) ||\n      (!awaitingBootstrapTurn && runId === null)\n    ) return;\n\n    stopConfirmationOpen.current = true;\n    Dialog.confirm({\n      title: awaitingBootstrapTurn ? gt(\"Cancel worktree setup?\") : gt(\"Stop the agent?\"),\n      confirmText: awaitingBootstrapTurn\n        ? gt(\"Cancel setup\")\n        : gt(\"Stop\", { $context: \"verb, confirm button\" }),\n      destructive: true,\n      cancelText: awaitingBootstrapTurn ? gt(\"Keep setting up\") : undefined,\n      onCancel: () => {\n        stopConfirmationOpen.current = false;\n      },\n      onConfirm: () => {\n        stopConfirmationOpen.current = false;\n        confirmStop(environmentId, id, runId, awaitingBootstrapTurn);\n      },\n    });\n  };\n  const startLocalThread = useAtomCommand(threadEnvironment.startTurn, \"work locally\");"
+        },
+        {
+          "before": "onStopThread={awaitingBootstrapTurn ? handleCancelWorktreeSetup : handleStopThread}",
+          "after": "onStopThread={handleStopThread}"
         }
       ]
     },
@@ -4985,6 +5037,18 @@
         {
           "before": "  const runSideChatShellCommandStable = useStableCallback((command: string) => {\n    if (activeThreadRef) useRightPanelStore.getState().setMaximized(activeThreadRef, false);\n    runShellCommandStable(command);\n  });",
           "after": "  const runSideChatShellCommandStable = useStableCallback((command: string, result?: ChatCommandResultTarget) => {\n    if (activeThreadRef) useRightPanelStore.getState().setMaximized(activeThreadRef, false);\n    runShellCommandStable(command, result);\n  });"
+        },
+        {
+          "before": "import { ThreadNow } from \"./chat/ThreadNow\";",
+          "after": "import { ThreadNow } from \"./chat/ThreadNow\";\nimport { isConfirmDialogActive, requestConfirmDialog } from \"../confirmDialog\";"
+        },
+        {
+          "before": "  const onInterrupt = async () => {",
+          "after": "  const interruptibleRunId = activeRuntime?.activeRunId ?? null;\n  const readInterruptibleRunId = useStableCallback(() =>\n    canInterruptRunningThread ? interruptibleRunId : null,\n  );\n  const onInterrupt = async (onConfirmed?: () => void) => {"
+        },
+        {
+          "before": "    const result = await interruptThreadTurn({\n      environmentId,\n      input: { threadId: activeThread.id },\n    });",
+          "after": "    if (!canInterruptRunningThread || interruptibleRunId === null || isConfirmDialogActive()) return;\n    const confirmed = await requestConfirmDialog(gt(\"Stop the agent?\"), { variant: \"destructive\" });\n    if (\n      !confirmed ||\n      currentRouteThreadKeyRef.current !== routeThreadKey ||\n      readInterruptibleRunId() !== interruptibleRunId ||\n      !readEnvironmentScope(activeThread.environmentId, AuthOrchestrationOperateScope)\n    ) return;\n\n    onConfirmed?.();\n    const result = await interruptThreadTurn({\n      environmentId,\n      input: { threadId: activeThread.id, runId: interruptibleRunId },\n    });"
         }
       ]
     },
@@ -6240,6 +6304,18 @@
         {
           "before": "    setQuestionDraft({ key: openQuestionsKey, answers: {}, held: false });",
           "after": "    const openIds = new Set(openQuestions.map((question) => question.id));\n    setQuestionDraft({\n      key: openQuestionsKey,\n      answers: Object.fromEntries(\n        Object.entries(questionDraft.answers).filter(([id]) => openIds.has(id)),\n      ),\n      held: false,\n    });"
+        },
+        {
+          "before": "import * as Dialog from \"../../components/ui/Dialog\";",
+          "after": "import * as Dialog from \"../../components/ui/Dialog\";\nimport { useStableCallback } from \"../../lib/useStableCallback\";"
+        },
+        {
+          "before": "  const [goalCommandPending, setGoalCommandPending] = useState(false);",
+          "after": "  const backgroundStopConfirmationOpen = useRef(false);\n  const backgroundStopTarget = JSON.stringify([\n    selectedThreadKey,\n    props.selectedThread.runtime?.activeRunId ?? null,\n    props.selectedThread.pendingBackgroundTasks.map((task) => task.taskId).sort(),\n  ]);\n  const confirmBackgroundStop = useStableCallback((target: string) => {\n    if (target === backgroundStopTarget && props.selectedThread.pendingBackgroundTasks.length > 0) {\n      void runStatusAction(\"stop\");\n    }\n  });\n  const requestBackgroundStop = () => {\n    if (backgroundStopConfirmationOpen.current) return;\n    backgroundStopConfirmationOpen.current = true;\n    Dialog.confirm({\n      title: gt(\"Stop background work?\"),\n      confirmText: gt(\"Stop\", { $context: \"verb, confirm button\" }),\n      destructive: true,\n      onCancel: () => {\n        backgroundStopConfirmationOpen.current = false;\n      },\n      onConfirm: () => {\n        backgroundStopConfirmationOpen.current = false;\n        confirmBackgroundStop(backgroundStopTarget);\n      },\n    });\n  };\n  const [goalCommandPending, setGoalCommandPending] = useState(false);"
+        },
+        {
+          "before": "onPress: () => void runStatusAction(\"stop\"),",
+          "after": "onPress: requestBackgroundStop,"
         }
       ]
     },
@@ -6795,6 +6871,47 @@
         {
           "before": "      {commenting ? (\n        <div className=\"space-y-1\">",
           "after": "      {commenting ? (\n        <div data-slub-studio-comment=\"true\" className=\"space-y-1\">"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ComposerFooterControls.tsx",
+      "blob": "e49005753287b551aaabdcde9dc381e43179ad79",
+      "reason": "Require explicit confirmation before stopping a thread",
+      "edits": [
+        {
+          "before": "  onInterrupt: () => void;",
+          "after": "  onInterrupt: (onConfirmed: () => void) => void;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ThreadRelationshipsControl.tsx",
+      "blob": "0c832fada65735e58fbda3e25ee4f4dde03ea37c",
+      "reason": "Require explicit confirmation before stopping a thread",
+      "edits": [
+        {
+          "before": "import { ThreadDetailsControl } from \"./ThreadDetailsControl\";",
+          "after": "import { ThreadDetailsControl } from \"./ThreadDetailsControl\";\nimport { isConfirmDialogActive, requestConfirmDialog } from \"../../confirmDialog\";"
+        },
+        {
+          "before": "    if (stoppingId !== null) return;\n    setStoppingId(childThreadId);",
+          "after": "    if (stoppingId !== null || isConfirmDialogActive()) return;\n    const confirmed = await requestConfirmDialog(gt(\"Stop the agent?\"), { variant: \"destructive\" });\n    if (!confirmed) return;\n    setStoppingId(childThreadId);"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ComposerPrimaryActions.browser.test.tsx",
+      "blob": "7d66a8526d56e2bc2497eb7b9ccb119697895389",
+      "reason": "Exercise the Stop button's pending states after confirming the interrupt",
+      "edits": [
+        {
+          "before": "    onInterrupt: vi.fn(),",
+          "after": "    onInterrupt: vi.fn((onConfirmed: () => void) => onConfirmed()),"
+        },
+        {
+          "before": "  const onInterrupt = vi.fn();",
+          "after": "  const onInterrupt = vi.fn((onConfirmed: () => void) => onConfirmed());"
         }
       ]
     }
