@@ -483,7 +483,7 @@ Local Xcode builds with production APNs, own Clerk identity and Cloudflare relay
 
 - **ID:** `mobile-relay`
 - **Overlaps upstream:** iOS identity, agent awareness registration, relay provisioning and build-time public configuration
-- **Slub files:** `scripts/relayEnv.ts`, `scripts/stageUpstream.ts`, `scripts/mobile.ts`, `scripts/relay.ts`, `relay/alchemy.run.ts.template`, `relay/db.ts.template`, `relay/observability.ts.template`, `relay/.env.example`, `assets/mobile-icon.png`, `assets/launch-cloth.jpg`
+- **Slub files:** `scripts/relayEnv.ts`, `scripts/stageUpstream.ts`, `scripts/mobile.ts`, `scripts/mobileMetro.ts`, `scripts/relay.ts`, `relay/alchemy.run.ts.template`, `relay/db.ts.template`, `relay/observability.ts.template`, `relay/.env.example`, `assets/mobile-icon.png`, `assets/launch-cloth.jpg`
 - **Upstream overrides:**
   - `apps/mobile/app.config.ts`: 10 exact edits. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
   - `infra/relay/src/worker.ts`: 10 exact edits. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.

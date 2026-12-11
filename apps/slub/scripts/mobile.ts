@@ -7,8 +7,14 @@ import { stageUpstream } from "./stageUpstream.ts";
 import { slub } from "./paths.ts";
 
 const action = process.argv[2] ?? "prebuild";
-if (!["prebuild", "archive", "upload"].includes(action))
-  throw new Error("Use prebuild, archive or upload");
+if (!["prebuild", "archive", "upload", "metro", "embed"].includes(action))
+  throw new Error("Use prebuild, archive, upload, metro or embed");
+if (action === "metro" || action === "embed") {
+  // Node-run, worker-capped Metro (or a one-shot release bundle) under a memory watchdog.
+  if (action === "embed") process.argv.push("--embed");
+  await (await import("./mobileMetro.ts")).startMobileMetro();
+  process.exit(process.exitCode ?? 0);
+}
 const values = readRelayEnv();
 if (process.argv.includes("--fixture")) {
   if (action !== "prebuild") throw new Error("Fixtures are only allowed for prebuild");
