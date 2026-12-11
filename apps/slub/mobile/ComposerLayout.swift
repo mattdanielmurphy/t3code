@@ -66,8 +66,10 @@ final class SlubComposerLayout: NSLayoutManager, NSLayoutManagerDelegate {
       let attachment = textStorage.attribute(.attachment, at: index, effectiveRange: nil) as? ComposerTextAttachment
       // Marked-text edits can move the tagged characters before presentation refreshes.
       guard marker != nil || attachment?.token.projectContinuation == true else { continue }
-      // Null glyphs have no advance. Their character indexes still belong to UITextView's source.
-      replacement[offset].insert(.null)
+      // Zero-advance control glyphs are neither drawn nor measured, and their character indexes still
+      // belong to UITextView's source. Null glyphs looked the same but sent TextKit's line breaker
+      // into an endless loop when a wrap point fell next to a hidden marker.
+      replacement[offset].insert(.controlCharacter)
       changed = true
     }
     guard changed else { return 0 }
@@ -75,6 +77,13 @@ final class SlubComposerLayout: NSLayoutManager, NSLayoutManagerDelegate {
       setGlyphs(glyphs, properties: buffer.baseAddress!, characterIndexes: characterIndexes, font: font, forGlyphRange: glyphRange)
     }
     return glyphRange.length
+  }
+
+  func layoutManager(
+    _ layoutManager: NSLayoutManager, shouldUse action: NSLayoutManager.ControlCharacterAction,
+    forControlCharacterAt charIndex: Int
+  ) -> NSLayoutManager.ControlCharacterAction {
+    hiddenGlyphs.contains(charIndex) ? .zeroAdvancement : action
   }
 
   func layoutManager(

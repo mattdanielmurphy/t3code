@@ -11,7 +11,7 @@ do {
   }
   func isHidden(_ offset: Int) -> Bool {
     let glyph = layout.glyphIndexForCharacter(at: offset)
-    return layout.propertyForGlyph(at: glyph).contains(.null)
+    return layout.propertyForGlyph(at: glyph).contains(.controlCharacter)
   }
   func x(_ offset: Int) -> CGFloat {
     layout.ensureLayout(for: editor.textContainer)
@@ -73,7 +73,7 @@ do {
   let face = fresh.editor.textStorage.attribute(.font, at: 2, effectiveRange: nil) as? UIFont
   check(face?.fontDescriptor.symbolicTraits.contains(.traitItalic) == true, "Typed text never gained italics")
   let freshLayout = fresh.editor.layoutManager
-  check(freshLayout.propertyForGlyph(at: freshLayout.glyphIndexForCharacter(at: 0)).contains(.null), "Typed closed span should hide away from the caret")
+  check(freshLayout.propertyForGlyph(at: freshLayout.glyphIndexForCharacter(at: 0)).contains(.controlCharacter), "Typed closed span should hide away from the caret")
 
   let movement = makeEditor("a **bold** z")
   movement.layoutIfNeeded()
@@ -85,7 +85,7 @@ do {
   input.selectedTextRange = input.textRange(from: entering, to: entering)
   movement.textViewDidChangeSelection(input)
   let movementLayout = input.layoutManager
-  check(!movementLayout.propertyForGlyph(at: movementLayout.glyphIndexForCharacter(at: 2)).contains(.null),
+  check(!movementLayout.propertyForGlyph(at: movementLayout.glyphIndexForCharacter(at: 2)).contains(.controlCharacter),
         "Entering a span with UIKit movement did not reveal it")
   let next = input.position(from: entering, in: .right, offset: 1)!
   check(input.offset(from: entering, to: next) == 1, "Caret got stuck on the revealed marker")
@@ -96,15 +96,15 @@ do {
   composingEditor.setMarkedText("long ", selectedRange: NSRange(location: 5, length: 0))
   check(composingEditor.markedTextRange != nil, "Expected active IME text")
   let markedLayout = composingEditor.layoutManager
-  check(!markedLayout.propertyForGlyph(at: markedLayout.glyphIndexForCharacter(at: 2)).contains(.null),
+  check(!markedLayout.propertyForGlyph(at: markedLayout.glyphIndexForCharacter(at: 2)).contains(.controlCharacter),
         "A stale delimiter position hid marked text")
   composingEditor.unmarkText()
   let marker = (composingEditor.text as NSString).range(of: "*typed*").location
-  check(composingEditor.layoutManager.propertyForGlyph(at: composingEditor.layoutManager.glyphIndexForCharacter(at: marker)).contains(.null),
+  check(composingEditor.layoutManager.propertyForGlyph(at: composingEditor.layoutManager.glyphIndexForCharacter(at: marker)).contains(.controlCharacter),
         "IME commit did not restore Markdown presentation")
 
   let chip = makeEditor("**@README.md**", tokensJson: mention("README.md", at: 2))
-  check(!chip.editor.layoutManager.propertyForGlyph(at: 0).contains(.null), "Markdown surrounding a chip should stay raw")
+  check(!chip.editor.layoutManager.propertyForGlyph(at: 0).contains(.controlCharacter), "Markdown surrounding a chip should stay raw")
 }
 print("Composer Markdown visibility, source-offset and typing checks passed")
 
@@ -145,11 +145,13 @@ do {
   check(initial[1].rect.height >= 26 && initial[1].rect.height <= 32, "A one-line panel should be padded by a few points")
   check(initial.allSatisfy { $0.rect.width == editor.textContainer.size.width }, "Panels do not fill the editor")
   let secondLine = (editor.text as NSString).range(of: "Continuation").location
-  let continuationGlyph = layout.glyphIndexForCharacter(at: secondLine - 1)
   let bodyX = layout.location(forGlyphAt: layout.glyphIndexForCharacter(at: secondLine)).x
-  // A null glyph would fold an empty continuation line into the line above, so the chip stays a
+  // A hidden glyph would fold an empty continuation line into the line above, so the chip stays a
   // real glyph whose attachment is zero-sized.
-  check(!layout.propertyForGlyph(at: continuationGlyph).contains(.null) && bodyX == SlubComposerProjectFields.indent,
+  // Attachment glyphs always carry the control-character property; what matters is that the layout
+  // keeps the attachment's own action instead of zeroing it like a hidden marker.
+  check(layout.layoutManager(layout, shouldUse: .whitespace, forControlCharacterAt: secondLine - 1) == .whitespace
+        && bodyX == SlubComposerProjectFields.indent,
         "Continuation chip has an advance before the text at \(bodyX)")
   check(view.text == value, "Hiding continuation chip changed source")
   let sourceContinuation = NSMaxRange(ns.range(of: "{a}"))
@@ -227,3 +229,34 @@ do {
 }
 print("Composer empty continuation checks passed")
 
+
+do {
+  // Hidden markers once used null glyphs, which sent TextKit's line breaker into an endless loop
+  // whenever a wrap point fell next to one (this text hung the editor at widths 210-246). The
+  // editor must lay out on the main thread, so a watchdog fails the suite instead of letting it hang.
+  let value = "Some *italic words* wrap and **bold words** too ok"
+  let finished = DispatchSemaphore(value: 0)
+  var width: CGFloat = 0
+  Thread {
+    guard finished.wait(timeout: .now() + 30) == .timedOut else { return }
+    print("Wrapping beside a hidden marker hung the editor's layout at width \(width)")
+    exit(1)
+  }.start()
+  for candidate in stride(from: CGFloat(80), through: 320, by: 2) {
+    width = candidate
+    let view = T3ComposerEditorView()
+    view.frame = CGRect(x: 0, y: 0, width: candidate, height: 35)
+    view.setScrollEnabled(false)
+    view.setFontSize(16)
+    view.setLineHeight(23)
+    view.setContentInsetVertical(6)
+    view.setControlledDocumentJson(document(value, revision: 0))
+    view.setNeedsLayout()
+    view.layoutIfNeeded()
+    let layout = view.editor.layoutManager
+    check(layout.propertyForGlyph(at: layout.glyphIndexForCharacter(at: 5)).contains(.controlCharacter),
+          "The opening marker should be hidden at width \(candidate)")
+  }
+  finished.signal()
+}
+print("Composer wrap beside hidden marker checks passed")
