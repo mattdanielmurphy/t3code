@@ -7,11 +7,13 @@ import { stageUpstream } from "./stageUpstream.ts";
 import { slub } from "./paths.ts";
 
 const action = process.argv[2] ?? "prebuild";
-if (!["prebuild", "archive", "upload", "metro", "embed"].includes(action))
-  throw new Error("Use prebuild, archive, upload, metro or embed");
-if (action === "metro" || action === "embed") {
-  // Node-run, worker-capped Metro (or a one-shot release bundle) under a memory watchdog.
+if (!["prebuild", "archive", "upload", "metro", "embed", "simulator"].includes(action))
+  throw new Error("Use prebuild, archive, upload, metro, embed or simulator");
+if (action === "metro" || action === "embed" || action === "simulator") {
+  // Node-run, worker-capped Metro, a one-shot release bundle, or a Release simulator build, each
+  // under a memory watchdog that only touches the processes it started.
   if (action === "embed") process.argv.push("--embed");
+  if (action === "simulator") process.argv.push("--simulator");
   await (await import("./mobileMetro.ts")).startMobileMetro();
   process.exit(process.exitCode ?? 0);
 }

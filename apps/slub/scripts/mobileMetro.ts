@@ -13,21 +13,32 @@ import { slub } from "./paths.ts";
 
 const GB = 1024 ** 3;
 
-/** Pid of root plus every descendant, from one `ps` snapshot, with the summed resident memory. */
-export function sampleProcessTree(root: number): {
+/**
+ * Pid of root plus every descendant, from one `ps` snapshot, with the summed resident memory. With
+ * `match`, only descendants whose command line matches count toward `rssBytes` and `largest`; `pids`
+ * is still the whole tree, so a kill takes everything this watchdog started and nothing else.
+ */
+export function sampleProcessTree(
+  root: number,
+  match?: RegExp,
+): {
   pids: number[];
   rssBytes: number;
   largest?: { pid: number; rssBytes: number };
 } {
-  const listing = NodeChildProcess.execFileSync("ps", ["-A", "-o", "pid=,ppid=,rss="], {
+  const listing = NodeChildProcess.execFileSync("ps", ["-A", "-o", "pid=,ppid=,rss=,command="], {
     encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
   });
   const children = new Map<number, number[]>();
   const rss = new Map<number, number>();
+  const commands = new Map<number, string>();
   for (const line of listing.split("\n")) {
-    const [pid, ppid, kb] = line.trim().split(/\s+/).map(Number);
-    if (!pid || ppid === undefined || kb === undefined) continue;
+    const row = /^\s*(\d+)\s+(\d+)\s+(\d+)\s?(.*)$/.exec(line);
+    if (!row) continue;
+    const [pid, ppid, kb] = [Number(row[1]), Number(row[2]), Number(row[3])];
     rss.set(pid, kb * 1024);
+    commands.set(pid, row[4] ?? "");
     children.set(ppid, [...(children.get(ppid) ?? []), pid]);
   }
   if (!rss.has(root)) return { pids: [], rssBytes: 0 };
@@ -38,10 +49,12 @@ export function sampleProcessTree(root: number): {
     pids.push(pid);
     queue.push(...(children.get(pid) ?? []));
   }
-  const largestPid = pids.reduce((best, pid) => ((rss.get(pid) ?? 0) > (rss.get(best) ?? 0) ? pid : best));
+  const counted = match ? pids.filter((pid) => match.test(commands.get(pid) ?? "")) : pids;
+  if (counted.length === 0) return { pids, rssBytes: 0 };
+  const largestPid = counted.reduce((best, pid) => ((rss.get(pid) ?? 0) > (rss.get(best) ?? 0) ? pid : best));
   return {
     pids,
-    rssBytes: pids.reduce((sum, pid) => sum + (rss.get(pid) ?? 0), 0),
+    rssBytes: counted.reduce((sum, pid) => sum + (rss.get(pid) ?? 0), 0),
     largest: { pid: largestPid, rssBytes: rss.get(largestPid) ?? 0 },
   };
 }
@@ -67,6 +80,10 @@ function killTree(root: number, known: number[]) {
  * Runs `command` in its own process group, logs the tree's summed RSS every `intervalMs`, and kills
  * the whole tree with SIGKILL when it passes `limitBytes` or when this process exits or is
  * interrupted. Resolves with the exit code to use: non-zero when the watchdog fired.
+ *
+ * It only ever sees and kills `command` and its descendants, and stops when `command` exits. Never
+ * pick processes by name (`pkill -f`, `killall`): on 2026-12-11 a name-matching watchdog killed
+ * another session's App Store archive, whose xcodebuild and Metro had the same command lines.
  */
 export function runWatched(options: {
   command: string;
@@ -76,6 +93,8 @@ export function runWatched(options: {
   limitBytes: number;
   logPath: string;
   intervalMs?: number;
+  /** Count only descendants whose command line matches (for example the bundler inside xcodebuild). */
+  match?: RegExp;
   /** Copies the child's stdout/stderr here with a timestamp per line (still echoed). */
   outputLogPath?: string;
   /** Called after each tick; must not block (spawn anything slow detached). */
@@ -122,7 +141,7 @@ export function runWatched(options: {
   process.on("SIGTERM", onSignal);
   process.on("SIGHUP", onSignal);
   const timer = setInterval(() => {
-    const sample = sampleProcessTree(root);
+    const sample = sampleProcessTree(root, options.match);
     if (sample.pids.length > 0) known = sample.pids;
     peak = Math.max(peak, sample.rssBytes);
     log(
@@ -266,6 +285,73 @@ async function embedBundle(mobile: string, logDir: string) {
   process.exitCode = code;
 }
 
+/** Other sessions' SlubCode xcodebuild runs (archives in the main checkout, other worktrees). */
+function otherSlubXcodebuilds(): string[] {
+  const listing = NodeChildProcess.execFileSync("ps", ["-A", "-o", "pid=,command="], {
+    encoding: "utf8",
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return listing
+    .split("\n")
+    .filter((line) => /\bxcodebuild\b.*SlubCode\.xcworkspace/.test(line))
+    .map((line) => line.trim());
+}
+
+/**
+ * Release build of the staged app for one simulator, with the "Bundle React Native code" phase under
+ * the memory watchdog. Only the bundler processes inside this xcodebuild's tree count toward the
+ * limit (Swift and C++ compiles are left alone); past it, this xcodebuild's whole tree is killed.
+ * Signed ad hoc so the simulator gets its entitlements (keychain) without a team.
+ */
+async function buildSimulator(mobile: string, logDir: string) {
+  const udid = flag("--udid");
+  if (!udid) throw new Error("Pass --udid <simulator id>");
+  const others = otherSlubXcodebuilds();
+  if (others.length > 0 && !process.argv.includes("--allow-concurrent")) {
+    throw new Error(
+      `Another SlubCode xcodebuild is running; wait for it (two bundles at once can exhaust memory):\n${others.join("\n")}`,
+    );
+  }
+  const ios = NodePath.join(mobile, "ios");
+  if (!NodeFS.existsSync(NodePath.join(ios, "Pods"))) {
+    const pods = NodeChildProcess.spawnSync("pod", ["install"], { cwd: ios, stdio: "inherit" });
+    if (pods.status !== 0) throw new Error("pod install failed");
+  }
+  const derivedData = NodePath.resolve(flag("--derived-data") ?? NodePath.join(slub, "tmp/simulator-build/DerivedData"));
+  const limitGb = Number(flag("--limit-gb") ?? "6");
+  const logPath = NodePath.join(logDir, "simulator-build-rss.log");
+  console.log(`Release simulator build, bundler watchdog at ${limitGb} GB, RSS log ${logPath}`);
+  process.exitCode = await runWatched({
+    command: "xcodebuild",
+    args: [
+      "-workspace", "SlubCode.xcworkspace", "-scheme", "SlubCode", "-configuration", "Release",
+      "-sdk", "iphonesimulator", "-destination", `id=${udid}`, "-derivedDataPath", derivedData,
+      "-jobs", flag("--jobs") ?? "5",
+      "CODE_SIGNING_ALLOWED=YES", "CODE_SIGN_IDENTITY=-", "CODE_SIGN_STYLE=Manual",
+      "DEVELOPMENT_TEAM=", "PROVISIONING_PROFILE_SPECIFIER=",
+      `PRODUCT_BUNDLE_IDENTIFIER=${flag("--bundle-id") ?? "ca.mattmurphy.slub.code.simulator"}`,
+    ],
+    cwd: ios,
+    env: {
+      ...process.env,
+      // Xcode's tooling breaks on Homebrew rsync 3.x; it needs the system one.
+      PATH: `/usr/bin:${process.env.PATH ?? ""}`,
+      SLUB_IOS_BUILD_NUMBER: process.env.SLUB_IOS_BUILD_NUMBER || "1",
+      EXPO_NO_GIT_STATUS: "1",
+      EXPO_NO_DOTENV: "1",
+    },
+    limitBytes: limitGb * GB,
+    logPath,
+    intervalMs: 1000,
+    match: bundlerCommand,
+    outputLogPath: NodePath.join(logDir, "simulator-build.log"),
+  });
+  console.log(`App: ${NodePath.join(derivedData, "Build/Products/Release-iphonesimulator/SlubCode.app")}`);
+}
+
+/** Bundler processes inside an xcodebuild tree: the RN bundle script, export:embed and Metro. */
+export const bundlerCommand = /export:embed|react-native-xcode|metro/;
+
 export async function startMobileMetro() {
   const logDir = NodePath.join(slub, "tmp/metro");
   if (process.argv.includes("--watchdog-selftest")) {
@@ -288,6 +374,10 @@ export async function startMobileMetro() {
     return;
   }
   const mobile = stagedMobile();
+  if (process.argv.includes("--simulator")) {
+    await buildSimulator(mobile, logDir);
+    return;
+  }
   if (process.argv.includes("--embed")) {
     await embedBundle(mobile, logDir);
     return;
