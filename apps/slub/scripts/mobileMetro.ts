@@ -1,9 +1,10 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Local dev-server launcher; runs outside an Effect runtime.
 // Runs Metro for the staged iOS build (dev server, or a one-shot release bundle) under Node with a
-// memory watchdog. Why: on 2026-12-11 Bun-run Metro reached ~30 GB twice and pushed the Mac into
-// swap; under Node with 2 workers and a capped heap, one process still grew past 8 GB off-heap in
-// both modes (dev server 10.6 GB, export:embed 9.9 GB). The cause is unsolved, so both modes refuse
-// to start without --allow-host-bundling.
+// memory watchdog. Why: on 2026-12-11 Metro on the stage grew past 8 GB (Bun ~30 GB). Cause: the
+// stage lives in git-ignored apps/slub/tmp/, where Tailwind's oxide scanner (uniwind) walked every
+// pnpm symlink under node_modules; stageUpstream now gives the stage its own git root. Then 11
+// in-process transform workers alone passed 6 GB; overrides.json caps Metro at 2. The release bundle
+// now peaks near 2.2 GB. The dev server is untested since, so it still needs --allow-host-bundling.
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeChildProcess from "node:child_process";
@@ -13,7 +14,11 @@ import { slub } from "./paths.ts";
 const GB = 1024 ** 3;
 
 /** Pid of root plus every descendant, from one `ps` snapshot, with the summed resident memory. */
-export function sampleProcessTree(root: number): { pids: number[]; rssBytes: number } {
+export function sampleProcessTree(root: number): {
+  pids: number[];
+  rssBytes: number;
+  largest?: { pid: number; rssBytes: number };
+} {
   const listing = NodeChildProcess.execFileSync("ps", ["-A", "-o", "pid=,ppid=,rss="], {
     encoding: "utf8",
   });
@@ -33,7 +38,12 @@ export function sampleProcessTree(root: number): { pids: number[]; rssBytes: num
     pids.push(pid);
     queue.push(...(children.get(pid) ?? []));
   }
-  return { pids, rssBytes: pids.reduce((sum, pid) => sum + (rss.get(pid) ?? 0), 0) };
+  const largestPid = pids.reduce((best, pid) => ((rss.get(pid) ?? 0) > (rss.get(best) ?? 0) ? pid : best));
+  return {
+    pids,
+    rssBytes: pids.reduce((sum, pid) => sum + (rss.get(pid) ?? 0), 0),
+    largest: { pid: largestPid, rssBytes: rss.get(largestPid) ?? 0 },
+  };
 }
 
 function killTree(root: number, known: number[]) {
@@ -66,14 +76,34 @@ export function runWatched(options: {
   limitBytes: number;
   logPath: string;
   intervalMs?: number;
+  /** Copies the child's stdout/stderr here with a timestamp per line (still echoed). */
+  outputLogPath?: string;
+  /** Called after each tick; must not block (spawn anything slow detached). */
+  onSample?: (sample: ReturnType<typeof sampleProcessTree>, log: (line: string) => void) => void;
 }): Promise<number> {
   NodeFS.mkdirSync(NodePath.dirname(options.logPath), { recursive: true });
   const child = NodeChildProcess.spawn(options.command, options.args, {
     cwd: options.cwd,
     env: options.env,
-    stdio: "inherit",
+    stdio: options.outputLogPath ? ["ignore", "pipe", "pipe"] : "inherit",
     detached: true,
   });
+  if (options.outputLogPath) {
+    const outputLog = options.outputLogPath;
+    for (const [stream, echo] of [
+      [child.stdout, process.stdout],
+      [child.stderr, process.stderr],
+    ] as const) {
+      let pending = "";
+      stream?.on("data", (chunk: Buffer) => {
+        echo.write(chunk);
+        const lines = (pending + chunk.toString("utf8")).split(/\r?\n|\r/);
+        pending = lines.pop() ?? "";
+        const stamp = new Date().toISOString();
+        if (lines.length > 0) NodeFS.appendFileSync(outputLog, lines.map((line) => `${stamp} ${line}\n`).join(""));
+      });
+    }
+  }
   const root = child.pid!;
   let known: number[] = [root];
   let peak = 0;
@@ -96,7 +126,8 @@ export function runWatched(options: {
     if (sample.pids.length > 0) known = sample.pids;
     peak = Math.max(peak, sample.rssBytes);
     log(
-      `rss ${(sample.rssBytes / GB).toFixed(3)} GB peak ${(peak / GB).toFixed(3)} GB procs ${sample.pids.length}`,
+      `rss ${(sample.rssBytes / GB).toFixed(3)} GB peak ${(peak / GB).toFixed(3)} GB procs ${sample.pids.length}` +
+        (sample.largest ? ` largest ${sample.largest.pid} ${(sample.largest.rssBytes / GB).toFixed(3)} GB` : ""),
     );
     if (sample.rssBytes > options.limitBytes) {
       fired = true;
@@ -105,7 +136,9 @@ export function runWatched(options: {
         `\nWatchdog: process tree used ${(sample.rssBytes / GB).toFixed(2)} GB, over the ${(options.limitBytes / GB).toFixed(2)} GB limit. Killed it. Log: ${options.logPath}`,
       );
       cleanup();
+      return;
     }
+    options.onSample?.(sample, log);
   }, options.intervalMs ?? 2000);
   return new Promise((resolve) => {
     child.on("exit", (code, signal) => {
@@ -162,6 +195,10 @@ async function embedBundle(mobile: string, logDir: string) {
   const limitGb = Number(flag("--limit-gb") ?? "8");
   const logPath = NodePath.join(logDir, "embed-rss.log");
   console.log(`Release bundle under Node, watchdog at ${limitGb} GB, RSS log ${logPath}`);
+  const diagnose = process.argv.includes("--diagnose");
+  const reportDir = NodePath.join(logDir, "reports");
+  if (diagnose) NodeFS.mkdirSync(reportDir, { recursive: true });
+  const captured = new Set<number>();
   const started = Date.now();
   const code = await runWatched({
     command: "node",
@@ -185,11 +222,46 @@ async function embedBundle(mobile: string, logDir: string) {
       `'node' '${NodePath.join(reactNative, "cli.js")}' config`,
     ],
     cwd: mobile,
-    env: { ...process.env, NODE_OPTIONS: "--max-old-space-size=4096", EXPO_NO_DOTENV: "1" },
+    env: {
+      ...process.env,
+      NODE_OPTIONS: [
+        "--max-old-space-size=4096",
+        ...(diagnose ? ["--report-on-signal", "--report-signal=SIGUSR2", `--report-directory=${reportDir}`] : []),
+      ].join(" "),
+      EXPO_NO_DOTENV: "1",
+      ...(diagnose ? { DEBUG: "expo:metro*,expo:export*,expo:start*,uniwind*,Metro:*" } : {}),
+    },
     limitBytes: limitGb * GB,
     logPath,
     intervalMs: 1000,
+    ...(diagnose ? { outputLogPath: NodePath.join(logDir, "embed-output.log"), onSample: captureAt } : {}),
   });
+  function captureAt(sample: ReturnType<typeof sampleProcessTree>, log: (line: string) => void) {
+    // At each threshold, snapshot the biggest process without blocking the watchdog: native stacks
+    // (sample), a memory-region summary (vmmap, abandoned after 2 s) and Node's own report (JS stack,
+    // heap and external memory) via SIGUSR2.
+    for (const gb of [2, 4, 5]) {
+      if (captured.has(gb) || sample.rssBytes < gb * GB || !sample.largest) continue;
+      captured.add(gb);
+      const pid = sample.largest.pid;
+      log(`capture at ${gb} GB from pid ${pid}`);
+      const sampleFile = NodePath.join(logDir, `sample-${gb}gb.txt`);
+      NodeChildProcess.spawn("sample", [String(pid), "2", "-file", sampleFile], { stdio: "ignore", detached: true }).unref();
+      const vmmap = NodeChildProcess.spawn("vmmap", ["--summary", String(pid)], { detached: true });
+      const out = NodeFS.createWriteStream(NodePath.join(logDir, `vmmap-${gb}gb.txt`));
+      vmmap.stdout.pipe(out);
+      const timer = setTimeout(() => {
+        vmmap.kill("SIGKILL");
+        log(`vmmap at ${gb} GB took over 2 s; abandoned`);
+      }, 2000);
+      vmmap.on("exit", () => clearTimeout(timer));
+      try {
+        process.kill(pid, "SIGUSR2");
+      } catch {
+        // Gone already.
+      }
+    }
+  }
   console.log(`Release bundle exited ${code} after ${((Date.now() - started) / 1000).toFixed(0)} s`);
   process.exitCode = code;
 }
@@ -215,15 +287,15 @@ export async function startMobileMetro() {
     console.log(`Watchdog self-test passed: stand-in killed over the limit (${logPath})`);
     return;
   }
-  if (!process.argv.includes("--allow-host-bundling")) {
-    throw new Error(
-      "Metro outgrew the 8 GB watchdog on this Mac in both dev-server and release-bundle modes (see apps/slub/AG_CONTEXT.md). Pass --allow-host-bundling only with an agreed plan.",
-    );
-  }
   const mobile = stagedMobile();
   if (process.argv.includes("--embed")) {
     await embedBundle(mobile, logDir);
     return;
+  }
+  if (!process.argv.includes("--allow-host-bundling")) {
+    throw new Error(
+      "The Metro dev server has not been re-run on this Mac since the memory fix (see apps/slub/AG_CONTEXT.md). Pass --allow-host-bundling only with an agreed plan.",
+    );
   }
   const port = flag("--port") ?? "47238";
   const limitGb = Number(flag("--limit-gb") ?? "8");

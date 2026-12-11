@@ -7008,6 +7008,17 @@
           "after": "  const onInterrupt = vi.fn((onConfirmed: () => void) => onConfirmed());"
         }
       ]
+    },
+    {
+      "upstream": "apps/mobile/metro.config.js",
+      "blob": "6371da34fd1907e0f6611d781e5a97d7cddf5da5",
+      "reason": "Cap Metro at 2 transform workers: by default it starts one in-process worker thread per core (11 here), each with its own V8 heap, and the release bundle grew past 6 GB",
+      "edits": [
+        {
+          "before": "module.exports = Promise.all([generateMobileThirdPartyLicenses(), prepareStreamScripts()]).then(",
+          "after": "config.maxWorkers = 2;\n\nmodule.exports = Promise.all([generateMobileThirdPartyLicenses(), prepareStreamScripts()]).then("
+        }
+      ]
     }
   ]
 }

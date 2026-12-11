@@ -468,6 +468,7 @@
       ],
       "upstream": [
         "apps/mobile/app.config.ts",
+        "apps/mobile/metro.config.js",
         "infra/relay/src/worker.ts",
         "infra/relay/src/db.ts",
         "infra/relay/src/observability.ts",

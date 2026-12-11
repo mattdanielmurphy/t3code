@@ -2,6 +2,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeCrypto from "node:crypto";
+import * as NodeChildProcess from "node:child_process";
 import manifest from "../overrides.json" with { type: "json" };
 import { applyEdits, type Override } from "./overlay.ts";
 import { repo, slub } from "./paths.ts";
@@ -38,6 +39,10 @@ export function stageUpstream(
   const upstream = kind === "mobile" ? "apps/mobile" : "infra/relay";
   const target = NodePath.join(destination, upstream);
   NodeFS.mkdirSync(target, { recursive: true });
+  // The stage sits in apps/slub/tmp/, which the repo git-ignores. Inside an ignored folder Tailwind's
+  // oxide scanner (run by uniwind on every bundle) drops its node_modules and .gitignore rules and
+  // walks every pnpm symlink, which took Metro past 6 GB. Its own repo root restores those rules.
+  NodeChildProcess.execFileSync("git", ["init", "-q", destination]);
   const source = NodePath.join(repo, upstream);
   NodeFS.cpSync(source, target, {
     recursive: true,

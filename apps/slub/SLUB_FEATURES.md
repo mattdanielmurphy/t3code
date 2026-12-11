@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 64 features covering 266 upstream overrides.
+Pinned to T3 v0.1.13: 64 features covering 267 upstream overrides.
 
 ## Delegated task check-ins and deadlines
 
@@ -486,6 +486,7 @@ Local Xcode builds with production APNs, own Clerk identity and Cloudflare relay
 - **Slub files:** `scripts/relayEnv.ts`, `scripts/stageUpstream.ts`, `scripts/mobile.ts`, `scripts/mobileMetro.ts`, `scripts/relay.ts`, `relay/alchemy.run.ts.template`, `relay/db.ts.template`, `relay/observability.ts.template`, `relay/.env.example`, `assets/mobile-icon.png`, `assets/launch-cloth.jpg`
 - **Upstream overrides:**
   - `apps/mobile/app.config.ts`: 10 exact edits. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
+  - `apps/mobile/metro.config.js`: 1 exact edit. Cap Metro at 2 transform workers: by default it starts one in-process worker thread per core (11 here), each with its own V8 heap, and the release bundle grew past 6 GB.
   - `infra/relay/src/worker.ts`: 10 exact edits. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
   - `infra/relay/src/db.ts`: replaced by `relay/db.ts.template`. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
   - `infra/relay/src/observability.ts`: replaced by `relay/observability.ts.template`. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
