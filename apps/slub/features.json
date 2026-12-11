@@ -1014,18 +1014,32 @@
     {
       "id": "project-tags",
       "name": "#project tags route part of a message to a new thread in another project",
-      "summary": "Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one makes a chip. Click the tag to change the destination for its entire block. Enter follows the standard send shortcut. Shift+Enter continues a tagged block, and Shift+Enter on its empty line ends the block. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan.",
+      "summary": "Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one makes a chip. Click the tag to change the destination for its entire block. Enter follows the standard send shortcut. Shift+Enter continues a tagged block, and Shift+Enter on its empty line ends the block. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan. iPhone uses the same search and send planner, with Return for continuing or ending a block and the durable mobile outbox for all parts of the send.",
       "area": "Composer editor, composer send path, new-thread bootstrap",
       "files": [
         "ProjectTagExtension.tsx",
         "projectTagDocument.ts",
         "projectTags.ts",
-        "useProjectTagSend.ts"
+        "useProjectTagSend.ts",
+        "projectTagEditing.ts",
+        "mobile/projectTagOutbox.ts"
       ],
       "upstream": [
         "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
         "apps/web/src/composer-rich-text-doc.ts",
-        "apps/web/src/components/chat/useComposerSend.ts"
+        "apps/web/src/components/chat/useComposerSend.ts",
+        "apps/mobile/src/features/threads/use-composer-command-menu.ts",
+        "apps/mobile/src/features/threads/ComposerCommandPopover.tsx",
+        "apps/mobile/src/features/threads/ThreadComposer.tsx",
+        "apps/mobile/src/components/ComposerEditor.tsx",
+        "apps/mobile/src/native/T3ComposerEditor.ios.tsx",
+        "apps/mobile/src/state/thread-outbox.ts",
+        "apps/mobile/src/state/thread-outbox-manager.ts",
+        "apps/mobile/src/state/thread-outbox-storage.ts",
+        "apps/mobile/src/state/use-thread-composer-state.ts",
+        "apps/mobile/src/features/threads/NewTaskDraftScreen.tsx",
+        "apps/mobile/src/state/thread-outbox-model.ts",
+        "apps/mobile/src/state/threadOutboxDelivery.ts"
       ],
       "keywords": ["hashtag", "project tag", "route message", "split message"]
     },

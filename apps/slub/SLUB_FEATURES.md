@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 63 features covering 251 upstream overrides.
+Pinned to T3 v0.1.13: 63 features covering 261 upstream overrides.
 
 ## Delegated task check-ins and deadlines
 
@@ -1160,15 +1160,27 @@ Selected assistant text offers a light Comment affordance. Clicking it or typing
 
 ## #project tags route part of a message to a new thread in another project
 
-Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one makes a chip. Click the tag to change the destination for its entire block. Enter follows the standard send shortcut. Shift+Enter continues a tagged block, and Shift+Enter on its empty line ends the block. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan.
+Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one makes a chip. Click the tag to change the destination for its entire block. Enter follows the standard send shortcut. Shift+Enter continues a tagged block, and Shift+Enter on its empty line ends the block. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan. iPhone uses the same search and send planner, with Return for continuing or ending a block and the durable mobile outbox for all parts of the send.
 
 - **ID:** `project-tags`
 - **Overlaps upstream:** Composer editor, composer send path, new-thread bootstrap
-- **Slub files:** `ProjectTagExtension.tsx`, `projectTagDocument.ts`, `projectTags.ts`, `useProjectTagSend.ts`
+- **Slub files:** `ProjectTagExtension.tsx`, `projectTagDocument.ts`, `projectTags.ts`, `useProjectTagSend.ts`, `projectTagEditing.ts`, `mobile/projectTagOutbox.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 15 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/composer-rich-text-doc.ts`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer.
   - `apps/web/src/components/chat/useComposerSend.ts`: 15 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
+  - `apps/mobile/src/features/threads/use-composer-command-menu.ts`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/features/threads/ComposerCommandPopover.tsx`: 10 exact edits. iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 10 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/components/ComposerEditor.tsx`: 3 exact edits. iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 4 exact edits. iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/state/thread-outbox.ts`: 1 exact edit. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
+  - `apps/mobile/src/state/thread-outbox-manager.ts`: 2 exact edits. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
+  - `apps/mobile/src/state/thread-outbox-storage.ts`: 6 exact edits. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
+  - `apps/mobile/src/state/use-thread-composer-state.ts`: 10 exact edits. Build project-tag outbox entries alongside the normal iPhone message.
+  - `apps/mobile/src/features/threads/NewTaskDraftScreen.tsx`: 5 exact edits. Server-synced new-task drafts; Build project-tag outbox entries alongside the normal iPhone message.
+  - `apps/mobile/src/state/thread-outbox-model.ts`: 2 exact edits. Use the draft text without routing markers when titling a new iPhone thread.
+  - `apps/mobile/src/state/threadOutboxDelivery.ts`: 1 exact edit. Use the draft text without routing markers when titling a new iPhone thread.
 - **Upstream code it imports:**
   - `apps/web/src/commandPaletteBus.ts`: `openCommandPalette`
   - `apps/web/src/components/chat/chatViewSend.ts`: `startFanoutThread`, `prepareTurnAttachments`
@@ -1184,8 +1196,9 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
   - `apps/web/src/threadRoutes.ts`: `buildThreadRouteParams`
   - `apps/web/src/types.ts`: `DEFAULT_INTERACTION_MODE`
   - `packages/client-runtime/src/environment/index.ts`: `scopeThreadRef`
+  - `packages/client-runtime/src/state/models.ts`: `EnvironmentProject`
   - `packages/client-runtime/src/state/runtime.ts`: `settlePromise`, `squashAtomCommandFailure`, `AtomCommandResult`
-  - `packages/contracts/src/index.ts`: `EnvironmentId`, `ScopedProjectRef`, `ModelSelection`, `ProjectId`, `ThreadId`, `OrchestrationMessageContext`, `RuntimeMode`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`, `ScopedProjectRef`, `ModelSelection`, `ProjectId`, `ThreadId`, `OrchestrationMessageContext`, `RuntimeMode`, `PROVIDER_SEND_TURN_MAX_INPUT_CHARS`, `CommandId`, `DEFAULT_PROVIDER_INTERACTION_MODE`, `MessageId`, `ServerConfig`
   - `packages/shared/src/composerContextReferences.ts`: `collectComposerContextReferences`
   - `packages/shared/src/paletteSearch.ts`: `foldSearchQuery`, `scoreSearchTerms`
 - **Keywords the audit matches:** hashtag, project tag, route message, split message
@@ -1275,7 +1288,7 @@ Keeps new-task drafts shared across web, desktop, and phone on their project ser
   - `apps/server/src/mcp/McpHttpServer.ts`: 3 exact edits. Server-synced new-task drafts.
   - `apps/mobile/src/state/use-composer-drafts.ts`: 2 exact edits. Server-synced new-task drafts.
   - `apps/mobile/src/App.tsx`: 10 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
-  - `apps/mobile/src/features/threads/NewTaskDraftScreen.tsx`: 3 exact edits. Server-synced new-task drafts.
+  - `apps/mobile/src/features/threads/NewTaskDraftScreen.tsx`: 5 exact edits. Server-synced new-task drafts; Build project-tag outbox entries alongside the normal iPhone message.
   - `apps/mobile/src/features/home/usePendingTaskListActions.ts`: 2 exact edits. Server-synced new-task drafts.
   - `apps/web/src/components/sidebar/SidebarDraftBlock.tsx`: 4 exact edits. Server-synced new-task drafts.
   - `apps/mobile/src/state/pending-new-tasks-model.ts`: 2 exact edits. Server-synced new-task drafts.
@@ -1512,7 +1525,7 @@ Deepgram Live is an opt-in voice destination for web, desktop, and mobile. It sh
   - `apps/mobile/src/features/voice-input/voiceInputSession.ts`: 9 exact edits. Durable voice recording recovery without losing audio.
   - `apps/mobile/src/features/voice-input/useVoiceInputController.ts`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
   - `apps/mobile/src/features/voice-input/ComposerDictationControl.tsx`: 2 exact edits. Stream opt-in Deepgram dictation from Slub Code.
-  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 4 exact edits. Stream opt-in Deepgram dictation from Slub Code.
+  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 10 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/issues/IssueCommentComposer.tsx`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
   - `apps/mobile/src/features/settings/components/ScheduledTaskPromptField.tsx`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
 - **Upstream code it imports:**
@@ -1538,8 +1551,8 @@ The workspace Compose action opens a draft with the keyboard ready. On a connect
 - **Upstream overrides:**
   - `apps/mobile/src/features/layout/AdaptiveWorkspaceLayout.tsx`: 7 exact edits. Open a projectless draft directly from the shared Compose action.
   - `apps/mobile/src/features/settings/ThreadSettingsSections.tsx`: 1 exact edit. The optional last-project preference matches the projectless Compose default.
-  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 4 exact edits. Stream opt-in Deepgram dictation from Slub Code.
-  - `apps/mobile/src/features/threads/thread-list-v2-items.tsx`: 21 exact edits. Use compact single-line rows on iPhone and retain actionable thread metadata.
+  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 10 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/features/threads/thread-list-v2-items.tsx`: 22 exact edits. Give iPhone threads and drafts spacious cards with larger titles.
 - **Keywords the audit matches:** new thread, compose, no project, keyboard, thread list
 
 ## Palette launcher composer

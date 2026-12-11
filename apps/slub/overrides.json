@@ -2,6 +2,264 @@
   "baseTag": "v0.1.13",
   "overrides": [
     {
+      "upstream": "apps/mobile/src/state/thread-outbox-model.ts",
+      "blob": "e7e9fe9a302a0f0fa7361f0b3c80a83105ff050d",
+      "reason": "Use the draft text without routing markers when titling a new iPhone thread",
+      "edits": [
+        {
+          "before": "  projectTitle: Schema.optional(Schema.String),",
+          "after": "  projectTitle: Schema.optional(Schema.String),\n  titleText: Schema.optional(Schema.String),"
+        },
+        {
+          "before": "  readonly projectTitle?: string;",
+          "after": "  readonly projectTitle?: string;\n  readonly titleText?: string;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/state/threadOutboxDelivery.ts",
+      "blob": "ca7fbf4fda33763f62fd806e30f88ac42ee31aae",
+      "reason": "Use the draft text without routing markers when titling a new iPhone thread",
+      "edits": [
+        {
+          "before": "        titleText: queuedMessage.text,",
+          "after": "        titleText: queuedMessage.creation?.titleText ?? queuedMessage.text,"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/use-composer-command-menu.ts",
+      "blob": "3fa3e9d8860b062047ff60fc5d2981cb5885c2dc",
+      "reason": "iPhone project tags reuse the composer command picker and native editing",
+      "edits": [
+        {
+          "before": "import { threadPullRequestKeyOf }",
+          "after": "import type { EnvironmentProject } from \"@t3tools/client-runtime/state/models\";\nimport { projectTagQuery, projectTagSource, projectTagTokens, searchTagProjects } from \"../../slub/projectTags\";\nimport { retargetProjectTag } from \"../../slub/projectTagEditing\";\nimport { threadPullRequestKeyOf }"
+        },
+        {
+          "before": "  offersSideChat = false,\n}: {",
+          "after": "  offersSideChat = false,\n  taggedProjects,\n}: {"
+        },
+        {
+          "before": "  readonly onFreshSession?: () => void;\n  readonly offersSideChat?: boolean;",
+          "after": "  readonly onFreshSession?: () => void;\n  readonly offersSideChat?: boolean;\n  readonly taggedProjects?: ReadonlyArray<EnvironmentProject>;"
+        },
+        {
+          "before": "  const [now] = useState(() => Date.now());",
+          "after": "  const [now] = useState(() => Date.now());\n  const [retarget, setRetarget] = useState<{ text: string; ownerKey: string | null; blockId: string } | null>(null);\n  const activeRetarget =\n    retarget?.text === draftMessage && retarget.ownerKey === ownerKey ? retarget : null;\n  const onProjectTagPress = (source: string) => {\n    const tag = projectTagTokens(source)[0]?.tag;\n    if (!tag || !taggedProjects) return false;\n    setRetarget(activeRetarget?.blockId === tag.blockId ? null : { text: draftMessage, ownerKey, blockId: tag.blockId });\n    return true;\n  };"
+        },
+        {
+          "before": "    return detectComposerTrigger(draftMessage, selection.end);",
+          "after": "    if (taggedProjects) {\n      if (activeRetarget)\n        return { kind: \"project\" as const, query: \"\", rangeStart: selection.end, rangeEnd: selection.end };\n      const before = draftMessage.slice(0, selection.end);\n      const line = before.slice(before.lastIndexOf(\"\\n\") + 1);\n      const fullLine = line + draftMessage.slice(selection.end).split(\"\\n\", 1)[0];\n      const query = projectTagTokens(fullLine).length === 0 ? projectTagQuery(line) : null;\n      if (query)\n        return { kind: \"project\" as const, query: query.query, rangeStart: selection.end - query.length, rangeEnd: selection.end };\n    }\n    return detectComposerTrigger(draftMessage, selection.end);"
+        },
+        {
+          "before": "    if (trigger.kind === \"pull-request\") {\n      return pullRequestSearch.entries",
+          "after": "    if (trigger.kind === \"project\") {\n      const recency = new Map<string, string>();\n      for (const shell of threadShells) {\n        if (shell.environmentId !== environmentId || !shell.projectId) continue;\n        const used = String(shell.updatedAt);\n        if (used > (recency.get(shell.projectId) ?? \"\")) recency.set(shell.projectId, used);\n      }\n      const projects = (taggedProjects ?? [])\n        .filter((project) => project.environmentId === environmentId && project.archivedAt == null && !project.isScratch)\n        .map((project) => ({ ...project, lastUsed: recency.get(project.id) ?? \"\" }));\n      const matches = trigger.query\n        ? searchTagProjects(projects, trigger.query)\n        : projects.sort((left, right) => right.lastUsed.localeCompare(left.lastUsed));\n      return matches.map((project) => ({\n        id: `project:${project.id}`,\n        type: \"project\",\n        project,\n        label: project.title,\n        description: \"\",\n      }));\n    }\n\n    if (trigger.kind === \"pull-request\") {\n      return pullRequestSearch.entries"
+        },
+        {
+          "before": "    if (!trigger) return;\n    if (item.type === \"environment\") {",
+          "after": "    if (!trigger) return;\n    if (trigger.kind === \"project\") {\n      if (item.type !== \"project\" || !items.some((candidate) => candidate.id === item.id)) return;\n      const target = { projectId: item.project.id, name: item.project.title };\n      if (activeRetarget) {\n        const text = retargetProjectTag(draftMessage, activeRetarget.blockId, target);\n        const token = projectTagTokens(text).find((token) => token.tag.blockId === activeRetarget.blockId);\n        if (token) setSelection({ start: token.end, end: token.end });\n        setRetarget(null);\n        onChangeDraftMessage(text);\n      } else {\n        const source = projectTagSource({ blockId: uuidv4(), ...target });\n        // The native chip supplies its spacing; a source space keeps the sentence readable.\n        const result = replaceTextRange(draftMessage, trigger.rangeStart, trigger.rangeEnd, `${source} `);\n        setSelection({ start: result.cursor, end: result.cursor });\n        onChangeDraftMessage(result.text);\n      }\n      return;\n    }\n    if (item.type === \"environment\") {"
+        },
+        {
+          "before": "    selection,\n    onSelectionChange,\n    trigger,",
+          "after": "    selection,\n    onSelectionChange,\n    onProjectTagPress,\n    dismissProjectTagMenu: () => setRetarget(null),\n    trigger,"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ComposerCommandPopover.tsx",
+      "blob": "c4336a8320ce00de588016eaab49290f261fd726",
+      "reason": "iPhone project tags reuse the composer command picker and native editing",
+      "edits": [
+        {
+          "before": "import { GlassSurface }",
+          "after": "import type { EnvironmentProject } from \"@t3tools/client-runtime/state/models\";\nimport { ProjectFavicon } from \"../../components/ProjectFavicon\";\nimport { GlassSurface }"
+        },
+        {
+          "before": "export type ComposerCommandItem =\n  | {",
+          "after": "export type ComposerCommandItem =\n  | {\n      readonly id: string;\n      readonly type: \"project\";\n      readonly project: EnvironmentProject;\n      readonly label: string;\n      readonly description: string;\n    }\n  | {"
+        },
+        {
+          "before": "  readonly triggerKind: ComposerTriggerKind | null;",
+          "after": "  readonly triggerKind: ComposerTriggerKind | \"project\" | null;"
+        },
+        {
+          "before": "  triggerKind: ComposerTriggerKind | null,\n  items:",
+          "after": "  triggerKind: ComposerTriggerKind | \"project\" | null,\n  items:"
+        },
+        {
+          "before": "  triggerKind: ComposerTriggerKind | null,\n  isLoading:",
+          "after": "  triggerKind: ComposerTriggerKind | \"project\" | null,\n  isLoading:"
+        },
+        {
+          "before": "    case \"path\":\n    case \"model\":",
+          "after": "    case \"project\":\n    case \"path\":\n    case \"model\":"
+        },
+        {
+          "before": "      return resolve(msg(\"Pull requests\"));",
+          "after": "      return resolve(msg(\"Pull requests\"));\n    case \"project\":\n      return resolve(msg(\"Projects\"));"
+        },
+        {
+          "before": "      return resolve(msg(\"No matching pull requests.\"));",
+          "after": "      return resolve(msg(\"No matching pull requests.\"));\n    case \"project\":\n      return resolve(msg(\"No matching projects.\"));"
+        },
+        {
+          "before": "      {props.item.type === \"path\" ? (",
+          "after": "      {props.item.type === \"project\" ? (\n        <ProjectFavicon\n          environmentId={props.item.project.environmentId}\n          projectTitle={props.item.project.title}\n          workspaceRoot={props.item.project.workspaceRoot}\n          faviconPath={props.item.project.faviconPath}\n          projectIcon={props.item.project.projectIcon}\n          size={24}\n        />\n      ) : props.item.type === \"path\" ? ("
+        },
+        {
+          "before": "          props.item.type === \"thread\" && \"max-w-[45%]\",\n        )}\n        numberOfLines={1}",
+          "after": "          props.item.type === \"thread\" && \"max-w-[45%]\",\n          props.item.type === \"project\" && \"min-w-0 flex-1 shrink\",\n        )}\n        numberOfLines={props.item.type === \"project\" ? 2 : 1}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/components/ComposerEditor.tsx",
+      "blob": "39e12816cdf614aa0e961a41826098fe02e0b985",
+      "reason": "iPhone project tags reuse the composer command picker and native editing",
+      "edits": [
+        {
+          "before": "  readonly onInertChipPress?: () => void;",
+          "after": "  readonly onInertChipPress?: () => void;\n  readonly onProjectTagPress?: ((source: string) => boolean) | undefined;"
+        },
+        {
+          "before": "  onInertChipPress,\n  ...props",
+          "after": "  onInertChipPress,\n  onProjectTagPress,\n  ...props"
+        },
+        {
+          "before": "          const path = composerMentionPath(selection.source, draft.context);",
+          "after": "          if (!props.readOnly && onProjectTagPress?.(selection.source)) return;\n          const path = composerMentionPath(selection.source, draft.context);"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/native/T3ComposerEditor.ios.tsx",
+      "blob": "0602f4cb308a6819a2068ee6204668076945363b",
+      "reason": "iPhone project tags reuse the composer command picker and native editing",
+      "edits": [
+        {
+          "before": "import { collectComposerInlineTokens }",
+          "after": "import { projectTagTokens } from \"../slub/projectTags\";\nimport { continueProjectTag } from \"../slub/projectTagEditing\";\nimport { collectComposerInlineTokens }"
+        },
+        {
+          "before": "    return JSON.stringify(\n      composerContextEditorTokens(props.value, tokens, skillLabels, modelTokens).map((token) => {",
+          "after": "    const projectTokens = projectTagTokens(props.value).map(({ start, end, source, tag }) => ({\n      type: \"project\",\n      label: tag.continuation ? \"↳\" : `#${tag.name}`,\n      accent: chipTextColor,\n      start,\n      end,\n      source,\n    }));\n    const inlineTokens = composerContextEditorTokens(props.value, tokens, skillLabels, modelTokens).map((token) => {"
+        },
+        {
+          "before": "      }),\n    );\n  }, [\n    props.value,",
+          "after": "      });\n    return JSON.stringify([...inlineTokens, ...projectTokens].sort((left, right) => left.start - right.start));\n  }, [\n    props.value,"
+        },
+        {
+          "before": "  const applyNativeChange = (event: NativeEditorEvent[\"nativeEvent\"]) => {\n    const acknowledgedEventCount = acceptNativeEvent(event);\n    if (acknowledgedEventCount === false) return;\n    onChangeText(event.value);\n    onSelectionChange?.(event.selection);",
+          "after": "  const applyNativeChange = (event: NativeEditorEvent[\"nativeEvent\"]) => {\n    const previous = nativeEventSnapshotsRef.current.at(-1)?.value ?? props.value;\n    const acknowledgedEventCount = acceptNativeEvent(event);\n    if (acknowledgedEventCount === false) return;\n    const edit = continueProjectTag(previous, event.value, event.selection);\n    onChangeText(edit?.value ?? event.value);\n    onSelectionChange?.(edit?.selection ?? event.selection);"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/state/thread-outbox.ts",
+      "blob": "24f3c1512abced8484929cdb65300f423b31069f",
+      "reason": "Persist all parts of an iPhone project-tag send before publishing eligible outbox entries",
+      "edits": [
+        {
+          "before": "export function confirmThreadOutboxMessageQueued",
+          "after": "export function enqueueThreadOutboxMessages(messages: ReadonlyArray<QueuedThreadMessage>): Promise<void> {\n  if (messages.length === 1) return enqueueThreadOutboxMessage(messages[0]!);\n  return threadOutboxManager.enqueueBatch(messages);\n}\n\nexport function confirmThreadOutboxMessageQueued"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/state/thread-outbox-manager.ts",
+      "blob": "a83537fdb0a0ce139ec47a173ac61baa0c00cdae",
+      "reason": "Persist all parts of an iPhone project-tag send before publishing eligible outbox entries",
+      "edits": [
+        {
+          "before": "  // Confirm durability before dispatch",
+          "after": "  const enqueueBatch = (messages: ReadonlyArray<QueuedThreadMessage>): Promise<void> =>\n    serialize(async () => {\n      if (!options.storage.writeBatch) throw new Error(\"Batch writes are unavailable\");\n      await options.storage.writeBatch(messages);\n      for (const message of messages) bumpRevision(message.messageId);\n      setMessages([...currentMessages(), ...messages]);\n    });\n\n  // Confirm durability before dispatch"
+        },
+        {
+          "before": "    enqueue,\n",
+          "after": "    enqueue,\n    enqueueBatch,\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/state/thread-outbox-storage.ts",
+      "blob": "6b8ef8389e53606aa9dbf025e694247a7fc64f9c",
+      "reason": "Persist all parts of an iPhone project-tag send before publishing eligible outbox entries",
+      "edits": [
+        {
+          "before": "  readonly write: (message: QueuedThreadMessage) => Promise<void>;",
+          "after": "  readonly write: (message: QueuedThreadMessage) => Promise<void>;\n  readonly writeBatch?: (messages: ReadonlyArray<QueuedThreadMessage>) => Promise<void>;"
+        },
+        {
+          "before": "async function getMessageFile(messageId: MessageId) {\n  const { File } = await import(\"expo-file-system\");\n  return new File(await getOutboxDirectory(), messageFileName(messageId));\n}",
+          "after": "const batchDirectories = new Map<MessageId, import(\"expo-file-system\").Directory>();\n\nasync function getMessageFile(messageId: MessageId) {\n  const { File } = await import(\"expo-file-system\");\n  return new File(batchDirectories.get(messageId) ?? (await getOutboxDirectory()), messageFileName(messageId));\n}"
+        },
+        {
+          "before": "      const { File } = await import(\"expo-file-system\");\n      const directory = await getOutboxDirectory();\n\n      for (const entry of directory.list()) {",
+          "after": "      const { Directory, File } = await import(\"expo-file-system\");\n      const directory = await getOutboxDirectory();\n      const entries = directory.list();\n      const files = entries.flatMap((entry) =>\n        entry instanceof Directory && entry.name.startsWith(\"batch-\") ? entry.list() : [entry],\n      );\n\n      for (const entry of files) {"
+        },
+        {
+          "before": "          messages.push(decodeQueuedThreadMessage(JSON.parse(await entry.text()) as unknown));",
+          "after": "          const message = decodeQueuedThreadMessage(JSON.parse(await entry.text()) as unknown);\n          if (entry.parentDirectory.name?.startsWith(\"batch-\"))\n            batchDirectories.set(message.messageId, entry.parentDirectory);\n          messages.push(message);"
+        },
+        {
+          "before": "  remove: async (message) => {",
+          "after": "  writeBatch: (messages) =>\n    trackInFlightWrite((async () => {\n      const first = messages[0];\n      if (!first) return;\n      const { Directory, File } = await import(\"expo-file-system\");\n      const outbox = await getOutboxDirectory();\n      const name = messageFileName(first.messageId);\n      const pending = new Directory(outbox, `.pending-${name}`);\n      const batch = new Directory(outbox, `batch-${name}`);\n      pending.create();\n      try {\n        for (const message of messages) {\n          await writeFileAtomically(\n            new File(pending, messageFileName(message.messageId)),\n            JSON.stringify(encodeQueuedThreadMessage(message)),\n          );\n        }\n        // A single directory rename makes the complete group visible after a crash or restart.\n        pending.moveSync(batch);\n        for (const message of messages) batchDirectories.set(message.messageId, batch);\n      } catch (error) {\n        try {\n          if (pending.exists) pending.delete();\n        } catch {}\n        throw error;\n      }\n    })()),\n  remove: async (message) => {"
+        },
+        {
+          "before": "      if (file.exists) {\n        file.delete();\n      }",
+          "after": "      if (file.exists) {\n        file.delete();\n      }\n      const batch = batchDirectories.get(message.messageId);\n      batchDirectories.delete(message.messageId);\n      if (batch?.exists && batch.list().length === 0) batch.delete();"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/state/use-thread-composer-state.ts",
+      "blob": "4c6ca8f6ec20c25784da35ab78deb64b963d051a",
+      "reason": "Build project-tag outbox entries alongside the normal iPhone message",
+      "edits": [
+        {
+          "before": "import { makeQueuedMessageMetadata }",
+          "after": "import { mobileProjectTagPlan, readMobileProjectRoutes, mobileProjectRouteMessages } from \"../slub/projectTagOutbox\";\nimport { enqueueThreadOutboxMessages } from \"./thread-outbox\";\nimport { makeQueuedMessageMetadata }"
+        },
+        {
+          "before": "    const text = questionReply?.answersOnly ? \"\" : draft.text.trim();",
+          "after": "    const draftText = questionReply?.answersOnly ? \"\" : draft.text.trim();"
+        },
+        {
+          "before": "    if (text.length === 0 && attachments.length === 0 && questionAnswers.length === 0) {",
+          "after": "    if (draftText.length === 0 && attachments.length === 0 && questionAnswers.length === 0) {"
+        },
+        {
+          "before": "    const serverConfig = selectedEnvironmentRuntime?.serverConfig;\n    const modelUnavailable =",
+          "after": "    const serverConfig = selectedEnvironmentRuntime?.serverConfig;\n    const projectPlan = mobileProjectTagPlan(draftText, thread.projectId, modelSelection);\n    const text = projectPlan?.[0]?.text ?? draftText;\n    const modelUnavailable ="
+        },
+        {
+          "before": "    if (beforeDispatch !== undefined) {\n      const response",
+          "after": "    const routes = projectPlan ? readMobileProjectRoutes(projectPlan, thread.environmentId, selectedEnvironmentRuntime?.connectionState === \"connected\" ? serverConfig : null) : [];\n    if (beforeDispatch !== undefined) {\n      const response"
+        },
+        {
+          "before": "      if (response === \"responded\") {\n        clearComposerDraftContent(threadKey);",
+          "after": "      if (response === \"responded\") {\n        if (routes.length) {\n          await enqueueThreadOutboxMessages(mobileProjectRouteMessages(routes, {\n            attachments,\n            context,\n            runtimeMode: draft.runtimeMode ?? thread.runtimeMode,\n            createdAt: new Date().toISOString(),\n          }, uuidv4));\n        }\n        clearComposerDraftContent(threadKey);"
+        },
+        {
+          "before": "    const enqueuePromise = enqueueThreadOutboxMessage({\n      environmentId: selectedThreadShell.environmentId,",
+          "after": "    const message = {\n      environmentId: selectedThreadShell.environmentId,"
+        },
+        {
+          "before": "      createdAt: metadata.createdAt,\n    });\n    if (!questionReply?.answersOnly) {",
+          "after": "      createdAt: metadata.createdAt,\n    };\n    if (routes.length) {\n      await enqueueThreadOutboxMessages([message, ...mobileProjectRouteMessages(routes, message, uuidv4)]);\n      // Preserve edits made while the outbox was written, even when the draft changed from another surface.\n      const latest = getComposerDraftSnapshot(threadKey);\n      if (latest.text === draft.text && latest.attachments === draft.attachments && latest.context === draft.context) {\n        clearComposerDraftContent(threadKey, { deferAttachmentCleanup: true });\n      }\n      if (freshContext) setFreshSessionPending(threadKey, false);\n      setKeepFullHistory(threadKey, false);\n      scheduleUnusedComposerAttachmentCleanup(attachments);\n      return messageId;\n    }\n    const enqueuePromise = enqueueThreadOutboxMessage(message);\n    if (!questionReply?.answersOnly) {"
+        },
+        {
+          "before": "      beforeDispatch === undefined && questionAnswers.length === 0",
+          "after": "      projectPlan === null && beforeDispatch === undefined && questionAnswers.length === 0"
+        },
+        {
+          "before": "      attachments.length === 0 && provider?.driver === \"codex\"",
+          "after": "      projectPlan === null && attachments.length === 0 && provider?.driver === \"codex\""
+        }
+      ]
+    },
+    {
       "upstream": "apps/server/src/cloud/bootService.ts",
       "blob": "6d11d575e97a0ec322deb3336de9c7ba04e23b50",
       "reason": "Run the macOS service launcher under Slub Code's signed application identity",
@@ -5171,7 +5429,7 @@
     {
       "upstream": "apps/mobile/src/features/threads/NewTaskDraftScreen.tsx",
       "blob": "88f377790bcf339e7e196f6b643787cde5c07eb5",
-      "reason": "Server-synced new-task drafts",
+      "reason": "Server-synced new-task drafts; Build project-tag outbox entries alongside the normal iPhone message",
       "edits": [
         {
           "before": "export function NewTaskDraftScreen(props: {",
@@ -5184,6 +5442,14 @@
         {
           "before": "    const draftSnapshot = getComposerDraftSnapshot(draftKey);",
           "after": "    markMobileTaskDraftSent(draftKey, String(message.threadId));\n    const draftSnapshot = getComposerDraftSnapshot(draftKey);"
+        },
+        {
+          "before": "import { makeTurnCommandMetadata }",
+          "after": "import { mobileProjectTagPlan, readMobileProjectRoutes, mobileProjectRouteMessages } from \"../../slub/projectTagOutbox\";\nimport { enqueueThreadOutboxMessages } from \"../../state/thread-outbox\";\nimport { stripProjectTags } from \"../../slub/projectTags\";\nimport { uuidv4 } from \"../../lib/uuid\";\nimport { makeTurnCommandMetadata }"
+        },
+        {
+          "before": "    const queued = await settlePromise(() => enqueueThreadOutboxMessage(message));",
+          "after": "    const queued = await settlePromise(() => {\n      const plan = mobileProjectTagPlan(initialMessageText, selectedProject.id, modelSelection);\n      if (!plan) return enqueueThreadOutboxMessage(message);\n      const routes = readMobileProjectRoutes(plan, selectedProject.environmentId, environmentConnected ? selectedEnvironmentServerConfig : null);\n      return enqueueThreadOutboxMessages([\n        {\n          ...message,\n          text: plan[0]!.text,\n          ...(message.creation ? { creation: { ...message.creation, titleText: stripProjectTags(initialMessageText) } } : {}),\n        },\n        ...mobileProjectRouteMessages(routes, message, uuidv4),\n      ]);\n    });"
         }
       ]
     },
@@ -6040,7 +6306,7 @@
     {
       "upstream": "apps/mobile/src/features/threads/ThreadComposer.tsx",
       "blob": "351316bf6e67b9c84d75ac9e9f38b1b2870d3f3f",
-      "reason": "Stream opt-in Deepgram dictation from Slub Code",
+      "reason": "Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing",
       "edits": [
         {
           "before": "                  elapsedSeconds={voiceInput.elapsedSeconds}",
@@ -6057,6 +6323,30 @@
         {
           "before": "  const inputRef = props.editorRef ?? fallbackInputRef;",
           "after": "  const inputRef = props.editorRef ?? fallbackInputRef;\n  const requestedFocus = props.isDraft && !props.hidden ? newDraft?.requestId : undefined;\n  const focusedRequest = useRef<string | undefined>(undefined);\n  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- a new Compose request focuses the native editor, including when a split pane reuses it\n  useEffect(() => {\n    if (requestedFocus === undefined || focusedRequest.current === requestedFocus) return;\n    const frame = requestAnimationFrame(() => {\n      const editor = inputRef.current;\n      if (!editor || !navigation.isFocused()) return;\n      focusedRequest.current = requestedFocus;\n      editor.focus();\n    });\n    return () => cancelAnimationFrame(frame);\n  }, [inputRef, navigation, requestedFocus]);"
+        },
+        {
+          "before": "import { useProject, useVisibleThreadShells }",
+          "after": "import { useProject, useProjects, useVisibleThreadShells }"
+        },
+        {
+          "before": "  const composerMenu = useComposerCommandMenu({",
+          "after": "  const projects = useProjects();\n  const projectTagsEnabled = Platform.OS === \"ios\" && queuedEdit === null;\n  const composerMenu = useComposerCommandMenu({"
+        },
+        {
+          "before": "    threadShells: useVisibleThreadShells(),",
+          "after": "    threadShells: useVisibleThreadShells(),\n    ...(projectTagsEnabled && isFocused ? { taggedProjects: projects } : {}),"
+        },
+        {
+          "before": "  const handleBlur = () => {\n    setIsFocused(false);",
+          "after": "  const handleBlur = () => {\n    composerMenu.dismissProjectTagMenu();\n    setIsFocused(false);"
+        },
+        {
+          "before": "                  onOpenAttachment={openDraftDocument}",
+          "after": "                  onOpenAttachment={openDraftDocument}\n                  onProjectTagPress={projectTagsEnabled ? composerMenu.onProjectTagPress : undefined}"
+        },
+        {
+          "before": "                  onSubmit={(alternate) =>\n                    void handleSend(\n                      alternate && sendPresentation.alternate !== null\n                        ? sendPresentation.alternate\n                        : undefined,\n                    )\n                  }",
+          "after": "                  onSubmit={(alternate) => {\n                    if (!alternate && composerMenu.trigger?.kind === \"project\" && composerMenu.items[0]) {\n                      composerMenu.onSelect(composerMenu.items[0]);\n                      return;\n                    }\n                    void handleSend(\n                      alternate && sendPresentation.alternate !== null\n                        ? sendPresentation.alternate\n                        : undefined,\n                    );\n                  }}"
         }
       ]
     },

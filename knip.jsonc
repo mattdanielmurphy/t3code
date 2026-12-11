@@ -67,6 +67,7 @@
       // and AmbiguityReview.tsx, ambiguityCheckServer.ts, qmdSearchMcp.ts and ChatCommandResult.tsx.
       "ignore": [
         "mobile/*.tsx",
+        "mobile/projectTagOutbox.ts",
         "SettlementLines.tsx",
         "SettleWithNoteButton.tsx",
         "ComposerFinishPill.tsx",

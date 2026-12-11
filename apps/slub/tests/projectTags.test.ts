@@ -8,6 +8,7 @@ import {
   stripProjectTags,
 } from "../projectTags";
 import type { ModelSelection } from "@t3tools/contracts";
+import { continueProjectTag, retargetProjectTag } from "../projectTagEditing";
 
 const selection = { instanceId: "provider", model: "test-model" } as ModelSelection;
 const tag = (blockId: string, projectId = "music") =>
@@ -99,4 +100,33 @@ it("dispatches edited targets and preserves successful receipts when a route fai
 
 it("strips chips from text used for titles", () => {
   expect(stripProjectTags(`${tag("one")}fix audio\n#123`)).toBe("fix audio\n#123");
+});
+
+it("continues the phone's tagged block, retargets every line, and exits on an empty line", () => {
+  const first = `${tag("one")}first line`;
+  const nextLine = `${first}\n`;
+  const continued = continueProjectTag(first, nextLine, {
+    start: nextLine.length,
+    end: nextLine.length,
+  })!;
+  const second = `${continued.value}second line`;
+  const blankLine = continueProjectTag(second, `${second}\n`, {
+    start: second.length + 1,
+    end: second.length + 1,
+  })!;
+  const exited = continueProjectTag(blankLine.value, `${blankLine.value}\n`, {
+    start: blankLine.value.length + 1,
+    end: blankLine.value.length + 1,
+  })!;
+  expect(exited.value).toBe(`${second}\n`);
+
+  const retargeted = retargetProjectTag(`${exited.value}back in this thread`, "one", {
+    projectId: "photos",
+    name: "Photo Studio",
+  });
+  expect(plan(retargeted)[1]).toMatchObject({
+    projectId: "photos",
+    text: "first line\nsecond line\n\n[Context from the rest of the message]\nback in this thread",
+  });
+  expect(continueProjectTag("before", "before\n", { start: 7, end: 7 })).toBeNull();
 });
