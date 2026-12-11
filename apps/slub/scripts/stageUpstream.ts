@@ -5,7 +5,7 @@ import * as NodeCrypto from "node:crypto";
 import manifest from "../overrides.json" with { type: "json" };
 import { applyEdits, type Override } from "./overlay.ts";
 import { repo, slub } from "./paths.ts";
-import { applyMobileOverlay } from "./mobileOverlay.ts";
+import { applyMobileOverlay, renameMobileDisplayText } from "./mobileOverlay.ts";
 
 export function auditedSource(upstream: string) {
   const entry = manifest.overrides.find((item) => item.upstream === upstream) as
@@ -24,8 +24,11 @@ export function auditedSource(upstream: string) {
     : applyEdits(bytes.toString(), entry);
 }
 
-export function stageUpstream(kind: "mobile" | "relay") {
-  const destination = NodePath.join(slub, "tmp", `${kind}-build`);
+export function stageUpstream(
+  kind: "mobile" | "relay",
+  destinationPath = NodePath.join(slub, "tmp", `${kind}-build`),
+) {
+  const destination = NodePath.resolve(destinationPath);
   if (NodeFS.existsSync(destination)) {
     NodeFS.renameSync(
       destination,
@@ -71,6 +74,9 @@ export function stageUpstream(kind: "mobile" | "relay") {
   }
   const stagedPackages = NodePath.join(destination, "packages");
   NodeFS.mkdirSync(stagedPackages);
+  const copiedPackages = new Set(
+    kind === "mobile" ? ["contracts", "client-runtime", "shared"] : ["contracts"],
+  );
   const linkDependencies = (sourceModules: string, outputModules: string) => {
     NodeFS.mkdirSync(outputModules);
     for (const dependency of NodeFS.readdirSync(sourceModules)) {
@@ -83,7 +89,7 @@ export function stageUpstream(kind: "mobile" | "relay") {
       NodeFS.mkdirSync(output);
       for (const name of NodeFS.readdirSync(source)) {
         NodeFS.symlinkSync(
-          name === "contracts" || (kind === "mobile" && name === "client-runtime")
+          copiedPackages.has(name)
             ? NodePath.join(stagedPackages, name)
             : NodePath.join(source, name),
           NodePath.join(output, name),
@@ -94,7 +100,7 @@ export function stageUpstream(kind: "mobile" | "relay") {
   for (const entry of NodeFS.readdirSync(NodePath.join(repo, "packages"))) {
     const source = NodePath.join(repo, "packages", entry);
     const output = NodePath.join(stagedPackages, entry);
-    if (entry !== "contracts" && !(kind === "mobile" && entry === "client-runtime")) {
+    if (!copiedPackages.has(entry)) {
       NodeFS.symlinkSync(source, output);
       continue;
     }
@@ -111,14 +117,26 @@ export function stageUpstream(kind: "mobile" | "relay") {
               "packages/client-runtime/src/state/server.ts",
               "packages/client-runtime/src/rpc/client.ts",
             ].includes(item.upstream))
-        : kind === "mobile"
-          ? item.upstream.startsWith("packages/contracts/src/")
-          : item.upstream === "packages/contracts/src/relay.ts",
+        : entry === "contracts"
+          ? kind === "mobile"
+            ? item.upstream.startsWith("packages/contracts/src/")
+            : item.upstream === "packages/contracts/src/relay.ts"
+          : item.upstream === "packages/shared/src/t3McpToolPresentation.ts",
     )) {
       NodeFS.writeFileSync(
         NodePath.join(destination, override.upstream),
         auditedSource(override.upstream),
       );
+    }
+  }
+  if (kind === "mobile") {
+    // These labels and ICU sentences are looked up together, so brand both copies.
+    for (const file of [
+      "shared/src/t3McpToolPresentation.ts",
+      "client-runtime/src/work-log/t3ToolSentences.ts",
+    ]) {
+      const path = NodePath.join(stagedPackages, file);
+      NodeFS.writeFileSync(path, renameMobileDisplayText(NodeFS.readFileSync(path, "utf8")));
     }
   }
   linkDependencies(

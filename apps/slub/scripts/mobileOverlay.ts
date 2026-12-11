@@ -25,6 +25,10 @@ export function applyMobileOverlay(target: string) {
   ]) {
     NodeFS.copyFileSync(NodePath.join(slub, name), NodePath.join(ownSources, name));
   }
+  NodeFS.copyFileSync(
+    NodePath.join(slub, "overrides/slubMark.ts"),
+    NodePath.join(ownSources, "slubMark.ts"),
+  );
   const translations = NodePath.join(target, "src/i18n/translations");
   const english = JSON.parse(
     NodeFS.readFileSync(NodePath.join(translations, "en.json"), "utf8"),

@@ -48,7 +48,7 @@ export function renameDisplayText(source: string): string {
     .replace(/Sign in to T3\s+Connect/g, "Sign in to your Slub account")
     .replace(/T3\s+Connect/g, "Slub account")
     .replace(
-      /T3%20Code|T3 Code|\bT3(?=\s+(?!Connect\b|Chat\b)\p{L}|'s\b|["']|<\/|$|[^\x00-\x7F])/gu,
+      /T3%20Code|T3 Code|(?:\b|(?<=\\n))T3(?=\s+(?!Connect\b|Chat\b)\p{L}|'s\b|["']|<\/|$|[^\x00-\x7F])/gu,
       (text) => (text === "T3 Code" ? "Slub Code" : text === "T3%20Code" ? "Slub%20Code" : "Slub"),
     );
 }

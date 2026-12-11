@@ -34,6 +34,9 @@ it("renames visible text and injected agent context without changing functional 
     "Slub Desktop für automatische Rückkehr verwenden",
   );
   expect(renameDisplayText("T3의 서버")).toBe("Slub의 서버");
+  expect(renameDisplayText(String.raw`List\nListing\nListed\nT3 threads`)).toBe(
+    String.raw`List\nListing\nListed\nSlub threads`,
+  );
   expect(renameDisplayText("T3\n Connect")).toBe("Slub account");
   expect(renameDisplayText("Sign in to T3 Connect")).toBe("Sign in to your Slub account");
   expect(renameSource('$context: "a T3 Code server to pick"', "apps/web/src/example.ts")).toBe(

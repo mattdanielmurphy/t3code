@@ -1,21 +1,40 @@
-import { Text, type ColorValue } from "react-native";
+import type { ColorValue } from "react-native";
+import Svg, { Circle, Path } from "react-native-svg";
+import { withUniwind } from "uniwind";
+import { SLUB_MARK_ENDS, SLUB_MARK_PATH, SLUB_MARK_THREAD } from "../slub/slubMark";
 
-// Upstream draws an SVG whose height is the cap height; text needs ~1.4x that to match.
+const ThemedPath = withUniwind(Path);
+const ThemedCircle = withUniwind(Circle);
+
 export function T3Wordmark(props: {
   readonly height: number;
   readonly color?: ColorValue;
   readonly colorClassName?: string;
 }) {
-  const fontSize = Math.round(props.height * 1.4);
-  const colorClass = props.colorClassName?.replace(/^accent-/, "text-") ?? "text-foreground";
   return (
-    <Text
+    <Svg
       accessibilityLabel="Slub"
-      allowFontScaling={false}
-      className={`font-t3-bold ${colorClass}`}
-      style={{ fontSize, lineHeight: Math.round(fontSize * 1.2), letterSpacing: -0.5, color: props.color }}
+      height={props.height}
+      width={props.height * (560 / 640)}
+      viewBox="232 192 560 640"
     >
-      Slub
-    </Text>
+      <ThemedPath
+        d={SLUB_MARK_PATH}
+        color={props.color}
+        colorClassName={props.colorClassName}
+        fill="currentColor"
+      />
+      {SLUB_MARK_ENDS.map(([x, y]) => (
+        <ThemedCircle
+          key={`${x}-${y}`}
+          cx={x}
+          cy={y}
+          r={SLUB_MARK_THREAD / 2}
+          color={props.color}
+          colorClassName={props.colorClassName}
+          fill="currentColor"
+        />
+      ))}
+    </Svg>
   );
 }
