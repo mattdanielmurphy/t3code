@@ -31,7 +31,7 @@ final class SlubComposerLayout: NSLayoutManager, NSLayoutManagerDelegate {
   @discardableResult
   func updateSelection(_ selection: NSRange) -> Bool {
     guard let textStorage else { return false }
-    var nextHidden = continuations
+    var nextHidden = IndexSet()
     for span in spans where selection.location > NSMaxRange(span.range)
       || NSMaxRange(selection) < span.range.location {
       nextHidden.insert(integersIn: span.opening.location..<NSMaxRange(span.opening))
@@ -129,12 +129,11 @@ final class SlubComposerLayout: NSLayoutManager, NSLayoutManagerDelegate {
         rule.setFill()
         UIRectFill(CGRect(x: rect.minX, y: rect.minY, width: 2, height: rect.height))
         context.restoreGState()
-        if panel.active {
-          let outline = UIBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 8)
-          rule.setStroke()
-          outline.lineWidth = 1
-          outline.stroke()
-        }
+        // The light fill is barely darker than the glass behind it; the resting outline keeps the field visible.
+        let outline = UIBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), cornerRadius: 8)
+        rule.setStroke()
+        outline.lineWidth = 1
+        outline.stroke()
       }
     }
     super.drawBackground(forGlyphRange: glyphsToShow, at: origin)

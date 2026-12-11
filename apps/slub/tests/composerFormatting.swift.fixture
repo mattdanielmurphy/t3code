@@ -147,7 +147,9 @@ do {
   let secondLine = (editor.text as NSString).range(of: "Continuation").location
   let continuationGlyph = layout.glyphIndexForCharacter(at: secondLine - 1)
   let bodyX = layout.location(forGlyphAt: layout.glyphIndexForCharacter(at: secondLine)).x
-  check(layout.propertyForGlyph(at: continuationGlyph).contains(.null) && bodyX == SlubComposerProjectFields.indent,
+  // A null glyph would fold an empty continuation line into the line above, so the chip stays a
+  // real glyph whose attachment is zero-sized.
+  check(!layout.propertyForGlyph(at: continuationGlyph).contains(.null) && bodyX == SlubComposerProjectFields.indent,
         "Continuation chip has an advance before the text at \(bodyX)")
   check(view.text == value, "Hiding continuation chip changed source")
   let sourceContinuation = NSMaxRange(ns.range(of: "{a}"))
@@ -193,3 +195,35 @@ do {
   check(bounded.last!.rect.maxY <= used.maxY, "Panel padding was clipped at the end: \(bounded.last!.rect.maxY) > \(used.maxY)")
 }
 print("Composer project panel geometry, active state and zero-width continuation checks passed")
+
+do {
+  // Return in a block appends an empty continuation; its line must open inside the field.
+  let value = "{A} Review the draft.\n{a}"
+  let ns = value as NSString
+  let tokens = [("{A}", false), ("{a}", true)].map { source, continuation in
+    [
+      "type": "project", "source": source, "label": continuation ? "" : "#A",
+      "start": ns.range(of: source).location, "end": NSMaxRange(ns.range(of: source)),
+      "projectId": "A", "projectBlockId": "first", "projectContinuation": continuation,
+    ] as [String: Any]
+  }
+  let tokenJson = String(data: try! JSONSerialization.data(withJSONObject: tokens), encoding: .utf8)!
+  let view = T3ComposerEditorView()
+  view.frame = CGRect(x: 0, y: 0, width: 300, height: 250)
+  let editor = view.editor
+  let layout = editor.layoutManager as! SlubComposerLayout
+  layout.projectPalette = SlubProjectFieldPalette(surface: .secondarySystemFill, border: .separator, active: .label)
+  view.setControlledDocumentJson(document(value, revision: 0, tokensJson: tokenJson))
+  view.layoutIfNeeded()
+  layout.ensureLayout(for: editor.textContainer)
+  let chip = layout.glyphIndexForCharacter(at: editor.textStorage.length - 1)
+  let firstLine = layout.lineFragmentRect(forGlyphAt: 0, effectiveRange: nil)
+  let emptyLine = layout.lineFragmentRect(forGlyphAt: chip, effectiveRange: nil)
+  let panel = layout.projectPanels(in: editor.textContainer, showing: layout.glyphRange(for: editor.textContainer))
+  check(emptyLine.minY >= firstLine.maxY - 0.5, "Empty continuation folded into the tag line: \(emptyLine) vs \(firstLine)")
+  check(panel.count == 1 && panel[0].rect.maxY >= emptyLine.maxY - SlubComposerProjectFields.padding,
+        "Empty continuation line sits outside its field: \(panel.map(\.rect)) vs \(emptyLine)")
+  check(layout.location(forGlyphAt: chip).x <= SlubComposerProjectFields.indent, "Empty continuation lost its indent")
+}
+print("Composer empty continuation checks passed")
+
