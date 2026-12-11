@@ -3,7 +3,12 @@ import { ProjectId, type EnvironmentId } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 import { Atom } from "effect/reactivity";
 import { useMemo } from "react";
-import { flattenThemeColor, type MobileThemeVariables } from "../lib/mobileTheme";
+import {
+  flattenThemeColor,
+  themeColorContrastRatio,
+  themeColorWithAlpha,
+  type MobileThemeVariables,
+} from "../lib/mobileTheme";
 import { environmentProjects } from "../state/projects";
 import { projectTagTokens } from "./projectTags";
 
@@ -46,9 +51,17 @@ export function useProjectFieldTokens(value: string, environmentId: EnvironmentI
   );
 }
 
+// Below this the field's fill reads as the composer itself (some light themes' subtle colour sits
+// 1% off the composer glass), so the fill falls back to a light wash of the text colour.
+const minimumFieldContrast = 1.08;
+
 export function createProjectFieldTheme(theme: MobileThemeVariables) {
   const composer = flattenThemeColor(theme["--color-composer-surface"], theme["--color-screen"]);
-  const projectSurface = flattenThemeColor(theme["--color-subtle"], composer);
+  const subtle = flattenThemeColor(theme["--color-subtle"], composer);
+  const projectSurface =
+    themeColorContrastRatio(subtle, composer) >= minimumFieldContrast
+      ? subtle
+      : flattenThemeColor(themeColorWithAlpha(theme["--color-foreground"], 0.06), composer);
   return {
     projectSurface,
     projectBorder: flattenThemeColor(theme["--color-border"], projectSurface),
