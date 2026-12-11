@@ -1,5 +1,6 @@
 import { AsyncResult, Atom, AtomRegistry } from "effect/reactivity";
 import { expect, it, vi } from "vite-plus/test";
+import type { VoiceTranscriber } from "@t3tools/client-runtime/voice-input";
 
 vi.mock("react-native", () => ({
   Platform: { OS: "ios" },
@@ -16,6 +17,7 @@ vi.mock("expo-keep-awake", () => ({
   activateKeepAwakeAsync: async () => {},
   deactivateKeepAwake: async () => {},
 }));
+vi.mock("expo-haptics", () => ({}));
 vi.mock("expo-audio", () => ({
   AudioModule: {},
   RecordingPresets: { HIGH_QUALITY: { ios: {}, android: {} } },
@@ -31,7 +33,10 @@ vi.mock("../../state/preferences", async () => {
 });
 vi.mock("./voiceDestination", async () => {
   const { Atom } = await import("effect/reactivity");
-  return { voiceRouteAtom: Atom.make(null) };
+  return {
+    voiceRouteAtom: Atom.make<{ transcriber: VoiceTranscriber } | null>(null),
+    voiceGrantAtom: Atom.make(null),
+  };
 });
 
 import { setAudioModeAsync } from "expo-audio";
@@ -40,6 +45,7 @@ import { createVoiceRecorder } from "../../native/voiceRecorder";
 import { mobilePreferencesAtom } from "../../state/preferences";
 import { localVoiceTranscriberAtom, voiceInputAtom } from "./VoiceInputProvider";
 import { createVoiceInputTarget } from "./voiceInputSession";
+import { voiceRouteAtom } from "./voiceDestination";
 
 it("uses the loaded microphone order when recording starts before preferences hydrate", async () => {
   const registry = AtomRegistry.make();
@@ -101,6 +107,10 @@ it("uses the loaded microphone order when recording starts before preferences hy
       expect.objectContaining({ allowsRecording: true, allowBluetoothRecording: false }),
     );
     expect(setInput).toHaveBeenCalledWith("iphone");
+    registry.set(voiceRouteAtom as Atom.Writable<unknown, unknown>, {
+      transcriber: { prepare: vi.fn() },
+    });
+    expect(session.controller.currentState.phase).toBe("recording");
   } finally {
     await session.controller.cancel();
     registry.dispose();

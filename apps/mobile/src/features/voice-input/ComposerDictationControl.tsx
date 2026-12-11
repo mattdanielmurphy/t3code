@@ -19,6 +19,7 @@ import { SymbolView, type AppSymbolName } from "../../components/ui/AppSymbol";
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
 import { cn } from "../../lib/cn";
 import type { VoiceComposerPresentation } from "./voiceInputPresentation";
+import type { MobileVoiceInputState } from "./voiceInputSession";
 import { VOICE_WAVEFORM_SAMPLE_COUNT } from "./voiceInputMetering";
 
 const DICTATION_TIMING = {
@@ -321,30 +322,72 @@ function VoiceActionButton(props: {
 }
 
 export function ComposerDictationError(props: {
-  readonly error: string | null;
+  readonly state: MobileVoiceInputState;
   readonly onDismiss: () => void;
+  readonly onRetry: () => void;
 }) {
   const gt = useGT();
-  if (!props.error) return null;
+  const { error, phase, stoppedUnexpectedly } = props.state;
+  if (!error && !stoppedUnexpectedly) return null;
+  const dismissible = phase === "idle" || phase === "error";
   return (
-    <View className="min-w-0 flex-row items-center gap-2 px-4 py-3">
-      <Text accessibilityRole="alert" className="min-w-0 flex-1 text-sm text-danger-foreground">
-        {props.error}
-      </Text>
-      <Pressable
-        accessibilityLabel={gt("Dismiss voice input error")}
-        accessibilityRole="button"
-        className="size-7 items-center justify-center active:opacity-70"
-        hitSlop={8}
-        onPress={props.onDismiss}
-      >
-        <SymbolView
-          name="xmark"
-          size={12}
-          tintColorClassName="accent-icon-muted"
-          type="monochrome"
-        />
-      </Pressable>
+    <View
+      className={cn(
+        "min-w-0 flex-row items-center gap-2 px-4 py-3",
+        stoppedUnexpectedly && "border-b border-danger-foreground/25 bg-danger-foreground/10",
+      )}
+    >
+      <SymbolView
+        name="exclamationmark.circle"
+        size={18}
+        tintColorClassName="accent-danger-foreground"
+        type="monochrome"
+      />
+      <View accessibilityRole="alert" className="min-w-0 flex-1 gap-0.5">
+        {stoppedUnexpectedly ? (
+          <Text className="font-t3-semibold text-sm text-danger-foreground">
+            {gt("Dictation stopped")}
+          </Text>
+        ) : null}
+        <Text
+          className={cn(
+            "text-sm",
+            stoppedUnexpectedly ? "text-foreground" : "text-danger-foreground",
+          )}
+        >
+          {error ??
+            (phase === "idle"
+              ? gt("Captured words were added to your draft.")
+              : gt("Recovering captured words…"))}
+        </Text>
+      </View>
+      {phase === "error" && props.state.hasRecording ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={gt("Retry transcribing saved dictation")}
+          className="min-h-11 flex-row items-center gap-1 px-1 active:opacity-70"
+          onPress={props.onRetry}
+        >
+          <SymbolView name="arrow.clockwise" size={14} tintColorClassName="accent-icon" />
+          <Text className="font-t3-semibold text-sm">{gt("Retry")}</Text>
+        </Pressable>
+      ) : null}
+      {dismissible ? (
+        <Pressable
+          accessibilityLabel={gt("Dismiss voice input notice")}
+          accessibilityRole="button"
+          className="size-7 items-center justify-center active:opacity-70"
+          hitSlop={8}
+          onPress={props.onDismiss}
+        >
+          <SymbolView
+            name="xmark"
+            size={12}
+            tintColorClassName="accent-icon-muted"
+            type="monochrome"
+          />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
