@@ -1570,7 +1570,7 @@ The workspace Compose action opens a draft with the keyboard ready. On a connect
   - `apps/mobile/src/features/layout/AdaptiveWorkspaceLayout.tsx`: 7 exact edits. Open a projectless draft directly from the shared Compose action.
   - `apps/mobile/src/features/settings/ThreadSettingsSections.tsx`: 1 exact edit. The optional last-project preference matches the projectless Compose default.
   - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 10 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
-  - `apps/mobile/src/features/threads/thread-list-v2-items.tsx`: 22 exact edits. Give iPhone threads and drafts spacious cards with larger titles.
+  - `apps/mobile/src/features/threads/thread-list-v2-items.tsx`: 26 exact edits. Give iPhone threads and drafts spacious cards with larger titles and 48-point project icons.
 - **Keywords the audit matches:** new thread, compose, no project, keyboard, thread list
 
 ## Palette launcher composer

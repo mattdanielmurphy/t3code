@@ -17,4 +17,7 @@ it("keeps the iPhone home list spacious for threads and drafts", () => {
   expect(Number(minimumHeight)).toBeGreaterThanOrEqual(90);
   expect(screen.match(/phoneCard\s*\? IPHONE_CARD_CONTENT_CLASS_NAME/g)).toHaveLength(3);
   expect(screen).toContain("numberOfLines={phoneCard ? 2 : 1}");
+  expect(screen).toContain("IPHONE_CARD_PROJECT_ICON_SIZE = 48");
+  expect(screen.match(/phoneCard\s*\? IPHONE_CARD_PROJECT_ICON_SIZE/g)).toHaveLength(2);
+  expect(screen.match(/= phoneCard && projectIcon \? \(\s*<View/g)).toHaveLength(2);
 });

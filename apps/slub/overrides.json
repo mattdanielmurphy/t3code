@@ -6517,7 +6517,7 @@
     {
       "upstream": "apps/mobile/src/features/threads/thread-list-v2-items.tsx",
       "blob": "c6b0f0d5352116ac7afca636024e4808c656bc7f",
-      "reason": "Give iPhone threads and drafts spacious cards with larger titles",
+      "reason": "Give iPhone threads and drafts spacious cards with larger titles and 48-point project icons",
       "edits": [
         {
           "before": "import {\n  ProviderIcon,\n  ProviderInstanceIcon,\n  providerInstanceNameLabel,\n} from \"../../components/ProviderIcon\";",
@@ -6537,15 +6537,15 @@
         },
         {
           "before": "interface StatusLabel {",
-          "after": "const USE_IPHONE_THREAD_CARDS = Platform.OS === \"ios\" && !Platform.isPad;\nconst IPHONE_CARD_CLASS_NAME = \"bg-card\";\nconst IPHONE_CARD_CONTENT_CLASS_NAME = \"min-h-[96px] justify-center px-4 py-4\";\nconst IPHONE_CARD_CONTAINER_STYLE = {\n  marginHorizontal: 16,\n  marginBottom: 10,\n  borderRadius: 16,\n  overflow: \"hidden\",\n} as const;\n\ninterface StatusLabel {"
+          "after": "const USE_IPHONE_THREAD_CARDS = Platform.OS === \"ios\" && !Platform.isPad;\nconst IPHONE_CARD_PROJECT_ICON_SIZE = 48;\nconst IPHONE_CARD_CLASS_NAME = \"bg-card\";\nconst IPHONE_CARD_CONTENT_CLASS_NAME = \"min-h-[96px] justify-center px-4 py-4\";\nconst IPHONE_CARD_CONTAINER_STYLE = {\n  marginHorizontal: 16,\n  marginBottom: 10,\n  borderRadius: 16,\n  overflow: \"hidden\",\n} as const;\n\ninterface StatusLabel {"
         },
         {
           "before": "  const titleTypography = useScaledTextRole(\"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const dormant = useSwipeRowDormant(props.activationKey);",
-          "after": "  const phoneCard = USE_IPHONE_THREAD_CARDS && props.pane !== \"sidebar\";\n  const titleTypography = useScaledTextRole(phoneCard ? \"headline\" : \"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const dormant = useSwipeRowDormant(props.activationKey);"
+          "after": "  const phoneCard = USE_IPHONE_THREAD_CARDS && props.pane !== \"sidebar\";\n  const titleTypography = useScaledTextRole(phoneCard ? \"headline\" : \"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = phoneCard\n    ? IPHONE_CARD_PROJECT_ICON_SIZE\n    : titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const dormant = useSwipeRowDormant(props.activationKey);"
         },
         {
           "before": "  const titleTypography = useScaledTextRole(\"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const gt = useGT();",
-          "after": "  const phoneCard = USE_IPHONE_THREAD_CARDS && props.pane !== \"sidebar\";\n  const titleTypography = useScaledTextRole(phoneCard ? \"headline\" : \"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const gt = useGT();"
+          "after": "  const phoneCard = USE_IPHONE_THREAD_CARDS && props.pane !== \"sidebar\";\n  const titleTypography = useScaledTextRole(phoneCard ? \"headline\" : \"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = phoneCard\n    ? IPHONE_CARD_PROJECT_ICON_SIZE\n    : titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const gt = useGT();"
         },
         {
           "before": "            \"flex-1 text-base font-t3-medium\",",
@@ -6606,6 +6606,22 @@
         {
           "before": "              numberOfLines={1}\n            >\n              {thread.title}",
           "after": "              numberOfLines={phoneCard ? 2 : 1}\n            >\n              {thread.title}"
+        },
+        {
+          "before": "  const titleTextInset = props.project ? projectIconSize + 8 : 0;\n  const rowContent = (\n    <>\n      <View className=\"flex-row items-start gap-2\">\n        {props.project ? (\n          <View className=\"justify-center\" style={{ height: titleLineHeight }}>\n            <ProjectFavicon\n              environmentId={pendingTask.environmentId}\n              faviconPath={props.project.faviconPath}\n              projectIcon={props.project.projectIcon}\n              size={projectIconSize}\n              projectTitle={props.project.title}\n              workspaceRoot={props.project.workspaceRoot}\n            />\n          </View>\n        ) : null}",
+          "after": "  const titleTextInset = props.project && !phoneCard ? projectIconSize + 8 : 0;\n  const projectIcon = props.project ? (\n    <ProjectFavicon\n      environmentId={pendingTask.environmentId}\n      faviconPath={props.project.faviconPath}\n      projectIcon={props.project.projectIcon}\n      size={projectIconSize}\n      projectTitle={props.project.title}\n      workspaceRoot={props.project.workspaceRoot}\n    />\n  ) : null;\n  const taskDetails = (\n    <>\n      <View className=\"flex-row items-start gap-2\">\n        {!phoneCard && projectIcon ? (\n          <View className=\"justify-center\" style={{ height: titleLineHeight }}>\n            {projectIcon}\n          </View>\n        ) : null}"
+        },
+        {
+          "before": "    </>\n  );\n\n  return (\n    <>\n      {props.showPendingDivider",
+          "after": "    </>\n  );\n  const rowContent = phoneCard && projectIcon ? (\n    <View className=\"flex-row items-center gap-3\">\n      {projectIcon}\n      <View className=\"min-w-0 flex-1\">{taskDetails}</View>\n    </View>\n  ) : (\n    taskDetails\n  );\n\n  return (\n    <>\n      {props.showPendingDivider"
+        },
+        {
+          "before": "  const titleTextInset = props.project ? projectIconSize + 8 : 0;\n  const cardContent = (\n    <>\n      <View className=\"flex-row items-start gap-2\">\n        {props.project ? (\n          <View className=\"justify-center\" style={{ height: titleLineHeight }}>\n            <ProjectFavicon\n              environmentId={thread.environmentId}\n              faviconPath={props.project.faviconPath}\n              projectIcon={props.project.projectIcon}\n              size={projectIconSize}\n              projectTitle={props.project.title}\n              workspaceRoot={props.project.workspaceRoot}\n            />\n          </View>\n        ) : null}",
+          "after": "  const titleTextInset = props.project && !phoneCard ? projectIconSize + 8 : 0;\n  const projectIcon = props.project ? (\n    <ProjectFavicon\n      environmentId={thread.environmentId}\n      faviconPath={props.project.faviconPath}\n      projectIcon={props.project.projectIcon}\n      size={projectIconSize}\n      projectTitle={props.project.title}\n      workspaceRoot={props.project.workspaceRoot}\n    />\n  ) : null;\n  const cardDetails = (\n    <>\n      <View className=\"flex-row items-start gap-2\">\n        {!phoneCard && projectIcon ? (\n          <View className=\"justify-center\" style={{ height: titleLineHeight }}>\n            {projectIcon}\n          </View>\n        ) : null}"
+        },
+        {
+          "before": "    </>\n  );\n\n  const fadedCardContent",
+          "after": "    </>\n  );\n  const cardContent = phoneCard && projectIcon ? (\n    <View className=\"flex-row items-center gap-3\">\n      {projectIcon}\n      <View className=\"min-w-0 flex-1\">{cardDetails}</View>\n    </View>\n  ) : (\n    cardDetails\n  );\n\n  const fadedCardContent"
         }
       ]
     },
