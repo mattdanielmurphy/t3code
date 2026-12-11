@@ -37,7 +37,7 @@ The iOS composer renders bold, italic and underlined prompt text in place. Delim
 - **ID:** `ios-inline-prompt-formatting`
 - **Overlaps upstream:** Native iOS text editor
 - **Upstream overrides:**
-  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 15 exact edits. Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 16 exact edits. Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields.
   - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 2 exact edits. Compile Slub presentation and layout in the native composer test harness.
   - `apps/mobile/modules/t3-composer-editor/tests/ios/main.swift`: 1 exact edit. Keep the native composer test image provider on the PNG fallback path when UIKit also advertises HEIC.
 - **Also touches:** `apps/slub/mobile/ComposerFormatting.swift`, `apps/slub/mobile/ComposerLayout.swift`, `apps/slub/tests/composerFormatting.swift.fixture` (outside overrides.json)
@@ -1195,7 +1195,7 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
   - `apps/mobile/src/components/ComposerEditor.tsx`: 5 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 5 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/native/T3ComposerEditor.types.ts`: 2 exact edits. Pass the project tag environment to the iOS composer for project icons and display names.
-  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 15 exact edits. Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 16 exact edits. Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields.
   - `apps/mobile/src/state/thread-outbox.ts`: 1 exact edit. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
   - `apps/mobile/src/state/thread-outbox-manager.ts`: 2 exact edits. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
   - `apps/mobile/src/state/thread-outbox-storage.ts`: 6 exact edits. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.

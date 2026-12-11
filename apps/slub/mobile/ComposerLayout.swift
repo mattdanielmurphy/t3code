@@ -15,6 +15,13 @@ final class SlubComposerLayout: NSLayoutManager, NSLayoutManagerDelegate {
 
   required init?(coder: NSCoder) { nil }
 
+  /// Space above the first line when a project block opens the draft. It sits in that line's fragment
+  /// but not its used rect, and on iOS UITextView.sizeThatFits returns the used rects' height, so the
+  /// editor adds this back when it reports its content height.
+  var leadingSpace: CGFloat {
+    blocks.first?.range.location == 0 ? SlubComposerProjectFields.padding + SlubComposerProjectFields.gap : 0
+  }
+
   func updateDocument(attributes: [NSAttributedString.Key: Any], placeholder: UIColor, selection: NSRange) {
     guard let textStorage, let font = attributes[.font] as? UIFont,
           let foreground = attributes[.foregroundColor] as? UIColor,
@@ -95,7 +102,7 @@ final class SlubComposerLayout: NSLayoutManager, NSLayoutManagerDelegate {
     let chars = characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
     let edgeSpace = SlubComposerProjectFields.padding + SlubComposerProjectFields.gap
     // TextKit drops paragraph spacing at the document edges.
-    let top = first.range.location == 0 && chars.location == 0 ? edgeSpace : 0
+    let top = chars.location == 0 ? leadingSpace : 0
     let bottom = last.contentEnd == textStorage?.length && NSMaxRange(chars) == last.contentEnd ? edgeSpace : 0
     guard top > 0 || bottom > 0 else { return false }
     fragment.pointee.size.height += top + bottom

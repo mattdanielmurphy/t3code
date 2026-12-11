@@ -229,6 +229,72 @@ do {
 }
 print("Composer empty continuation checks passed")
 
+do {
+  // A block at the start of the draft followed by an ordinary line: the height the editor reports to
+  // React must reach that line. With scrolling off the text container is only that tall, and a line
+  // that does not fit is never laid out, so it vanished while staying in the text.
+  let value = "{A} Check the panel\n{a}second line of the block\nordinary line after it"
+  let ns = value as NSString
+  let tokens = [("{A}", false), ("{a}", true)].map { source, continuation in
+    [
+      "type": "project", "source": source, "label": continuation ? "" : "#A",
+      "start": ns.range(of: source).location, "end": NSMaxRange(ns.range(of: source)),
+      "projectId": "A", "projectBlockId": "first", "projectContinuation": continuation,
+    ] as [String: Any]
+  }
+  let tokenJson = String(data: try! JSONSerialization.data(withJSONObject: tokens), encoding: .utf8)!
+  // Size the view the way ComposerSurface does: scrolling off below four lines, height = reported
+  // content height plus the vertical insets, repeated until the reported height settles.
+  let view = T3ComposerEditorView()
+  let inset: CGFloat = 3
+  view.frame = CGRect(x: 0, y: 0, width: 300, height: 30)
+  view.setLineHeight(25)
+  view.setContentInsetVertical(inset)
+  view.setScrollEnabled(false)
+  let editor = view.editor
+  let layout = editor.layoutManager as! SlubComposerLayout
+  layout.projectPalette = SlubProjectFieldPalette(surface: .secondarySystemFill, border: .separator, active: .label)
+  // Typed like the simulator case: the block comes from React, the line after it from keystrokes.
+  let typed = "ordinary line after it"
+  view.setControlledDocumentJson(document(String(value.dropLast(typed.count)), revision: 0, tokensJson: tokenJson))
+  view.layoutIfNeeded()
+  editor.becomeFirstResponder()
+  editor.selectedRange = NSRange(location: editor.textStorage.length, length: 0)
+  for character in typed {
+    editor.insertText(String(character))
+    view.layoutIfNeeded()
+    let reported = view.onComposerContentSizeChange.payloads.last?["height"] as? CGFloat ?? 0
+    view.frame.size.height = reported + inset * 2
+  }
+  check(editor.text.hasSuffix(typed), "Typing after the block lost text: \(editor.text ?? "")")
+  for _ in 0..<4 {
+    view.layoutIfNeeded()
+    let reported = view.onComposerContentSizeChange.payloads.last?["height"] as? CGFloat ?? 0
+    view.frame.size.height = reported + inset * 2
+  }
+  view.layoutIfNeeded()
+  let reported = view.onComposerContentSizeChange.payloads.last?["height"] as? CGFloat ?? 0
+  let ordinary = layout.glyphIndexForCharacter(at: (editor.text as NSString).range(of: "ordinary").location)
+  let laidOut = layout.glyphRange(for: editor.textContainer)
+  let line = layout.lineFragmentRect(forGlyphAt: max(0, NSMaxRange(laidOut) - 1), effectiveRange: nil)
+  check(NSLocationInRange(ordinary, laidOut),
+        "Line after the block was not laid out: reported \(reported) pt, container \(editor.textContainer.size.height) pt, laid out to \(line.maxY)")
+  let panel = layout.projectPanels(in: editor.textContainer, showing: laidOut)
+  let ordinaryLine = layout.lineFragmentRect(forGlyphAt: ordinary, effectiveRange: nil)
+  // On iOS, UITextView.sizeThatFits returns the used rects' height, not their maxY, and the block's
+  // top space sits above its used rect. The Mac harness measures to maxY, so the laid-out check above
+  // passes here while the phone clipped; check that the editor adds that space back itself.
+  let used = layout.usedRect(for: editor.textContainer)
+  let fitted = editor.sizeThatFits(CGSize(width: 300, height: CGFloat.greatestFiniteMagnitude)).height - inset * 2
+  check(used.minY > 0 && reported - fitted >= used.minY - 0.5 && reported >= ordinaryLine.maxY - 0.5,
+        "Reported height \(reported) leaves out the \(used.minY) pt above the used rect \(used) (sizeThatFits gave \(fitted))")
+  check(panel.count == 1 && panel[0].rect.minY >= 0 && panel[0].rect.maxY <= ordinaryLine.minY,
+        "Panel left its place above the ordinary line: \(panel.map(\.rect)) vs \(ordinaryLine)")
+  check(panel.count == 1 && abs(panel[0].rect.minY - SlubComposerProjectFields.gap) < 0.5,
+        "Panel top moved: \(panel.map(\.rect))")
+}
+print("Composer line-after-block measurement checks passed")
+
 
 do {
   // Hidden markers once used null glyphs, which sent TextKit's line breaker into an endless loop

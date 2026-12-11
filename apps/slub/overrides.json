@@ -6722,6 +6722,10 @@
         {
           "before": "    tintColor = UIColor.systemBlue",
           "after": "    if let surface = theme.projectSurface.flatMap({ UIColor(composerHex: $0) }),\n       let border = theme.projectBorder.flatMap({ UIColor(composerHex: $0) }) {\n      slubLayout.projectPalette = SlubProjectFieldPalette(\n        surface: surface, border: border,\n        active: theme.projectActive.flatMap({ UIColor(composerHex: $0) }) ?? textView.textColor ?? .label\n      )\n    } else {\n      slubLayout.projectPalette = nil\n    }\n    tintColor = UIColor.systemBlue"
+        },
+        {
+          "before": "    let fittedHeight = textView.sizeThatFits(CGSize(width: bounds.width, height: .greatestFiniteMagnitude)).height\n      - textView.textContainerInset.top - textView.textContainerInset.bottom\n",
+          "after": "    let fittedHeight = textView.sizeThatFits(CGSize(width: bounds.width, height: .greatestFiniteMagnitude)).height\n      - textView.textContainerInset.top - textView.textContainerInset.bottom\n      + slubLayout.leadingSpace\n"
         }
       ]
     },
