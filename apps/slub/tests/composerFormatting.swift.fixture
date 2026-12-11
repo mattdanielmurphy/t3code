@@ -295,6 +295,54 @@ do {
 }
 print("Composer line-after-block measurement checks passed")
 
+do {
+  // UITextView draws the caret as tall as its line fragment. A block's first line at the start of the
+  // draft and its last line at the end carry the panel's edge space in their fragments, so the caret
+  // stuck out above or below the panel. It must stay on the line's text.
+  let value = "{A} Check the panel\n{a}last line of the block"
+  let ns = value as NSString
+  let tokens = [("{A}", false), ("{a}", true)].map { source, continuation in
+    [
+      "type": "project", "source": source, "label": continuation ? "" : "#A",
+      "start": ns.range(of: source).location, "end": NSMaxRange(ns.range(of: source)),
+      "projectId": "A", "projectBlockId": "first", "projectContinuation": continuation,
+    ] as [String: Any]
+  }
+  let tokenJson = String(data: try! JSONSerialization.data(withJSONObject: tokens), encoding: .utf8)!
+  let view = T3ComposerEditorView()
+  let inset: CGFloat = 3
+  let lineHeight: CGFloat = 25
+  view.frame = CGRect(x: 0, y: 0, width: 300, height: 200)
+  view.setLineHeight(lineHeight)
+  view.setContentInsetVertical(inset)
+  view.setControlledDocumentJson(document(value, revision: 0, tokensJson: tokenJson))
+  view.layoutIfNeeded()
+  let editor = view.editor
+  let layout = editor.layoutManager as! SlubComposerLayout
+  editor.becomeFirstResponder()
+  let text = editor.text as NSString
+  let space = SlubComposerProjectFields.padding + SlubComposerProjectFields.gap
+  for (name, index, above) in [("first", NSMaxRange(text.range(of: "panel")), true), ("last", text.length, false)] {
+    let glyph = layout.glyphIndexForCharacter(at: min(index, text.length - 1))
+    let fragment = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).offsetBy(dx: 0, dy: inset)
+    let textTop = fragment.minY + (above ? space : 0)
+    let textBottom = fragment.maxY - (above ? 0 : space)
+    check(abs(textBottom - textTop - lineHeight) < 0.5, "The \(name) line's fragment \(fragment) lost its edge space")
+    // What iOS hands back for these lines: a caret as tall as the whole fragment.
+    let phone = layout.caretRect(CGRect(x: 10, y: fragment.minY, width: 2, height: fragment.height), at: index, insetTop: inset)
+    check(abs(phone.minY - textTop) < 0.5 && abs(phone.maxY - textBottom) < 0.5,
+          "The \(name) line's caret \(phone) should cover only its text, \(textTop)-\(textBottom)")
+    let caret = editor.caretRect(for: editor.position(from: editor.beginningOfDocument, offset: index)!)
+    check(caret.minY >= textTop - 0.5 && caret.maxY <= textBottom + 0.5,
+          "The editor's caret \(caret) on the \(name) line reaches into the panel's edge space, text \(textTop)-\(textBottom)")
+  }
+  // An ordinary caret is left alone.
+  let plain = CGRect(x: 10, y: 40, width: 2, height: 10)
+  check(layout.caretRect(plain, at: NSMaxRange(text.range(of: "panel")), insetTop: inset) == plain,
+        "A caret that does not span the line should stay as UITextView drew it")
+}
+print("Composer caret-in-block checks passed")
+
 
 do {
   // Hidden markers once used null glyphs, which sent TextKit's line breaker into an endless loop

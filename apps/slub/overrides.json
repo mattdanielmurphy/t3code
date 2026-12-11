@@ -6726,6 +6726,10 @@
         {
           "before": "    let fittedHeight = textView.sizeThatFits(CGSize(width: bounds.width, height: .greatestFiniteMagnitude)).height\n      - textView.textContainerInset.top - textView.textContainerInset.bottom\n",
           "after": "    let fittedHeight = textView.sizeThatFits(CGSize(width: bounds.width, height: .greatestFiniteMagnitude)).height\n      - textView.textContainerInset.top - textView.textContainerInset.bottom\n      + slubLayout.leadingSpace\n"
+        },
+        {
+          "before": "  override func deleteBackward() {\n",
+          "after": "  // Slub: a project block's edge lines carry the panel's spacing in their fragments; keep the caret on the text.\n  override func caretRect(for position: UITextPosition) -> CGRect {\n    let rect = super.caretRect(for: position)\n    guard let layout = layoutManager as? SlubComposerLayout else { return rect }\n    return layout.caretRect(rect, at: offset(from: beginningOfDocument, to: position), insetTop: textContainerInset.top)\n  }\n\n  override func deleteBackward() {\n"
         }
       ]
     },

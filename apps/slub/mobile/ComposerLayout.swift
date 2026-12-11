@@ -98,18 +98,40 @@ final class SlubComposerLayout: NSLayoutManager, NSLayoutManagerDelegate {
     lineFragmentUsedRect used: UnsafeMutablePointer<CGRect>, baselineOffset: UnsafeMutablePointer<CGFloat>,
     in container: NSTextContainer, forGlyphRange glyphs: NSRange
   ) -> Bool {
-    guard let first = blocks.first, let last = blocks.last else { return false }
-    let chars = characterRange(forGlyphRange: glyphs, actualGlyphRange: nil)
-    let edgeSpace = SlubComposerProjectFields.padding + SlubComposerProjectFields.gap
-    // TextKit drops paragraph spacing at the document edges.
-    let top = chars.location == 0 ? leadingSpace : 0
-    let bottom = last.contentEnd == textStorage?.length && NSMaxRange(chars) == last.contentEnd ? edgeSpace : 0
+    let (top, bottom) = edgeSpace(forLine: characterRange(forGlyphRange: glyphs, actualGlyphRange: nil))
     guard top > 0 || bottom > 0 else { return false }
     fragment.pointee.size.height += top + bottom
     used.pointee.origin.y += top
     used.pointee.size.height += bottom
     baselineOffset.pointee += top
     return true
+  }
+
+  /// Space a line's fragment carries above and below its text because a block opens or closes the
+  /// draft. TextKit drops paragraph spacing at the document edges, so the layout adds it here.
+  private func edgeSpace(forLine chars: NSRange) -> (top: CGFloat, bottom: CGFloat) {
+    guard let last = blocks.last else { return (0, 0) }
+    let top = chars.location == 0 ? leadingSpace : 0
+    let closesDraft = last.contentEnd == textStorage?.length && NSMaxRange(chars) == last.contentEnd
+    return (top, closesDraft ? SlubComposerProjectFields.padding + SlubComposerProjectFields.gap : 0)
+  }
+
+  /// UITextView draws the caret as tall as its line fragment, edge space included, so on a block's
+  /// first or last line it stuck out of the panel. Keeps a caret that spans the line to the line's text.
+  func caretRect(_ rect: CGRect, at characterIndex: Int, insetTop: CGFloat) -> CGRect {
+    guard !blocks.isEmpty, let textStorage, textStorage.length > 0 else { return rect }
+    let string = textStorage.string as NSString
+    // After a trailing newline the caret sits on the extra line, which carries no edge space.
+    if characterIndex >= string.length && string.character(at: string.length - 1) == 0x0A { return rect }
+    var lineGlyphs = NSRange()
+    let glyph = glyphIndexForCharacter(at: min(characterIndex, string.length - 1))
+    let fragment = lineFragmentRect(forGlyphAt: glyph, effectiveRange: &lineGlyphs).offsetBy(dx: 0, dy: insetTop)
+    let space = edgeSpace(forLine: characterRange(forGlyphRange: lineGlyphs, actualGlyphRange: nil))
+    let textTop = fragment.minY + space.top
+    let textBottom = fragment.maxY - space.bottom
+    guard space.top + space.bottom > 0, rect.minY < textTop - 0.5 || rect.maxY > textBottom + 0.5,
+          rect.minY <= textTop + 0.5, rect.maxY >= textBottom - 0.5 else { return rect }
+    return CGRect(x: rect.minX, y: textTop, width: rect.width, height: textBottom - textTop)
   }
 
   struct ProjectPanel {
