@@ -98,30 +98,27 @@ enum SlubComposerProjectFields {
   }
 }
 
+// No favicon: projects' favicons are often SVG, which UIImage cannot draw, so the chip shows the title only.
 final class SlubProjectChipAttachment: ComposerTextAttachment {
   private let title: NSAttributedString
-  private let icon: UIImage?
   private let arrow: UIImage?
   private let palette: SlubProjectFieldPalette
-  private let iconSide: CGFloat
   private let lineHeight: CGFloat
   private let padding: CGFloat = 6
   private let gap: CGFloat = 4
   private let baseline: CGFloat
   private var rendered: (width: CGFloat, image: UIImage)?
 
-  init(token: ComposerTokenPayload, icon: UIImage?, font: UIFont, color: UIColor, palette: SlubProjectFieldPalette) {
+  init(token: ComposerTokenPayload, font: UIFont, color: UIColor, palette: SlubProjectFieldPalette) {
     let paragraph = NSMutableParagraphStyle()
     paragraph.lineBreakMode = .byTruncatingMiddle
     self.title = NSAttributedString(string: token.label, attributes: [
       .font: font, .foregroundColor: color, .paragraphStyle: paragraph,
     ])
-    self.icon = icon
     self.arrow = UIImage(systemName: "arrow.up.forward", withConfiguration:
       UIImage.SymbolConfiguration(pointSize: font.pointSize * 0.76, weight: .medium)
     )?.withTintColor(color, renderingMode: .alwaysOriginal)
     self.palette = palette
-    self.iconSide = font.pointSize
     let height = ceil(font.ascender - font.descender) + 2
     self.lineHeight = height
     self.baseline = font.ascender - height + 1
@@ -130,7 +127,6 @@ final class SlubProjectChipAttachment: ComposerTextAttachment {
 
   required init?(coder: NSCoder) { nil }
 
-  private var iconSpace: CGFloat { icon == nil ? 0 : iconSide + gap }
   private var arrowSpace: CGFloat { arrow.map { $0.size.width + gap } ?? 0 }
 
   override func attachmentBounds(
@@ -138,7 +134,7 @@ final class SlubProjectChipAttachment: ComposerTextAttachment {
     glyphPosition position: CGPoint, characterIndex charIndex: Int
   ) -> CGRect {
     if token.projectContinuation == true { return .zero }
-    let desired = ceil(padding * 2 + iconSpace + title.size().width + arrowSpace)
+    let desired = ceil(padding * 2 + title.size().width + arrowSpace)
     let width = min(desired, max(0, lineFrag.width - (textContainer?.lineFragmentPadding ?? 0) * 2))
     return CGRect(x: 0, y: baseline, width: width, height: lineHeight)
   }
@@ -157,14 +153,11 @@ final class SlubProjectChipAttachment: ComposerTextAttachment {
       palette.border.setStroke()
       shape.lineWidth = strokeWidth
       shape.stroke()
-      if let icon {
-        icon.draw(in: CGRect(x: padding, y: (rect.height - iconSide) / 2, width: iconSide, height: iconSide))
-      }
       if let arrow {
         arrow.draw(at: CGPoint(x: rect.width - padding - arrow.size.width, y: (rect.height - arrow.size.height) / 2))
       }
       title.draw(in: CGRect(
-        x: padding + iconSpace, y: 1, width: max(0, rect.width - padding * 2 - iconSpace - arrowSpace),
+        x: padding, y: 1, width: max(0, rect.width - padding * 2 - arrowSpace),
         height: rect.height - 2
       ))
     }

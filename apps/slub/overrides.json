@@ -6717,7 +6717,7 @@
         },
         {
           "before": "    let image = renderChip(\n      label: token.label,",
-          "after": "    if token.type == \"project\", let palette = slubLayout.projectPalette {\n      let attachment = SlubProjectChipAttachment(token: token, icon: icon, font: chipFont, color: color, palette: palette)\n      var attributes = baseAttributes()\n      attributes[.attachment] = attachment\n      return NSAttributedString(string: \"\\u{fffc}\", attributes: attributes)\n    }\n    let image = renderChip(\n      label: token.label,"
+          "after": "    if token.type == \"project\", let palette = slubLayout.projectPalette {\n      let attachment = SlubProjectChipAttachment(token: token, font: chipFont, color: color, palette: palette)\n      var attributes = baseAttributes()\n      attributes[.attachment] = attachment\n      return NSAttributedString(string: \"\\u{fffc}\", attributes: attributes)\n    }\n    let image = renderChip(\n      label: token.label,"
         },
         {
           "before": "    tintColor = UIColor.systemBlue",
