@@ -328,18 +328,24 @@ do {
     let textTop = fragment.minY + (above ? space : 0)
     let textBottom = fragment.maxY - (above ? 0 : space)
     check(abs(textBottom - textTop - lineHeight) < 0.5, "The \(name) line's fragment \(fragment) lost its edge space")
-    // What iOS hands back for these lines: a caret as tall as the whole fragment.
-    let phone = layout.caretRect(CGRect(x: 10, y: fragment.minY, width: 2, height: fragment.height), at: index, insetTop: inset)
-    check(abs(phone.minY - textTop) < 0.5 && abs(phone.maxY - textBottom) < 0.5,
-          "The \(name) line's caret \(phone) should cover only its text, \(textTop)-\(textBottom)")
+    // What iOS hands back for these lines (seen on the simulator): as tall as the whole fragment on the
+    // first line, and line-height tall but against the fragment's bottom on the last.
+    let tall = CGRect(x: 10, y: fragment.minY, width: 2, height: fragment.height)
+    let low = CGRect(x: 10, y: fragment.maxY - lineHeight, width: 2, height: lineHeight)
+    for phone in [tall, low].map({ layout.caretRect($0, at: index, insetTop: inset) }) {
+      check(abs(phone.minY - textTop) < 0.5 && abs(phone.maxY - textBottom) < 0.5,
+            "The \(name) line's caret \(phone) should cover only its text, \(textTop)-\(textBottom)")
+    }
     let caret = editor.caretRect(for: editor.position(from: editor.beginningOfDocument, offset: index)!)
     check(caret.minY >= textTop - 0.5 && caret.maxY <= textBottom + 0.5,
           "The editor's caret \(caret) on the \(name) line reaches into the panel's edge space, text \(textTop)-\(textBottom)")
   }
-  // An ordinary caret is left alone.
-  let plain = CGRect(x: 10, y: 40, width: 2, height: 10)
-  check(layout.caretRect(plain, at: NSMaxRange(text.range(of: "panel")), insetTop: inset) == plain,
-        "A caret that does not span the line should stay as UITextView drew it")
+  // A caret already on the text, or one from another line, is left alone.
+  let first = layout.lineFragmentRect(forGlyphAt: 0, effectiveRange: nil).offsetBy(dx: 0, dy: inset)
+  for plain in [CGRect(x: 10, y: first.minY + space + 2, width: 2, height: 10), CGRect(x: 10, y: first.maxY + 4, width: 2, height: 20)] {
+    check(layout.caretRect(plain, at: NSMaxRange(text.range(of: "panel")), insetTop: inset) == plain,
+          "Caret \(plain) should stay as UITextView drew it")
+  }
 }
 print("Composer caret-in-block checks passed")
 

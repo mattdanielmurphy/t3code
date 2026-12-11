@@ -116,8 +116,9 @@ final class SlubComposerLayout: NSLayoutManager, NSLayoutManagerDelegate {
     return (top, closesDraft ? SlubComposerProjectFields.padding + SlubComposerProjectFields.gap : 0)
   }
 
-  /// UITextView draws the caret as tall as its line fragment, edge space included, so on a block's
-  /// first or last line it stuck out of the panel. Keeps a caret that spans the line to the line's text.
+  /// On a block's first or last line UITextView places the caret against the whole line fragment, edge
+  /// space included: as tall as the fragment on the first line, at its bottom on the last. Either way it
+  /// stuck out of the panel. Fits the caret to the line's text instead.
   func caretRect(_ rect: CGRect, at characterIndex: Int, insetTop: CGFloat) -> CGRect {
     guard !blocks.isEmpty, let textStorage, textStorage.length > 0 else { return rect }
     let string = textStorage.string as NSString
@@ -129,9 +130,12 @@ final class SlubComposerLayout: NSLayoutManager, NSLayoutManagerDelegate {
     let space = edgeSpace(forLine: characterRange(forGlyphRange: lineGlyphs, actualGlyphRange: nil))
     let textTop = fragment.minY + space.top
     let textBottom = fragment.maxY - space.bottom
-    guard space.top + space.bottom > 0, rect.minY < textTop - 0.5 || rect.maxY > textBottom + 0.5,
-          rect.minY <= textTop + 0.5, rect.maxY >= textBottom - 0.5 else { return rect }
-    return CGRect(x: rect.minX, y: textTop, width: rect.width, height: textBottom - textTop)
+    // Only a caret on this line, and only when it leaves the text.
+    guard space.top + space.bottom > 0, rect.maxY > fragment.minY, rect.minY < fragment.maxY,
+          rect.minY < textTop - 0.5 || rect.maxY > textBottom + 0.5 else { return rect }
+    let height = min(rect.height, textBottom - textTop)
+    let y = min(max(rect.minY, textTop), textBottom - height)
+    return CGRect(x: rect.minX, y: y, width: rect.width, height: height)
   }
 
   struct ProjectPanel {
