@@ -754,3 +754,19 @@ Matt: mockups are hard to judge (wrong zoom, wrong window size). He wants a seco
 **Take:** strong, and cheap because the web lane already exists. A second lane (`~/.slub/web/alpha`) served to one extra window gives real threads at real size with no second server. Its own storage keeps alpha bugs out of the stable window. Risk: alpha code talks to the live server, so a bad alpha build could still send a wrong action on real threads; keep alpha work to looks and layout unless told otherwise. Needs one full app update to install. Desktop only.
 
 **Status:** being built 2026-12-08. Redesign rounds so far (2026-12-07/08): slub then heather picked from browser-drawn textures, then rejected as unlike the icons; real Blender cloth at icon detail shown as a full-screen render. The redesign continues in the alpha window.
+
+## 2026-12-11 · iPhone composer: hide Markdown markers, and make `#project` blocks look like their own field
+
+Matt (dictated on iPhone): "markdown bolding and italics need to hide their asterisks in the editor. Should be WYSIWYG where if you move the cursor into a word wrapped with asterisks etc the asterisks appear. Also I really don't like the '#project' implementation. It's really simple and cheap. It should be really clear when I'm typing in one of the special "fields" that will go to another agent than the current thread, differentiate clear[ly] in the UI like we do on desktop."
+
+**Take (markers):** right, and it became visible on 2026-12-10 when the Slub keyboard's Bold and Italic buttons started wrapping text in asterisks. The composer already draws the bold and italic; it just leaves the markers showing. Hiding them unless the cursor touches the span is the standard live-preview pattern (Obsidian, Bear) and stays inside the native editor. Risk: the cursor and backspace must still behave sensibly around hidden characters.
+
+**Take (`#project`):** fair. The iPhone version is a plain `#name` text chip with a "↳" on continuation lines, so nothing says "this part leaves the thread". Desktop has the project icon in a pill and a rule down the side of the block. The iPhone should go further than desktop because the screen is small: a tinted panel behind the whole block, a stronger edge while the cursor is in it, the project icon in the chip.
+
+**Status:** both being built 2026-12-11.
+
+## 2026-12-11 · Dictation heard "stalk Texas speech" for "stock text to speech"
+
+Matt: "stalk Texas speech = stock text to speech; bad dictation".
+
+**Take:** a one-off Whisper mishearing of an uncommon phrase said fast. Cheap fix: add "text to speech" to the dictation custom words with the alias "Texas speech", so the phrase is in Whisper's vocabulary hint and the alias is rewritten. "Stalk" for "stock" can't be aliased safely because it is a real word. Not worth a code change unless mishearings of ordinary phrases keep showing up; then the better tool is a short "recent corrections" list fed into the prompt.
