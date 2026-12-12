@@ -15,6 +15,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { AppRoot } from "../../web/src/AppRoot";
 import "../../web/src/components/ChatView";
 import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
+import appCss from "../../web/src/index.css?inline";
 import { appAtomRegistry } from "../../web/src/rpc/atomRegistry";
 import { getRouter } from "../../web/src/router";
 import {
@@ -183,6 +184,30 @@ const sentMessages = () =>
   dispatchedCommands().filter((command) => command.type === "message.dispatch");
 
 const waitForConfirmation = () => new Promise((resolve) => setTimeout(resolve, 1100));
+
+it("keeps the submit button visible while typing an answer in the reply form", async () => {
+  const style = document.createElement("style");
+  style.textContent = appCss;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
+  await page.viewport(1280, 900);
+  const { app, environment, shellRpc } = await openThreadWithQuestion("question-form");
+  await using _app = app;
+  using _environment = environment;
+  using _shellRpc = shellRpc;
+  const answer = page.getByRole("textbox", { name: "Other answer for: Which format?" });
+  const submit = page.getByRole("button", { name: "Submit message" });
+  await expect.element(submit).toBeVisible();
+  await userEvent.click(answer);
+  await userEvent.keyboard("Plain text");
+  await expect.element(answer).toHaveFocus();
+  await expect.element(submit).toBeVisible();
+  await userEvent.click(submit);
+  await vi.waitFor(() => expect(sentMessages()).toHaveLength(1));
+  expect(sentMessages()[0]).toMatchObject({
+    context: { questionAnswers: [{ questionId: "format", text: "Plain text", skipped: false }] },
+  });
+});
 
 it("Send anyway sends the typed message and skips the open question", async () => {
   const { app, environment, shellRpc } = await openThreadWithQuestion("question-send");

@@ -32,6 +32,15 @@ await NodeFSP.cp(
 );
 
 const client = NodePath.resolve(app, "apps/server/dist/client");
+for (const [name, license] of [
+  ["@echogarden/flite-wasi", "COPYING"],
+  ["@bjorn3/browser_wasi_shim", "LICENSE-MIT"],
+] as const) {
+  await NodeFSP.copyFile(
+    NodePath.resolve(slub, "node_modules", name, license),
+    NodePath.resolve(app, "apps/desktop/resources", name.split("/")[1] + "-LICENSE.txt"),
+  );
+}
 await buildWebClient(client, {
   stamp: buildStamp(repo),
   commit: buildCommit(repo),

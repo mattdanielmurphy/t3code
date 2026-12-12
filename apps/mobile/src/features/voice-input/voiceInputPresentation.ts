@@ -1,7 +1,7 @@
-import type { VoiceInputState } from "@t3tools/client-runtime/voice-input";
 import { msg } from "gt-react-native";
 
 import { m, type MessageResolver } from "../../i18n/messages";
+import type { MobileVoiceInputState } from "./voiceInputSession";
 
 export type VoiceComposerPresentation = {
   readonly leadingAction: "cancel" | null;
@@ -13,7 +13,7 @@ export type VoiceComposerPresentation = {
 };
 
 export function resolveVoiceComposerPresentation(
-  state: VoiceInputState,
+  state: MobileVoiceInputState,
   elapsedSeconds: number,
   resolve: MessageResolver = m,
 ): VoiceComposerPresentation {
@@ -24,7 +24,7 @@ export function resolveVoiceComposerPresentation(
         trailingAction: "mic",
         showsSend: true,
         statusKind: null,
-        statusLabel: null,
+        statusLabel: state.stoppedUnexpectedly ? resolve(msg("Dictation stopped")) : null,
         confirmationEnabled: false,
       };
     case "error":
@@ -63,7 +63,7 @@ export function resolveVoiceComposerPresentation(
     case "transcribing":
     case "post-processing":
       return {
-        leadingAction: "cancel",
+        leadingAction: state.stoppedUnexpectedly ? null : "cancel",
         trailingAction: "confirm",
         showsSend: false,
         statusKind: "active",

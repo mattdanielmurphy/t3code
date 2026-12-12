@@ -126,6 +126,23 @@
       "keywords": ["ChatGPT", "Dot", "Hootie", "browser guest"]
     },
     {
+      "id": "thread-voice",
+      "name": "Hands-free calls in a Mac thread",
+      "summary": "Start a call on an existing thread with this Mac’s local speech model. Pauses or Your Turn queue a text turn without touching the draft. Speaking again interrupts playback. Closing the call releases audio and leaves accepted work running.",
+      "area": "Desktop chat header and local speech",
+      "files": [
+        "ThreadVoiceButton.tsx",
+        "threadVoice.ts",
+        "threadVoiceAudio.ts",
+        "threadVoiceReply.ts",
+        "threadVoice.worker.ts",
+        "threadVoiceSynthesis.ts",
+        "overrides/pcmWorklet.ts"
+      ],
+      "upstream": ["apps/web/src/components/ChatView.tsx", "apps/web/src/speech/pcmWorklet.ts"],
+      "keywords": ["live voice", "hands-free", "barge-in", "Your Turn"]
+    },
+    {
       "id": "chatgpt-voice",
       "name": "ChatGPT Voice panel on Mac",
       "summary": "Opens ChatGPT in a dedicated panel from the toolbar or macOS app menu. Sign-in lives in a persistent browser profile. Hiding keeps the page and an ongoing call open, while closing the page releases the microphone and turns off preloading. After first use, Slub warms the page at idle on later launches. The panel can open ChatGPT in the default browser if the embedded page fails.",
@@ -1021,7 +1038,7 @@
     {
       "id": "selection-comment-composer",
       "name": "Selection comments reuse the prompt editor and paste screenshots",
-      "summary": "Selected assistant text offers a light Comment affordance. Clicking it or typing opens the shared prompt editor under the selected text. One editor is visible while commenting. Screenshots are staged with the comment and added to the thread draft on save. The thread composer also folds while a Design Studio option comment is open. The desktop thread composer folds while reading and lifts its controls on hover, including while reading inline design rounds.",
+      "summary": "Selected assistant text offers a light Comment affordance. Clicking it or typing opens the shared prompt editor under the selected text. One editor is visible while commenting. Screenshots are staged with the comment and added to the thread draft on save. The thread composer also folds while a Design Studio option comment is open. The desktop thread composer keeps its controls visible and grows as the draft wraps or adds lines.",
       "area": "Selection comments and desktop composer",
       "files": ["CitationComposer.tsx", "overrides/composerFolding.css"],
       "upstream": [

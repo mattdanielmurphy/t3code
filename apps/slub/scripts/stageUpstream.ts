@@ -166,6 +166,10 @@ export function stageUpstream(
   NodeFS.mkdirSync(NodePath.join(destination, "apps"), { recursive: true });
   NodeFS.mkdirSync(NodePath.join(destination, "apps/slub"), { recursive: true });
   if (kind === "mobile") {
+    linkDependencies(
+      NodePath.join(slub, "node_modules"),
+      NodePath.join(destination, "apps/slub/node_modules"),
+    );
     for (const name of NodeFS.readdirSync(slub)) {
       if (
         name.endsWith("Contract.ts") ||

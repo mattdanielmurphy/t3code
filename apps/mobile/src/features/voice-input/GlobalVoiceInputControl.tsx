@@ -19,7 +19,11 @@ import { AppText as Text } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { useAndroidControlSizing } from "../../components/ui/useAndroidControlSizing";
 import { cn } from "../../lib/cn";
-import { CompactVoiceWaveform, DictationElapsedTime } from "./ComposerDictationControl";
+import {
+  CompactVoiceWaveform,
+  ComposerDictationError,
+  DictationElapsedTime,
+} from "./ComposerDictationControl";
 import { useGlobalVoiceInput } from "./VoiceInputProvider";
 import { resolveVoiceComposerPresentation } from "./voiceInputPresentation";
 
@@ -44,7 +48,7 @@ export function GlobalVoiceInputControl(props: { readonly children: ReactNode })
     resolveMessage,
   );
   const visible =
-    presentation.statusLabel !== null &&
+    (presentation.statusLabel !== null || voice.state.stoppedUnexpectedly) &&
     !(voice.ownerKey && voice.focusedOwners.has(voice.ownerKey));
   // A pill that reappears starts collapsed.
   if (!visible && expanded) setExpanded(false);
@@ -105,6 +109,23 @@ function EdgeDictationPill(props: {
   const isError = phase === "error";
   const openSettings = isError && voice.state.errorAction === "settings";
   const label = voice.label ?? gt("Draft", { $context: "noun, the draft being dictated into" });
+
+  if (voice.state.stoppedUnexpectedly) {
+    return (
+      <View pointerEvents="box-none" className="absolute inset-0">
+        <View
+          className="absolute overflow-hidden rounded-xl border border-border bg-card shadow-md"
+          style={{ bottom, right: insets.right + 12, width: expandedWidth }}
+        >
+          <ComposerDictationError
+            state={voice.state}
+            onDismiss={voice.cancel}
+            onRetry={() => void voice.session.retry()}
+          />
+        </View>
+      </View>
+    );
+  }
 
   return (
     <View pointerEvents="box-none" className="absolute inset-0">

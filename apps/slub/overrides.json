@@ -3051,7 +3051,7 @@
         },
         {
           "before": "            <ComposerPromptLengthValidation\n",
-          "after": "            {canOperateThread && !isComposerCollapsedMobile && !activePendingProgress ? (\n              <AmbiguityReview\n                key={composerDraftTargetKey}\n                draft={prompt}\n                environmentId={environmentId}\n                apply={(start, end, replacement, excerpt) =>\n                  applyPromptReplacementStable(start, end, replacement, { expectedText: excerpt })\n                }\n              />\n            ) : null}\n            <ComposerPromptLengthValidation\n"
+          "after": "            {canOperateThread && !isComposerCollapsedMobile && !activePendingProgress ? (\n              <AmbiguityReview\n                key={composerDraftTargetKey}\n                draft={prompt}\n                environmentId={environmentId}\n                showWhenUnavailable={compactDesktopComposer}\n                apply={(start, end, replacement, excerpt) =>\n                  applyPromptReplacementStable(start, end, replacement, { expectedText: excerpt })\n                }\n              />\n            ) : null}\n            <ComposerPromptLengthValidation\n"
         },
         {
           "before": "  const prompt = composerDraft.prompt;\n",
@@ -3075,7 +3075,7 @@
         },
         {
           "before": "  const [isComposerFocused, setIsComposerFocused] = useState(false);",
-          "after": "  const [isComposerFocused, setIsComposerFocused] = useState(false);\n  const [desktopComposerInteraction, setDesktopComposerInteraction] = useState<\"resting\" | \"peek\" | \"editing\">(\"resting\");\n  const peekDesktopComposer = () => setDesktopComposerInteraction((mode) => mode === \"resting\" ? \"peek\" : mode);\n  const [citationEditorOpen, setCitationEditorOpen] = useState(false);\n  const setCitationEditorOpenStable = useStableCallback((open: boolean) => {\n    setCitationEditorOpen(open);\n    if (!open && citationEditorOpen) peekDesktopComposer();\n  });"
+          "after": "  const [isComposerFocused, setIsComposerFocused] = useState(false);\n  const [citationEditorOpen, setCitationEditorOpen] = useState(false);\n  const compactDesktopComposer = !isMobileViewport && routeKind === \"server\" && !forceExpandedOnMobile;"
         },
         {
           "before": "  const showCollapsedMobilePromptRow = isComposerCollapsedMobile;",
@@ -3086,20 +3086,12 @@
           "after": "  const addCitationImagesStable = useStableCallback((images: File[]) => {\n    void addComposerAttachments(images, { selection: composerEditorRef.current?.readSelectionRange() ?? { start: promptRef.current.length, end: promptRef.current.length } });\n  });\n  const submitCitationAndSendStable = useStableCallback((images?: File[]) => {\n    if (!images?.length) return submitCitationAndSend();\n    const target = attachmentTargetKey;\n    void addComposerAttachments(images, { selection: composerEditorRef.current?.readSelectionRange() ?? { start: promptRef.current.length, end: promptRef.current.length } }).then((attached) => {\n      if (attached && composerMountedRef.current && target === attachmentTargetKeyRef.current) {\n        submitCitationAfterImages();\n      }\n    });\n    return true;\n  });\n  const submitCitationAfterImages = useStableCallback(submitCitationAndSend);"
         },
         {
-          "before": "    if (!isMobileViewport || mobileComposerExpandInFlightRef.current) {",
-          "after": "    if (mobileComposerExpandInFlightRef.current) {"
-        },
-        {
-          "before": "      setIsComposerFocused(false);\n    });",
-          "after": "      setIsComposerFocused(false);\n      setDesktopComposerInteraction(\"resting\");\n    });"
-        },
-        {
           "before": "      data-chat-composer-form=\"true\"",
-          "after": "      data-chat-composer-form=\"true\"\n      data-slub-commenting={citationEditorOpen || undefined}\n      data-slub-composer-fold={\n        !isMobileViewport && routeKind === \"server\" && !forceExpandedOnMobile &&\n        !projectSelectionRequired && pendingUserInputs.length === 0 &&\n        !isEditingQueuedMessage && speechInput.state.phase === \"idle\"\n          ? isComposerFocused ? desktopComposerInteraction : \"resting\"\n          : undefined\n      }\n      onPointerDownCapture={(event) => {\n        if (event.target instanceof Element && event.target.closest('[data-chat-composer-main-surface]')) {\n          peekDesktopComposer();\n        }\n      }}\n      onInputCapture={(event) => {\n        if (event.target instanceof Element && event.target.closest('[data-testid=\"composer-editor\"]')) {\n          setDesktopComposerInteraction(\"editing\");\n        }\n      }}"
+          "after": "      data-chat-composer-form=\"true\"\n      data-slub-commenting={citationEditorOpen || undefined}\n      data-slub-compact-composer={compactDesktopComposer || undefined}"
         },
         {
           "before": "                    onCitationSubmitAndSend={submitCitationAndSendStable}",
-          "after": "                    onCitationSubmitAndSend={submitCitationAndSendStable}\n                    onCitationAttachImages={addCitationImagesStable}\n                    onCitationOpenChange={setCitationEditorOpenStable}"
+          "after": "                    onCitationSubmitAndSend={submitCitationAndSendStable}\n                    onCitationAttachImages={addCitationImagesStable}\n                    onCitationOpenChange={setCitationEditorOpen}"
         },
         {
           "before": "        <ComposerSurface.Main\n",
@@ -3118,20 +3110,12 @@
           "after": "      onFocusCapture={(event) => {\n        const activeElement = event.target;\n        if (!event.currentTarget.contains(activeElement)) return;"
         },
         {
-          "before": "    setIsComposerModelPickerOpen(true);\n  };\n  const openModelPickerStable",
-          "after": "    peekDesktopComposer();\n    setIsComposerFocused(true);\n    setIsComposerModelPickerOpen(true);\n  };\n  const openModelPickerStable"
-        },
-        {
           "before": "      citeAssistantText: (citation, sourceAnchor) =>\n        insertComposerTextStable(",
           "after": "      citeAssistantText: (citation, sourceAnchor) =>\n        pendingUserInputs.length === 0 && insertComposerTextStable("
         },
         {
           "before": "import { ComposerSurface } from \"./ComposerSurface\";",
           "after": "import \"../../../../slub/overrides/composerFolding.css\";\nimport { ComposerSurface } from \"./ComposerSurface\";"
-        },
-        {
-          "before": "    const inserted = insertComposerText(text, \"end\", options);\n    if (inserted && isComposerCollapsedMobile)",
-          "after": "    const inserted = insertComposerText(text, \"end\", options);\n    if (inserted) setDesktopComposerInteraction(\"editing\");\n    if (inserted && isComposerCollapsedMobile)"
         },
         {
           "before": "          <div className=\"surface-glass rounded-2xl border border-border/50 px-3 py-1 text-xs text-muted-foreground\">\n            {gt(\"Commenting on selected text\")}",
@@ -4673,7 +4657,7 @@
     },
     {
       "upstream": "apps/mobile/src/features/voice-input/VoiceInputProvider.tsx",
-      "blob": "882191260a8cdb0ade070c3e9ad8640eea595fd6",
+      "blob": "bb93c73d1a0d0d40166a5cdb2b01be6c882c9adf",
       "reason": "Durable voice recording recovery without losing audio",
       "edits": [
         {
@@ -4720,7 +4704,7 @@
     },
     {
       "upstream": "apps/mobile/src/features/voice-input/voiceInputSession.ts",
-      "blob": "40e233d1e0d05e5059963d79ceec30ac97b622e5",
+      "blob": "2cede43339efec4545a4bd3bbf392a785d8b0fc8",
       "reason": "Durable voice recording recovery without losing audio",
       "edits": [
         {
@@ -5020,6 +5004,14 @@
       "blob": "77a98aa69d5acea3949b9f722fd80ce65ff312b4",
       "reason": "Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.",
       "edits": [
+        {
+          "before": "import { ChatHeader } from \"./chat/ChatHeader\";",
+          "after": "import { ChatHeader } from \"./chat/ChatHeader\";\nimport { ThreadVoiceButton } from \"../../../slub/ThreadVoiceButton\";"
+        },
+        {
+          "before": "            <ChatHeader\n              activeThreadEnvironmentId={activeThread.environmentId}",
+          "after": "            {isElectron && !backgroundThread && !rightPanelMaximized && serverThread && canOperateThread ? (\n              <ThreadVoiceButton key={routeThreadKey} environmentId={serverThread.environmentId} threadId={serverThread.id} title={serverThread.title} runtimeMode={serverThread.runtimeMode} interactionMode={serverThread.interactionMode} />\n            ) : null}\n            <ChatHeader\n              activeThreadEnvironmentId={activeThread.environmentId}"
+        },
         {
           "before": "            data-chat-header",
           "after": "            id=\"chat-header\"\n            role=\"group\"\n            aria-label=\"Chat header\"\n            data-chat-header"
@@ -6393,7 +6385,7 @@
     },
     {
       "upstream": "apps/mobile/src/features/voice-input/useVoiceInputController.ts",
-      "blob": "98188b0becdc8d3772b1dd0d58344aa04560aae4",
+      "blob": "e2f1bb217611d28e78631922764d8d0fbff52d8f",
       "reason": "Stream opt-in Deepgram dictation from Slub Code",
       "edits": [
         {
@@ -6404,7 +6396,7 @@
     },
     {
       "upstream": "apps/mobile/src/features/voice-input/ComposerDictationControl.tsx",
-      "blob": "6119137ef8e79cffe546154d9159f4159750a869",
+      "blob": "0dce5c5e58aaf7dea64ba089eb3cb497af167653",
       "reason": "Stream opt-in Deepgram dictation from Slub Code",
       "edits": [
         {
@@ -6419,7 +6411,7 @@
     },
     {
       "upstream": "apps/mobile/src/features/threads/ThreadComposer.tsx",
-      "blob": "351316bf6e67b9c84d75ac9e9f38b1b2870d3f3f",
+      "blob": "682eca2ee0a97fcc5a8dac3466d4642156054659",
       "reason": "Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing",
       "edits": [
         {
@@ -6466,7 +6458,7 @@
     },
     {
       "upstream": "apps/mobile/src/features/issues/IssueCommentComposer.tsx",
-      "blob": "46082efd89dec564f2e3036595cfd6e85e2fab43",
+      "blob": "ec9965cfc6e8fef10a9b2e4f67fcbf2d929f8b5b",
       "reason": "Stream opt-in Deepgram dictation from Slub Code",
       "edits": [
         {
@@ -6477,7 +6469,7 @@
     },
     {
       "upstream": "apps/mobile/src/features/settings/components/ScheduledTaskPromptField.tsx",
-      "blob": "b788d829220ccf61822a74fbb6e8965bdf670a18",
+      "blob": "f99134009b44e5db99f5ea24341d0d20ba099198",
       "reason": "Stream opt-in Deepgram dictation from Slub Code",
       "edits": [
         {
@@ -6555,7 +6547,7 @@
     {
       "upstream": "apps/mobile/src/features/threads/thread-list-v2-items.tsx",
       "blob": "c6b0f0d5352116ac7afca636024e4808c656bc7f",
-      "reason": "Give iPhone threads and drafts spacious cards with larger titles",
+      "reason": "Give iPhone threads and drafts spacious cards with larger titles and 48-point project icons",
       "edits": [
         {
           "before": "import {\n  ProviderIcon,\n  ProviderInstanceIcon,\n  providerInstanceNameLabel,\n} from \"../../components/ProviderIcon\";",
@@ -6575,15 +6567,15 @@
         },
         {
           "before": "interface StatusLabel {",
-          "after": "const USE_IPHONE_THREAD_CARDS = Platform.OS === \"ios\" && !Platform.isPad;\nconst IPHONE_CARD_CLASS_NAME = \"bg-card\";\nconst IPHONE_CARD_CONTENT_CLASS_NAME = \"min-h-[96px] justify-center px-4 py-4\";\nconst IPHONE_CARD_CONTAINER_STYLE = {\n  marginHorizontal: 16,\n  marginBottom: 10,\n  borderRadius: 16,\n  overflow: \"hidden\",\n} as const;\n\ninterface StatusLabel {"
+          "after": "const USE_IPHONE_THREAD_CARDS = Platform.OS === \"ios\" && !Platform.isPad;\nconst IPHONE_CARD_PROJECT_ICON_SIZE = 48;\nconst IPHONE_CARD_CLASS_NAME = \"bg-card\";\nconst IPHONE_CARD_CONTENT_CLASS_NAME = \"min-h-[96px] justify-center px-4 py-4\";\nconst IPHONE_CARD_CONTAINER_STYLE = {\n  marginHorizontal: 16,\n  marginBottom: 10,\n  borderRadius: 16,\n  overflow: \"hidden\",\n} as const;\n\ninterface StatusLabel {"
         },
         {
           "before": "  const titleTypography = useScaledTextRole(\"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const dormant = useSwipeRowDormant(props.activationKey);",
-          "after": "  const phoneCard = USE_IPHONE_THREAD_CARDS && props.pane !== \"sidebar\";\n  const titleTypography = useScaledTextRole(phoneCard ? \"headline\" : \"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const dormant = useSwipeRowDormant(props.activationKey);"
+          "after": "  const phoneCard = USE_IPHONE_THREAD_CARDS && props.pane !== \"sidebar\";\n  const titleTypography = useScaledTextRole(phoneCard ? \"headline\" : \"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = phoneCard\n    ? IPHONE_CARD_PROJECT_ICON_SIZE\n    : titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const dormant = useSwipeRowDormant(props.activationKey);"
         },
         {
           "before": "  const titleTypography = useScaledTextRole(\"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const gt = useGT();",
-          "after": "  const phoneCard = USE_IPHONE_THREAD_CARDS && props.pane !== \"sidebar\";\n  const titleTypography = useScaledTextRole(phoneCard ? \"headline\" : \"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const gt = useGT();"
+          "after": "  const phoneCard = USE_IPHONE_THREAD_CARDS && props.pane !== \"sidebar\";\n  const titleTypography = useScaledTextRole(phoneCard ? \"headline\" : \"body\");\n  const metadataTypography = useScaledTextRole(\"label\");\n  const projectIconSize = phoneCard\n    ? IPHONE_CARD_PROJECT_ICON_SIZE\n    : titleTypography.fontSize * 1.25 * fontScale;\n  const machineIconSize = metadataTypography.fontSize * fontScale;\n  // Android's nonlinear system text scaling can differ from the fontScale estimate.\n  const [androidTitleLineHeight, setTitleLineHeight] = useState(\n    titleTypography.lineHeight * fontScale,\n  );\n  const titleLineHeight =\n    Platform.OS === \"android\" ? androidTitleLineHeight : titleTypography.lineHeight * fontScale;\n  const gt = useGT();"
         },
         {
           "before": "            \"flex-1 text-base font-t3-medium\",",
@@ -6644,6 +6636,22 @@
         {
           "before": "              numberOfLines={1}\n            >\n              {thread.title}",
           "after": "              numberOfLines={phoneCard ? 2 : 1}\n            >\n              {thread.title}"
+        },
+        {
+          "before": "  const titleTextInset = props.project ? projectIconSize + 8 : 0;\n  const rowContent = (\n    <>\n      <View className=\"flex-row items-start gap-2\">\n        {props.project ? (\n          <View className=\"justify-center\" style={{ height: titleLineHeight }}>\n            <ProjectFavicon\n              environmentId={pendingTask.environmentId}\n              faviconPath={props.project.faviconPath}\n              projectIcon={props.project.projectIcon}\n              size={projectIconSize}\n              projectTitle={props.project.title}\n              workspaceRoot={props.project.workspaceRoot}\n            />\n          </View>\n        ) : null}",
+          "after": "  const titleTextInset = props.project && !phoneCard ? projectIconSize + 8 : 0;\n  const projectIcon = props.project ? (\n    <ProjectFavicon\n      environmentId={pendingTask.environmentId}\n      faviconPath={props.project.faviconPath}\n      projectIcon={props.project.projectIcon}\n      size={projectIconSize}\n      projectTitle={props.project.title}\n      workspaceRoot={props.project.workspaceRoot}\n    />\n  ) : null;\n  const taskDetails = (\n    <>\n      <View className=\"flex-row items-start gap-2\">\n        {!phoneCard && projectIcon ? (\n          <View className=\"justify-center\" style={{ height: titleLineHeight }}>\n            {projectIcon}\n          </View>\n        ) : null}"
+        },
+        {
+          "before": "    </>\n  );\n\n  return (\n    <>\n      {props.showPendingDivider",
+          "after": "    </>\n  );\n  const rowContent = phoneCard && projectIcon ? (\n    <View className=\"flex-row items-center gap-3\">\n      {projectIcon}\n      <View className=\"min-w-0 flex-1\">{taskDetails}</View>\n    </View>\n  ) : (\n    taskDetails\n  );\n\n  return (\n    <>\n      {props.showPendingDivider"
+        },
+        {
+          "before": "  const titleTextInset = props.project ? projectIconSize + 8 : 0;\n  const cardContent = (\n    <>\n      <View className=\"flex-row items-start gap-2\">\n        {props.project ? (\n          <View className=\"justify-center\" style={{ height: titleLineHeight }}>\n            <ProjectFavicon\n              environmentId={thread.environmentId}\n              faviconPath={props.project.faviconPath}\n              projectIcon={props.project.projectIcon}\n              size={projectIconSize}\n              projectTitle={props.project.title}\n              workspaceRoot={props.project.workspaceRoot}\n            />\n          </View>\n        ) : null}",
+          "after": "  const titleTextInset = props.project && !phoneCard ? projectIconSize + 8 : 0;\n  const projectIcon = props.project ? (\n    <ProjectFavicon\n      environmentId={thread.environmentId}\n      faviconPath={props.project.faviconPath}\n      projectIcon={props.project.projectIcon}\n      size={projectIconSize}\n      projectTitle={props.project.title}\n      workspaceRoot={props.project.workspaceRoot}\n    />\n  ) : null;\n  const cardDetails = (\n    <>\n      <View className=\"flex-row items-start gap-2\">\n        {!phoneCard && projectIcon ? (\n          <View className=\"justify-center\" style={{ height: titleLineHeight }}>\n            {projectIcon}\n          </View>\n        ) : null}"
+        },
+        {
+          "before": "    </>\n  );\n\n  const fadedCardContent",
+          "after": "    </>\n  );\n  const cardContent = phoneCard && projectIcon ? (\n    <View className=\"flex-row items-center gap-3\">\n      {projectIcon}\n      <View className=\"min-w-0 flex-1\">{cardDetails}</View>\n    </View>\n  ) : (\n    cardDetails\n  );\n\n  const fadedCardContent"
         }
       ]
     },

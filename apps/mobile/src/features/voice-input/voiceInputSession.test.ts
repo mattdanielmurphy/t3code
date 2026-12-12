@@ -36,6 +36,7 @@ function createSession(
   const releaseKeepAwake = vi.fn();
   const keepAwake = vi.fn(() => releaseKeepAwake);
   const publishAudioLevels = vi.fn();
+  const onUnexpectedStop = vi.fn();
   const recorder = {
     uri: "file:///voice.m4a",
     prepareToRecordAsync: vi.fn(async () => {}),
@@ -56,13 +57,76 @@ function createSession(
     sampleRecording: () => null,
     publishAudioLevels,
     keepAwake,
+    onUnexpectedStop,
     ...overrides,
   });
-  return { session, recorder, prepare, keepAwake, releaseKeepAwake, publishAudioLevels };
+  return {
+    session,
+    recorder,
+    prepare,
+    keepAwake,
+    releaseKeepAwake,
+    publishAudioLevels,
+    onUnexpectedStop,
+  };
 }
 
 describe("global voice input", () => {
   beforeEach(() => resetVoiceInputGlobalsForTests());
+
+  it("keeps a stop notice while recovering a recorder's early completion and after insertion", async () => {
+    const { session, recorder, prepare, onUnexpectedStop } = createSession();
+    const transcript = Promise.withResolvers<string>();
+    prepare.mockResolvedValueOnce({ locale: "en", transcribe: () => transcript.promise });
+    const commit = vi.fn();
+    await session.start(createVoiceInputTarget("draft", () => "", commit, { start: 0, end: 0 }));
+
+    const stopped = session.handleRecorderStatus({
+      isFinished: true,
+      hasError: false,
+      error: null,
+      url: recorder.uri,
+    });
+    expect(session.getSnapshot().state).toMatchObject({
+      phase: "transcribing",
+      stoppedUnexpectedly: true,
+    });
+    expect(onUnexpectedStop).toHaveBeenCalledOnce();
+    transcript.resolve("words before the stop");
+    await stopped;
+    expect(commit).toHaveBeenCalledOnce();
+    expect(commit.mock.calls[0]?.[0]).toBe("words before the stop");
+    expect(session.getSnapshot().state).toMatchObject({ phase: "idle", stoppedUnexpectedly: true });
+    session.cancel("draft");
+    expect(session.getSnapshot().state.stoppedUnexpectedly).toBeUndefined();
+  });
+
+  it("recovers when the capture clock stalls, including during silence", async () => {
+    vi.useFakeTimers({ toFake: ["performance", "setInterval", "clearInterval"] });
+    try {
+      let durationMillis = 0;
+      const { session, onUnexpectedStop } = createSession({
+        sampleRecording: () => ({ durationMillis, metering: -160 }),
+      });
+      const commit = vi.fn();
+      await session.start(createVoiceInputTarget("draft", () => "", commit, { start: 0, end: 0 }));
+      for (let seconds = 1; seconds <= 3; seconds++) {
+        durationMillis = seconds * 1_000;
+        await vi.advanceTimersByTimeAsync(1_000);
+      }
+      expect(session.getSnapshot().state.phase).toBe("recording");
+      expect(onUnexpectedStop).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(2_100);
+      expect(session.getSnapshot().state).toMatchObject({
+        phase: "idle",
+        stoppedUnexpectedly: true,
+      });
+      expect(onUnexpectedStop).toHaveBeenCalledOnce();
+      expect(commit).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it.each(["retry", "takeover"])(
     "handles failed deactivation with %s without notifying a released owner",

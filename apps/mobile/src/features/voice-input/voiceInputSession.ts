@@ -6,12 +6,14 @@ import {
   type VoiceInputControllerDependencies,
   type VoiceInputPhase,
   type VoiceInputState,
+  type VoiceRecorderStatus,
 } from "@t3tools/client-runtime/voice-input";
 
 import { m } from "../../i18n/messages";
 import { normalizeVoiceInputDecibels, VOICE_WAVEFORM_SAMPLE_COUNT } from "./voiceInputMetering";
 
 const VOICE_METERING_INTERVAL_MS = 80;
+const RECORDING_STALL_TIMEOUT_MS = 2_000;
 const IDLE_STATE: VoiceInputState = { phase: "idle", error: null, errorAction: null };
 const SILENT_LEVELS: ReadonlyArray<number> = Array<number>(VOICE_WAVEFORM_SAMPLE_COUNT).fill(0);
 
@@ -23,11 +25,16 @@ export type VoiceInputTarget = {
 };
 
 export type VoiceInputSnapshot = {
-  readonly state: VoiceInputState;
+  readonly state: MobileVoiceInputState;
   readonly ownerKey: string | null;
   readonly label: string | null;
   readonly elapsedSeconds: number;
   readonly focusedOwners: ReadonlySet<string>;
+};
+
+export type MobileVoiceInputState = VoiceInputState & {
+  readonly hasRecording?: boolean;
+  readonly stoppedUnexpectedly?: boolean;
 };
 
 export type VoiceRecordingSample = {
@@ -45,6 +52,7 @@ export type VoiceInputSessionDependencies = Omit<
   readonly publishAudioLevels: (levels: ReadonlyArray<number>) => void;
   /** Holds the screen awake while recording; returns the release. */
   readonly keepAwake: () => () => void;
+  readonly onUnexpectedStop?: () => void;
 };
 
 export function createVoiceInputTarget(
@@ -83,6 +91,9 @@ export class VoiceInputSession {
   private audioLevels = SILENT_LEVELS;
   private releaseKeepAwake: (() => void) | null = null;
   private meteringInterval: ReturnType<typeof setInterval> | null = null;
+  private lastRecordingProgress = 0;
+  private sampledDuration = 0;
+  private stoppedUnexpectedly = false;
 
   constructor(dependencies: VoiceInputSessionDependencies) {
     this.dependencies = dependencies;
@@ -123,7 +134,13 @@ export class VoiceInputSession {
   }
 
   cancel(ownerKey: string | null): void {
-    if (ownerKey !== null && this.ownerKey === ownerKey) this.controller.cancel();
+    if (ownerKey === null || this.ownerKey !== ownerKey) return;
+    this.stoppedUnexpectedly = false;
+    if (this.controller.currentState.phase === "idle") {
+      this.handleStateChange(IDLE_STATE);
+    } else {
+      this.controller.cancel();
+    }
   }
 
   retry(): Promise<void> {
@@ -132,9 +149,44 @@ export class VoiceInputSession {
 
   start(target: VoiceInputTarget): Promise<void> {
     if (voiceInputBlocksSubmission(this.controller.currentState)) return Promise.resolve();
+    this.stoppedUnexpectedly = false;
     this.target = target;
     this.startText = target.readDraft()?.text ?? null;
     return this.controller.start();
+  }
+
+  handleRecorderStatus(status: VoiceRecorderStatus): Promise<void> | void {
+    if (this.controller.currentState.phase !== "recording") return;
+    const uri = this.dependencies.recorder.uri;
+    if (status.url && uri && status.url !== uri) return;
+    if (!status.isFinished && !status.hasError) return;
+    this.markUnexpectedStop();
+    if (status.isFinished && status.url) {
+      // Even a failed capture can have a readable file with the words recorded so far.
+      return this.controller.handleRecorderStatus({ ...status, hasError: false });
+    }
+    return this.controller.stop();
+  }
+
+  appMovedToBackground(): void {
+    if (this.controller.currentState.phase === "recording") {
+      this.markUnexpectedStop();
+      void this.controller.stop();
+    } else {
+      void this.controller.appMovedToBackground();
+    }
+  }
+
+  transcriptionChoiceChanged(): void {
+    if (this.controller.currentState.phase === "recording") this.markUnexpectedStop();
+    // End capture against a revoked destination. Slub retains its audio for retry.
+    void this.controller.interruptRecording();
+  }
+
+  private markUnexpectedStop(): void {
+    if (this.stoppedUnexpectedly) return;
+    this.stoppedUnexpectedly = true;
+    this.dependencies.onUnexpectedStop?.();
   }
 
   dispose(): void {
@@ -145,6 +197,7 @@ export class VoiceInputSession {
 
   private handleStateChange(state: VoiceInputState): void {
     const previousPhase = this.snapshot.state.phase;
+    if (previousPhase === "recording" && state.phase === "error") this.markUnexpectedStop();
     let elapsedSeconds = this.snapshot.elapsedSeconds;
     if (state.phase !== previousPhase) {
       if (previousPhase === "recording") this.stopRecordingActivity();
@@ -155,7 +208,7 @@ export class VoiceInputSession {
     }
     this.publish({
       ...this.snapshot,
-      state,
+      state: this.stoppedUnexpectedly ? { ...state, stoppedUnexpectedly: true } : state,
       ownerKey: this.ownerKey,
       label: this.label,
       elapsedSeconds,
@@ -166,9 +219,11 @@ export class VoiceInputSession {
   }
 
   private startRecordingActivity(): void {
+    this.lastRecordingProgress = performance.now();
+    this.sampledDuration = 0;
     this.releaseKeepAwake = this.dependencies.keepAwake();
-    this.sampleRecording();
     this.meteringInterval = setInterval(() => this.sampleRecording(), VOICE_METERING_INTERVAL_MS);
+    this.sampleRecording();
   }
 
   private stopRecordingActivity(): void {
@@ -181,6 +236,15 @@ export class VoiceInputSession {
   private sampleRecording(): void {
     if (this.controller.currentState.phase !== "recording") return;
     const sample = this.dependencies.sampleRecording();
+    const now = performance.now();
+    if (sample && sample.durationMillis > this.sampledDuration) {
+      this.sampledDuration = sample.durationMillis;
+      this.lastRecordingProgress = now;
+    } else if (now - this.lastRecordingProgress >= RECORDING_STALL_TIMEOUT_MS) {
+      this.markUnexpectedStop();
+      void this.controller.stop();
+      return;
+    }
     if (!sample) return;
 
     const level = normalizeVoiceInputDecibels(sample.metering);
