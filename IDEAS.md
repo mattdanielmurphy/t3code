@@ -87,3 +87,25 @@ Matt: > there should be a distinction between the model you talk to and the mode
 Honest take: good instinct, but the split isn't really about model size: a dumb talk model is frustrating (you said so). Sonnet is the sweet spot for the talk side: near-Opus understanding, faster replies, cheaper. Haiku is fine for quick acks and summaries, not for real feedback on ideas. Better shape: one fast conversation thread (Sonnet), and a "build this" action that hands the settled conversation to a build thread (Opus/Codex) with the summary as its brief. That's close to side chats plus handoff, which already exist.
 
 Size: medium
+
+## Voice mode: ship in a week, read ahead, fast talk + slow think (2026-12-12)
+
+From a voice call on Dec 12. Design note only, no code yet. Builds on the hands-free voice turns (commit 2e79ca9ca8) and the "talk model vs build model" idea above.
+
+1. **Ship within a week.** Matt: > if this would ever work, it's only going to work if we ship something like now, like in the next week. Being first to win people over matters more than being 10% better. The smallest version is "something that removes all of the friction points", e.g. no dumb responses.
+
+2. **Read ahead while he talks.** Matt: > the AI can ... look at my rambling paragraph as it's coming, and ... get where I'm going ... there's a bunch of little mini points within it. And so all you have to do is respond to one of those in a reasonable way. Stream the transcript in, draft a reply to the mini points as they land, and speak the moment he pauses.
+
+3. **Fast answers vs thinking it through.** His concern: replying instantly means not thinking everything through, which leads to overconfident answers. Proposed design: a fast conversational layer that answers one mini point right away and keeps the talk flowing, plus a slower thinking layer that works on the real request and corrects or adds when it's done. The fast layer hedges ("I think…", "let me check that") instead of stating uncertain things as fact.
+
+4. **Interrupting shouldn't make the conversation linear (added later Dec 12).** Matt: > a UI that supports me interrupting you, but in a way that doesn't keep this conversation a linear thing. Like after I interrupt you, I'm assuming I have to scroll up, find the point at which I interrupted you ... by reading your past thing. And then I'll have to manually read after that without you reading it aloud to me. So when he interrupts, mark the exact spot in the assistant's reply where the voice stopped, give him a one-tap way to jump back to that mark, and offer to resume reading aloud from there (or skip it). The unheard part stays visibly marked as "not heard yet" until he resumes or dismisses it.
+
+5. **Silent agreement, and wait for the full context (added later Dec 12).** Matt: > let's say thread A starts and it begins to immediately answer my question just based on its memory or whatever, or a guess. And then thread two also starts at the same time and it does a little bit more research first. If thread two comes back with basically the same conclusion as thread A, it doesn't need to actually say anything, because it's just in agreement. So the slow layer speaks only when it changes, corrects or adds to what the fast layer already said; agreement stays silent (at most a small "confirmed" mark on the message). Two related rules: an attachment sent mid-conversation waits for the spoken context that explains it before anything replies, and every parallel responder reads the same latest context, so no instance answers without what was just said or sent.
+
+Honest take: strong, and the four points fit together. Read-ahead is what makes the instant reply possible, and the two layers are what make it safe. Biggest risk is the slow layer's correction landing as an interruption ("actually, ignore what I said"), so it should wait for a natural pause and frame itself as an add-on. A one-week ship is realistic only if it reuses what exists: per-sentence dictation (idea above) as the transcript stream, a cheap fast model for the talk layer, and the current thread agent as the thinking layer. Cut everything else for v1.
+
+On point 4: cheap and high value, since the speech engine already knows which sentence it was on when cut off. Store that position with the message, and the rest is a marker plus a "resume from here" button. Good v1 candidate.
+
+On point 5: strong, and it answers the interruption risk above, since most of the time the slow layer will agree and say nothing. The hard part is deciding "basically the same conclusion": have the slow layer compare its answer against the fast layer's spoken text and output only a diff (correction, addition, or nothing). Shared latest context means one shared transcript plus attachments list that both layers read on every turn, not copies.
+
+Size: medium (v1 on existing pieces) / large (polished turn-taking)
