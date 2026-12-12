@@ -135,6 +135,8 @@ if (action === "upload") {
   console.log(
     "Verified Slub Code iOS identity, team, production push and absence of extensions/T3 domains",
   );
+  const { sourceRevision, stageRevisionFile } = await import("./mobileMetro.ts");
+  NodeFS.writeFileSync(NodePath.join(mobile, stageRevisionFile), `${sourceRevision()}\n`);
   if (action === "archive") {
     const auth = authFlags();
     run("pod", ["install"], ios);

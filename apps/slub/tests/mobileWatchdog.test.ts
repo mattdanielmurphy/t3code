@@ -3,7 +3,13 @@ import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import { afterAll, describe, expect, it } from "vite-plus/test";
-import { bundlerCommand, runWatched } from "../scripts/mobileMetro.ts";
+import {
+  bundlerCommand,
+  runWatched,
+  sourceRevision,
+  stageRevisionFile,
+  staleStageMessage,
+} from "../scripts/mobileMetro.ts";
 import { slub } from "../scripts/paths.ts";
 
 const MB = 1024 ** 2;
@@ -73,4 +79,15 @@ describe("runWatched", () => {
     expect(NodeFS.readFileSync(NodePath.join(logDir, "inside.log"), "utf8")).toMatch(/LIMIT exceeded/);
     expect(alive(decoy.pid!)).toBe(true);
   }, 20_000);
+});
+
+describe("staleStageMessage", () => {
+  it("accepts a stage made from the current sources and refuses an older or unstamped one", () => {
+    const stage = NodeFS.mkdtempSync(NodePath.join(logDir, "stage-"));
+    expect(staleStageMessage(stage)).toMatch(/made from unknown/);
+    NodeFS.writeFileSync(NodePath.join(stage, stageRevisionFile), "0000000 old\n");
+    expect(staleStageMessage(stage)).toMatch(/made from 0000000 old, but the sources are now/);
+    NodeFS.writeFileSync(NodePath.join(stage, stageRevisionFile), `${sourceRevision()}\n`);
+    expect(staleStageMessage(stage)).toBeNull();
+  });
 });

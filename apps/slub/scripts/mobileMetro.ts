@@ -8,6 +8,7 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeChildProcess from "node:child_process";
+import { createHash } from "node:crypto";
 import { loadSlubPublicEnvironment, readRelayEnv } from "./relayEnv.ts";
 import { slub } from "./paths.ts";
 
@@ -285,6 +286,32 @@ async function embedBundle(mobile: string, logDir: string) {
   process.exitCode = code;
 }
 
+/**
+ * Which sources a stage was made from: the commit plus a hash of uncommitted tracked changes.
+ * Prebuild writes it into the stage; the simulator build refuses a stage that no longer matches,
+ * since it compiles the stage as-is and would otherwise ship stale code without a word.
+ */
+export function sourceRevision(): string {
+  const git = (args: string[]) =>
+    NodeChildProcess.execFileSync("git", args, { cwd: slub, encoding: "utf8", maxBuffer: 256 * 1024 * 1024 });
+  const head = git(["rev-parse", "HEAD"]).trim();
+  const diff = git(["diff", "HEAD", "--", "../.."]);
+  return diff ? `${head}+${createHash("sha256").update(diff).digest("hex").slice(0, 12)}` : head;
+}
+
+export const stageRevisionFile = ".slub-source-revision";
+
+export function staleStageMessage(mobile: string): string | null {
+  const stampPath = NodePath.join(mobile, stageRevisionFile);
+  const staged = NodeFS.existsSync(stampPath) ? NodeFS.readFileSync(stampPath, "utf8").trim() : "unknown";
+  const current = sourceRevision();
+  return staged === current
+    ? null
+    : `The staged app was made from ${staged}, but the sources are now ${current}. ` +
+        "Run `bun apps/slub/scripts/mobile.ts prebuild --fixture` first (then re-apply any test-only stage patches), " +
+        "or pass --allow-stale-stage.";
+}
+
 /** Other sessions' SlubCode xcodebuild runs (archives in the main checkout, other worktrees). */
 function otherSlubXcodebuilds(): string[] {
   const listing = NodeChildProcess.execFileSync("ps", ["-A", "-o", "pid=,command="], {
@@ -306,6 +333,8 @@ function otherSlubXcodebuilds(): string[] {
 async function buildSimulator(mobile: string, logDir: string) {
   const udid = flag("--udid");
   if (!udid) throw new Error("Pass --udid <simulator id>");
+  const stale = staleStageMessage(mobile);
+  if (stale && !process.argv.includes("--allow-stale-stage")) throw new Error(stale);
   const others = otherSlubXcodebuilds();
   if (others.length > 0 && !process.argv.includes("--allow-concurrent")) {
     throw new Error(
