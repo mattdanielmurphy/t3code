@@ -113,3 +113,48 @@ it.each([
     await vi.waitFor(expectAligned);
   },
 );
+
+it("focuses the prompt from empty space beside Check wording and in the footer", async () => {
+  const thread = threadWithHistory("composer-focus", 1);
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await page.viewport(1280, 900);
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  const editor = page.getByTestId("composer-editor");
+  const wording = page.getByRole("button", { name: "Check wording" });
+  await expect.element(wording).toBeVisible();
+  const input = editor.element() as HTMLElement;
+  const surface = input.closest<HTMLElement>("[data-chat-composer-main-surface]")!;
+  const bounds = surface.getBoundingClientRect();
+  const button = wording.element().getBoundingClientRect();
+  const position = { x: bounds.width / 2, y: button.top + button.height / 2 - bounds.top };
+  input.blur();
+  await userEvent.click(surface, { position });
+  expect(input).toHaveFocus();
+  await userEvent.keyboard("hello{ArrowLeft}");
+  input.blur();
+  await userEvent.click(surface, { position: { x: 5, y: bounds.height - 14 } });
+  expect(input).toHaveFocus();
+  await userEvent.keyboard("!");
+  await expect.element(editor).toHaveTextContent("hell!o");
+
+  // Native selection must still work, and the background must not collapse it.
+  await userEvent.dblClick(input.querySelector("p")!, { position: { x: 8, y: 8 } });
+  expect(window.getSelection()?.toString()).toBe("hell");
+  await userEvent.click(surface, { position });
+  expect(window.getSelection()?.toString()).toBe("hell");
+
+  input.blur();
+  const attach = page.getByRole("button", { name: "Attach files" }).element();
+  const down = new MouseEvent("mousedown", { bubbles: true, cancelable: true });
+  attach.dispatchEvent(down);
+  expect(down.defaultPrevented).toBe(false);
+  expect(input).not.toHaveFocus();
+});

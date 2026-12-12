@@ -2989,6 +2989,10 @@
       "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send.",
       "edits": [
         {
+          "before": "          ref={composerMainSurfaceRef}",
+          "after": "          ref={composerMainSurfaceRef}\n          onMouseDown={(event) => {\n            if (!citationEditorOpen && !isComposerCollapsedMobile) {\n              focusComposerBackground(event, composerEditorRef.current);\n            }\n          }}"
+        },
+        {
           "before": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";\n",
           "after": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";\nimport { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\nimport {\n  ComposerFinishSlots,\n  ComposerMicControl,\n  FinishSaveDraftButton,\n} from \"../../../../slub/ComposerFinishPill\";\n"
         },
@@ -3134,7 +3138,7 @@
         },
         {
           "before": "import { ComposerSurface } from \"./ComposerSurface\";",
-          "after": "import \"../../../../slub/overrides/composerFolding.css\";\nimport { ComposerSurface } from \"./ComposerSurface\";"
+          "after": "import \"../../../../slub/overrides/composerFolding.css\";\nimport { focusComposerBackground } from \"../../../../slub/composerSurfaceFocus\";\nimport { ComposerSurface } from \"./ComposerSurface\";"
         },
         {
           "before": "          <div className=\"surface-glass rounded-2xl border border-border/50 px-3 py-1 text-xs text-muted-foreground\">\n            {gt(\"Commenting on selected text\")}",
