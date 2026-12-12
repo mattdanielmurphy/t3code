@@ -7,6 +7,9 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 
 import { repo, slub } from "./paths.ts";
+import { buildCommit } from "./compatKey.ts";
+import { verifyReleaseIdentity } from "./releaseIdentity.ts";
+import { WEB_STAMP_FILE } from "../webLane.ts";
 
 const profile = process.env.SLUB_NOTARY_PROFILE ?? "slub-notary";
 const app = (
@@ -27,9 +30,22 @@ if (!identity)
     "The packaged app is not Developer ID signed; install the certificate and rerun bun run package",
   );
 
-const version = JSON.parse(
-  await NodeFSP.readFile(NodePath.resolve(repo, "apps/desktop/package.json"), "utf8"),
-).version as string;
+const contents = NodePath.join(app, "Contents");
+const root = NodePath.join(contents, "Resources/app");
+const version = verifyReleaseIdentity(
+  buildCommit(repo),
+  JSON.parse(await NodeFSP.readFile(NodePath.join(root, "package.json"), "utf8")),
+  JSON.parse(
+    await NodeFSP.readFile(NodePath.join(root, "apps/server/dist/client", WEB_STAMP_FILE), "utf8"),
+  ),
+  JSON.parse(
+    NodeChildProcess.execFileSync(
+      "plutil",
+      ["-convert", "json", "-o", "-", NodePath.join(contents, "Info.plist")],
+      { encoding: "utf8" },
+    ),
+  ),
+);
 const stage = NodePath.resolve(NodePath.dirname(app), "dmg");
 await NodeFSP.rm(stage, { recursive: true, force: true });
 await NodeFSP.mkdir(stage, { recursive: true });

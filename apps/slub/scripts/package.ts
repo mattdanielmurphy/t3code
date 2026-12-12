@@ -10,6 +10,7 @@ import { selectDesktopRuntimeExternalDependencies } from "../../../scripts/lib/d
 import { selectCliRuntimeExternalDependencies } from "../../../scripts/lib/cli-external-packages.ts";
 import { app, repo, slub } from "./paths.ts";
 import { WEB_STAMP_FILE } from "../webLane.ts";
+import { slubVersion } from "./releaseIdentity.ts";
 
 // oxlint-disable-next-line t3code/no-global-process-runtime -- The local packager needs macOS signing tools.
 if (process.platform !== "darwin") throw new Error("Slub currently packages macOS only");
@@ -60,7 +61,8 @@ const resources = NodePath.resolve(output, "Contents/Resources");
 const destination = NodePath.resolve(resources, "app");
 await NodeFSP.cp(app, destination, {
   recursive: true,
-  filter: (path) => NodePath.basename(path) !== "node_modules",
+  // Source maps include development sources and local paths. Keep them in dist only.
+  filter: (path) => NodePath.basename(path) !== "node_modules" && !path.endsWith(".map"),
 });
 await NodeFSP.cp(
   NodePath.resolve(slub, "dist/resources/apple-speech"),
@@ -142,9 +144,6 @@ for (const [name, select] of [
     await install(dependency, from, NodePath.resolve(destination, `apps/${name}/node_modules`));
 }
 const info = NodePath.resolve(output, "Contents/Info.plist");
-const appVersion = JSON.parse(
-  await NodeFSP.readFile(NodePath.resolve(repo, "apps/desktop/package.json"), "utf8"),
-).version as string;
 // Hardened-runtime builds need a reason string for each privacy prompt a child process can raise.
 for (const [key, value] of Object.entries({
   NSAppleEventsUsageDescription:
@@ -165,8 +164,8 @@ for (const [key, value] of Object.entries({
   CFBundleExecutable: "Slub",
   CFBundleIconFile: "slub.icns",
   NSMicrophoneUsageDescription: "Slub uses the microphone when you start dictation.",
-  CFBundleShortVersionString: appVersion,
-  CFBundleVersion: appVersion,
+  CFBundleShortVersionString: slubVersion,
+  CFBundleVersion: slubVersion,
 }))
   command("/usr/libexec/PlistBuddy", ["-c", `Set :${key} ${value}`, info]);
 // Claim t3code:// (sign-in callbacks, so the old T3 Code app stays asleep) and Slub's own slubcode://.

@@ -753,6 +753,14 @@
           "after": "export const DEFAULT_SNOOZE_PRESETS: ReadonlyArray<SnoozePresetSetting> = (slubDefaults.snoozePresets as ReadonlyArray<SnoozePresetSetting> | undefined) ?? ["
         },
         {
+          "before": "  notificationMode: NotificationMode.pipe(\n    Schema.withDecodingDefault(Effect.succeed(\"off\" as const)),",
+          "after": "  notificationMode: NotificationMode.pipe(\n    Schema.withDecodingDefault(Effect.succeed(Schema.decodeUnknownSync(NotificationMode)(slubDefaults.notificationMode ?? \"off\"))),"
+        },
+        {
+          "before": "  htmlPreviewWidth: HtmlPreviewWidth.pipe(\n    Schema.withDecodingDefault(Effect.succeed(\"chat\" as const)),",
+          "after": "  htmlPreviewWidth: HtmlPreviewWidth.pipe(\n    Schema.withDecodingDefault(Effect.succeed(Schema.decodeUnknownSync(HtmlPreviewWidth)(slubDefaults.htmlPreviewWidth ?? \"chat\"))),"
+        },
+        {
           "before": "Schema.decodeSync(ClientSettingsSchema)({});",
           "after": "Schema.decodeUnknownSync(ClientSettingsSchema)(slubDefaults);"
         },
@@ -778,7 +786,7 @@
         },
         {
           "before": "  threadDetailsItems: Schema.Record(Schema.String, Schema.Boolean).pipe(\n    Schema.withDecodingDefault(Effect.succeed({})),\n  ),\n",
-          "after": "  threadDetailsItems: Schema.Record(Schema.String, Schema.Boolean).pipe(\n    Schema.withDecodingDefault(Effect.succeed({})),\n  ),\n  slubToolbarItems: Schema.Record(Schema.String, Schema.Boolean).pipe(\n    Schema.withDecodingDefault(Effect.succeed({})),\n  ),\n"
+          "after": "  threadDetailsItems: Schema.Record(Schema.String, Schema.Boolean).pipe(\n    Schema.withDecodingDefault(Effect.succeed(slubDefaults.threadDetailsItems ?? {})),\n  ),\n  slubToolbarItems: Schema.Record(Schema.String, Schema.Boolean).pipe(\n    Schema.withDecodingDefault(Effect.succeed({})),\n  ),\n"
         },
         {
           "before": "  threadDetailsItems: Schema.optionalKey(Schema.Record(Schema.String, Schema.Boolean)),\n",
@@ -1965,6 +1973,17 @@
         {
           "before": "            <div className=\"pt-0.5 text-xs text-muted-foreground\">{renderedStatus}</div>\n          ) : null}\n",
           "after": "            <div className=\"pt-0.5 text-xs text-muted-foreground\">{renderedStatus}</div>\n          ) : null}\n          {slubDefault.actions}\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/threadDetailsItems.ts",
+      "blob": "f635be3392dcb305f3233fe15da6ff583129a015",
+      "reason": "Sparse thread detail choices inherit Slub visibility per missing item, including when a user toggles back to the default.",
+      "edits": [
+        {
+          "before": "  return item.id === \"usage\" || item.id === \"context\"\n    ? settings.threadDetailsUsageEnabled\n    : item.defaultVisible;",
+          "after": "  const usage = item.id === \"usage\" || item.id === \"context\";\n  if (usage && settings.threadDetailsUsageEnabled) return true;\n  return DEFAULT_CLIENT_SETTINGS.threadDetailsItems[item.id] ?? item.defaultVisible;"
         }
       ]
     },

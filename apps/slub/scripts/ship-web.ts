@@ -16,6 +16,7 @@ import { checkBuiltBranding, renameSourceMapNames } from "./branding.ts";
 import { buildCommit, buildStamp, compatKey } from "./compatKey.ts";
 import type { Override } from "./overlay.ts";
 import { repo, slub } from "./paths.ts";
+import { slubVersion } from "./releaseIdentity.ts";
 import { buildWebClient } from "./webClient.ts";
 import { webShipments } from "./webShipments.ts";
 
@@ -65,7 +66,7 @@ if (key !== installed!.key)
       "  bun run build && bun run package, then scripts/switch-over.sh from Terminal.app",
   );
 
-process.env.APP_VERSION = manifest.baseTag.slice(1);
+process.env.APP_VERSION = slubVersion;
 process.env.T3CODE_SINGLE_ORIGIN_DEV = "1";
 process.env.T3CODE_DISABLE_AUTO_UPDATE = "1";
 

@@ -25,6 +25,8 @@ const SLUB_ROOTS = [
   "apps/slub/webLane.ts",
   "apps/slub/assets",
   "apps/slub/scripts/build.ts",
+  "apps/slub/scripts/releaseIdentity.ts",
+  "apps/slub/package.json",
   "apps/slub/scripts/package.ts",
   "apps/slub/scripts/overlay.ts",
   "apps/slub/scripts/branding.ts",

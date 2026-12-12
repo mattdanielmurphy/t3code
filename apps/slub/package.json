@@ -1,6 +1,6 @@
 {
   "name": "@slub/desktop",
-  "version": "0.1.13",
+  "version": "0.1.14",
   "private": true,
   "description": "Unofficial personal fork based on T3 Code",
   "type": "module",

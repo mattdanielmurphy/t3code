@@ -2,7 +2,13 @@
 import * as NodePath from "node:path";
 import * as NodeFS from "node:fs";
 import { expect, it } from "vite-plus/test";
-import { EnvironmentId } from "@t3tools/contracts";
+import { ClientSettingsSchema, DEFAULT_CLIENT_SETTINGS, EnvironmentId } from "@t3tools/contracts";
+import shared from "../defaults.json" with { type: "json" };
+import {
+  THREAD_DETAILS_ITEMS,
+  resolveThreadDetailsVisibility,
+  setThreadDetailsItem,
+} from "../../web/src/components/chat/threadDetailsItems";
 import {
   DEFAULT_KEYBINDINGS,
   DEFAULT_RESOLVED_KEYBINDINGS,
@@ -16,6 +22,46 @@ import { applyEdits, type Override } from "../scripts/overlay";
 import { repo } from "../scripts/paths";
 import * as Schema from "effect/Schema";
 const decodeEnvironmentId = Schema.decodeSync(EnvironmentId);
+
+const decodeClient = Schema.decodeUnknownSync(ClientSettingsSchema);
+const promoted = {
+  notificationMode: shared.notificationMode,
+  htmlPreviewWidth: shared.htmlPreviewWidth,
+  threadDetailsItems: shared.threadDetailsItems,
+};
+
+it("ships the owner's promoted defaults on first run and when older settings omit the fields", () => {
+  expect(DEFAULT_CLIENT_SETTINGS).toMatchObject(promoted);
+  expect(decodeClient({ wordWrap: false })).toMatchObject({ ...promoted, wordWrap: false });
+});
+
+it("keeps saved choices even when indistinguishable from the previous release's defaults", () => {
+  const old = {
+    notificationMode: "off",
+    htmlPreviewWidth: "chat",
+    threadDetailsItems: { usage: false, branch: true, future: false },
+  };
+  const upgraded = decodeClient(old);
+  expect(upgraded).toMatchObject(old);
+  expect(resolveThreadDetailsVisibility(upgraded)).toMatchObject({
+    ...shared.threadDetailsItems,
+    usage: false,
+    branch: true,
+  });
+  expect(decodeClient({ notificationMode: "sound", htmlPreviewWidth: "wide" })).toMatchObject({
+    notificationMode: "sound",
+    htmlPreviewWidth: "wide",
+  });
+});
+
+it("uses the promoted baseline for sparse visibility overrides and later edits", () => {
+  const old = decodeClient({ threadDetailsItems: {} });
+  expect(resolveThreadDetailsVisibility(old)).toMatchObject(shared.threadDetailsItems);
+  const branch = THREAD_DETAILS_ITEMS.find((item) => item.id === "branch")!;
+  const shown = setThreadDetailsItem(old, branch, true);
+  expect(shown).toEqual({ branch: true });
+  expect(setThreadDetailsItem({ ...old, threadDetailsItems: shown }, branch, false)).toEqual({});
+});
 
 it("swaps dictation/diff defaults and preserves both terminal splits", () => {
   expect(DEFAULT_KEYBINDINGS).toContainEqual({
@@ -135,6 +181,17 @@ it("every surgical override still applies exactly once to the pinned source", ()
 
 it("adds the dictation warnings and Settlements copy to every locale without changing existing translations", () => {
   const ids = [
+    // The existing thinking-effort controls also label their scope and default.
+    "14558fb58bb489af",
+    "14e2790213a9d85c",
+    "21eb7a3362e62e8d",
+    "28d6b43aef67a70a",
+    "2be025f251690abb",
+    "4dc078478b7d74be",
+    "5775325eee4b6930",
+    "74f4721579ecd069",
+    "c96238bb2f757df0",
+    "f7d20782e2767848",
     "6e4c31ff9afbd439",
     "10d0e3d2664fdabd",
     "2d89a111606441c9",
@@ -256,6 +313,10 @@ it("adds the fresh-session divider label to every mobile locale without changing
     // The thinking-effort feature adds its "auto · {level}" label to the same catalogs.
     delete translated["4b31ba2c57b7f5ee"];
     for (const draftCopyId of [
+      "21eb7a3362e62e8d",
+      "596ebbf3817af29a",
+      "c96238bb2f757df0",
+      "f7d20782e2767848",
       "6e4c31ff9afbd439",
       "10d0e3d2664fdabd",
       "2d89a111606441c9",

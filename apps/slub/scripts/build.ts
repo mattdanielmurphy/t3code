@@ -12,9 +12,11 @@ import { app, repo, slub } from "./paths.ts";
 import manifest from "../overrides.json" with { type: "json" };
 import { checkBuiltBranding, renameSourceMapNames } from "./branding.ts";
 import { loadSlubPublicEnvironment } from "./relayEnv.ts";
+import { slubVersion } from "./releaseIdentity.ts";
 
 loadSlubPublicEnvironment();
-process.env.APP_VERSION = manifest.baseTag.slice(1);
+const commit = buildCommit(repo);
+process.env.APP_VERSION = slubVersion;
 process.env.T3CODE_SINGLE_ORIGIN_DEV = "1";
 process.env.T3CODE_DISABLE_AUTO_UPDATE = "1";
 const desktopRoot = NodePath.resolve(repo, "apps/desktop");
@@ -43,7 +45,7 @@ for (const [name, license] of [
 }
 await buildWebClient(client, {
   stamp: buildStamp(repo),
-  commit: buildCommit(repo),
+  commit,
   key: compatKey(repo, manifest.overrides as Override[]),
 });
 
@@ -123,16 +125,14 @@ const result = NodeChildProcess.spawnSync(
 if (result.status !== 0) throw new Error("Apple Speech helper build failed");
 await NodeFSP.mkdir(NodePath.resolve(slub, "dist/resources/apple-speech"), { recursive: true });
 await NodeFSP.cp(helper, NodePath.resolve(slub, "dist/resources/apple-speech/t3-apple-speech"));
-const rootPackage = JSON.parse(
-  await NodeFSP.readFile(NodePath.resolve(slub, "package.json"), "utf8"),
-);
 await NodeFSP.writeFile(
   NodePath.resolve(app, "package.json"),
   JSON.stringify(
     {
       name: "slub-desktop",
       productName: "Slub Code",
-      version: rootPackage.version,
+      version: slubVersion,
+      t3codeCommitHash: commit,
       private: true,
       main: "apps/desktop/dist-electron/boot.cjs",
       description: "Slub Code personal coding app",
