@@ -7,8 +7,8 @@ import { stageUpstream } from "./stageUpstream.ts";
 import { slub } from "./paths.ts";
 
 const action = process.argv[2] ?? "prebuild";
-if (!["prebuild", "archive", "upload", "metro", "embed", "simulator"].includes(action))
-  throw new Error("Use prebuild, archive, upload, metro, embed or simulator");
+if (!["prebuild", "archive", "upload", "metro", "embed", "simulator", "device"].includes(action))
+  throw new Error("Use prebuild, archive, upload, metro, embed, simulator or device");
 if (action === "metro" || action === "embed" || action === "simulator") {
   // Node-run, worker-capped Metro, a one-shot release bundle, or a Release simulator build, each
   // under a memory watchdog that only touches the processes it started.
@@ -38,6 +38,10 @@ const run = (command: string, args: string[], cwd: string) => {
         : process.env,
   });
   if (result.error || result.status !== 0) throw new Error(`${command} failed (see output above)`);
+};
+const flag = (name: string) => {
+  const index = process.argv.indexOf(name);
+  return index === -1 ? undefined : process.argv[index + 1];
 };
 const release = NodePath.join(slub, "release/ios");
 const authFlags = () => {
@@ -89,6 +93,25 @@ if (action === "upload") {
     );
   }
 } else {
+  // `device`: check the phone, the build slot and the signing key before the long build.
+  const deviceDir = NodePath.join(slub, "tmp/device-build");
+  const device =
+    action === "device" ? await import("./mobileDevice.ts").then((m) => m.findPhone(deviceDir, flag("--udid"))) : undefined;
+  if (device) {
+    const { buildNumberFor, isBuildNumber } = await import("./mobileDevice.ts");
+    const { otherSlubXcodebuilds } = await import("./mobileMetro.ts");
+    console.log(`Target: ${device.name} (${device.udid}, ${device.state})`);
+    const others = otherSlubXcodebuilds();
+    if (others.length > 0) {
+      throw new Error(
+        `Another SlubCode xcodebuild is running; wait for it (two builds at once can exhaust memory):\n${others.join("\n")}`,
+      );
+    }
+    authFlags();
+    const build = flag("--build-number") ?? buildNumberFor(new Date());
+    if (!isBuildNumber(build)) throw new Error(`--build-number must be digits only, got ${build}`);
+    values.SLUB_IOS_BUILD_NUMBER = build;
+  }
   loadSlubPublicEnvironment(values);
   process.env.SLUB_IOS_BUILD_NUMBER = values.SLUB_IOS_BUILD_NUMBER || "1";
   process.env.EXPO_NO_GIT_STATUS = "1";
@@ -183,5 +206,49 @@ if (action === "upload") {
       ],
       ios,
     );
+  }
+  if (device) {
+    const build = process.env.SLUB_IOS_BUILD_NUMBER!;
+    const { checkArchivedApp, installAndVerify } = await import("./mobileDevice.ts");
+    const { bundlerCommand, runWatched } = await import("./mobileMetro.ts");
+    run("pod", ["install"], ios);
+    // Prebuild already wrote it from SLUB_IOS_BUILD_NUMBER; set it again so the plist cannot lag.
+    run("/usr/libexec/PlistBuddy", ["-c", `Set :CFBundleVersion ${build}`, NodePath.join(scheme, "Info.plist")], ios);
+    const archive = NodePath.join(deviceDir, "SlubCode.xcarchive");
+    NodeFS.rmSync(archive, { recursive: true, force: true });
+    const limitGb = Number(flag("--limit-gb") ?? "6");
+    const logPath = NodePath.join(deviceDir, "archive-rss.log");
+    console.log(`Release archive for ${device.name}, build ${build}, bundler watchdog at ${limitGb} GB, RSS log ${logPath}`);
+    const started = Date.now();
+    const code = await runWatched({
+      command: "xcodebuild",
+      args: [
+        "-workspace", `${scheme}.xcworkspace`, "-scheme", scheme, "-configuration", "Release",
+        "-destination", "generic/platform=iOS", "-archivePath", archive,
+        "-jobs", flag("--jobs") ?? "4", "-allowProvisioningUpdates", ...authFlags(),
+        "DEVELOPMENT_TEAM=457ZKWNUB2", "CODE_SIGN_STYLE=Automatic", `CURRENT_PROJECT_VERSION=${build}`,
+        "archive",
+      ],
+      cwd: ios,
+      env: {
+        ...process.env,
+        // Xcode's tooling breaks on Homebrew rsync 3.x; it needs the system one.
+        PATH: `/usr/bin:${process.env.PATH ?? ""}`,
+        NODE_OPTIONS: "--max-old-space-size=6144",
+        SLUB_IOS_BUILD_NUMBER: build,
+        EXPO_NO_GIT_STATUS: "1",
+        EXPO_NO_DOTENV: "1",
+      },
+      limitBytes: limitGb * 1024 ** 3,
+      logPath,
+      intervalMs: 1000,
+      match: bundlerCommand,
+      outputLogPath: NodePath.join(deviceDir, "archive-output.log"),
+    });
+    console.log(`xcodebuild archive exited ${code} after ${((Date.now() - started) / 60_000).toFixed(1)} min`);
+    if (code !== 0) throw new Error(`xcodebuild archive failed (exit ${code}); see ${NodePath.join(deviceDir, "archive-output.log")}`);
+    const app = NodePath.join(archive, "Products/Applications/SlubCode.app");
+    checkArchivedApp(app, build, device.udid, deviceDir);
+    await installAndVerify(app, device, build, deviceDir);
   }
 }

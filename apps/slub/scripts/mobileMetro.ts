@@ -313,7 +313,7 @@ export function staleStageMessage(mobile: string): string | null {
 }
 
 /** Other sessions' SlubCode xcodebuild runs (archives in the main checkout, other worktrees). */
-function otherSlubXcodebuilds(): string[] {
+export function otherSlubXcodebuilds(): string[] {
   const listing = NodeChildProcess.execFileSync("ps", ["-A", "-o", "pid=,command="], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,

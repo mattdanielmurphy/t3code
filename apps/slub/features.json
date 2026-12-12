@@ -475,6 +475,7 @@
         "scripts/stageUpstream.ts",
         "scripts/mobile.ts",
         "scripts/mobileMetro.ts",
+        "scripts/mobileDevice.ts",
         "scripts/relay.ts",
         "relay/alchemy.run.ts.template",
         "relay/db.ts.template",
