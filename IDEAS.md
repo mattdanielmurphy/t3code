@@ -87,3 +87,17 @@ Matt: > there should be a distinction between the model you talk to and the mode
 Honest take: good instinct, but the split isn't really about model size: a dumb talk model is frustrating (you said so). Sonnet is the sweet spot for the talk side: near-Opus understanding, faster replies, cheaper. Haiku is fine for quick acks and summaries, not for real feedback on ideas. Better shape: one fast conversation thread (Sonnet), and a "build this" action that hands the settled conversation to a build thread (Opus/Codex) with the summary as its brief. That's close to side chats plus handoff, which already exist.
 
 Size: medium
+
+## Voice mode: ship in a week, read ahead, fast talk + slow think (2026-12-12)
+
+From a voice call on Dec 12. Design note only, no code yet. Builds on the hands-free voice turns (commit 2e79ca9ca8) and the "talk model vs build model" idea above.
+
+1. **Ship within a week.** Matt: > if this would ever work, it's only going to work if we ship something like now, like in the next week. Being first to win people over matters more than being 10% better. The smallest version is "something that removes all of the friction points", e.g. no dumb responses.
+
+2. **Read ahead while he talks.** Matt: > the AI can ... look at my rambling paragraph as it's coming, and ... get where I'm going ... there's a bunch of little mini points within it. And so all you have to do is respond to one of those in a reasonable way. Stream the transcript in, draft a reply to the mini points as they land, and speak the moment he pauses.
+
+3. **Fast answers vs thinking it through.** His concern: replying instantly means not thinking everything through, which leads to overconfident answers. Proposed design: a fast conversational layer that answers one mini point right away and keeps the talk flowing, plus a slower thinking layer that works on the real request and corrects or adds when it's done. The fast layer hedges ("I think…", "let me check that") instead of stating uncertain things as fact.
+
+Honest take: strong, and the three points fit together. Read-ahead is what makes the instant reply possible, and the two layers are what make it safe. Biggest risk is the slow layer's correction landing as an interruption ("actually, ignore what I said"), so it should wait for a natural pause and frame itself as an add-on. A one-week ship is realistic only if it reuses what exists: per-sentence dictation (idea above) as the transcript stream, a cheap fast model for the talk layer, and the current thread agent as the thinking layer. Cut everything else for v1.
+
+Size: medium (v1 on existing pieces) / large (polished turn-taking)
