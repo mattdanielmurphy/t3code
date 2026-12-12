@@ -14,6 +14,7 @@ import { page, userEvent } from "vite-plus/test/browser";
 import { AppRoot } from "../../web/src/AppRoot";
 import "../../web/src/components/ChatView";
 import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
+import appCss from "../../web/src/index.css?inline";
 import { getRouter } from "../../web/src/router";
 import {
   ENVIRONMENT_ID,
@@ -250,26 +251,37 @@ it("opens a shared editor on typed selection and saves a pasted screenshot with 
   await expect.element(comment).not.toBeInTheDocument();
 });
 
-it("folds the composer while reading and peeks on hover", async () => {
+it("keeps composer controls visible and grows the editor as text adds lines", async () => {
+  const style = document.createElement("style");
+  style.textContent = appCss;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
   await page.viewport(1280, 900);
-  const { editor, app, environment, thread } = await openComposer("fold");
+  const { editor, app, environment, thread } = await openComposer("height");
   using _environment = environment;
   await using _app = app;
-  const chrome = editor.element().closest("[data-chat-composer-form]")!;
-  const footer = chrome.querySelector<HTMLElement>("[data-chat-composer-footer]")!;
-  await userEvent.click(page.getByText(`Answer 0 for ${thread.id}.`));
-  await expect.poll(() => chrome.getAttribute("data-slub-composer-fold")).toBe("resting");
-  expect(footer.getBoundingClientRect().height).toBe(0);
+  const surface = editor.element().closest("[data-chat-composer-main-surface]")!;
+  const footer = surface.querySelector<HTMLElement>("[data-chat-composer-footer]")!;
+  const editorHeight = () => editor.element().getBoundingClientRect().height;
+  const composerHeight = () => surface.getBoundingClientRect().height;
+  const footerHeight = () => footer.getBoundingClientRect().height;
+  const answer = page.getByText(`Answer 0 for ${thread.id}.`);
+  await userEvent.click(answer);
+  await expect.poll(footerHeight).toBeGreaterThan(0);
+  const emptyEditorHeight = editorHeight();
+  const emptyComposerHeight = composerHeight();
   await userEvent.hover(editor);
-  await expect.poll(() => footer.getBoundingClientRect().height).toBeGreaterThan(0);
+  expect(composerHeight()).toBe(emptyComposerHeight);
   await userEvent.click(editor);
-  await expect.poll(() => chrome.getAttribute("data-slub-composer-fold")).toBe("peek");
-  await userEvent.keyboard("Typing");
-  await expect.poll(() => chrome.getAttribute("data-slub-composer-fold")).toBe("editing");
-  await userEvent.click(page.getByText(`Answer 0 for ${thread.id}.`));
-  await expect.poll(() => chrome.getAttribute("data-slub-composer-fold")).toBe("resting");
-  await userEvent.click(editor);
-  await expect.poll(() => chrome.getAttribute("data-slub-composer-fold")).toBe("peek");
-  await userEvent.keyboard(" again");
-  await expect.poll(() => chrome.getAttribute("data-slub-composer-fold")).toBe("editing");
+  expect(composerHeight()).toBe(emptyComposerHeight);
+  await userEvent.keyboard("First line");
+  expect(editorHeight()).toBe(emptyEditorHeight);
+  expect(composerHeight()).toBe(emptyComposerHeight);
+  await userEvent.keyboard("{Shift>}{Enter}{/Shift}Second line");
+  await expect.poll(editorHeight).toBeGreaterThan(emptyEditorHeight);
+  await expect.poll(composerHeight).toBeGreaterThan(emptyComposerHeight);
+  const twoLineHeight = editorHeight();
+  await userEvent.click(answer);
+  expect(editorHeight()).toBe(twoLineHeight);
+  expect(footerHeight()).toBeGreaterThan(0);
 });

@@ -1014,7 +1014,7 @@
     {
       "id": "selection-comment-composer",
       "name": "Selection comments reuse the prompt editor and paste screenshots",
-      "summary": "Selected assistant text offers a light Comment affordance. Clicking it or typing opens the shared prompt editor under the selected text. One editor is visible while commenting. Screenshots are staged with the comment and added to the thread draft on save. The thread composer also folds while a Design Studio option comment is open. The desktop thread composer folds while reading and lifts its controls on hover, including while reading inline design rounds.",
+      "summary": "Selected assistant text offers a light Comment affordance. Clicking it or typing opens the shared prompt editor under the selected text. One editor is visible while commenting. Screenshots are staged with the comment and added to the thread draft on save. The thread composer also folds while a Design Studio option comment is open. The desktop thread composer keeps its controls visible and grows as the draft wraps or adds lines.",
       "area": "Selection comments and desktop composer",
       "files": ["CitationComposer.tsx", "overrides/composerFolding.css"],
       "upstream": [

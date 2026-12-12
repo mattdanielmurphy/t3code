@@ -3013,7 +3013,7 @@
         },
         {
           "before": "            <ComposerPromptLengthValidation\n",
-          "after": "            {canOperateThread && !isComposerCollapsedMobile && !activePendingProgress ? (\n              <AmbiguityReview\n                key={composerDraftTargetKey}\n                draft={prompt}\n                environmentId={environmentId}\n                apply={(start, end, replacement, excerpt) =>\n                  applyPromptReplacementStable(start, end, replacement, { expectedText: excerpt })\n                }\n              />\n            ) : null}\n            <ComposerPromptLengthValidation\n"
+          "after": "            {canOperateThread && !isComposerCollapsedMobile && !activePendingProgress ? (\n              <AmbiguityReview\n                key={composerDraftTargetKey}\n                draft={prompt}\n                environmentId={environmentId}\n                showWhenUnavailable={compactDesktopComposer}\n                apply={(start, end, replacement, excerpt) =>\n                  applyPromptReplacementStable(start, end, replacement, { expectedText: excerpt })\n                }\n              />\n            ) : null}\n            <ComposerPromptLengthValidation\n"
         },
         {
           "before": "  const prompt = composerDraft.prompt;\n",
@@ -3037,7 +3037,7 @@
         },
         {
           "before": "  const [isComposerFocused, setIsComposerFocused] = useState(false);",
-          "after": "  const [isComposerFocused, setIsComposerFocused] = useState(false);\n  const [desktopComposerInteraction, setDesktopComposerInteraction] = useState<\"resting\" | \"peek\" | \"editing\">(\"resting\");\n  const peekDesktopComposer = () => setDesktopComposerInteraction((mode) => mode === \"resting\" ? \"peek\" : mode);\n  const [citationEditorOpen, setCitationEditorOpen] = useState(false);\n  const setCitationEditorOpenStable = useStableCallback((open: boolean) => {\n    setCitationEditorOpen(open);\n    if (!open && citationEditorOpen) peekDesktopComposer();\n  });"
+          "after": "  const [isComposerFocused, setIsComposerFocused] = useState(false);\n  const [citationEditorOpen, setCitationEditorOpen] = useState(false);\n  const compactDesktopComposer = !isMobileViewport && routeKind === \"server\" && !forceExpandedOnMobile;"
         },
         {
           "before": "  const showCollapsedMobilePromptRow = isComposerCollapsedMobile;",
@@ -3048,20 +3048,12 @@
           "after": "  const addCitationImagesStable = useStableCallback((images: File[]) => {\n    void addComposerAttachments(images, { selection: composerEditorRef.current?.readSelectionRange() ?? { start: promptRef.current.length, end: promptRef.current.length } });\n  });\n  const submitCitationAndSendStable = useStableCallback((images?: File[]) => {\n    if (!images?.length) return submitCitationAndSend();\n    const target = attachmentTargetKey;\n    void addComposerAttachments(images, { selection: composerEditorRef.current?.readSelectionRange() ?? { start: promptRef.current.length, end: promptRef.current.length } }).then((attached) => {\n      if (attached && composerMountedRef.current && target === attachmentTargetKeyRef.current) {\n        submitCitationAfterImages();\n      }\n    });\n    return true;\n  });\n  const submitCitationAfterImages = useStableCallback(submitCitationAndSend);"
         },
         {
-          "before": "    if (!isMobileViewport || mobileComposerExpandInFlightRef.current) {",
-          "after": "    if (mobileComposerExpandInFlightRef.current) {"
-        },
-        {
-          "before": "      setIsComposerFocused(false);\n    });",
-          "after": "      setIsComposerFocused(false);\n      setDesktopComposerInteraction(\"resting\");\n    });"
-        },
-        {
           "before": "      data-chat-composer-form=\"true\"",
-          "after": "      data-chat-composer-form=\"true\"\n      data-slub-commenting={citationEditorOpen || undefined}\n      data-slub-composer-fold={\n        !isMobileViewport && routeKind === \"server\" && !forceExpandedOnMobile &&\n        !projectSelectionRequired && pendingUserInputs.length === 0 &&\n        !isEditingQueuedMessage && speechInput.state.phase === \"idle\"\n          ? isComposerFocused ? desktopComposerInteraction : \"resting\"\n          : undefined\n      }\n      onPointerDownCapture={(event) => {\n        if (event.target instanceof Element && event.target.closest('[data-chat-composer-main-surface]')) {\n          peekDesktopComposer();\n        }\n      }}\n      onInputCapture={(event) => {\n        if (event.target instanceof Element && event.target.closest('[data-testid=\"composer-editor\"]')) {\n          setDesktopComposerInteraction(\"editing\");\n        }\n      }}"
+          "after": "      data-chat-composer-form=\"true\"\n      data-slub-commenting={citationEditorOpen || undefined}\n      data-slub-compact-composer={compactDesktopComposer || undefined}"
         },
         {
           "before": "                    onCitationSubmitAndSend={submitCitationAndSendStable}",
-          "after": "                    onCitationSubmitAndSend={submitCitationAndSendStable}\n                    onCitationAttachImages={addCitationImagesStable}\n                    onCitationOpenChange={setCitationEditorOpenStable}"
+          "after": "                    onCitationSubmitAndSend={submitCitationAndSendStable}\n                    onCitationAttachImages={addCitationImagesStable}\n                    onCitationOpenChange={setCitationEditorOpen}"
         },
         {
           "before": "        <ComposerSurface.Main\n",
@@ -3080,20 +3072,12 @@
           "after": "      onFocusCapture={(event) => {\n        const activeElement = event.target;\n        if (!event.currentTarget.contains(activeElement)) return;"
         },
         {
-          "before": "    setIsComposerModelPickerOpen(true);\n  };\n  const openModelPickerStable",
-          "after": "    peekDesktopComposer();\n    setIsComposerFocused(true);\n    setIsComposerModelPickerOpen(true);\n  };\n  const openModelPickerStable"
-        },
-        {
           "before": "      citeAssistantText: (citation, sourceAnchor) =>\n        insertComposerTextStable(",
           "after": "      citeAssistantText: (citation, sourceAnchor) =>\n        pendingUserInputs.length === 0 && insertComposerTextStable("
         },
         {
           "before": "import { ComposerSurface } from \"./ComposerSurface\";",
           "after": "import \"../../../../slub/overrides/composerFolding.css\";\nimport { ComposerSurface } from \"./ComposerSurface\";"
-        },
-        {
-          "before": "    const inserted = insertComposerText(text, \"end\", options);\n    if (inserted && isComposerCollapsedMobile)",
-          "after": "    const inserted = insertComposerText(text, \"end\", options);\n    if (inserted) setDesktopComposerInteraction(\"editing\");\n    if (inserted && isComposerCollapsedMobile)"
         },
         {
           "before": "          <div className=\"surface-glass rounded-2xl border border-border/50 px-3 py-1 text-xs text-muted-foreground\">\n            {gt(\"Commenting on selected text\")}",

@@ -25,10 +25,12 @@ export function AmbiguityReview({
   draft,
   environmentId,
   apply,
+  showWhenUnavailable = false,
 }: {
   readonly draft: string;
   readonly environmentId: EnvironmentId;
   readonly apply: (start: number, end: number, replacement: string, excerpt: string) => boolean;
+  readonly showWhenUnavailable?: boolean;
 }) {
   const gt = useGT();
   const [pending, setPending] = useState<string | null>(null);
@@ -36,7 +38,8 @@ export function AmbiguityReview({
     null,
   );
   const result = review?.draft === draft ? review.result : null;
-  if (draft.trim().length === 0 || draft.length > AMBIGUITY_PROMPT_LIMIT) return null;
+  const canCheck = draft.trim().length > 0 && draft.length <= AMBIGUITY_PROMPT_LIMIT;
+  if (!canCheck && !showWhenUnavailable) return null;
 
   const check = async () => {
     setReview(null);
@@ -74,7 +77,7 @@ export function AmbiguityReview({
         size="xs"
         variant="ghost-muted"
         title={gt("Send this draft to your configured model to look for ambiguity")}
-        disabled={pending !== null}
+        disabled={!canCheck || pending !== null}
         onClick={() => void check()}
       >
         {pending === draft ? (
