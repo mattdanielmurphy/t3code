@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 64 features covering 264 upstream overrides.
+Pinned to T3 v0.1.13: 65 features covering 264 upstream overrides.
 
 ## Delegated task check-ins and deadlines
 
@@ -91,7 +91,7 @@ An action below the latest completed reply settles the thread using the same act
 - **ID:** `settle-after-reply`
 - **Overlaps upstream:** Web and desktop conversation
 - **Upstream overrides:**
-  - `apps/web/src/components/ChatView.tsx`: 17 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
+  - `apps/web/src/components/ChatView.tsx`: 19 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
 - **Keywords the audit matches:** settle after reply, conversation footer
 
 ## Visible agent installation
@@ -159,6 +159,38 @@ Open your signed-in ChatGPT Dot as Hootie from the desktop thread list, command 
   - `apps/web/src/lib/utils.ts`: `isMacPlatform`
   - `packages/contracts/src/index.ts`: `EnvironmentId`, `FILL_PREVIEW_VIEWPORT`, `ThreadId`
 - **Keywords the audit matches:** ChatGPT, Dot, Hootie, browser guest
+
+## Hands-free calls in a Mac thread
+
+Start a call on an existing thread with this Mac’s local speech model. Pauses or Your Turn queue a text turn without touching the draft. Speaking again interrupts playback. Closing the call releases audio and leaves accepted work running.
+
+- **ID:** `thread-voice`
+- **Overlaps upstream:** Desktop chat header and local speech
+- **Slub files:** `ThreadVoiceButton.tsx`, `threadVoice.ts`, `threadVoiceAudio.ts`, `threadVoiceReply.ts`, `threadVoice.worker.ts`, `threadVoiceSynthesis.ts`, `overrides/pcmWorklet.ts`
+- **Upstream overrides:**
+  - `apps/web/src/components/ChatView.tsx`: 19 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
+  - `apps/web/src/speech/pcmWorklet.ts`: replaced by `overrides/pcmWorklet.ts`. Bounded background transcription without a five-minute capture stop.
+- **Upstream code it imports:**
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/popover.tsx`: `Popover`, `PopoverPopup`, `PopoverTrigger`
+  - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
+  - `apps/web/src/hooks/useSettings.ts`: `getClientSettings`
+  - `apps/web/src/lib/utils.ts`: `isMacPlatform`, `newMessageId`
+  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/speech/browserMicrophones.ts`: `chooseRecordingMicrophone`
+  - `apps/web/src/speech/pcmResampler.ts`: `PcmResampler`
+  - `apps/web/src/speech/requestMicrophone.ts`: `requestMicrophone`
+  - `apps/web/src/speech/runEnvironmentSpeech.ts`: `runEnvironmentSpeech`
+  - `apps/web/src/speech/useEnvironmentSpeechInput.ts`: `useVoiceTranscriptionDestination`
+  - `apps/web/src/speech/voiceConsent.ts`: `bindAudioGrant`
+  - `apps/web/src/speech/voiceInputSession.ts`: `useRetainedVoiceInputSession`, `useVoiceInputSessionSnapshot`
+  - `apps/web/src/state/environments.ts`: `usePrimaryEnvironmentId`
+  - `apps/web/src/state/threads.ts`: `environmentThreadDetails`, `threadEnvironment`
+  - `apps/web/src/state/use-orchestration-command.ts`: `useOrchestrationCommand`
+  - `packages/client-runtime/src/read-aloud/text.ts`: `speakableText`
+  - `packages/client-runtime/src/voice-input/index.ts`: `getEnvironmentSpeechStatus`, `transcribeEnvironmentPcm`, `voiceInputBlocksSubmission`
+  - `packages/contracts/src/index.ts`: `MessageId`, `OrchestrationV2ThreadShell`, `ScopedThreadRef`, `DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS`, `OrchestrationV2ThreadProjection`
+- **Keywords the audit matches:** live voice, hands-free, barge-in, Your Turn
 
 ## ChatGPT Voice panel on Mac
 
@@ -704,7 +736,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
 - **Overlaps upstream:** Web composer footer, Send button and editor
 - **Slub files:** `ComposerFinishPill.tsx`, `ComposerAttachmentRail.tsx`
 - **Upstream overrides:**
-  - `apps/web/src/components/ChatView.tsx`: 17 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
+  - `apps/web/src/components/ChatView.tsx`: 19 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
   - `apps/web/src/components/chat/ChatComposer.tsx`: 40 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 13 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 15 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
@@ -728,7 +760,7 @@ Stop asks for confirmation on mobile, desktop and web. A second tap on Send cann
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 13 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/chat/ComposerFooterControls.tsx`: 1 exact edit. Require explicit confirmation before stopping a thread.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 40 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
-  - `apps/web/src/components/ChatView.tsx`: 17 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
+  - `apps/web/src/components/ChatView.tsx`: 19 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 7 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/ThreadRelationshipsControl.tsx`: 2 exact edits. Require explicit confirmation before stopping a thread.
   - `apps/web/src/components/chat/ComposerPrimaryActions.browser.test.tsx`: 2 exact edits. Exercise the Stop button's pending states after confirming the interrupt.
@@ -1139,7 +1171,7 @@ Stable region IDs and accessible labels identify the composer, question cards, m
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ComposerQuestions.tsx`: 6 exact edits. Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 40 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
-  - `apps/web/src/components/ChatView.tsx`: 17 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
+  - `apps/web/src/components/ChatView.tsx`: 19 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
   - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/components/sidebar/SidebarFolderDrop.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
   - `apps/web/src/components/preview/PreviewPanelShell.tsx`: 3 exact edits. Stable semantic hooks for accessibility and the feedback picker.
@@ -1230,7 +1262,7 @@ Hover over inline code in a chat sentence or focus its controls to reveal Run an
 - **Slub files:** `InlineCode.tsx`, `snippetCommand.ts`, `ChatCommandResult.tsx`, `chatCommandOutput.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/ChatMarkdown.tsx`: 11 exact edits. Inline code copy and runnable commands; preserve code selections and project tag triggers.
-  - `apps/web/src/components/ChatView.tsx`: 17 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
+  - `apps/web/src/components/ChatView.tsx`: 19 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
   - `apps/web/src/components/ThreadTerminalDrawer.tsx`: 2 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/components/chat/MarkdownCodeBlock.tsx`: 5 exact edits. Run explicitly fenced Python and JavaScript in the existing user-invoked terminal surface..
   - `apps/web/src/components/chat/useChatTerminalActions.ts`: 8 exact edits. Show and return results of terminal runs started from chat.
@@ -1269,7 +1301,7 @@ The floating selection toolbar puts Comment first, adds Side agent with a citati
 - **Upstream overrides:**
   - `apps/web/src/components/chat/AssistantSelectionToolbar.tsx`: 27 exact edits. Selection toolbar destinations reuse side chats and project sending.
   - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
-  - `apps/web/src/components/ChatView.tsx`: 17 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
+  - `apps/web/src/components/ChatView.tsx`: 19 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
   - `apps/web/src/commandPaletteBus.ts`: 2 exact edits. Selection toolbar destinations reuse side chats and project sending.
   - `apps/web/src/components/CommandPalette.logic.ts`: 7 exact edits. Selection toolbar destinations reuse side chats and project sending; exact project searches list that project’s threads newest first.
   - `apps/web/src/components/CommandPalette.tsx`: 6 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.

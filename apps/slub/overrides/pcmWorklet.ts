@@ -8,7 +8,7 @@ declare function registerProcessor(name: string, processor: typeof AudioWorkletP
 
 class PcmCaptureProcessor extends AudioWorkletProcessor {
   private readonly resampler = new PcmResampler(sampleRate);
-  private chunk = new Float32Array(8_000);
+  private readonly chunk: Float32Array<ArrayBuffer>;
   private length = 0;
   private recording = false;
   private flushed = false;
@@ -17,8 +17,14 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
   private level = 0;
   private readonly meterOnly: boolean;
 
-  constructor(options?: { readonly processorOptions?: { readonly meterOnly?: boolean } }) {
+  constructor(options?: {
+    readonly processorOptions?: {
+      readonly meterOnly?: boolean;
+      readonly callFrameSamples?: number;
+    };
+  }) {
     super();
+    this.chunk = new Float32Array(options?.processorOptions?.callFrameSamples ?? 8_000);
     this.meterOnly = options?.processorOptions?.meterOnly === true;
     this.port.onmessage = ({ data }) => {
       if (data === "start") this.recording = true;
@@ -53,6 +59,11 @@ class PcmCaptureProcessor extends AudioWorkletProcessor {
     const mono = new Float32Array(channels[0].length);
     for (const channel of channels)
       for (let i = 0; i < mono.length; i++) mono[i]! += channel[i]! / channels.length;
+    // Live calls detect speech from short frames. Don't also post redundant meter events.
+    if (this.chunk.length < 8_000) {
+      this.append(this.resampler.push(mono));
+      return true;
+    }
     // Metering must not wait for the half-second transcription chunks.
     for (const sample of mono) {
       this.levelEnergy += sample * sample;

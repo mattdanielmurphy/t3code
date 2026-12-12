@@ -4967,6 +4967,14 @@
       "reason": "Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.",
       "edits": [
         {
+          "before": "import { ChatHeader } from \"./chat/ChatHeader\";",
+          "after": "import { ChatHeader } from \"./chat/ChatHeader\";\nimport { ThreadVoiceButton } from \"../../../slub/ThreadVoiceButton\";"
+        },
+        {
+          "before": "            <ChatHeader\n              activeThreadEnvironmentId={activeThread.environmentId}",
+          "after": "            {isElectron && !backgroundThread && !rightPanelMaximized && serverThread && canOperateThread ? (\n              <ThreadVoiceButton key={routeThreadKey} environmentId={serverThread.environmentId} threadId={serverThread.id} title={serverThread.title} runtimeMode={serverThread.runtimeMode} interactionMode={serverThread.interactionMode} />\n            ) : null}\n            <ChatHeader\n              activeThreadEnvironmentId={activeThread.environmentId}"
+        },
+        {
           "before": "            data-chat-header",
           "after": "            id=\"chat-header\"\n            role=\"group\"\n            aria-label=\"Chat header\"\n            data-chat-header"
         },

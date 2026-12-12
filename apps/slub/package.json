@@ -48,7 +48,9 @@
     "seed-groq-key": "node scripts/seed-groq-key.ts"
   },
   "dependencies": {
+    "@bjorn3/browser_wasi_shim": "0.4.2",
     "@clerk/react": "catalog:",
+    "@echogarden/flite-wasi": "0.1.1",
     "@t3tools/client-runtime": "workspace:*",
     "@t3tools/contracts": "workspace:*",
     "@t3tools/shared": "workspace:*",
