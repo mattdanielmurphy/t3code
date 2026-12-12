@@ -116,18 +116,27 @@ final class SlubComposerLayout: NSLayoutManager, NSLayoutManagerDelegate {
     return (top, closesDraft ? SlubComposerProjectFields.padding + SlubComposerProjectFields.gap : 0)
   }
 
-  /// On a block's first or last line UITextView places the caret against the whole line fragment, edge
+  /// Space a line's fragment carries around its text because it opens or closes a block: edge space at
+  /// the draft's ends, paragraph spacing (set by SlubComposerProjectFields) everywhere else.
+  private func panelSpace(forLine chars: NSRange) -> (top: CGFloat, bottom: CGFloat) {
+    let space = SlubComposerProjectFields.padding + SlubComposerProjectFields.gap
+    let opens = blocks.contains { $0.range.location == chars.location }
+    let closes = blocks.contains { NSMaxRange(chars) == NSMaxRange($0.range) || NSMaxRange(chars) == $0.contentEnd }
+    return (opens ? space : 0, closes ? space : 0)
+  }
+
+  /// On a block's first or last line UITextView places the caret against the whole line fragment, panel
   /// space included: as tall as the fragment on the first line, at its bottom on the last. Either way it
   /// stuck out of the panel. Fits the caret to the line's text instead.
   func caretRect(_ rect: CGRect, at characterIndex: Int, insetTop: CGFloat) -> CGRect {
     guard !blocks.isEmpty, let textStorage, textStorage.length > 0 else { return rect }
     let string = textStorage.string as NSString
-    // After a trailing newline the caret sits on the extra line, which carries no edge space.
+    // After a trailing newline the caret sits on the extra line, which carries no panel space.
     if characterIndex >= string.length && string.character(at: string.length - 1) == 0x0A { return rect }
     var lineGlyphs = NSRange()
     let glyph = glyphIndexForCharacter(at: min(characterIndex, string.length - 1))
     let fragment = lineFragmentRect(forGlyphAt: glyph, effectiveRange: &lineGlyphs).offsetBy(dx: 0, dy: insetTop)
-    let space = edgeSpace(forLine: characterRange(forGlyphRange: lineGlyphs, actualGlyphRange: nil))
+    let space = panelSpace(forLine: characterRange(forGlyphRange: lineGlyphs, actualGlyphRange: nil))
     let textTop = fragment.minY + space.top
     let textBottom = fragment.maxY - space.bottom
     // Only a caret on this line, and only when it leaves the text.

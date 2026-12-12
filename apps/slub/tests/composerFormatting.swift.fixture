@@ -295,11 +295,11 @@ do {
 }
 print("Composer line-after-block measurement checks passed")
 
-do {
-  // UITextView draws the caret as tall as its line fragment. A block's first line at the start of the
-  // draft and its last line at the end carry the panel's edge space in their fragments, so the caret
-  // stuck out above or below the panel. It must stay on the line's text.
-  let value = "{A} Check the panel\n{a}last line of the block"
+// UITextView draws the caret as tall as its line fragment. A block's first and last lines carry the
+// panel's space in their fragments (edge space at the draft's ends, paragraph spacing inside it), so
+// the caret stuck out above or below the panel. It must stay on the line's text.
+for (before, after) in [("", ""), ("plain line before\n", "\nordinary line after it")] {
+  let value = "\(before){A} Check the panel\n{a}last line of the block\(after)"
   let ns = value as NSString
   let tokens = [("{A}", false), ("{a}", true)].map { source, continuation in
     [
@@ -322,26 +322,28 @@ do {
   editor.becomeFirstResponder()
   let text = editor.text as NSString
   let space = SlubComposerProjectFields.padding + SlubComposerProjectFields.gap
-  for (name, index, above) in [("first", NSMaxRange(text.range(of: "panel")), true), ("last", text.length, false)] {
+  for (name, index, above) in [("first", NSMaxRange(text.range(of: "panel")), true),
+                               ("last", NSMaxRange(text.range(of: "of the block")), false)] {
     let glyph = layout.glyphIndexForCharacter(at: min(index, text.length - 1))
     let fragment = layout.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil).offsetBy(dx: 0, dy: inset)
     let textTop = fragment.minY + (above ? space : 0)
     let textBottom = fragment.maxY - (above ? 0 : space)
-    check(abs(textBottom - textTop - lineHeight) < 0.5, "The \(name) line's fragment \(fragment) lost its edge space")
+    check(abs(textBottom - textTop - lineHeight) < 0.5, "The \(name) line's fragment \(fragment) lost its panel space (\(value.debugDescription))")
     // What iOS hands back for these lines (seen on the simulator): as tall as the whole fragment on the
     // first line, and line-height tall but against the fragment's bottom on the last.
     let tall = CGRect(x: 10, y: fragment.minY, width: 2, height: fragment.height)
     let low = CGRect(x: 10, y: fragment.maxY - lineHeight, width: 2, height: lineHeight)
     for phone in [tall, low].map({ layout.caretRect($0, at: index, insetTop: inset) }) {
       check(abs(phone.minY - textTop) < 0.5 && abs(phone.maxY - textBottom) < 0.5,
-            "The \(name) line's caret \(phone) should cover only its text, \(textTop)-\(textBottom)")
+            "The \(name) line's caret \(phone) should cover only its text, \(textTop)-\(textBottom) (\(value.debugDescription))")
     }
     let caret = editor.caretRect(for: editor.position(from: editor.beginningOfDocument, offset: index)!)
     check(caret.minY >= textTop - 0.5 && caret.maxY <= textBottom + 0.5,
-          "The editor's caret \(caret) on the \(name) line reaches into the panel's edge space, text \(textTop)-\(textBottom)")
+          "The editor's caret \(caret) on the \(name) line reaches into the panel's space, text \(textTop)-\(textBottom) (\(value.debugDescription))")
   }
   // A caret already on the text, or one from another line, is left alone.
-  let first = layout.lineFragmentRect(forGlyphAt: 0, effectiveRange: nil).offsetBy(dx: 0, dy: inset)
+  let first = layout.lineFragmentRect(forGlyphAt: layout.glyphIndexForCharacter(at: text.range(of: "panel").location),
+                                      effectiveRange: nil).offsetBy(dx: 0, dy: inset)
   for plain in [CGRect(x: 10, y: first.minY + space + 2, width: 2, height: 10), CGRect(x: 10, y: first.maxY + 4, width: 2, height: 20)] {
     check(layout.caretRect(plain, at: NSMaxRange(text.range(of: "panel")), insetTop: inset) == plain,
           "Caret \(plain) should stay as UITextView drew it")
