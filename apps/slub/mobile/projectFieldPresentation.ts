@@ -5,6 +5,7 @@ import { Atom } from "effect/reactivity";
 import { useMemo } from "react";
 import {
   flattenThemeColor,
+  isDarkThemeColor,
   themeColorContrastRatio,
   themeColorWithAlpha,
   type MobileThemeVariables,
@@ -54,14 +55,19 @@ export function useProjectFieldTokens(value: string, environmentId: EnvironmentI
 // Below this the field's fill reads as the composer itself (some light themes' subtle colour sits
 // 1% off the composer glass), so the fill falls back to a light wash of the text colour.
 const minimumFieldContrast = 1.08;
+// The composer glass draws lighter than its flattened colour (dark: #181919 renders near #282828).
+// A light wash lands darker and clears it; a dark theme's wash lightens toward the glass, so it needs
+// twice the strength to read as its own field.
+const fieldWash = { light: 0.06, dark: 0.12 };
 
 export function createProjectFieldTheme(theme: MobileThemeVariables) {
   const composer = flattenThemeColor(theme["--color-composer-surface"], theme["--color-screen"]);
   const subtle = flattenThemeColor(theme["--color-subtle"], composer);
+  const wash = isDarkThemeColor(composer) ? fieldWash.dark : fieldWash.light;
   const projectSurface =
     themeColorContrastRatio(subtle, composer) >= minimumFieldContrast
       ? subtle
-      : flattenThemeColor(themeColorWithAlpha(theme["--color-foreground"], 0.06), composer);
+      : flattenThemeColor(themeColorWithAlpha(theme["--color-foreground"], wash), composer);
   return {
     projectSurface,
     projectBorder: flattenThemeColor(theme["--color-border"], projectSurface),
