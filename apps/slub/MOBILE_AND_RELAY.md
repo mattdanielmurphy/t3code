@@ -233,6 +233,20 @@ ASC key, then exports an IPA into apps/slub/release/ios. It does **not** upload.
 Local archive/signing is not proven until your certificates, team and API key
 are available. It may need Apple's provisioning permission as described above.
 
+To put the current build straight onto your paired iPhone (no export, no upload):
+
+```sh
+bun apps/slub/scripts/mobile.ts device [--udid <phone>] [--build-number <n>]
+```
+
+It finds the one available physical iPhone first (or stops with "connect and
+unlock"), refuses while another SlubCode xcodebuild runs, then prebuilds fresh,
+archives Release development-signed into apps/slub/tmp/device-build/ with the
+bundler watchdog (6 GB, `--limit-gb`, `-jobs 4`), checks the app's build number,
+code signature and that the profile lists the phone, installs with
+`xcrun devicectl` and reads the build back from the phone. The build number
+defaults to UTC `yyyyMMddHHmm`. It takes 15 to 30 minutes; run it detached.
+
 ```sh
 bun apps/slub/scripts/mobile.ts upload
 ```
