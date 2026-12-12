@@ -5,6 +5,7 @@ import * as NodeFSP from "node:fs/promises";
 
 import { app as builtApp, repo, slub } from "./paths.ts";
 import { checkBuiltBranding } from "./branding.ts";
+import { smokeEnvironment } from "./smokeEnvironment.ts";
 
 checkBuiltBranding(builtApp);
 
@@ -16,24 +17,10 @@ const { _electron } = requireDesktop(
 ) as typeof import("../../desktop/node_modules/playwright-core");
 const t3Home = NodePath.resolve(slub, `tmp/smoke-home-${Date.now()}`);
 await NodeFSP.mkdir(t3Home, { recursive: true });
-const env = Object.fromEntries(
-  Object.entries({
-    PATH: process.env.PATH,
-    HOME: process.env.HOME,
-    TMPDIR: NodePath.resolve(slub, "tmp"),
-    // Scratch rejects homes within Git worktrees. Keep this test home inside tmp without
-    // letting Git discover the enclosing source checkout.
-    GIT_CEILING_DIRECTORIES: NodePath.dirname(t3Home),
-    T3CODE_HOME: t3Home,
-    T3CODE_DISABLE_AUTO_UPDATE: "1",
-  }).filter((entry): entry is [string, string] => entry[1] !== undefined),
-);
 const app = await _electron.launch({
   executablePath: requireDesktop("electron") as string,
   args: [NodePath.resolve(slub, "scripts/smoke-entry.cjs")],
-  env: Object.fromEntries(
-    Object.entries(env).filter((entry): entry is [string, string] => entry[1] !== undefined),
-  ),
+  env: smokeEnvironment(t3Home),
   timeout: 60_000,
 });
 try {

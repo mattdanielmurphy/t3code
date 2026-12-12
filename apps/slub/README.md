@@ -75,8 +75,11 @@ Only one backend may own a home. The Slub Chromium profile lives under
 `<T3CODE_HOME>/slub-electron` (default `~/.slub/slub-electron`).
 `scripts/switch-over.sh` (run from Terminal.app) quits the app, moves an old
 `~/.t3` to `~/.slub` once, leaving a `~/.t3` link, and installs the newest package.
-The app also opens `slubcode://` links, treated like `t3code://`. For packaged testing, pass a separate home
-directly to the app's executable:
+The app also opens `slubcode://` links, treated like `t3code://`. For packaged tests, keep the Mac
+login `HOME` and leave `CFFIXED_USER_HOME` unset. Redirecting `HOME` to an empty folder can make
+macOS ask to reset the keychain on every launch. Isolate each profile with `T3CODE_HOME`.
+Automated launchers can use `smokeEnvironment(profilePath)` from `scripts/smokeEnvironment.ts`
+to check for a default keychain before starting Electron. Use a test VM for full account isolation.
 
 ```sh
 T3CODE_HOME="$PWD/tmp/package-home" "$(cat dist/package-path.txt)/Contents/MacOS/Slub"

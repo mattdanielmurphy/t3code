@@ -45,6 +45,7 @@ export const TOOLING = [
   "scripts/icon.ts",
   "scripts/smoke-entry.cjs",
   "scripts/smoke.ts",
+  "scripts/smokeEnvironment.ts",
   "scripts/start.ts",
   "scripts/typecheck.ts",
   "scripts/upgrade.ts",
