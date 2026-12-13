@@ -7,6 +7,7 @@ import manifest from "../overrides.json" with { type: "json" };
 import { applyEdits, type Override } from "./overlay.ts";
 import { repo, slub } from "./paths.ts";
 import { applyMobileOverlay, renameMobileDisplayText } from "./mobileOverlay.ts";
+import { stageThreadVoice } from "../mobile/threadVoice/stage.ts";
 
 export function auditedSource(upstream: string) {
   const entry = manifest.overrides.find((item) => item.upstream === upstream) as
@@ -57,6 +58,7 @@ export function stageUpstream(
     NodeFS.writeFileSync(NodePath.join(destination, entry.upstream), auditedSource(entry.upstream));
   }
   if (kind === "mobile") {
+    stageThreadVoice(target);
     applyMobileOverlay(target);
     const composerTests = NodePath.join(target, "modules/t3-composer-editor/tests/ios/main.swift");
     const presentationTests = NodeFS.readFileSync(

@@ -1,0 +1,159 @@
+import { useAtomValue } from "@effect/atom-react";
+import { useIsFocused } from "@react-navigation/native";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Platform, ScrollView, View } from "react-native";
+import type { AppBarAction } from "../../components/ui/AppBar.types";
+import { AppText } from "../../components/ui/AppText";
+import { Button } from "../../components/ui/Button";
+import { Sheet } from "../../components/ui/Sheet";
+import { environmentPresentations } from "../../state/presentation";
+import { phoneCall, supportsCalls, type VoiceTarget } from "./phoneCall";
+import type { VoiceState } from "./threadVoice";
+import { voiceGrantAtom } from "./voiceDestination";
+import { useGlobalVoiceInput } from "./VoiceInputProvider";
+
+export type { VoiceTarget };
+
+export function useThreadVoice(target: VoiceTarget | null | undefined, title: string) {
+  const focused = useIsFocused();
+  const [open, setOpen] = useState<string | null>(null);
+  const key = target && JSON.stringify([target.environmentId, target.threadId]);
+  const actions: AppBarAction[] = [];
+  if (key && Platform.OS === "ios" && supportsCalls) {
+    actions.push({
+      icon: "headphones",
+      accessibilityLabel: "Talk in this thread",
+      onPress: () => setOpen(key),
+    });
+  }
+  return {
+    actions,
+    sheet:
+      target && focused && key === open ? (
+        <ThreadVoiceSheet key={key} target={target} title={title} close={() => setOpen(null)} />
+      ) : null,
+  };
+}
+
+const listening: VoiceState = { phase: "Listening", hasSpeech: false, heard: "", retry: false };
+
+function ThreadVoiceSheet({
+  target,
+  title,
+  close,
+}: {
+  target: VoiceTarget;
+  title: string;
+  close(): void;
+}) {
+  const grant = useAtomValue(voiceGrantAtom);
+  const computer =
+    grant?.destination.kind === "environment" ? grant.destination.environmentId : null;
+  const label = useAtomValue(
+    environmentPresentations.presentationAtom(computer ?? target.environmentId),
+  )?.entry.target.label;
+  const { isBusy } = useGlobalVoiceInput();
+  const current = useRef<ReturnType<typeof phoneCall>>(undefined);
+  const [state, setState] = useState(listening);
+  const [mode, setMode] = useState<"idle" | "starting" | "live" | "paused">("idle");
+  const [error, setError] = useState("");
+  useLayoutEffect(
+    () => () => {
+      current.current?.end();
+      current.current = undefined;
+    },
+    [],
+  );
+  const hangUp = () => {
+    current.current?.end();
+    current.current = undefined;
+    close();
+  };
+  const start = () => {
+    if (!grant || !computer || isBusy || mode === "starting") return;
+    if (!current.current) {
+      setState(listening);
+      current.current = phoneCall(target, grant.id, {
+        update: setState,
+        paused: (message) => {
+          setMode("paused");
+          setError(message);
+        },
+        ended: (message) => {
+          current.current = undefined;
+          setMode("idle");
+          setError(message);
+        },
+        ready: () => setMode("live"),
+      });
+    }
+    if (!current.current) return setError("Check your transcription computer in Settings → Voice.");
+    setError("");
+    setMode("starting");
+    void current.current.resume();
+  };
+  const live = mode === "live";
+  const responding = ["Thinking", "Speaking", "Queued", "Waiting for input"].includes(state.phase);
+  return (
+    <Sheet title="Thread voice" onClose={hangUp}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="gap-4 px-5 py-5"
+      >
+        <AppText className="text-xl font-semibold" numberOfLines={2}>
+          {title}
+        </AppText>
+        <AppText className="text-muted">
+          {computer
+            ? `Audio goes to ${label ?? "your selected computer"} for local transcription. A pause sends your words to this thread. Speak to interrupt.`
+            : "In Settings → Voice, choose a connected computer with a local transcription model."}
+        </AppText>
+        {mode !== "idle" && (
+          <AppText className="text-2xl font-semibold" accessibilityLiveRegion="polite">
+            {live
+              ? state.hasSpeech
+                ? "Listening · hearing you"
+                : state.phase
+              : mode === "paused"
+                ? "Mic paused"
+                : "Starting…"}
+          </AppText>
+        )}
+        {state.heard ? <AppText numberOfLines={3}>Heard “{state.heard}”</AppText> : null}
+        {isBusy && !live ? <AppText>Finish dictation first.</AppText> : null}
+        {error ? <AppText accessibilityRole="alert">{error}</AppText> : null}
+        {state.notice ? <AppText>{state.notice}</AppText> : null}
+        {state.retry && mode !== "idle" && (
+          <>
+            <AppText>
+              Transcription stopped. Unsent audio stays in memory until retry or hang-up.
+            </AppText>
+            <Button label="Retry transcription" onPress={() => current.current?.call.retry()} />
+          </>
+        )}
+        {live ? (
+          <View className="gap-3">
+            <Button
+              tone="primary"
+              label="Your Turn"
+              disabled={!state.hasSpeech}
+              onPress={() => current.current?.call.yourTurn()}
+            />
+            {responding && (
+              <Button label="Interrupt" onPress={() => current.current?.call.interrupt()} />
+            )}
+          </View>
+        ) : (
+          <Button
+            tone="primary"
+            label={mode === "paused" ? "Resume" : "Start call"}
+            loading={mode === "starting"}
+            disabled={!computer || isBusy}
+            onPress={start}
+          />
+        )}
+        {mode !== "idle" && <Button tone="danger" label="Hang up" onPress={hangUp} />}
+      </ScrollView>
+    </Sheet>
+  );
+}

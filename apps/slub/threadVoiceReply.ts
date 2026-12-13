@@ -4,6 +4,7 @@ import type {
   ScopedThreadRef,
 } from "@t3tools/contracts";
 import type { ReplyPhase } from "./threadVoice";
+import { speakableText } from "@t3tools/client-runtime/read-aloud";
 
 export function voiceReply(
   projection: Pick<OrchestrationV2ThreadProjection, "thread" | "runs" | "turnItems">,
@@ -35,4 +36,42 @@ export function voiceReply(
     default:
       return { failed: true };
   }
+}
+
+export function followVoiceReply(
+  target: ScopedThreadRef,
+  id: MessageId,
+  signal: AbortSignal,
+  phase: (value: ReplyPhase) => void,
+  source: {
+    read(): Parameters<typeof voiceReply>[0] | undefined;
+    subscribe(inspect: () => void): () => void;
+  },
+) {
+  return new Promise<string>((resolve, reject) => {
+    signal.throwIfAborted();
+    const abort = () => {
+      unsubscribe();
+      reject(signal.reason);
+    };
+    const inspect = () => {
+      const projection = source.read();
+      const result = projection && voiceReply(projection, target, id);
+      if (!result) return;
+      if ("phase" in result) return phase(result.phase);
+      unsubscribe();
+      signal.removeEventListener("abort", abort);
+      if ("failed" in result) return reject(new Error("Turn failed"));
+      const answer = speakableText(result.reply);
+      // Keep spoken answers brief. The complete response stays in the conversation.
+      resolve(
+        answer.length <= 480
+          ? answer
+          : answer.slice(0, 460).replace(/\s+\S*$/, "") + ". More in the thread.",
+      );
+    };
+    const unsubscribe = source.subscribe(inspect);
+    signal.addEventListener("abort", abort, { once: true });
+    inspect();
+  });
 }

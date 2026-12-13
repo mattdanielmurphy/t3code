@@ -1,0 +1,233 @@
+import { requireOptionalNativeModule } from "expo";
+import { AppState } from "react-native";
+import * as Base64 from "effect/encoding/Base64";
+import * as Result from "effect/Result";
+import {
+  AuthOrchestrationOperateScope,
+  CommandId,
+  DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
+  MessageId,
+  type OrchestrationV2ThreadShell,
+  type ScopedThreadRef,
+} from "@t3tools/contracts";
+import {
+  getEnvironmentSpeechStatus,
+  transcribeEnvironmentPcm,
+} from "@t3tools/client-runtime/voice-input";
+import {
+  activateAudioSession,
+  isAudioSessionOwner,
+  releaseAudioSession,
+  tryAcquireCallSession,
+} from "../../lib/audioSession";
+import { uuidv4 } from "../../lib/uuid";
+import { appAtomRegistry as registry } from "../../state/atom-registry";
+import { readEnvironmentScope } from "../../state/session";
+import { environmentThreadDetails } from "../../state/threads";
+import { enqueueThreadOutboxMessage } from "../../state/thread-outbox";
+import { runSpeech, voiceConnectionAtom, voiceGrantAtom } from "./voiceDestination";
+import { FRAME_SAMPLES, VoiceCall, type VoiceState } from "./threadVoice";
+import { followVoiceReply } from "./threadVoiceReply";
+import { voiceDeadline } from "./voiceDeadline";
+
+export type VoiceTarget = ScopedThreadRef &
+  Pick<OrchestrationV2ThreadShell, "runtimeMode" | "interactionMode">;
+type VoiceEvent = { id: string; pcm?: string; lost?: boolean; speaking?: boolean };
+const native = requireOptionalNativeModule<{
+  addListener(name: "threadVoice", onEvent: (event: VoiceEvent) => void): { remove(): void };
+  startThreadVoice(id: string): Promise<void>;
+  stopThreadVoice(id: string): Promise<void>;
+  quietThreadVoice(id: string): Promise<void>;
+  sayThreadVoice(id: string, text: string): Promise<boolean>;
+}>("T3VoiceTranscription");
+export const supportsCalls = typeof native?.startThreadVoice === "function";
+
+export function phoneCall(
+  target: VoiceTarget,
+  grantId: string,
+  ui: {
+    update(state: VoiceState): void;
+    paused(message: string): void;
+    ended(message: string): void;
+    ready(): void;
+  },
+) {
+  const io = native;
+  const grant = registry.get(voiceGrantAtom);
+  if (!io || !grant || grant.id !== grantId || grant.destination.kind !== "environment") return;
+  const connection = voiceConnectionAtom(grant.destination.environmentId);
+  const thread = environmentThreadDetails.threadAtom({
+    environmentId: target.environmentId,
+    threadId: target.threadId,
+  });
+  let closed = false;
+  let capture: AbortController | undefined;
+  let activeId: string | undefined;
+  let began: (() => void) | undefined;
+  let frame = new Float32Array(FRAME_SAMPLES);
+  let offset = 0;
+  const allowed = () =>
+    !closed &&
+    registry.get(voiceGrantAtom)?.id === grantId &&
+    readEnvironmentScope(target.environmentId, AuthOrchestrationOperateScope);
+  const call = new VoiceCall({
+    allowed,
+    update: ui.update,
+    fail: end,
+    transcribe: (pcm, signal) =>
+      voiceDeadline(signal, 45_000, async (attempt) => {
+        // Resolve a fresh transport for every attempt, but never change the consented destination.
+        const client = registry.get(connection);
+        if (!client || !allowed()) throw new Error("Voice computer disconnected");
+        const canSend = () => allowed() && registry.get(connection) === client;
+        return (
+          await runSpeech(
+            transcribeEnvironmentPcm(client, pcm, DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS, canSend),
+            attempt,
+            canSend,
+          )
+        ).text;
+      }),
+    async reply(text, signal, phase) {
+      if (!allowed()) throw new Error("Thread access changed");
+      const messageId = MessageId.make(uuidv4());
+      // Enqueue once, even when a newer utterance has already cancelled observation.
+      await enqueueThreadOutboxMessage({
+        ...target,
+        messageId,
+        commandId: CommandId.make(uuidv4()),
+        dispatchMode: "queue",
+        text,
+        attachments: [],
+        restoreToDraft: false,
+        createdAt: new Date().toISOString(),
+      });
+      return followVoiceReply(target, messageId, signal, phase, {
+        read: () => registry.get(thread)?.projection,
+        subscribe: (inspect) => registry.subscribe(thread, inspect),
+      });
+    },
+    async speak(text, signal, started) {
+      const id = activeId;
+      if (!id || AppState.currentState !== "active") return;
+      began = started;
+      try {
+        const ok = await voiceDeadline(signal, 60_000, (playing) => {
+          playing.addEventListener(
+            "abort",
+            () => {
+              void io.quietThreadVoice(id).catch(() => {});
+            },
+            { once: true },
+          );
+          return io.sayThreadVoice(id, text);
+        });
+        if (!ok) throw new Error("Speech unavailable");
+      } finally {
+        if (began === started) began = undefined;
+      }
+    },
+  });
+
+  function pause(message: string) {
+    if (closed || !capture) return;
+    capture.abort();
+    capture = undefined;
+    call.interrupt();
+    ui.paused(message);
+  }
+  function end(message = "") {
+    if (closed) return;
+    closed = true;
+    capture?.abort();
+    call.close();
+    frame.fill(0);
+    unsubscribe();
+    background.remove();
+    if (message) ui.ended(message);
+  }
+  const unsubscribe = registry.subscribe(voiceGrantAtom, () => {
+    if (!allowed()) end("Voice access changed. The call ended.");
+  });
+  const background = AppState.addEventListener("change", (state) => {
+    if (state !== "active") pause("Microphone paused while the app is inactive.");
+  });
+
+  async function resume() {
+    if (closed || capture || !io) return;
+    const stop = new AbortController();
+    capture = stop;
+    const { signal } = stop;
+    const id = uuidv4();
+    let error = "Connect the selected computer and check its local model in Settings → Voice.";
+    try {
+      const client = registry.get(connection);
+      if (!client || !allowed()) return pause(error);
+      const status = await voiceDeadline(signal, 12_000, (check) =>
+        runSpeech(getEnvironmentSpeechStatus(client), check, allowed),
+      );
+      if (signal.aborted) return;
+      if (!status.supported || status.state !== "ready") return pause(error);
+      if (!allowed() || AppState.currentState !== "active")
+        return pause("Return to this thread to resume.");
+      const token = tryAcquireCallSession(() => pause("Another recording needs the microphone."));
+      if (!token) return pause("Finish the other audio session before starting voice.");
+      let watchdog: ReturnType<typeof setTimeout> | undefined;
+      let lastBuffer = Date.now();
+      const stalled = () => {
+        const remaining = 5000 - (Date.now() - lastBuffer);
+        if (remaining > 0) watchdog = setTimeout(stalled, remaining);
+        else pause("No microphone audio arrived. Your unfinished turn is still here.");
+      };
+      const listener = io.addListener("threadVoice", (event) => {
+        if (event.id !== id || signal.aborted) return;
+        if (event.lost) return pause("Audio interrupted. Resume to finish your turn.");
+        if (event.speaking) return began?.();
+        if (!event.pcm) return;
+        const bytes = Result.getOrThrow(Base64.decode(event.pcm));
+        const samples = new Float32Array(bytes.buffer, bytes.byteOffset, bytes.byteLength / 4);
+        lastBuffer = Date.now();
+        for (let i = 0; i < samples.length && !signal.aborted;) {
+          const count = Math.min(FRAME_SAMPLES - offset, samples.length - i);
+          frame.set(samples.subarray(i, i + count), offset);
+          i += count;
+          offset += count;
+          if (offset === FRAME_SAMPLES) {
+            const full = frame;
+            frame = new Float32Array(FRAME_SAMPLES);
+            offset = 0;
+            call.frame(full);
+          }
+        }
+      });
+      signal.addEventListener(
+        "abort",
+        () => {
+          clearTimeout(watchdog);
+          listener.remove();
+          activeId = undefined;
+          void io.stopThreadVoice(id).catch(() => {});
+          void releaseAudioSession(token).catch(() => {});
+        },
+        { once: true },
+      );
+      error = "Microphone unavailable. Check microphone access and other calls.";
+      if (
+        !(await activateAudioSession(token, { nativePlayback: true })) ||
+        signal.aborted ||
+        !isAudioSessionOwner(token) ||
+        !allowed()
+      )
+        return pause(error);
+      activeId = id;
+      await voiceDeadline(signal, 8000, () => io.startThreadVoice(id));
+      if (signal.aborted) return;
+      lastBuffer = Date.now();
+      watchdog = setTimeout(stalled, 5000);
+      ui.ready();
+    } catch {
+      if (!signal.aborted) pause(error);
+    }
+  }
+  return { resume, end, call };
+}

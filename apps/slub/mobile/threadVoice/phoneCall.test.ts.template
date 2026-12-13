@@ -1,0 +1,253 @@
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import * as Base64 from "effect/encoding/Base64";
+import { phoneCall, type VoiceTarget } from "./phoneCall";
+import {
+  acquireAudioSession,
+  isAudioSessionOwner,
+  releaseAudioSession,
+} from "../../lib/audioSession";
+
+const mock = vi.hoisted(() => ({
+  grant: { id: "allowed", destination: { kind: "environment", environmentId: "transcriber" } },
+  listeners: new Map<string, () => void>(),
+  event: undefined as undefined | ((value: object) => void),
+  active: "",
+  n: 0,
+  projection: undefined as unknown,
+  client: {} as object | null,
+  send: vi.fn(async (_message: { text: string; messageId: string }) => {}),
+  transcribe: vi.fn(async (_pcm: Uint8Array, _signal: AbortSignal) => ({ text: "hello" })),
+  start: vi.fn(async (id: string) => {
+    mock.active = id;
+  }),
+  stop: vi.fn(async (_id: string) => {}),
+  say: vi.fn((_id: string, _text: string) => new Promise<boolean>(() => {})),
+  quiet: vi.fn(async (_id: string) => {}),
+  thread: vi.fn((_ref: unknown) => "thread"),
+  background: undefined as undefined | ((state: string) => void),
+}));
+vi.mock("expo", () => ({
+  requireOptionalNativeModule: () => ({
+    startThreadVoice: mock.start,
+    stopThreadVoice: mock.stop,
+    sayThreadVoice: mock.say,
+    quietThreadVoice: mock.quiet,
+    addListener: (_name: string, fn: typeof mock.event) => {
+      mock.event = fn;
+      return {
+        remove() {
+          mock.event = undefined;
+        },
+      };
+    },
+  }),
+}));
+vi.mock("expo-audio", () => ({
+  AudioModule: {},
+  setAudioModeAsync: async () => {},
+  setIsAudioActiveAsync: async () => {},
+}));
+vi.mock("react-native", () => ({
+  AppState: {
+    currentState: "active",
+    addEventListener: (_name: string, fn: typeof mock.background) => {
+      mock.background = fn;
+      return {
+        remove() {
+          mock.background = undefined;
+        },
+      };
+    },
+  },
+}));
+vi.mock("../../lib/uuid", () => ({ uuidv4: () => String(++mock.n) }));
+vi.mock("../../state/thread-outbox", () => ({ enqueueThreadOutboxMessage: mock.send }));
+vi.mock("../../state/threads", () => ({ environmentThreadDetails: { threadAtom: mock.thread } }));
+vi.mock("../../state/session", () => ({ readEnvironmentScope: () => true }));
+vi.mock("../../state/atom-registry", () => ({
+  appAtomRegistry: {
+    get: (key: string) =>
+      key === "grant"
+        ? mock.grant
+        : key === "transcriber"
+          ? mock.client
+          : { projection: mock.projection },
+    subscribe: (key: string, fn: () => void) => {
+      mock.listeners.set(key, fn);
+      return () => mock.listeners.delete(key);
+    },
+  },
+}));
+vi.mock("./voiceDestination", () => ({
+  voiceGrantAtom: "grant",
+  voiceConnectionAtom: (id: string) => id,
+  runSpeech: (pcm: Uint8Array | null, signal: AbortSignal) =>
+    pcm ? mock.transcribe(pcm, signal) : Promise.resolve({ supported: true, state: "ready" }),
+}));
+vi.mock("@t3tools/client-runtime/voice-input", () => ({
+  getEnvironmentSpeechStatus: () => null,
+  transcribeEnvironmentPcm: (_client: object, pcm: Uint8Array) => pcm,
+}));
+
+const target: VoiceTarget = {
+  environmentId: EnvironmentId.make("work"),
+  threadId: ThreadId.make("here"),
+  runtimeMode: "approval-required",
+  interactionMode: "plan",
+};
+const ui = { ready: vi.fn(), paused: vi.fn(), ended: vi.fn(), update: vi.fn() };
+let session: NonNullable<ReturnType<typeof phoneCall>>;
+const tick = () => vi.advanceTimersByTimeAsync(0);
+function frames(count: number, level = 0) {
+  const samples = new Float32Array(count * 800).fill(level);
+  // The tap is not aligned with the 50 ms detector.
+  for (let i = 0; i < samples.length; i += 1341)
+    mock.event?.({
+      id: mock.active,
+      pcm: Base64.encode(new Uint8Array(samples.slice(i, i + 1341).buffer)),
+    });
+}
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+  mock.grant.id = "allowed";
+  mock.client = {};
+  mock.projection = undefined;
+  session = phoneCall(target, "allowed", ui)!;
+});
+afterEach(async () => {
+  session.end();
+  await tick();
+  expect(mock.listeners.size).toBe(0);
+  expect(mock.event).toBeUndefined();
+  expect(mock.background).toBeUndefined();
+  expect(vi.getTimerCount()).toBe(0);
+  vi.useRealTimers();
+});
+
+it("queues hands-free exactly once in the open thread, then accepts a short spoken interruption", async () => {
+  await session.resume();
+  expect(ui.ready).toHaveBeenCalledOnce();
+  frames(30);
+  frames(2, 0.1);
+  frames(30);
+  expect(mock.transcribe).not.toHaveBeenCalled();
+  frames(5, 0.1);
+  frames(25);
+  session.call.yourTurn();
+  await tick();
+  expect(mock.send).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      ...target,
+      text: "hello",
+      attachments: [],
+      restoreToDraft: false,
+      dispatchMode: "queue",
+    }),
+  );
+  expect(mock.thread).toHaveBeenCalledWith({ environmentId: "work", threadId: "here" });
+  const messageId = mock.send.mock.calls[0]![0].messageId;
+  mock.projection = {
+    thread: { id: "here" },
+    runs: [{ threadId: "here", id: "own", userMessageId: messageId, status: "completed" }],
+    turnItems: [
+      { type: "assistant_message", runId: "own", text: "Yes, go ahead." },
+      { type: "assistant_message", runId: "other", text: "wrong" },
+    ],
+  };
+  mock.listeners.get("thread")?.();
+  await tick();
+  expect(mock.say).toHaveBeenCalledWith(mock.active, "Yes, go ahead.");
+  mock.event?.({ id: mock.active, speaking: true });
+  expect(ui.update).toHaveBeenLastCalledWith(
+    expect.objectContaining({ phase: "Speaking", heard: "hello" }),
+  );
+  mock.transcribe.mockResolvedValueOnce({ text: "yes" });
+  frames(3, 0.12);
+  expect(mock.quiet).toHaveBeenCalledWith(mock.active);
+  session.call.yourTurn();
+  session.call.yourTurn();
+  frames(26);
+  await tick();
+  expect(mock.send.mock.calls.map(([m]) => m.text)).toEqual(["hello", "yes"]);
+  session.call.interrupt();
+  expect(mock.listeners.has("thread")).toBe(false);
+});
+
+it("keeps the failed chunk, the continuation and the next turn through a hung upload and a transport refresh", async () => {
+  await session.resume();
+  const slow = Promise.withResolvers<{ text: string }>();
+  mock.transcribe
+    .mockReturnValueOnce(slow.promise)
+    .mockResolvedValueOnce({ text: "first" })
+    .mockResolvedValueOnce({ text: "continued" })
+    .mockResolvedValueOnce({ text: "second" });
+  frames(610, 0.1);
+  frames(25);
+  frames(6, 0.1);
+  frames(25);
+  for (let i = 0; i < 12; i++) {
+    frames(1);
+    await vi.advanceTimersByTimeAsync(4000);
+  }
+  expect(mock.transcribe).toHaveBeenCalledTimes(1);
+  const [original, signal] = mock.transcribe.mock.calls[0]!;
+  expect(original.byteLength).toBe(30 * 16000 * 4);
+  expect(signal.aborted).toBe(true);
+  expect(ui.update).toHaveBeenLastCalledWith(expect.objectContaining({ retry: true }));
+  expect(mock.send).not.toHaveBeenCalled();
+  mock.client = {};
+  session.call.retry();
+  session.call.retry();
+  await tick();
+  slow.resolve({ text: "stale" });
+  await tick();
+  expect(mock.transcribe.mock.calls[1]![0]).toBe(original);
+  expect(original.some(Boolean)).toBe(false);
+  expect(mock.send.mock.calls.map(([m]) => m.text)).toEqual(["first continued", "second"]);
+});
+
+it("pauses on a stalled tap, keeps unfinished speech and ignores stale packets, background activity and late results", async () => {
+  await session.resume();
+  const old = mock.event!;
+  const id = mock.active;
+  frames(4, 0.1);
+  await vi.advanceTimersByTimeAsync(5100);
+  expect(mock.stop).toHaveBeenCalledWith(id);
+  expect(ui.paused).toHaveBeenCalledOnce();
+  await session.resume();
+  old({ id, lost: true });
+  frames(25);
+  await tick();
+  expect(mock.send).toHaveBeenCalledOnce();
+  mock.background?.("inactive");
+  expect(mock.event).toBeUndefined();
+  expect(mock.start).toHaveBeenCalledTimes(2);
+  await session.resume();
+  const slow = Promise.withResolvers<{ text: string }>();
+  mock.transcribe.mockReturnValueOnce(slow.promise);
+  frames(4, 0.1);
+  session.call.yourTurn();
+  session.end();
+  slow.resolve({ text: "late" });
+  await tick();
+  expect(mock.send).toHaveBeenCalledOnce();
+  expect(mock.stop).toHaveBeenCalledTimes(3);
+});
+
+it("leaves an existing recorder untouched and tears down on grant revocation", async () => {
+  const cancel = vi.fn();
+  const owner = acquireAudioSession("recording", cancel);
+  await session.resume();
+  expect(isAudioSessionOwner(owner)).toBe(true);
+  expect(cancel).not.toHaveBeenCalled();
+  expect(mock.start).not.toHaveBeenCalled();
+  await releaseAudioSession(owner);
+  await session.resume();
+  mock.grant.id = "different";
+  mock.listeners.get("grant")?.();
+  expect(ui.ended).toHaveBeenCalledOnce();
+  expect(mock.stop).toHaveBeenCalledOnce();
+  expect(mock.send).not.toHaveBeenCalled();
+});

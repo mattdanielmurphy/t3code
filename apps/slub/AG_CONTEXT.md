@@ -26,3 +26,4 @@
 - Local delegated tasks can request an elapsed check-in or a deadline. A shared scheduler reviews persisted due times after restarts and targets the individual assignment.
 - Assistant citation comments reuse the main Tiptap prompt editor. The citation node view stays mounted while the main surface folds, and saved comment images join the thread draft through normal attachment intake.
 - Thread voice uses the Mac’s approved local transcription environment and the existing scoped start-turn command. Its private PCM queue dies with the call. Only the submitted message’s run may speak, and barge-in never cancels agent work.
+- iPhone thread voice stages mobile/threadVoice with the same turn detector and reply observer. It uses a foreground-only native tap, the selected computer’s local model, and the mobile outbox. Run phoneCall.test.ts in the isolated mobile stage.
