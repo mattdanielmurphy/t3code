@@ -1,4 +1,5 @@
 import * as Schema from "effect/Schema";
+import type { SlubThreadSummary } from "./threadSummaryContract.ts";
 
 export class SlubChainRotationError extends Schema.TaggedError<SlubChainRotationError>()(
   "SlubChainRotationError",
@@ -75,10 +76,11 @@ export interface RotationFacts extends RotationSettings {
   readonly busy: boolean;
   readonly sideChat: boolean;
   readonly lastRun: {
+    readonly ordinal: number;
     readonly status: string;
     readonly completedAtMs: number | null;
   } | null;
-  readonly summaryText: string | null;
+  readonly summary: Pick<SlubThreadSummary, "text" | "throughRunOrdinal"> | null;
   /** The provider's last reported context size for the current session, if it reported one. */
   readonly reportedContextTokens: number | null;
   /** Characters of conversation text since the session began; used when nothing was reported. */
@@ -104,6 +106,7 @@ export type RotationSkipReason =
   | "last-run-not-completed"
   | "not-idle"
   | "no-summary"
+  | "stale-summary"
   | "small-session";
 
 /** Whether a send should start a fresh session seeded from the thread's summary. */
@@ -123,7 +126,8 @@ export function decideRotation(facts: RotationFacts): RotationDecision {
   if (facts.nowMs - facts.lastRun.completedAtMs <= facts.idleMinutes * 60_000) {
     return skip("not-idle");
   }
-  if (facts.summaryText === null || facts.summaryText.trim() === "") return skip("no-summary");
+  if (facts.summary === null || facts.summary.text.trim() === "") return skip("no-summary");
+  if (facts.summary.throughRunOrdinal < facts.lastRun.ordinal) return skip("stale-summary");
   const reported = facts.reportedContextTokens;
   const contextBasis = reported === null ? "estimated" : "reported";
   const contextTokens = reported ?? Math.round(facts.transcriptChars / CHARS_PER_TOKEN);

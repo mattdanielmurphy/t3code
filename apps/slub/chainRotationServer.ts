@@ -186,11 +186,12 @@ export const planSlubRotation = Effect.fn("SlubChainRotation.plan")(function* (i
       lastRun === undefined
         ? null
         : {
+            ordinal: lastRun.ordinal,
             status: lastRun.status,
             completedAtMs:
               lastRun.completedAt === null ? null : DateTime.toEpochMillis(lastRun.completedAt),
           },
-    summaryText: summary.summary?.text ?? null,
+    summary: summary.summary,
     reportedContextTokens: activeProviderThread.contextUsage?.usedTokens ?? null,
     transcriptChars,
   });

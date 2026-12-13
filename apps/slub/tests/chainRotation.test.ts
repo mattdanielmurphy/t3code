@@ -9,6 +9,7 @@ import {
   SEED_SIDE_MAX_CHARS,
   type RotationFacts,
 } from "../chainRotationContract.ts";
+import { selectNewRuns } from "../threadSummaryContract.ts";
 
 const NOW = 1_000_000_000_000;
 const MINUTE = 60_000;
@@ -23,14 +24,29 @@ const facts = (overrides: Partial<RotationFacts> = {}): RotationFacts => ({
   automatic: false,
   busy: false,
   sideChat: false,
-  lastRun: { status: "completed", completedAtMs: NOW - 90 * MINUTE },
-  summaryText: "Working on the chain feature.",
+  lastRun: { ordinal: 100, status: "completed", completedAtMs: NOW - 90 * MINUTE },
+  summary: { text: "Working on the chain feature.", throughRunOrdinal: 100 },
   reportedContextTokens: 90_000,
   transcriptChars: 0,
   ...overrides,
 });
 
 describe("decideRotation", () => {
+  it("keeps a cold session until its summary covers the latest completed run", () => {
+    const runs = Array.from({ length: 100 }, (_, index) => ({
+      id: String(index + 1),
+      ordinal: index + 1,
+      status: "completed",
+    }));
+    const through = (throughRunOrdinal: number) =>
+      decideRotation(facts({ summary: { text: "Earlier work", throughRunOrdinal } }));
+    expect(through(selectNewRuns(runs, -1).at(-1)!.ordinal)).toEqual({
+      rotate: false,
+      reason: "stale-summary",
+    });
+    expect(through(runs.at(-1)!.ordinal).rotate).toBe(true);
+  });
+
   it("rotates an idle, summarised, big thread using the reported context size", () => {
     expect(decideRotation(facts())).toEqual({
       rotate: true,
@@ -60,26 +76,26 @@ describe("decideRotation", () => {
     ["there is no earlier run", { lastRun: null }, "no-previous-run"],
     [
       "the last run failed",
-      { lastRun: { status: "failed", completedAtMs: NOW - 90 * MINUTE } },
+      { lastRun: { ordinal: 100, status: "failed", completedAtMs: NOW - 90 * MINUTE } },
       "last-run-not-completed",
     ],
     [
       "the last run has no end time",
-      { lastRun: { status: "completed", completedAtMs: null } },
+      { lastRun: { ordinal: 100, status: "completed", completedAtMs: null } },
       "last-run-not-completed",
     ],
     [
       "the thread was active inside the idle window",
-      { lastRun: { status: "completed", completedAtMs: NOW - 30 * MINUTE } },
+      { lastRun: { ordinal: 100, status: "completed", completedAtMs: NOW - 30 * MINUTE } },
       "not-idle",
     ],
     [
       "the idle time is exactly the limit",
-      { lastRun: { status: "completed", completedAtMs: NOW - 60 * MINUTE } },
+      { lastRun: { ordinal: 100, status: "completed", completedAtMs: NOW - 60 * MINUTE } },
       "not-idle",
     ],
-    ["there is no summary", { summaryText: null }, "no-summary"],
-    ["the summary is blank", { summaryText: "  \n" }, "no-summary"],
+    ["there is no summary", { summary: null }, "no-summary"],
+    ["the summary is blank", { summary: { text: "  \n", throughRunOrdinal: 100 } }, "no-summary"],
     ["the session is small", { reportedContextTokens: 12_000 }, "small-session"],
     [
       "the estimate says the session is small",
@@ -96,7 +112,7 @@ describe("decideRotation", () => {
       decideRotation(
         facts({
           idleMinutes: 120,
-          lastRun: { status: "completed", completedAtMs: NOW - 90 * MINUTE },
+          lastRun: { ordinal: 100, status: "completed", completedAtMs: NOW - 90 * MINUTE },
         }),
       ).rotate,
     ).toBe(false);
