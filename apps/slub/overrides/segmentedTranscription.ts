@@ -9,9 +9,15 @@ import {
   type VoiceRecordingStore,
   type RecordingSegment,
 } from "../voiceRecordingStore";
+import { DictationEvidence, dictationSnapshot } from "../dictationFormatContract";
+import { voiceDeadline } from "../mobile/threadVoice/voiceDeadline";
 
 export type PreparedPcmTranscription = PreparedVoiceTranscription & {
-  readonly streaming?: VoiceStreamingSession & { readonly feed: (pcm: Float32Array) => void };
+  readonly streaming?: VoiceStreamingSession & {
+    readonly feed: (pcm: Float32Array) => void;
+    cancel?(): void;
+  };
+  readonly preview?: { feed(pcm: Float32Array): void; cancel(): void };
 };
 
 const SAMPLE_RATE = 16_000;
@@ -38,6 +44,10 @@ export function createSegmentedTranscription(input: {
   const id = input.recordingId;
   const segments: RecordingSegment[] = [];
   const chunks: Float32Array<ArrayBuffer>[] = [];
+  const evidence = new Map<RecordingSegment, DictationEvidence>();
+  let current = new DictationEvidence();
+  let live = "";
+  let liveAt = 0;
   let total = 0;
   let start = 0;
   let quiet = 0;
@@ -54,24 +64,32 @@ export function createSegmentedTranscription(input: {
       .map((segment) => segment.text ?? "")
       .filter(Boolean)
       .join(" ");
-    if (id) store.update(id, { segments, transcript });
-    input.onText?.({ committed: transcript, tentative: "" });
+    const showingPreview = !stopped && live && total - liveAt < SAMPLE_RATE * 4;
+    if (id) store.update(id, { segments, transcript: showingPreview ? live : transcript });
+    if (!showingPreview) input.onText?.({ committed: transcript, tentative: "" });
   };
   const ready = input
     .prepare(
       () => !stopped && !input.options.signal.aborted,
       (text) => {
-        if (id)
-          store.update(id, {
-            transcript: [text.committed, text.tentative].filter(Boolean).join(" "),
-          });
-        input.onText?.(text);
+        if (stopped || input.options.signal.aborted) return;
+        const next = dictationSnapshot(text.committed, text.tentative);
+        if (next === live) return;
+        live = next;
+        liveAt = total;
+        if (prepared?.preview) current.heard(next);
+        if (id) store.update(id, { transcript: live });
+        input.onText?.({
+          committed: text.committed,
+          tentative: live.slice(text.committed.trim().length).trim(),
+        });
       },
       input.options,
     )
     .then((value) => {
       prepared = value;
-      if (value.streaming) for (const chunk of chunks) value.streaming.feed(chunk);
+      const pipe = value.streaming ?? value.preview;
+      if (pipe) for (const chunk of chunks) pipe.feed(chunk);
       return value;
     })
     .catch((error: unknown) => {
@@ -106,7 +124,8 @@ export function createSegmentedTranscription(input: {
           : prepared;
       const text = await destination.transcribe(uri, options);
       options.signal.throwIfAborted();
-      segment.text = text.trim();
+      const proof = evidence.get(segment);
+      segment.text = proof ? proof.clean(text) : text.trim();
       delete segment.error;
       publish();
     } catch (error) {
@@ -120,6 +139,8 @@ export function createSegmentedTranscription(input: {
   const seal = () => {
     if (total === start) return;
     const segment: RecordingSegment = { start, end: total };
+    evidence.set(segment, current);
+    current = new DictationEvidence();
     start = total;
     quiet = 0;
     segments.push(segment);
@@ -163,18 +184,19 @@ export function createSegmentedTranscription(input: {
       if (stopped || input.options.signal.aborted) return;
       chunks.push(pcm);
       if (id) store.append(id, pcm);
-      if (prepared?.streaming) {
+      const pipe = prepared?.streaming ?? prepared?.preview;
+      if (pipe && !streamFailed) {
         try {
-          prepared.streaming.feed(pcm);
-        } catch (error) {
+          pipe.feed(pcm);
+        } catch {
           streamFailed = true;
-          input.onError(error);
+          pipe.cancel?.();
         }
       }
       // Analyze sample windows so the quiet period is continuous, including across chunks.
       for (let offset = 0; offset < pcm.length; offset += 160) {
         const frame = pcm.subarray(offset, Math.min(offset + 160, pcm.length));
-        const energy = frame.reduce((sum, sample) => sum + sample * sample, 0) / frame.length;
+        const energy = current.feed(frame);
         total += frame.length;
         quiet = energy < QUIET_ENERGY ? quiet + frame.length : 0;
         if (
@@ -189,24 +211,29 @@ export function createSegmentedTranscription(input: {
       finishing = (async () => {
         stopped = true;
         await ready;
+        prepared?.preview?.cancel();
         if (id) store.update(id, { status: "transcribing" });
         if (prepared?.streaming && !streamFailed && options.signal === input.options.signal) {
           try {
-            const text = await prepared.streaming.finish(options);
+            const stream = prepared.streaming;
+            const text = await voiceDeadline(options.signal, 12000, (signal) =>
+              stream.finish({ signal }),
+            );
+            if (!text.trim() && total) throw new Error("Empty stream");
+            const final = segments.length ? text : current.clean(text);
             segments.length = 0;
-            segments.push({ start: 0, end: total, text: text.trim() });
+            segments.push({ start: 0, end: total, text: final.trim() });
             start = total;
             publish();
-            return text;
+            return final;
           } catch {
+            prepared.streaming.cancel?.();
+            options.signal.throwIfAborted();
             streamFailed = true;
           }
         }
         // Failed streams use the full local copy. Batch retries keep every successful segment.
-        if (prepared?.streaming && start === 0) {
-          segments.push({ start: 0, end: total });
-          start = total;
-        } else seal();
+        seal();
         await serial;
         let failure: unknown;
         for (const segment of segments) {

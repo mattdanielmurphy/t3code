@@ -23,6 +23,7 @@ import * as Schema from "effect/Schema";
 import { readAppleSpeechLocales, resolveAppleSpeechLocale } from "../../web/src/speech/appleSpeech";
 import { createBrowserPcmCapture } from "./browserPcmCapture";
 import type { PreparedPcmTranscription } from "./segmentedTranscription";
+import { voiceDeadline } from "../mobile/threadVoice/voiceDeadline";
 import { runEnvironmentSpeech } from "../../web/src/speech/runEnvironmentSpeech";
 import { msg } from "gt-react";
 import { m } from "../../web/src/i18n/messages";
@@ -125,7 +126,37 @@ export function createBrowserVoiceInputPlatform(input: {
           locale: effectiveSpeechLanguage(cloudSpeechLanguages, recordingOptions.speechLanguage),
           transcribe: transcribeRecording,
         };
-        if (String(input.cloudProvider) !== "deepgram" || !canStream()) return batch;
+        if (!canStream() || !streamingEnabled) return batch;
+        if (String(input.cloudProvider) !== "deepgram") {
+          // Batch providers have no interim API. The same authorized computer can
+          // preview locally without sending audio to a second cloud service.
+          const ticket = await voiceDeadline(options.signal, 4000, async (signal) => {
+            const status = await runEnvironmentSpeech(getEnvironmentSpeechStatus(input.prepared), {
+              signal,
+            });
+            if (
+              !status.supported ||
+              status.state !== "ready" ||
+              !status.supportsStreaming ||
+              !canStream() ||
+              !input.hasAudioConsent()
+            )
+              return;
+            return runEnvironmentSpeech(getEnvironmentSpeechStreamUrl(input.prepared), { signal });
+          }).catch(() => undefined);
+          if (!ticket || !canStream() || !input.hasAudioConsent()) return batch;
+          return {
+            ...batch,
+            preview: openSpeechStream({
+              url: ticket,
+              options: recordingOptions,
+              signal: options.signal,
+              canSend: input.hasAudioConsent,
+              onText,
+              onError: () => {},
+            }),
+          };
+        }
         const streamUrl = new URL(
           await runEnvironmentSpeech(getEnvironmentSpeechStreamUrl(input.prepared), options),
         );

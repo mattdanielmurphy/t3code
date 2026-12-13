@@ -1,12 +1,22 @@
 import { DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vite-plus/test";
-import { startDeepgramStream } from "../deepgramSpeechServer.ts";
+import { createDeepgramTranscript, startDeepgramStream } from "../deepgramSpeechServer.ts";
 
 const result = (transcript: string, is_final: boolean) => ({
   type: "Results",
   is_final,
   channel: { alternatives: [{ transcript }] },
+});
+
+it("ignores replayed time ranges but keeps the same words spoken twice", () => {
+  const stream = createDeepgramTranscript(DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS);
+  stream.receive({ ...result("yes", true), start: 0, duration: 1 });
+  stream.receive({ ...result("yes", true), start: 0, duration: 1 });
+  stream.receive({ ...result("yesterday", false), start: 0, duration: 0.75 });
+  expect(stream.finish()).toBe("yes");
+  stream.receive({ ...result("yes", true), start: 1, duration: 1 });
+  expect(stream.finish()).toBe("yes yes");
 });
 
 it("streams interim words, replaces interim text, and commits each final result once", async () => {

@@ -30,9 +30,36 @@ export function stageThreadVoice(target: string) {
     "phoneCall.ts",
     "ThreadVoiceSheet.tsx",
     "phoneCall.test.ts",
+    "liveDictation.test.ts",
   ])
     fs.copyFileSync(path.join(here, file + ".template"), path.join(voice, file));
   const ios = "modules/t3-voice-transcription/ios";
+  // The grant already names the only computer allowed to receive this audio.
+  // Keep its local preview separate from a cloud provider's authoritative final.
+  edit("src/features/voice-input/voiceDestination.ts", [
+    { before: '...(connection && cloud?.provider === "deepgram"', after: "...(connection" },
+    {
+      before:
+        '            url: (signal: AbortSignal) =>\n              runSpeech(getEnvironmentSpeechStreamUrl(connection, "deepgram"), signal, canSend),',
+      after: `            previewOnly: !!cloud && cloud.provider !== "deepgram",
+            url: async (signal: AbortSignal) => {
+              if (cloud && cloud.provider !== "deepgram") {
+                const status = await runSpeech(getEnvironmentSpeechStatus(connection), signal, canSend);
+                if (!status.supported || status.state !== "ready" || !status.supportsStreaming)
+                  throw new Error("Local preview unavailable");
+              }
+              return runSpeech(getEnvironmentSpeechStreamUrl(connection,
+                cloud?.provider === "deepgram" ? "deepgram" : undefined), signal, canSend);
+            },`,
+    },
+  ]);
+  edit("src/features/voice-input/VoiceInputProvider.tsx", [
+    {
+      before: "live.transcriber(route.transcriber, route.live.url, route.live.canSend)",
+      after:
+        "live.transcriber(route.transcriber, route.live.url, route.live.canSend, route.live.previewOnly)",
+    },
+  ]);
   fs.copyFileSync(
     path.join(here, "ThreadVoiceIO.swift"),
     path.join(target, ios, "ThreadVoiceIO.swift"),

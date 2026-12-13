@@ -1,4 +1,5 @@
 import { voiceRecordings, type VoiceRecordingStore } from "./voiceRecordingStore";
+import { DictationEvidence } from "./dictationFormatContract";
 
 const retries = new Map<string, Promise<string>>();
 
@@ -24,9 +25,10 @@ export function retryVoiceRecording(
       if (end < record.samples) segments.push({ start: end, end: record.samples });
       for (const segment of segments) {
         if (segment.text !== undefined) continue;
-        segment.text = (
-          await transcribe(new Uint8Array(pcm.slice(segment.start * 4, segment.end * 4)))
-        ).trim();
+        const samples = pcm.slice(segment.start * 4, segment.end * 4);
+        const evidence = new DictationEvidence();
+        evidence.feed(new Float32Array(samples));
+        segment.text = evidence.clean(await transcribe(new Uint8Array(samples)));
         delete segment.error;
         store.update(id, {
           segments,

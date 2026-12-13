@@ -7,6 +7,8 @@ import {
   type VoiceTranscriber,
 } from "@t3tools/client-runtime/voice-input";
 import { DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS, type SpeechStreamText } from "@t3tools/contracts";
+import { voiceDeadline } from "./voiceDeadline";
+import { DictationEvidence, dictationSnapshot } from "../../../../slub/dictationFormatContract";
 
 type SpeechStream = ReturnType<typeof openSpeechStream>;
 
@@ -33,6 +35,9 @@ export function createMobileLiveAudio(input: {
     | {
         readonly signal: AbortSignal;
         readonly pending: Float32Array[];
+        readonly evidence: DictationEvidence;
+        failed: boolean;
+        fallback(): void;
         stream: SpeechStream | null;
         readonly start: () => Promise<SpeechStream>;
       }
@@ -67,7 +72,7 @@ export function createMobileLiveAudio(input: {
       metering = -160;
       fedAudio = false;
       recordingSignal = signal;
-      if (capture && capture.signal === signal) void capture.start().catch(() => {});
+      if (capture && capture.signal === signal) void capture.start().catch(capture.fallback);
       const recording = new AudioModule.AudioStream({
         sampleRate: 16_000,
         channels: 1,
@@ -80,12 +85,15 @@ export function createMobileLiveAudio(input: {
         if (buffer.channels !== 1 || buffer.sampleRate !== 16_000) return;
         const pcm = new Float32Array(buffer.data);
         if (pcm.length === 0) return;
-        const power = pcm.reduce((sum, value) => sum + value * value, 0) / pcm.length;
-        metering = 10 * Math.log10(Math.max(power, 1e-16));
         if (!capture || capture.signal !== signal) return;
+        const power = capture.evidence.feed(pcm);
+        metering = 10 * Math.log10(Math.max(power, 1e-16));
+        if (capture.failed) return;
         fedAudio = true;
         if (capture.stream) capture.stream.feed(pcm);
         else if (capture.pending.length < 128) capture.pending.push(pcm);
+        // The WAV already contains these samples. Never accept a stream with a hole in it.
+        else capture.fallback();
       });
       removeBufferListener = () => subscription.remove();
       starting = (async () => {
@@ -108,40 +116,55 @@ export function createMobileLiveAudio(input: {
       batch: VoiceTranscriber,
       streamUrl: (signal: AbortSignal) => Promise<string>,
       canSend: () => boolean,
+      previewOnly = false,
     ): VoiceTranscriber {
       return {
         async prepare(options) {
           const prepared = await batch.prepare(options);
           const { signal } = options;
           let stream: Promise<SpeechStream> | undefined;
+          let preview = "";
           const current = {
             signal,
+            evidence: new DictationEvidence(),
             pending: [] as Float32Array[],
+            failed: false,
+            fallback() {
+              current.failed = true;
+              current.pending.length = 0;
+              current.stream?.cancel();
+            },
             stream: null as SpeechStream | null,
             start: () =>
               (stream ??= streamUrl(signal).then((url) => {
                 signal.throwIfAborted();
+                if (current.failed || recordingSignal !== signal) throw new Error("Stream expired");
                 const socket = openSpeechStream({
                   url,
                   canSend,
                   signal,
                   options: DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
                   onText: (text) => {
-                    if (recordingSignal !== signal || signal.aborted) return;
+                    if (current.failed || recordingSignal !== signal || signal.aborted) return;
+                    const next = dictationSnapshot(text.committed, text.tentative);
+                    if (next === preview) return;
+                    preview = next;
+                    if (previewOnly) current.evidence.heard(next);
                     if (uri) {
                       try {
                         const transcript = new File(`${uri}.txt`);
                         if (!transcript.exists) transcript.create();
-                        transcript.write(
-                          [text.committed, text.tentative].filter(Boolean).join(" "),
-                        );
+                        transcript.write(preview);
                       } catch {
                         // The native WAV capture remains available if saving the text fails.
                       }
                     }
-                    input.onText(text);
+                    input.onText({
+                      committed: text.committed,
+                      tentative: preview.slice(text.committed.trim().length).trim(),
+                    });
                   },
-                  onError: () => {},
+                  onError: () => current.fallback(),
                 });
                 current.stream = socket;
                 for (const pcm of current.pending.splice(0)) socket.feed(pcm);
@@ -159,15 +182,23 @@ export function createMobileLiveAudio(input: {
               if (recordingSignal !== signal) return undefined;
               return {
                 async finish(options: VoiceTranscriptionOptions) {
-                  if (fedAudio) {
+                  const recorded = uri;
+                  if (!previewOnly && fedAudio && !current.failed) {
                     try {
-                      return await (await current.start()).finish();
+                      const text = await voiceDeadline(options.signal, 12_000, async () =>
+                        (await current.start()).finish(),
+                      );
+                      if (!current.failed && text.trim()) return current.evidence.clean(text);
                     } catch (error) {
                       options.signal.throwIfAborted();
-                      if (!uri) throw error;
+                      if (!recorded) throw error;
                     }
                   }
-                  return uri ? prepared.transcribe(uri, options) : "";
+                  current.fallback();
+                  options.signal.throwIfAborted();
+                  if (!recorded) return "";
+                  const text = await prepared.transcribe(recorded, options);
+                  return current.evidence.clean(text);
                 },
               };
             },

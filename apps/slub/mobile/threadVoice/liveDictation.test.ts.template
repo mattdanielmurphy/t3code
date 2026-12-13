@@ -1,0 +1,124 @@
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
+import { createMobileLiveAudio } from "./mobileLiveAudio";
+
+const mock = vi.hoisted(() => ({
+  buffer: undefined as undefined | ((buffer: object) => void),
+  feed: vi.fn(),
+  onText: vi.fn(),
+  publish: undefined as undefined | ((text: { committed: string; tentative: string }) => void),
+  cancel: vi.fn(),
+  finish: vi.fn(async () => "partial"),
+  batch: vi.fn(async () => "complete"),
+}));
+vi.mock("expo-file-system", () => ({ File: class {} }));
+vi.mock("expo-audio", () => ({
+  AudioModule: {
+    AudioStream: class {
+      addListener(_name: string, cb: typeof mock.buffer) {
+        mock.buffer = cb;
+        return {
+          remove() {
+            mock.buffer = undefined;
+          },
+        };
+      }
+      start() {}
+      stop() {}
+      release() {}
+      stopFileRecordingAsync() {}
+      startFileRecordingAsync() {
+        return { uri: "memory:test" };
+      }
+    },
+  },
+}));
+vi.mock("@t3tools/client-runtime/voice-input", () => ({
+  openSpeechStream: ({ onText }: { onText: typeof mock.publish }) => {
+    mock.publish = onText;
+    return mock;
+  },
+}));
+async function setup(url = Promise.resolve("mock"), previewOnly = false) {
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
+  const live = createMobileLiveAudio({ onText: mock.onText, onLimit: vi.fn() });
+  const prepared = await live
+    .transcriber(
+      { prepare: async () => ({ locale: "auto", transcribe: mock.batch }) },
+      () => url,
+      () => true,
+      previewOnly,
+    )
+    .prepare(options);
+  await live.recorder.prepareToRecordAsync(options.signal);
+  return {
+    controller,
+    audio(count: number) {
+      for (let i = 0; i < count; i++)
+        mock.buffer!({
+          timestamp: i + 1,
+          channels: 1,
+          sampleRate: 16000,
+          data: new Float32Array([0.1]).buffer,
+        });
+    },
+    async finish() {
+      await live.recorder.stop();
+      return prepared.streaming!.finish(options);
+    },
+  };
+}
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.clearAllMocks();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+it("shows local snapshots immediately without repeating the overlap or replacing the selected final", async () => {
+  const recording = await setup(Promise.resolve("mock"), true);
+  recording.audio(8);
+  const words = { committed: "hello", tentative: "hello again" };
+  mock.publish!(words);
+  mock.publish!(words);
+  expect(mock.onText).toHaveBeenCalledExactlyOnceWith({ committed: "hello", tentative: "again" });
+  await expect(recording.finish()).resolves.toBe("complete");
+  mock.publish!({ committed: "late", tentative: "" });
+  expect(mock.onText).toHaveBeenCalledOnce();
+  expect(mock.finish).not.toHaveBeenCalled();
+  expect(mock.batch).toHaveBeenCalledOnce();
+});
+
+it("rejects a live stream with missing audio when connection setup overflows the buffer", async () => {
+  const url = Promise.withResolvers<string>();
+  const recording = await setup(url.promise);
+  recording.audio(140);
+  url.resolve("mock");
+  await expect(recording.finish()).resolves.toBe("complete");
+  expect(mock.batch).toHaveBeenCalledExactlyOnceWith("memory:test", expect.anything());
+  expect(mock.feed).not.toHaveBeenCalled();
+  expect(mock.finish).not.toHaveBeenCalled();
+});
+it("abandons a stalled socket once and ignores a late partial transcript", async () => {
+  const slow = Promise.withResolvers<string>();
+  mock.finish.mockReturnValueOnce(slow.promise);
+  const recording = await setup();
+  recording.audio(1);
+  const final = recording.finish();
+  await vi.advanceTimersByTimeAsync(12001);
+  await expect(final).resolves.toBe("complete");
+  slow.resolve("late");
+  expect(mock.batch).toHaveBeenCalledOnce();
+  expect(mock.cancel).toHaveBeenCalledOnce();
+});
+it("reuses a healthy final transcript without another upload and never retries a cancellation", async () => {
+  const recording = await setup();
+  recording.audio(4);
+  await expect(recording.finish()).resolves.toBe("partial");
+  const cancelled = await setup();
+  cancelled.audio(2);
+  cancelled.controller.abort();
+  await expect(cancelled.finish()).rejects.toBeDefined();
+  expect(mock.batch).not.toHaveBeenCalled();
+});

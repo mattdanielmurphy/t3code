@@ -1,6 +1,43 @@
 import { expect, it, vi } from "vite-plus/test";
 import { createSegmentedTranscription } from "../overrides/segmentedTranscription";
 
+it("shows a local preview within the first half-second and commits only the selected batch result", async () => {
+  let update!: (text: { committed: string; tentative: string }) => void;
+  const onText = vi.fn();
+  const cancel = vi.fn();
+  const transcribe = vi.fn(async () => "Final wording.");
+  const capture = createSegmentedTranscription({
+    options: { signal: new AbortController().signal },
+    onText,
+    onLimit: vi.fn(),
+    onWarning: vi.fn(),
+    onError: vi.fn(),
+    prepare: async (_canStream, publish) => {
+      update = publish;
+      return {
+        locale: "en",
+        transcribe,
+        preview: {
+          cancel,
+          feed() {
+            publish({ committed: "live", tentative: "live words" });
+            publish({ committed: "live", tentative: "live words" });
+          },
+        },
+      };
+    },
+  });
+  capture.feed(new Float32Array(8000).fill(0.1));
+  await Promise.resolve();
+  expect(onText).toHaveBeenCalledExactlyOnceWith({ committed: "live", tentative: "words" });
+  expect(transcribe).not.toHaveBeenCalled();
+  await expect(capture.finish()).resolves.toBe("Final wording.");
+  update({ committed: "late", tentative: "" });
+  expect(onText).toHaveBeenLastCalledWith({ committed: "Final wording.", tentative: "" });
+  expect(cancel).toHaveBeenCalledOnce();
+  expect(transcribe).toHaveBeenCalledOnce();
+});
+
 it("serializes segments, retries only failures, and joins in capture order", async () => {
   const first = Promise.withResolvers<string>();
   const started = Promise.withResolvers<void>();
@@ -41,7 +78,8 @@ it("serializes segments, retries only failures, and joins in capture order", asy
   joined.set(uploaded[0]!);
   joined.set(uploaded[3]!, 720_000);
   joined.set(uploaded[2]!, 1_440_000);
-  expect(joined).toEqual(pcm);
+  // Compare the 1.6 million samples byte-for-byte without materializing a deep diff.
+  expect(Buffer.from(joined.buffer).equals(Buffer.from(pcm.buffer))).toBe(true);
 });
 
 it("cuts after continuous quiet near 30 seconds and retains a complete streaming copy", async () => {

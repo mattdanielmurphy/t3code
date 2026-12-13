@@ -22,6 +22,8 @@ export const DeepgramRecordingResult = Schema.Struct({
 const StreamResult = Schema.Struct({
   type: Schema.Literal("Results"),
   is_final: Schema.Boolean,
+  start: Schema.optional(Schema.Number),
+  duration: Schema.optional(Schema.Number),
   channel: Schema.Struct({ alternatives: Schema.Array(Alternative) }),
 });
 const decodeUpdate = Schema.decodeUnknownOption(StreamResult);
@@ -56,6 +58,7 @@ export function createDeepgramTranscript(options: SpeechTranscriptionOptions) {
   let committed = "";
   let tentative = "";
   let revision = 0;
+  let through = -1;
   const correct = (text: string) => {
     const aliases = applySpeechAliases(text, options.speechCustomWords);
     return options.speechRemoveFillerWords
@@ -66,9 +69,14 @@ export function createDeepgramTranscript(options: SpeechTranscriptionOptions) {
     receive(data: unknown) {
       const update = decodeUpdate(data);
       if (update._tag === "None") return;
-      const { channel, is_final } = update.value;
+      const { channel, is_final, start, duration } = update.value;
+      const end = start !== undefined && duration !== undefined ? start + duration : undefined;
+      // A delayed interim or retransmitted final cannot reopen a completed interval.
+      // Identical words spoken in a later interval remain legitimate.
+      if (end !== undefined && end <= through) return;
       const text = channel.alternatives[0]?.transcript.trim() ?? "";
       if (is_final) {
+        if (end !== undefined) through = end;
         if (!text && !tentative) return;
         if (text) committed = [committed, text].filter(Boolean).join(" ");
         tentative = "";
