@@ -80,8 +80,9 @@ export function createSegmentedTranscription(input: {
         if (prepared?.preview) current.heard(next);
         if (id) store.update(id, { transcript: live });
         input.onText?.({
-          committed: text.committed,
-          tentative: live.slice(text.committed.trim().length).trim(),
+          // The web composer renders adjacent spans, so retain their separator.
+          committed: text.committed.trim(),
+          tentative: live.slice(text.committed.trim().length),
         });
       },
       input.options,

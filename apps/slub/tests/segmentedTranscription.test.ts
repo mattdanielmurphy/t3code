@@ -29,7 +29,7 @@ it("shows a local preview within the first half-second and commits only the sele
   });
   capture.feed(new Float32Array(8000).fill(0.1));
   await Promise.resolve();
-  expect(onText).toHaveBeenCalledExactlyOnceWith({ committed: "live", tentative: "words" });
+  expect(onText).toHaveBeenCalledExactlyOnceWith({ committed: "live", tentative: " words" });
   expect(transcribe).not.toHaveBeenCalled();
   await expect(capture.finish()).resolves.toBe("Final wording.");
   update({ committed: "late", tentative: "" });
