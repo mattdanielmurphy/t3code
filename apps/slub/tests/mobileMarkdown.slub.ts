@@ -1,11 +1,13 @@
-import { expect, it } from "vite-plus/test";
-import * as markdown from "../../mobile/src/lib/markdownDocument";
+import { expect, it, vi } from "vite-plus/test";
 import { auditedSource } from "../scripts/stageUpstream";
 
-// The Slub overlay supplies this export, so upstream types do not declare it.
-const { messagePreviewText } = markdown as typeof markdown & {
+// Load the staged exports through Vite. The native project has its own compiler
+// options, and upstream does not declare Slub's messagePreviewText.
+const markdown = await vi.importActual<{
   messagePreviewText: (source: string) => string;
-};
+  markdownForNativeRendering: (source: string, fileLink: RegExp) => string;
+  parseMarkdownDocument: (source: string) => { children: { type: string }[] };
+}>("../../mobile/src/lib/markdownDocument");
 
 it.each([
   ["## **Release** with *italics*\nMore details", "Release with italics"],
@@ -16,7 +18,7 @@ it.each([
   ["```ts\nconst title = '**literal**';\n```", "const title = '**literal**';"],
   ["plain text\r\nnext line", "plain text"],
 ])("uses rendered text for the compact message preview of %s", (source, expected) => {
-  expect(messagePreviewText(source)).toBe(expected);
+  expect(markdown.messagePreviewText(source)).toBe(expected);
 });
 
 it("preserves code and tables when preparing a reply for the native renderer", () => {
