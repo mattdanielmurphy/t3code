@@ -236,6 +236,22 @@ it("pauses on a stalled tap, keeps unfinished speech and ignores stale packets, 
   expect(mock.stop).toHaveBeenCalledTimes(3);
 });
 
+it("keeps a recognized turn private through backgrounding and submits it only once on explicit resume", async () => {
+  const slow = Promise.withResolvers<{ text: string }>();
+  mock.transcribe.mockReturnValueOnce(slow.promise);
+  await session.resume();
+  frames(4, 0.1);
+  session.call.yourTurn();
+  mock.background?.("inactive");
+  slow.resolve({ text: "saved thought" });
+  await tick();
+  expect(mock.send).not.toHaveBeenCalled();
+  await session.resume();
+  await tick();
+  expect(mock.send).toHaveBeenCalledOnce();
+  expect(mock.transcribe).toHaveBeenCalledOnce();
+});
+
 it("leaves an existing recorder untouched and tears down on grant revocation", async () => {
   const cancel = vi.fn();
   const owner = acquireAudioSession("recording", cancel);

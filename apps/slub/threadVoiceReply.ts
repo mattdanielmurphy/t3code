@@ -1,10 +1,25 @@
-import type {
+import {
   MessageId,
-  OrchestrationV2ThreadProjection,
-  ScopedThreadRef,
+  type OrchestrationV2ThreadProjection,
+  type ScopedThreadRef,
 } from "@t3tools/contracts";
 import type { ReplyPhase } from "./threadVoice";
 import { speakableText } from "@t3tools/client-runtime/read-aloud";
+
+// The transcript remains the entire original message. The provider receives the
+// conversational instruction only when it starts this particular turn.
+export function voiceMessageId(text: string, id: string) {
+  const idea =
+    (!text.endsWith("?") && text.split(/\s+/).length >= 8) ||
+    /^(?:actually|instead|correction|no,|i meant|make that)\s/i.test(text);
+  return MessageId.make((idea ? "voice-idea-" : "voice-turn-") + id);
+}
+
+function firstSpokenSentence(text: string) {
+  const line = text.trim().split("\n")[0] ?? "";
+  const sentence = line.match(/^(.{12,250}?[.!?])(?:\s|$)/u)?.[1];
+  return sentence && sentence.split(/\s+/).length >= 5 ? sentence : undefined;
+}
 
 export function voiceReply(
   projection: Pick<OrchestrationV2ThreadProjection, "thread" | "runs" | "turnItems">,
@@ -16,6 +31,19 @@ export function voiceReply(
     (entry) => entry.threadId === thread.threadId && entry.userMessageId === messageId,
   );
   if (!run) return;
+  if (
+    messageId.startsWith("voice-idea-") &&
+    (run.status === "running" || run.status === "completed")
+  ) {
+    const first = projection.turnItems.find(
+      (item) =>
+        item.type === "assistant_message" && item.runId === run.id && item.delivery !== "async",
+    );
+    if (first?.type === "assistant_message") {
+      const sentence = firstSpokenSentence(first.text);
+      if (sentence) return { reply: sentence };
+    }
+  }
   switch (run.status) {
     case "queued":
       return { phase: "Queued" };

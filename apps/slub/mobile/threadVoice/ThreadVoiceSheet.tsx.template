@@ -47,8 +47,7 @@ function ThreadVoiceSheet({
   close(): void;
 }) {
   const grant = useAtomValue(voiceGrantAtom);
-  const computer =
-    grant?.destination.kind === "environment" ? grant.destination.environmentId : null;
+  const computer = grant?.destination.environmentId ?? null;
   const label = useAtomValue(
     environmentPresentations.presentationAtom(computer ?? target.environmentId),
   )?.entry.target.label;
@@ -128,7 +127,11 @@ function ThreadVoiceSheet({
             <AppText>
               Transcription stopped. Unsent audio stays in memory until retry or hang-up.
             </AppText>
-            <Button label="Retry transcription" onPress={() => current.current?.call.retry()} />
+            <Button
+              disabled={!live}
+              label="Retry transcription"
+              onPress={() => current.current?.call.retry()}
+            />
           </>
         )}
         {live ? (

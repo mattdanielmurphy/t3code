@@ -14,12 +14,12 @@ final class ThreadVoiceIO: NSObject, AVSpeechSynthesizerDelegate {
   func start(_ id: String, notify: @escaping ([String: Any]) -> Void) throws {
     let session = AVAudioSession.sharedInstance()
     guard current == nil, UIApplication.shared.applicationState == .active,
-          session.recordPermission == .granted, !session.isOtherAudioPlaying,
+          AVAudioApplication.shared.recordPermission == .granted, !session.isOtherAudioPlaying,
           !session.secondaryAudioShouldBeSilencedHint else { throw CocoaError(.featureUnsupported) }
     current = id
     self.notify = notify
     do {
-      try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth, .mixWithOthers])
+      try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetoothHFP, .mixWithOthers])
       try session.setActive(true)
       let audio = AVAudioEngine()
       let input = audio.inputNode
@@ -29,7 +29,7 @@ final class ThreadVoiceIO: NSObject, AVSpeechSynthesizerDelegate {
             let format = AVAudioFormat(standardFormatWithSampleRate: 16_000, channels: 1),
             let converter = AVAudioConverter(from: source, to: format)
       else { throw CocoaError(.featureUnsupported) }
-      input.installTap(onBus: 0, bufferSize: 2048, format: source) { buffer, _ in
+      input.installTap(onBus: 0, bufferSize: 2048, format: source) { [weak self] buffer, _ in
         var offered = false
         let size = ceil(Double(buffer.frameLength) * format.sampleRate / source.sampleRate) + 32
         guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(size)) else { return }

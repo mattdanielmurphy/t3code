@@ -8,7 +8,8 @@ import {
   type VoiceHost,
   type VoiceState,
 } from "../threadVoice";
-import { voiceReply } from "../threadVoiceReply";
+import { followVoiceReply, voiceMessageId, voiceReply } from "../threadVoiceReply";
+import { voiceProviderSource } from "../scripts/overlay";
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -240,4 +241,87 @@ it("matches the exact voice submission, even behind other runs, never another th
   expect(
     voiceReply(projection, { ...target, threadId: ThreadId.make("elsewhere") }, id),
   ).toBeUndefined();
+});
+
+it("holds a mid-thought pause, speaks the agent’s first sentence and yields to a correction", async () => {
+  const first = "I want to emphasize the words that stand out and";
+  const next = "keep acronyms as they are.";
+  const correction = "Actually, leave bold to me and use italics.";
+  const target = { environmentId: EnvironmentId.make("mac"), threadId: ThreadId.make("open") };
+  const stopListening = vi.fn();
+  let inspect = () => {};
+  let projection: OrchestrationV2ThreadProjection | undefined;
+  const observe: VoiceHost["reply"] = (text, signal, phase) =>
+    followVoiceReply(target, voiceMessageId(text, "id"), signal, phase, {
+      read: () => projection,
+      subscribe: (fn) => {
+        inspect = fn;
+        return stopListening;
+      },
+    });
+  const { call, frames, utterance, transcribe, reply, speak } = setup({
+    reply: observe,
+    speak: (_text, signal, start) =>
+      new Promise((resolve) => {
+        start();
+        signal.addEventListener("abort", () => resolve(), { once: true });
+      }),
+  });
+  transcribe
+    .mockResolvedValueOnce(first)
+    .mockResolvedValueOnce(next)
+    .mockResolvedValueOnce(correction);
+  utterance();
+  await vi.advanceTimersByTimeAsync(700);
+  expect(reply).not.toHaveBeenCalled();
+  utterance();
+  await vi.advanceTimersByTimeAsync(0);
+  expect(reply.mock.calls[0]![0]).toBe(first + " " + next);
+  const id = voiceMessageId(first + " " + next, "id");
+  const prompt = voiceProviderSource();
+  expect(prompt).toContain("never grants permission");
+  expect(prompt).toContain("latest correction supersedes");
+  expect(prompt).toContain(" + input.message.text");
+  const streamed = (text: string) => {
+    projection = {
+      thread: { id: "open" },
+      runs: [{ threadId: "open", id: "one", userMessageId: id, status: "running" }],
+      turnItems: [{ type: "assistant_message", runId: "one", text, streaming: true }],
+    } as unknown as OrchestrationV2ThreadProjection;
+    inspect();
+  };
+  streamed("Got it, I’ll keep");
+  await vi.advanceTimersByTimeAsync(0);
+  expect(speak).not.toHaveBeenCalled();
+  const answer = "Got it, I’ll emphasize ordinary words and preserve acronyms.";
+  streamed(answer + " Here is how");
+  await vi.advanceTimersByTimeAsync(0);
+  expect(speak.mock.calls[0]![0]).toBe(answer);
+  expect(stopListening).toHaveBeenCalledOnce();
+  projection = undefined;
+  frames(4);
+  expect(speak.mock.calls[0]![1].aborted).toBe(true);
+  call.yourTurn();
+  await tick();
+  expect(reply.mock.calls.map(([text]) => text)).toEqual([first + " " + next, correction]);
+  expect(speak).toHaveBeenCalledOnce();
+  call.close();
+});
+
+it("keeps the echo guard through slow recognition and never auto-sends a held clause after hang-up", async () => {
+  const { call, transcribe, reply, utterance, frames } = setup();
+  utterance();
+  await tick();
+  const late = Promise.withResolvers<string>();
+  transcribe.mockReturnValueOnce(late.promise);
+  utterance();
+  frames(40, 0);
+  late.resolve("Yes, a few changes.");
+  await tick();
+  transcribe.mockResolvedValueOnce("Here is what I think");
+  utterance();
+  await vi.advanceTimersByTimeAsync(100);
+  call.close();
+  await tick();
+  expect(reply).toHaveBeenCalledTimes(1);
 });

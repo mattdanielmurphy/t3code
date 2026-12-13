@@ -25,7 +25,7 @@ export const FRAME_SAMPLES = 800;
 const LEAD = 6;
 const PAUSE = 25;
 const CHUNK = 30 * 20;
-type Segment = { pcm: Uint8Array; last: boolean };
+type Segment = { pcm: Uint8Array; last: boolean; automatic: boolean; echo: string };
 
 function words(text: string) {
   return (
@@ -52,6 +52,9 @@ export class VoiceCall {
   private pending: AbortController | null = null;
   private echo = "";
   private echoTail = 0;
+  private continuing: ReturnType<typeof setTimeout> | undefined;
+  private capturedEcho = "";
+  private paused: PromiseWithResolvers<void> | undefined;
 
   constructor(private readonly host: VoiceHost) {}
 
@@ -59,7 +62,7 @@ export class VoiceCall {
     this.phase = phase;
     this.host.update({
       phase,
-      hasSpeech: this.speech,
+      hasSpeech: this.speech || this.continuing !== undefined,
       heard: this.heard,
       retry: this.failed,
       ...(notice ? { notice } : {}),
@@ -73,12 +76,26 @@ export class VoiceCall {
   }
 
   close() {
+    clearTimeout(this.continuing);
+    this.continuing = undefined;
     this.lifetime.abort();
+    this.resume();
     this.pending?.abort();
     this.reset();
     for (const segment of this.queue) segment.pcm.fill(0);
     this.queue.length = this.parts.length = 0;
-    this.echo = this.heard = "";
+    this.echo = this.capturedEcho = this.heard = "";
+  }
+
+  pause() {
+    if (this.lifetime.signal.aborted || this.paused) return;
+    this.paused = Promise.withResolvers<void>();
+    this.interrupt();
+  }
+
+  resume() {
+    this.paused?.resolve();
+    this.paused = undefined;
   }
 
   interrupt() {
@@ -89,7 +106,7 @@ export class VoiceCall {
   }
 
   frame(pcm: Float32Array) {
-    if (this.lifetime.signal.aborted) return;
+    if (this.paused || this.lifetime.signal.aborted) return;
     // Destination and focus changes also close the host. Check the grant here
     // before accepting speech, not on every 50 ms frame of room silence.
     if ((this.speech || this.voiced === 2) && !this.host.allowed()) {
@@ -110,6 +127,9 @@ export class VoiceCall {
       this.voiced = above ? this.voiced + 1 : 0;
       if (this.voiced < 3) return;
       // Barge in before transcription, leaving earlier input and accepted work intact.
+      clearTimeout(this.continuing);
+      this.continuing = undefined;
+      this.capturedEcho = this.echo;
       this.pending?.abort();
       this.pending = null;
       this.speech = true;
@@ -117,21 +137,24 @@ export class VoiceCall {
       return;
     }
     this.quiet = above ? 0 : this.quiet + 1;
-    if (this.quiet >= PAUSE) this.yourTurn();
+    if (this.quiet >= PAUSE) this.enqueue(true, true);
     else if (this.frames.length >= CHUNK || (this.frames.length >= 20 * 20 && this.quiet === 5))
       this.enqueue(false);
   }
 
   yourTurn() {
-    if (this.lifetime.signal.aborted || !this.speech) return;
+    if (this.lifetime.signal.aborted || (!this.speech && this.continuing === undefined)) return;
+    if (!this.speech) this.frames = [];
+    clearTimeout(this.continuing);
+    this.continuing = undefined;
     this.enqueue(true);
   }
 
-  private enqueue(last: boolean) {
+  private enqueue(last: boolean, automatic = false) {
     const pcm = new Float32Array(this.frames.length * FRAME_SAMPLES);
     for (const [index, frame] of this.frames.entries()) pcm.set(frame, index * FRAME_SAMPLES);
     this.frames = [];
-    this.queue.push({ pcm: new Uint8Array(pcm.buffer), last });
+    this.queue.push({ pcm: new Uint8Array(pcm.buffer), last, automatic, echo: this.capturedEcho });
     if (last) {
       this.reset();
       this.publish(this.failed ? "Listening" : "Transcribing");
@@ -158,6 +181,9 @@ export class VoiceCall {
         const text = segment.pcm.length
           ? (await this.host.transcribe(segment.pcm, signal)).trim()
           : "";
+        // An interruption can land between recognition and enqueue. Keep the
+        // result in memory until explicit resume without another upload.
+        while (this.paused) await this.paused.promise;
         if (signal.aborted) return;
         if (!this.host.allowed()) {
           this.close();
@@ -168,12 +194,28 @@ export class VoiceCall {
         this.queue.shift();
         if (text) this.parts.push(text);
         if (!segment.last) continue;
-        const thought = this.parts.splice(0).join(" ");
+        const thought = this.parts.join(" ");
         const spoken = words(thought);
+        // Give a hanging clause room to continue. A manual handoff bypasses
+        // this grace period and never transcribes the same audio twice.
+        if (
+          segment.automatic &&
+          /\b(?:and|but|because|or|so|then|if|when|could|should|would|actually|instead of|i mean|i think|i want to|let me think)$/u.test(
+            spoken,
+          )
+        ) {
+          if (!this.speech && !this.queue.length) {
+            this.continuing = setTimeout(() => this.yourTurn(), 2200);
+            this.publish("Listening");
+          }
+          continue;
+        }
+        this.parts.length = 0;
         // Never discard a short interruption just because the agent also said it.
         const echo =
-          (spoken.includes(" ") && spoken === this.echo) ||
-          (spoken.split(" ").length >= 4 && (" " + this.echo + " ").includes(" " + spoken + " "));
+          (spoken.includes(" ") && spoken === segment.echo) ||
+          (spoken.split(" ").length >= 4 &&
+            (" " + segment.echo + " ").includes(" " + spoken + " "));
         if (!spoken || echo) {
           if (!this.speech && !this.queue.length)
             this.publish("Listening", "No clear speech. Nothing sent.");

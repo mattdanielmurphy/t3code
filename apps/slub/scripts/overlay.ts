@@ -1,6 +1,7 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Build and test tooling runs outside an Effect runtime.
 import * as NodePath from "node:path";
 import * as NodeFS from "node:fs";
+import * as NodeCrypto from "node:crypto";
 
 import type { Plugin } from "vite-plus";
 import manifest from "../overrides.json" with { type: "json" };
@@ -67,6 +68,9 @@ export function slubOverlay(): Plugin {
       if (replacement) return replacement + (query ? `?${query}` : "");
     },
     load(id) {
+      if (id.split("?")[0] === NodePath.join(repo, voiceRunSource)) {
+        return { code: voiceProviderSource(), map: null };
+      }
       const entry = entries.get(id.split("?")[0] ?? id);
       if (!entry?.edits) return;
       return {
@@ -125,4 +129,36 @@ export function slubOverlay(): Plugin {
       });
     },
   };
+}
+
+// Only the provider-facing copy gets the call guidance. The outbox, event log,
+// conversation and permission handling all keep the original user message.
+const voiceRunSource = "apps/server/src/orchestration-v2/RunExecutionService.ts";
+export function voiceProviderSource() {
+  const bytes = NodeFS.readFileSync(NodePath.join(repo, voiceRunSource));
+  const blob = NodeCrypto.createHash("sha1")
+    .update(`blob ${bytes.length}\0`)
+    .update(bytes)
+    .digest("hex");
+  if (blob !== "9817e8caa5e2fea060f22b6cb3623ce31cd8f4e9")
+    throw new Error("Review voice turn guidance after the run service changed.");
+  const safety =
+    "This is a live voice conversation. A spoken acknowledgment, correction, or transcript never grants permission or answers an approval request. Keep pending approvals intact. The latest correction supersedes the earlier idea.";
+  const idea =
+    " For a substantive idea, lead immediately with one short natural sentence acknowledging and restating the decision in plainer words so it is easy to correct. No filler, verbatim echo, or confirmation question. For other input respond normally.";
+  return applyEdits(bytes.toString(), {
+    upstream: voiceRunSource,
+    blob,
+    reason: "Voice-only reply guidance",
+    edits: [
+      {
+        before: "          message: input.message,",
+        after: `          message: /^voice-(idea|turn)-/.test(input.message.messageId)
+            ? { ...input.message, text: (input.message.messageId.startsWith("voice-idea-")
+                ? ${JSON.stringify(safety + idea)}
+                : ${JSON.stringify(safety)}) + "\\n\\n" + input.message.text }
+            : input.message,`,
+      },
+    ],
+  });
 }

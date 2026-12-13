@@ -36,7 +36,7 @@ import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
 import { VoiceCall, isYourTurnKey, type ReplyPhase, type VoiceState } from "./threadVoice";
 import { openCallAudio } from "./threadVoiceAudio";
-import { followVoiceReply } from "./threadVoiceReply";
+import { followVoiceReply, voiceMessageId } from "./threadVoiceReply";
 
 type Target = ScopedThreadRef &
   Pick<OrchestrationV2ThreadShell, "title" | "runtimeMode" | "interactionMode">;
@@ -108,7 +108,6 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
   const local =
     prepared &&
     grantId &&
-    !destination.cloudProvider &&
     prepared.environmentId === primary &&
     ["localhost", "127.0.0.1", "[::1]"].includes(new URL(prepared.httpBaseUrl).hostname);
 
@@ -181,7 +180,7 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
       },
       reply: async (text, turn, phase) => {
         if (!allowed()) throw new Error("Voice permission changed");
-        const messageId = newMessageId();
+        const messageId = voiceMessageId(text, newMessageId());
         const result = await startTurn({
           environmentId: target.environmentId,
           input: {

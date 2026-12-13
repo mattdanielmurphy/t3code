@@ -6,7 +6,6 @@ import {
   AuthOrchestrationOperateScope,
   CommandId,
   DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
-  MessageId,
   type OrchestrationV2ThreadShell,
   type ScopedThreadRef,
 } from "@t3tools/contracts";
@@ -27,7 +26,7 @@ import { environmentThreadDetails } from "../../state/threads";
 import { enqueueThreadOutboxMessage } from "../../state/thread-outbox";
 import { runSpeech, voiceConnectionAtom, voiceGrantAtom } from "./voiceDestination";
 import { FRAME_SAMPLES, VoiceCall, type VoiceState } from "./threadVoice";
-import { followVoiceReply } from "./threadVoiceReply";
+import { followVoiceReply, voiceMessageId } from "./threadVoiceReply";
 import { voiceDeadline } from "./voiceDeadline";
 
 export type VoiceTarget = ScopedThreadRef &
@@ -54,7 +53,7 @@ export function phoneCall(
 ) {
   const io = native;
   const grant = registry.get(voiceGrantAtom);
-  if (!io || !grant || grant.id !== grantId || grant.destination.kind !== "environment") return;
+  if (!io || !grant || grant.id !== grantId) return;
   const connection = voiceConnectionAtom(grant.destination.environmentId);
   const thread = environmentThreadDetails.threadAtom({
     environmentId: target.environmentId,
@@ -90,7 +89,7 @@ export function phoneCall(
       }),
     async reply(text, signal, phase) {
       if (!allowed()) throw new Error("Thread access changed");
-      const messageId = MessageId.make(uuidv4());
+      const messageId = voiceMessageId(text, uuidv4());
       // Enqueue once, even when a newer utterance has already cancelled observation.
       await enqueueThreadOutboxMessage({
         ...target,
@@ -133,7 +132,7 @@ export function phoneCall(
     if (closed || !capture) return;
     capture.abort();
     capture = undefined;
-    call.interrupt();
+    call.pause();
     ui.paused(message);
   }
   function end(message = "") {
@@ -224,6 +223,7 @@ export function phoneCall(
       if (signal.aborted) return;
       lastBuffer = Date.now();
       watchdog = setTimeout(stalled, 5000);
+      call.resume();
       ui.ready();
     } catch {
       if (!signal.aborted) pause(error);
