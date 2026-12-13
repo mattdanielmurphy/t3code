@@ -146,7 +146,7 @@ Open your signed-in ChatGPT Dot as Hootie from the desktop thread list, command 
   - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Give ChatGPT Voice a Mac toolbar entry. Keep Hootie’s ChatGPT guest alive while navigating between threads..
   - `apps/web/src/components/CommandPalette.tsx`: 6 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone ChatGPT Voice and Dot tabs are never attached to a Slub thread..
-  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 20 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
   - `apps/web/src/router.ts`: 3 exact edits. Restore the saved workspace route and register the desktop-only Hootie thread..
   - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Upstream code it imports:**
@@ -466,7 +466,7 @@ Thread cards in the sidebar show the project icon as a large side column, and le
 - **Slub files:** `projectDisplayName.ts`, `projectIconBox.ts`, `sharedProvider.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/ProjectFavicon.tsx`: 7 exact edits. Project icons fill the same box whatever their kind: image margins are trimmed and glyph icons can sit on a tile.
-  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 20 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
   - `apps/web/src/components/sidebar/SidebarThreadRow.tsx`: 7 exact edits. Sidebar thread cards show the project icon as a large side column with a tight name and title pair, and can leave out a shared provider icon.
   - `apps/web/src/sidebarProjectGrouping.ts`: 2 exact edits. Project groups named after a repository slug show in title case.
   - `apps/web/src/state/projects.ts`: 2 exact edits. Project names that are slugs show in title case everywhere the web client reads a project.
@@ -500,7 +500,7 @@ A second desktop window (app menu **Open Alpha Window**, or `open -g slubcode://
   - `apps/desktop/src/ipc/methods/snapShot.ts`: 2 exact edits. Snapshots work from the alpha window as they do from the main window.
   - `apps/desktop/src/app/DesktopClerk.ts`: 9 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
   - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 8 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu..
-  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 20 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Upstream code it imports:**
   - `apps/desktop/src/electron/ElectronProtocol.ts`: `getDesktopScheme`
   - `apps/desktop/src/electron/ElectronShell.ts`: `parseSafeExternalUrl`, `parseWebExternalUrl`
@@ -701,7 +701,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `apps/web/src/components/chat/ThreadStatusLine.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 7 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 41 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
-  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 20 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Also touches:** `apps/web/src/i18n/translations` (outside overrides.json)
 - **Upstream code it imports:**
   - `apps/web/src/assets/assetUrls.ts`: `useAssetUrls`
@@ -799,7 +799,7 @@ Each thread keeps a rolling summary, updated with the text-generation model when
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
   - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog; and the Asana board, card, link and setup items.
-  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 20 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/Orchestrator.ts`
@@ -1092,7 +1092,7 @@ Right-click a thread in the sidebar and choose Move to project… to pick anothe
   - `apps/web/src/hooks/showThreadUndoNotice.ts`: 6 exact edits. Move a thread to another project (Slub thread move).
   - `apps/web/src/components/sidebar/SidebarThreadUndoNotice.tsx`: 2 exact edits. Move a thread to another project (Slub thread move).
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
-  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 20 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: `threadHasUnfinishedWork`
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`

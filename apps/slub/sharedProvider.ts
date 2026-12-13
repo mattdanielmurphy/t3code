@@ -1,21 +1,20 @@
-/** The provider most rows run on alone; its icon tells the reader nothing, so only exceptions show one. */
-export function usualProvider(stacks: ReadonlyArray<ReadonlyArray<string>>): string | null {
-  const counts = new Map<string, number>();
-  for (const stack of stacks) {
+/** Only single-provider threads can hide their icon. Map order breaks ties by first appearance. */
+export function threadsWithUsualProvider<T>(
+  threads: readonly T[],
+  resolveStack: (thread: T) => readonly string[],
+): ReadonlySet<T> {
+  const groups = new Map<string, Set<T>>();
+  for (const thread of threads) {
+    const stack = resolveStack(thread);
     const only = stack.length === 1 ? stack[0] : undefined;
-    if (only !== undefined) counts.set(only, (counts.get(only) ?? 0) + 1);
+    if (only === undefined) continue;
+    const group = groups.get(only);
+    if (group) group.add(thread);
+    else groups.set(only, new Set([thread]));
   }
-  let best: string | null = null;
-  let bestCount = 0;
-  for (const [instanceId, count] of counts) {
-    if (count > bestCount) [best, bestCount] = [instanceId, count];
+  let largest = new Set<T>();
+  for (const group of groups.values()) {
+    if (group.size > largest.size) largest = group;
   }
-  return best;
-}
-
-export function providerIconIsRedundant(
-  stack: ReadonlyArray<string>,
-  usual: string | null,
-): boolean {
-  return usual !== null && stack.length === 1 && stack[0] === usual;
+  return largest;
 }

@@ -1378,51 +1378,51 @@
         },
         {
           "before": "      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),\n  });\n",
-          "after": "      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),\n  });\n  // Only rows on a different provider than most show an icon.\n  const sharedProvider = usualProvider(\n    searchableThreads.map((thread) => resolveThreadProviderStack(thread)),\n  );\n"
+          "after": "      scopedProjectGroups.length > 0 || (group.pinned && !group.archived),\n  });\n  // Only rows on a different provider than most show an icon.\n  const sharedProviderThreads = threadsWithUsualProvider(searchableThreads, resolveThreadProviderStack);\n"
         },
         {
           "before": "                          providerEntryByInstanceId={\n                            providerEntriesByEnvironment.get(thread.environmentId) ??\n                            EMPTY_PROVIDER_ENTRIES\n                          }\n                          timestampFormat={timestampFormat}\n",
-          "after": "                          providerEntryByInstanceId={\n                            providerEntriesByEnvironment.get(thread.environmentId) ??\n                            EMPTY_PROVIDER_ENTRIES\n                          }\n                          timestampFormat={timestampFormat}\n                          hideProviderIcon={providerIconIsRedundant(\n                            resolveThreadProviderStack(thread),\n                            sharedProvider,\n                          )}\n"
+          "after": "                          providerEntryByInstanceId={\n                            providerEntriesByEnvironment.get(thread.environmentId) ??\n                            EMPTY_PROVIDER_ENTRIES\n                          }\n                          timestampFormat={timestampFormat}\n                          hideProviderIcon={sharedProviderThreads.has(thread)}\n"
         },
         {
-          "before": "import { cn } from \"~/lib/utils\";\n",
-          "after": "import { cn } from \"~/lib/utils\";\nimport { providerIconIsRedundant, usualProvider } from \"../../../slub/sharedProvider.ts\";\n"
+          "before": "  SortableThreadRow,\n  type SidebarProviderEntry,",
+          "after": "  SortableThreadRow as SortableRow,\n  type SidebarProviderEntry,"
         },
         {
-          "before": "import { type AnyRouter, useRouter } from \"@tanstack/react-router\";",
-          "after": "import { type AnyRouter, useRouter } from \"@tanstack/react-router\";\nimport { openThreadSummary } from \"../../../slub/threadSummaryStore\";"
+          "before": "} from \"./sidebar/SidebarListMarkers\";",
+          "after": "} from \"./sidebar/SidebarListMarkers\";\n\nconst SortableThreadRow = memo(SortableRow);\n// A fresh strategy invalidates every sortable row. DnD only requests transforms during a drag.\nconst idleSidebarStrategy = () => null;"
         },
         {
           "before": "          case \"rename\":\n            startThreadRename(threadRef, thread.title);",
-          "after": "          case \"summary\":\n            void openThreadSummary(threadRef, thread.title);\n            return;\n          case \"rename\":\n            startThreadRename(threadRef, thread.title);"
+          "after": "          case \"summary\":\n            void openThreadSummary(threadRef, thread.title);\n            return;\n          case \"move-to-project\":\n            openMoveThreadDialog({\n              threadRef,\n              threadTitle: thread.title,\n              projectId: thread.projectId,\n            });\n            return;\n          case \"rename\":\n            startThreadRename(threadRef, thread.title);"
         },
         {
-          "before": "                          onSettle={attemptSettle}\n",
-          "after": "                          onSettle={(threadRef) => {\n                            attemptSettle(threadRef);\n                            openSettleNote({\n                              environmentId: threadRef.environmentId,\n                              threadId: threadRef.threadId,\n                              title: thread.title,\n                            });\n                          }}\n"
+          "before": "  const handleThreadClick = (event: ReactMouseEvent, threadRef: ScopedThreadRef) => {",
+          "after": "  const handleThreadClick = useStableCallback((event: ReactMouseEvent, threadRef: ScopedThreadRef) => {"
+        },
+        {
+          "before": "    navigateToThread(threadRef);\n  };\n\n  // Snapshot navigation",
+          "after": "    navigateToThread(threadRef);\n  });\n\n  // Snapshot navigation"
+        },
+        {
+          "before": "  const handleThreadContextMenu = useStableCallback(",
+          "after": "  const handleRowSettle = useStableCallback((threadRef: ScopedThreadRef) => {\n    const thread = threadByKey.get(scopedThreadKey(threadRef));\n    attemptSettle(threadRef);\n    if (thread) openSettleNote({ ...threadRef, title: thread.title });\n  });\n  const rowCommitThreadRename = useStableCallback(commitThreadRename);\n  const rowAttemptUnsettle = useStableCallback(attemptUnsettle);\n  const rowAttemptUnsnooze = useStableCallback(attemptUnsnooze);\n  const rowAttemptUnpin = useStableCallback(attemptUnpin);\n  const rowAcknowledgeWoke = useStableCallback(acknowledgeWoke);\n\n  const handleThreadContextMenu = useStableCallback("
+        },
+        {
+          "before": "                          onCommitRename={commitThreadRename}\n                          onCancelRename={cancelThreadRename}\n                          isRenaming={renamingThreadKey === threadKey}\n                          renamingTitle={renamingThreadKey === threadKey ? renamingTitle : \"\"}\n                          onContextMenu={handleThreadContextMenu}\n                          onSettle={attemptSettle}\n                          onActionSweepStart={startActionSweep}\n                          onUnsettle={attemptUnsettle}\n                          onSnooze={attemptSnooze}\n                          onUnsnooze={attemptUnsnooze}\n                          onUnpin={attemptUnpin}\n                          onAcknowledgeWoke={acknowledgeWoke}\n",
+          "after": "                          onCommitRename={rowCommitThreadRename}\n                          onCancelRename={cancelThreadRename}\n                          isRenaming={renamingThreadKey === threadKey}\n                          renamingTitle={renamingThreadKey === threadKey ? renamingTitle : \"\"}\n                          onContextMenu={handleThreadContextMenu}\n                          onSettle={handleRowSettle}\n                          onActionSweepStart={startActionSweep}\n                          onUnsettle={rowAttemptUnsettle}\n                          onSnooze={attemptSnooze}\n                          onUnsnooze={rowAttemptUnsnooze}\n                          onUnpin={rowAttemptUnpin}\n                          onAcknowledgeWoke={rowAcknowledgeWoke}\n"
         },
         {
           "before": "      <SidebarChromeFooter />\n    </SidebarFolderDrop>",
-          "after": "      <SettleNoteField />\n      <SidebarChromeFooter />\n    </SidebarFolderDrop>"
+          "after": "      <SettleNoteField />\n      <MoveThreadDialog />\n      <SidebarChromeFooter />\n    </SidebarFolderDrop>"
         },
         {
           "before": "import { SidebarContent, SidebarGroup, useSidebar } from \"./ui/sidebar\";\n",
-          "after": "import { SidebarContent, SidebarGroup, useSidebar } from \"./ui/sidebar\";\nimport { openSettleNote, SettleNoteField } from \"../../../slub/SettleNoteField\";\n"
-        },
-        {
-          "before": "import { openSettleNote, SettleNoteField } from \"../../../slub/SettleNoteField\";\n",
-          "after": "import { openSettleNote, SettleNoteField } from \"../../../slub/SettleNoteField\";\nimport { MoveThreadDialog } from \"../../../slub/MoveThreadDialog\";\nimport { openMoveThreadDialog } from \"../../../slub/threadMoveStore\";\n"
+          "after": "import { SidebarContent, SidebarGroup, useSidebar } from \"./ui/sidebar\";\nimport { DotThreadSidebarItem } from \"../../../slub/DotThread\";\nimport { openSettleNote, SettleNoteField } from \"../../../slub/SettleNoteField\";\nimport { MoveThreadDialog } from \"../../../slub/MoveThreadDialog\";\nimport { openMoveThreadDialog } from \"../../../slub/threadMoveStore\";\nimport { openThreadSummary } from \"../../../slub/threadSummaryStore\";\nimport { threadsWithUsualProvider } from \"../../../slub/sharedProvider.ts\";\nimport { memo } from \"react\";\n"
         },
         {
           "before": "              canTurnIntoProject: canTurnThreadIntoProject(threadRef),\n",
           "after": "              canTurnIntoProject: canTurnThreadIntoProject(threadRef),\n              canMoveToProject: configLoaded,\n"
-        },
-        {
-          "before": "          case \"summary\":\n            void openThreadSummary(threadRef, thread.title);\n            return;\n",
-          "after": "          case \"summary\":\n            void openThreadSummary(threadRef, thread.title);\n            return;\n          case \"move-to-project\":\n            openMoveThreadDialog({\n              threadRef,\n              threadTitle: thread.title,\n              projectId: thread.projectId,\n            });\n            return;\n"
-        },
-        {
-          "before": "      <SettleNoteField />\n      <SidebarChromeFooter />",
-          "after": "      <SettleNoteField />\n      <MoveThreadDialog />\n      <SidebarChromeFooter />"
         },
         {
           "before": "import { SidebarChromeFooter, SidebarChromeHeader } from \"./sidebar/SidebarChrome\";",
@@ -1433,12 +1433,20 @@
           "after": "      <SidebarChromeHeader isElectron={isElectron} />\n      <AlphaTag />\n"
         },
         {
-          "before": "import { SidebarContent, SidebarGroup, useSidebar } from \"./ui/sidebar\";",
-          "after": "import { SidebarContent, SidebarGroup, useSidebar } from \"./ui/sidebar\";\nimport { DotThreadSidebarItem } from \"../../../slub/DotThread\";"
-        },
-        {
           "before": "        <SidebarGroup className=\"flex-1\" role=\"presentation\">\n          {isSearchingThreads ? (",
           "after": "        <SidebarGroup className=\"flex-1\" role=\"presentation\">\n          {!isSearchingThreads ? <DotThreadSidebarItem /> : null}\n          {isSearchingThreads ? ("
+        },
+        {
+          "before": "  const sidebarSortingStrategy = createSidebarSortingStrategy({",
+          "after": "  const sidebarSortingStrategy = dragState === null ? idleSidebarStrategy : createSidebarSortingStrategy({"
+        },
+        {
+          "before": "  const moveThreadContextDrag = (point: { x: number; y: number }) => {",
+          "after": "  const moveThreadContextDrag = useStableCallback((point: { x: number; y: number }) => {"
+        },
+        {
+          "before": "  };\n  const dropThreadContextDrag = (point: { x: number; y: number }) => {",
+          "after": "  });\n  const dropThreadContextDrag = (point: { x: number; y: number }) => {"
         }
       ]
     },
