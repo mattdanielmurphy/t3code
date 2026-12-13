@@ -1445,7 +1445,7 @@
     {
       "upstream": "apps/mobile/app.config.ts",
       "blob": "2a9fcfe5d7be8b6c96f09262ab9403d2ff23dee4",
-      "reason": "Slub mobile and relay ownership; review capabilities and infrastructure on upgrades",
+      "reason": "Slub mobile and relay ownership; review capabilities and infrastructure on upgrades; Expose the shared build label to About and the signed app",
       "loud": true,
       "edits": [
         {
@@ -1487,6 +1487,14 @@
         {
           "before": "cameraPermission: \"Allow Slub Code to access your camera so you can scan pairing QR codes.\",",
           "after": "cameraPermission: \"Slub Code uses the camera to scan the sign-in code from your Mac.\","
+        },
+        {
+          "before": "    infoPlist: {\n      UISupportedInterfaceOrientations:",
+          "after": "    infoPlist: {\n      BuildName: process.env.SLUB_BUILD_NAME,\n      UISupportedInterfaceOrientations:"
+        },
+        {
+          "before": "  extra: {\n    appVariant: APP_VARIANT,",
+          "after": "  extra: {\n    slubBuildName: process.env.SLUB_BUILD_NAME,\n    appVariant: APP_VARIANT,"
         }
       ]
     },
@@ -3670,7 +3678,7 @@
     {
       "upstream": "apps/mobile/src/features/threads/ThreadFeed.tsx",
       "blob": "ff61bc0e3c34751b416d3cdae5ba81120e6978a2",
-      "reason": "The mobile divider names a session started from a thread summary; thinking-effort: \"auto · level\" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard)",
+      "reason": "The mobile divider names a session started from a thread summary; thinking-effort: \"auto · level\" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard); use native streaming Markdown only for the unfinished fragment and show compact previews without formatting markers",
       "edits": [
         {
           "before": "            keyboardDismissMode=\"none\"",
@@ -3691,6 +3699,62 @@
         {
           "before": "\n  return (\n    <ThreadWorkLog\n      activities={entry.activities}\n      continuesWorkLog={entry.continuesWorkLog}\n      environmentId={props.environmentId}\n      workspaceRoot={props.workspaceRoot}\n      anchorKey={entry.id}\n      copiedRowId={props.copiedRowId}\n      expandedRows={props.expandedWorkRows}\n      rowSizing={props.workRowSizing}\n      scrollPositions={props.workGroupScrollPositions}\n      iconSubtleColor={iconSubtleColor}\n      edgeFadeColor={props.screenColor}\n      themeAppearance={props.themeAppearance}\n      onCopyRow={props.onCopyWorkRow}\n      onToggleRow={props.onToggleWorkRow}\n      renderImage={props.renderViewedImage}\n      renderReasoning={props.renderReasoning}\n      onPressPreview={props.onPressPreview}\n    />\n  );\n}\n",
           "after": "\n  return (\n    <>\n      {notificationModelSwitch ? (\n        <ThreadModelSwitchDivider\n          environmentId={props.environmentId}\n          modelSwitch={notificationModelSwitch}\n          iconColor={iconSubtleColor}\n        />\n      ) : null}\n      <ThreadWorkLog\n        activities={entry.activities}\n        continuesWorkLog={entry.continuesWorkLog}\n        environmentId={props.environmentId}\n        workspaceRoot={props.workspaceRoot}\n        anchorKey={entry.id}\n        copiedRowId={props.copiedRowId}\n        expandedRows={props.expandedWorkRows}\n        rowSizing={props.workRowSizing}\n        scrollPositions={props.workGroupScrollPositions}\n        iconSubtleColor={iconSubtleColor}\n        edgeFadeColor={props.screenColor}\n        themeAppearance={props.themeAppearance}\n        onCopyRow={props.onCopyWorkRow}\n        onToggleRow={props.onToggleWorkRow}\n        renderImage={props.renderViewedImage}\n        renderReasoning={props.renderReasoning}\n        onPressPreview={props.onPressPreview}\n      />\n    </>\n  );\n}\n"
+        },
+        {
+          "before": "const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {",
+          "after": "const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {\n  readonly streaming?: boolean;"
+        },
+        {
+          "before": "            markdown={renderedText}",
+          "after": "            markdown={renderedText}\n              streaming={message.streaming}"
+        },
+        {
+          "before": "        markdown={liveMarkdown}",
+          "after": "        markdown={liveMarkdown}\n        streaming={props.streaming ?? false}"
+        },
+        {
+          "before": "function AssistantMarkdownBlocks(props: {",
+          "after": "function AssistantMarkdownBlocks(props: {\n  readonly streaming: boolean;"
+        },
+        {
+          "before": "  return blocks.map((block, blockIndex) => {\n    if (block.kind === \"details\") {",
+          "after": "  return blocks.map((block, blockIndex) => {\n    const streaming = props.streaming && blockIndex === blocks.length - 1;\n    if (block.kind === \"details\") {"
+        },
+        {
+          "before": "            markdown={block.body}",
+          "after": "            markdown={block.body}\n            streaming={block.streaming ?? false}"
+        },
+        {
+          "before": "          key={`markdown:${offset}`}",
+          "after": "          key={`markdown:${offset}`}\n          streaming={streaming && segmentIndex === block.segments.length - 1}"
+        },
+        {
+          "before": "        guestName={entry.guestName}",
+          "after": "        guestName={entry.guestName}\n        textStyle={markdownStyles.assistant.nativeTextStyle}"
+        },
+        {
+          "before": "splitMarkdownDetails(props.markdown, m)",
+          "after": "splitMarkdownDetails(props.markdown, m, props.streaming)"
+        },
+        {
+          "before": "[m, props.markdown, props.definitions]",
+          "after": "[m, props.markdown, props.definitions, props.streaming]"
+        },
+        {
+          "before": "import { markdownReferenceDefinitions, withReferenceDefinitions }",
+          "after": "import { markdownReferenceDefinitions, messagePreviewText, withReferenceDefinitions }"
+        },
+        {
+          "before": "          summary={block.summary}",
+          "after": "          summary={messagePreviewText(block.summary)}"
+        },
+        {
+          "before": "  const summary = taskTitle ?? props.text.trim().split(/\\r?\\n/, 1)[0] ?? \"\";",
+          "after": "  const summary = taskTitle ?? messagePreviewText(props.text);"
+        },
+        {
+          "before": "                  summary={\n                    replaceComposerContextReferences(presentation.text, (ref) => ref.label)\n                      .split(/\\r?\\n/)\n                      .find((line) => line.trim().length > 0)\n                      ?.trim() ?? \"\"\n                  }",
+          "after": "                  summary={messagePreviewText(\n                    replaceComposerContextReferences(presentation.text, (ref) => ref.label),\n                  )}"
         }
       ]
     },
@@ -7056,6 +7120,165 @@
         {
           "before": "module.exports = Promise.all([generateMobileThirdPartyLicenses(), prepareStreamScripts()]).then(",
           "after": "config.maxWorkers = 2;\n\nmodule.exports = Promise.all([generateMobileThirdPartyLicenses(), prepareStreamScripts()]).then("
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/native/SelectableMarkdownText.types.ts",
+      "blob": "95b9545122b970104e860c9214308de9481d7750",
+      "reason": "Expose native streaming repair to chat messages",
+      "edits": [
+        {
+          "before": "export interface SelectableMarkdownTextProps {",
+          "after": "export interface SelectableMarkdownTextProps {\n  readonly streaming?: boolean;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/native/EnrichedMarkdownText.tsx",
+      "blob": "ff542959413ec980c6dbaf52f12085caac1ed56b",
+      "reason": "Request a bold weight for Slub's system font and repair unfinished Markdown while a reply arrives",
+      "edits": [
+        {
+          "before": "  // Android only bolds fallback glyphs when the bold family is asked for at a bold weight (app.config.ts).\n  const boldFontWeight = Platform.OS === \"android\" ? \"bold\" : undefined;",
+          "after": "  // Slub's regular and bold faces are both System. The family alone carries no weight.\n  const boldFontWeight = \"bold\";"
+        },
+        {
+          "before": "      fontWeight: boldFontWeight ?? \"normal\",",
+          "after": "      fontWeight: boldFontWeight,"
+        },
+        {
+          "before": "          markdown={markdown}\n          markdownStyle={markdownStyle}",
+          "after": "          markdown={markdown}\n          streaming={props.streaming ?? false}\n          streamingConfig={{ animation: \"none\" }}\n          markdownStyle={markdownStyle}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/lib/markdownDetails.ts",
+      "blob": "5bef191d7e1d59d2a48037b00288275202212397",
+      "reason": "A closed fold must keep literal trailing punctuation while the rest of a reply streams",
+      "edits": [
+        {
+          "before": "      readonly open: boolean;",
+          "after": "      readonly open: boolean;\n      readonly streaming?: true;"
+        },
+        {
+          "before": "      open: fold.open,",
+          "after": "      open: fold.open,\n      ...(streaming && fold.closeTagLength === 0 ? { streaming: true as const } : {}),"
+        },
+        {
+          "before": "  resolve: MessageResolver = m,\n",
+          "after": "  resolve: MessageResolver = m,\n  streaming = false,\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/LinkedThreadSheet.tsx",
+      "blob": "7ec2c4dac2cc83bdfc74756419a0cc4d98326fc1",
+      "reason": "Render linked conversations with the same native message styles and safe external links as other previews",
+      "edits": [
+        {
+          "before": "import { useMarkdownPreviewStyles } from \"../files/FileMarkdownPreview\";",
+          "after": "import { useMarkdownPreviewStyles } from \"../files/FileMarkdownPreview\";\nimport { tryOpenWebLink } from \"../../lib/openExternalUrl\";"
+        },
+        {
+          "before": "  const styles = useMarkdownPreviewStyles();",
+          "after": "  const styles = useMarkdownPreviewStyles(entry.type === \"message\" && entry.message.role === \"user\");\n  const onLinkPress = (href: string) => void tryOpenWebLink(href, \"markdown-link\");"
+        },
+        {
+          "before": "    return <SelectableMarkdownText markdown={entry.text} textStyle={styles.nativeTextStyle} />;",
+          "after": "    return (\n      <SelectableMarkdownText\n        markdown={entry.text}\n        textStyle={styles.nativeTextStyle}\n        onLinkPress={onLinkPress}\n      />\n    );"
+        },
+        {
+          "before": "      <Text selectable className=\"text-sm text-user-bubble-foreground\">\n        {entry.message.text}\n      </Text>",
+          "after": "      <SelectableMarkdownText\n        markdown={entry.message.text}\n        textStyle={styles.nativeTextStyle}\n        onLinkPress={onLinkPress}\n        preserveSoftBreaks\n      />"
+        },
+        {
+          "before": "    <SelectableMarkdownText markdown={entry.message.text} textStyle={styles.nativeTextStyle} />",
+          "after": "    <SelectableMarkdownText\n      markdown={entry.message.text}\n      streaming={entry.message.streaming}\n      textStyle={styles.nativeTextStyle}\n      onLinkPress={onLinkPress}\n    />"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ThreadGuestShareBar.tsx",
+      "blob": "16a23b253be9c6f68d520dcf8b5724d5b1d6fb94",
+      "reason": "Format incoming guest messages before approval without opening local files or fetching guest images",
+      "edits": [
+        {
+          "before": "import { AppText as Text } from \"../../components/ui/AppText\";",
+          "after": "import { AppText as Text } from \"../../components/ui/AppText\";\nimport { tryOpenWebLink } from \"../../lib/openExternalUrl\";\nimport { SelectableMarkdownText, type NativeMarkdownTextStyle } from \"../../native/SelectableMarkdownText\";"
+        },
+        {
+          "before": "  readonly message: ThreadGuestMessage;",
+          "after": "  readonly message: ThreadGuestMessage;\n  readonly textStyle: NativeMarkdownTextStyle;"
+        },
+        {
+          "before": "          <Text selectable className=\"text-base text-foreground\">\n            {message.text}\n          </Text>",
+          "after": "          <SelectableMarkdownText\n            markdown={message.text}\n            textStyle={props.textStyle}\n            preserveSoftBreaks\n            onLinkPress={(href) => void tryOpenWebLink(href, \"markdown-link\")}\n            fileEmbedLabel={(href) => href}\n          />"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx",
+      "blob": "a830583b3742c3efccb54ee3a10a38913d82b1fa",
+      "reason": "Show the shared iOS build label in About while keeping the native version numeric",
+      "edits": [
+        {
+          "before": "  const build = Application.nativeBuildVersion;",
+          "after": "  const buildName = Constants.expoConfig?.extra?.slubBuildName;\n  const build = typeof buildName === \"string\" && buildName ? buildName : Application.nativeBuildVersion;"
+        },
+        {
+          "before": "      <View className=\"items-end\">\n        <Text className=\"text-lg text-foreground-muted\">{versionLabel}</Text>",
+          "after": "      <View className=\"shrink items-end\">\n        <Text className=\"text-right text-lg text-foreground-muted\">{versionLabel}</Text>"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/lib/markdownDocument.ts",
+      "blob": "226e58a9da2f9d6201caaf7f38c411b8f10d4fa6",
+      "reason": "Show readable Markdown in compact message labels while leaving copy, edit and send text alone",
+      "edits": [
+        {
+          "before": "// A mark inside `[label]` or `<url>` would break the reference or autolink.",
+          "after": "/** Compact labels use the same parser as message bodies, without mounting a selectable view in a button. */\nexport function messagePreviewText(source: string): string {\n  const trimmed = source.trim();\n  const line = trimmed.split(/\\r?\\n/, 1)[0] ?? \"\";\n  // In a fenced example the first line is only a language marker. Keep the code literal.\n  const fence = /^(`{3,}|~{3,})/.exec(line);\n  if (fence) {\n    const code = trimmed.slice(line.length).trimStart().split(/\\r?\\n/, 1)[0] ?? \"\";\n    return code && !code.startsWith(fence[0]) ? code : line.slice(fence[0].length).trim();\n  }\n  if (!/[*_~#`[>\\\\]|^(?:[-+]|\\d+[.)])\\s/.test(line)) return line;\n  return renderedText(parseMarkdownDocument(line)).trim() || line;\n}\n\n// A mark inside `[label]` or `<url>` would break the reference or autolink."
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ThreadQueueControl.tsx",
+      "blob": "41aed6dfd3d9f07f73b7bbd489ac3f3325a98a5d",
+      "reason": "Use the same compact Markdown label for queued messages",
+      "edits": [
+        {
+          "before": "import { resolveUserMessagePresentation }",
+          "after": "import { messagePreviewText } from \"../../lib/markdownDocument\";\nimport { resolveUserMessagePresentation }"
+        },
+        {
+          "before": "          controls.displayText ||",
+          "after": "          messagePreviewText(controls.displayText) ||"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/files/FileMarkdownPreview.tsx",
+      "blob": "2e8d030d2b2f8c18f386dc1a1998f415a0402820",
+      "reason": "Match read-only Markdown to the user bubble in linked conversations",
+      "edits": [
+        {
+          "before": "import { FONT_FAMILIES }",
+          "after": "import { themeColorWithContrast } from \"../../lib/mobileTheme\";\nimport { FONT_FAMILIES }"
+        },
+        {
+          "before": "export function useMarkdownPreviewStyles(): MarkdownPreviewStyles {",
+          "after": "export function useMarkdownPreviewStyles(userBubble = false): MarkdownPreviewStyles {"
+        },
+        {
+          "before": "  const body = theme[\"--color-md-body\"];\n  const strong = theme[\"--color-md-strong\"];\n  const link = theme[\"--color-md-link\"];\n  const blockquoteBorder = theme[\"--color-md-blockquote-border\"];\n  const codeBackground = theme[\"--color-md-code-bg\"];\n  const codeText = theme[\"--color-md-code-text\"];\n  const horizontalRule = theme[\"--color-md-hr\"];",
+          "after": "  const body = userBubble ? theme[\"--color-user-bubble-foreground\"] : theme[\"--color-md-body\"];\n  const strong = userBubble ? body : theme[\"--color-md-strong\"];\n  const link = userBubble\n    ? themeColorWithContrast(theme[\"--color-md-link\"], theme[\"--color-user-bubble\"])\n    : theme[\"--color-md-link\"];\n  const blockquoteBorder = userBubble ? body : theme[\"--color-md-blockquote-border\"];\n  const codeBackground = userBubble ? theme[\"--color-md-user-fence-bg\"] : theme[\"--color-md-code-bg\"];\n  const codeText = userBubble ? theme[\"--color-md-user-code-text\"] : theme[\"--color-md-code-text\"];\n  const horizontalRule = userBubble ? body : theme[\"--color-md-hr\"];"
+        },
+        {
+          "before": "      inlineCodeColor: codeText,",
+          "after": "      inlineCodeColor: userBubble ? theme[\"--color-user-bubble-foreground-muted\"] : codeText,"
         }
       ]
     }

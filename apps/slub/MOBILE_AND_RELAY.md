@@ -245,7 +245,10 @@ archives Release development-signed into apps/slub/tmp/device-build/ with the
 bundler watchdog (6 GB, `--limit-gb`, `-jobs 4`), checks the app's build number,
 code signature and that the profile lists the phone, installs with
 `xcrun devicectl` and reads the build back from the phone. The build number
-defaults to UTC `yyyyMMddHHmm`. It takes 15 to 30 minutes; run it detached.
+defaults to UTC `yyyyMMddHHmm`. Device and archive builds also use the shared
+`hud-kit/selfupdate/build_name.py` generator once before prebuild. The same label
+appears in Settings → About and the app's `BuildName` plist entry. Set `HUD_KIT`
+if the kit lives outside the usual sibling checkout.
 In a separate worktree, link `apps/slub/relay/.env` to the main checkout's
 (`ln -s <main>/apps/slub/relay/.env apps/slub/relay/.env`); it is git-ignored.
 

@@ -486,6 +486,7 @@
       ],
       "upstream": [
         "apps/mobile/app.config.ts",
+        "apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx",
         "apps/mobile/metro.config.js",
         "infra/relay/src/worker.ts",
         "infra/relay/src/db.ts",
@@ -1250,6 +1251,25 @@
       "files": ["bottomBarAttentionCore.ts", "bottomBarAttentionServer.ts"],
       "upstream": ["apps/server/src/server.ts"],
       "keywords": ["Bottom Bar", "needs input", "unread reply", "awaiting input", "notification"]
+    },
+    {
+      "id": "mobile-chat-markdown",
+      "name": "Markdown in iPhone conversations",
+      "summary": "Chat uses the native Markdown renderer for live replies, linked conversations and pending guest messages. It formats unfinished text as it arrives, gives system fonts explicit bold weight and keeps compact previews readable.",
+      "area": "Mobile messages, streaming Markdown, previews and native typography",
+      "files": [],
+      "upstream": [
+        "apps/mobile/src/features/threads/ThreadFeed.tsx",
+        "apps/mobile/src/features/threads/LinkedThreadSheet.tsx",
+        "apps/mobile/src/features/threads/ThreadGuestShareBar.tsx",
+        "apps/mobile/src/features/threads/ThreadQueueControl.tsx",
+        "apps/mobile/src/features/files/FileMarkdownPreview.tsx",
+        "apps/mobile/src/lib/markdownDocument.ts",
+        "apps/mobile/src/lib/markdownDetails.ts",
+        "apps/mobile/src/native/SelectableMarkdownText.types.ts",
+        "apps/mobile/src/native/EnrichedMarkdownText.tsx"
+      ],
+      "keywords": ["markdown", "streaming", "bold", "linked threads", "guest messages"]
     },
     {
       "id": "thread-drag-dismiss-keyboard",

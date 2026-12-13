@@ -96,7 +96,9 @@ if (action === "upload") {
   // `device`: check the phone, the build slot and the signing key before the long build.
   const deviceDir = NodePath.join(slub, "tmp/device-build");
   const device =
-    action === "device" ? await import("./mobileDevice.ts").then((m) => m.findPhone(deviceDir, flag("--udid"))) : undefined;
+    action === "device"
+      ? await import("./mobileDevice.ts").then((m) => m.findPhone(deviceDir, flag("--udid")))
+      : undefined;
   if (device) {
     const { buildNumberFor, isBuildNumber } = await import("./mobileDevice.ts");
     const { otherSlubXcodebuilds } = await import("./mobileMetro.ts");
@@ -114,6 +116,17 @@ if (action === "upload") {
   }
   loadSlubPublicEnvironment(values);
   process.env.SLUB_IOS_BUILD_NUMBER = values.SLUB_IOS_BUILD_NUMBER || "1";
+  // Assign once, before Expo evaluates both the native plist and the JS manifest.
+  if (device || action === "archive") {
+    const kit = process.env.HUD_KIT ?? NodePath.resolve(slub, "../../../hud-kit");
+    const name = NodeChildProcess.execFileSync(
+      "python3",
+      [NodePath.join(kit, "selfupdate/build_name.py"), "label"],
+      { encoding: "utf8" },
+    ).trim();
+    process.env.SLUB_BUILD_NAME = name;
+    console.log(`Slub Code iOS build ${name}`);
+  }
   process.env.EXPO_NO_GIT_STATUS = "1";
   process.env.EXPO_NO_DOTENV = "1";
   const mobile = stageUpstream("mobile");
@@ -213,20 +226,46 @@ if (action === "upload") {
     const { bundlerCommand, runWatched } = await import("./mobileMetro.ts");
     run("pod", ["install"], ios);
     // Prebuild already wrote it from SLUB_IOS_BUILD_NUMBER; set it again so the plist cannot lag.
-    run("/usr/libexec/PlistBuddy", ["-c", `Set :CFBundleVersion ${build}`, NodePath.join(scheme, "Info.plist")], ios);
+    run(
+      "/usr/libexec/PlistBuddy",
+      ["-c", `Set :CFBundleVersion ${build}`, NodePath.join(scheme, "Info.plist")],
+      ios,
+    );
     const archive = NodePath.join(deviceDir, "SlubCode.xcarchive");
-    NodeFS.rmSync(archive, { recursive: true, force: true });
+    if (NodeFS.existsSync(archive)) {
+      NodeFS.renameSync(
+        archive,
+        NodePath.join(process.env.HOME!, ".Trash", `SlubCode-${Date.now()}.xcarchive`),
+      );
+    }
     const limitGb = Number(flag("--limit-gb") ?? "6");
     const logPath = NodePath.join(deviceDir, "archive-rss.log");
-    console.log(`Release archive for ${device.name}, build ${build}, bundler watchdog at ${limitGb} GB, RSS log ${logPath}`);
+    console.log(
+      `Release archive for ${device.name}, build ${build}, bundler watchdog at ${limitGb} GB, RSS log ${logPath}`,
+    );
     const started = Date.now();
     const code = await runWatched({
       command: "xcodebuild",
       args: [
-        "-workspace", `${scheme}.xcworkspace`, "-scheme", scheme, "-configuration", "Release",
-        "-destination", "generic/platform=iOS", "-archivePath", archive,
-        "-jobs", flag("--jobs") ?? "4", "-allowProvisioningUpdates", ...authFlags(),
-        "DEVELOPMENT_TEAM=457ZKWNUB2", "CODE_SIGN_STYLE=Automatic", `CURRENT_PROJECT_VERSION=${build}`,
+        "-workspace",
+        `${scheme}.xcworkspace`,
+        "-scheme",
+        scheme,
+        "-configuration",
+        "Release",
+        "-destination",
+        "generic/platform=iOS",
+        "-archivePath",
+        archive,
+        "-derivedDataPath",
+        NodePath.resolve(slub, "../../build/ios"),
+        "-jobs",
+        flag("--jobs") ?? "4",
+        "-allowProvisioningUpdates",
+        ...authFlags(),
+        "DEVELOPMENT_TEAM=457ZKWNUB2",
+        "CODE_SIGN_STYLE=Automatic",
+        `CURRENT_PROJECT_VERSION=${build}`,
         "archive",
       ],
       cwd: ios,
@@ -245,9 +284,21 @@ if (action === "upload") {
       match: bundlerCommand,
       outputLogPath: NodePath.join(deviceDir, "archive-output.log"),
     });
-    console.log(`xcodebuild archive exited ${code} after ${((Date.now() - started) / 60_000).toFixed(1)} min`);
-    if (code !== 0) throw new Error(`xcodebuild archive failed (exit ${code}); see ${NodePath.join(deviceDir, "archive-output.log")}`);
+    console.log(
+      `xcodebuild archive exited ${code} after ${((Date.now() - started) / 60_000).toFixed(1)} min`,
+    );
+    if (code !== 0)
+      throw new Error(
+        `xcodebuild archive failed (exit ${code}); see ${NodePath.join(deviceDir, "archive-output.log")}`,
+      );
     const app = NodePath.join(archive, "Products/Applications/SlubCode.app");
+    const archivedName = NodeChildProcess.execFileSync(
+      "plutil",
+      ["-extract", "BuildName", "raw", NodePath.join(app, "Info.plist")],
+      { encoding: "utf8" },
+    ).trim();
+    if (archivedName !== process.env.SLUB_BUILD_NAME)
+      throw new Error("Archived build label mismatch");
     checkArchivedApp(app, build, device.udid, deviceDir);
     await installAndVerify(app, device, build, deviceDir);
   }

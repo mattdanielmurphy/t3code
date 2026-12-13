@@ -63,3 +63,12 @@ it("keeps native push available while removing Live Activity and widget registra
     'import("./AgentActivityWidget")',
   );
 });
+
+it("uses one shared label for the signed iPhone build and About", () => {
+  const config = auditedSource("apps/mobile/app.config.ts");
+  expect(config).toContain("BuildName: process.env.SLUB_BUILD_NAME");
+  expect(config).toContain("slubBuildName: process.env.SLUB_BUILD_NAME");
+  const about = auditedSource("apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx");
+  expect(about).toContain("Constants.expoConfig?.extra?.slubBuildName");
+  expect(about).toContain("Application.nativeBuildVersion");
+});

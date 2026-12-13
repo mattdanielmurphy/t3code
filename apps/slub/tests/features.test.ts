@@ -13,6 +13,23 @@ import {
   resolveImport,
 } from "../scripts/features";
 import { indexOverrides } from "../scripts/overlay";
+import composerFocus from "../composerSurfaceFocus.ts?raw";
+import projectFields from "../mobile/projectFieldPresentation.ts?raw";
+
+// Only the staged composers import these helpers. Check the actual names inserted by the overlay.
+it.each([
+  ["apps/web/src/components/chat/ChatComposer.tsx", "composerSurfaceFocus", composerFocus],
+  ["apps/mobile/src/native/T3ComposerEditor.ios.tsx", "projectFieldPresentation", projectFields],
+])("resolves the staged composer helper exports in %s", (path, module, source) => {
+  const entry = overrides.find((override) => override.upstream === path);
+  const helper = entry?.edits
+    ?.flatMap(({ after }) => after.split("\n").flatMap(parseImports))
+    .find(({ specifier }) => specifier.endsWith(`/slub/${module}`));
+  expect(helper?.names.length).toBeGreaterThan(0);
+  for (const name of helper?.names ?? []) {
+    expect(source).toContain(`export function ${name}(`);
+  }
+});
 
 it("gives every override and overlay source file a feature entry", () => {
   expect(featureProblems(features, overrides, overlaySourceFiles())).toEqual([]);

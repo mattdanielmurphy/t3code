@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 65 features covering 268 upstream overrides.
+Pinned to T3 v0.1.13: 66 features covering 277 upstream overrides.
 
 ## Delegated task check-ins and deadlines
 
@@ -517,7 +517,8 @@ Local Xcode builds with production APNs, own Clerk identity and Cloudflare relay
 - **Overlaps upstream:** iOS identity, agent awareness registration, relay provisioning and build-time public configuration
 - **Slub files:** `scripts/relayEnv.ts`, `scripts/stageUpstream.ts`, `scripts/mobile.ts`, `scripts/mobileMetro.ts`, `scripts/mobileDevice.ts`, `scripts/relay.ts`, `relay/alchemy.run.ts.template`, `relay/db.ts.template`, `relay/observability.ts.template`, `relay/.env.example`, `assets/mobile-icon.png`, `assets/launch-cloth.jpg`
 - **Upstream overrides:**
-  - `apps/mobile/app.config.ts`: 10 exact edits. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
+  - `apps/mobile/app.config.ts`: 12 exact edits. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades; Expose the shared build label to About and the signed app. Hand review on every upgrade.
+  - `apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx`: 2 exact edits. Show the shared iOS build label in About while keeping the native version numeric.
   - `apps/mobile/metro.config.js`: 1 exact edit. Cap Metro at 2 transform workers: by default it starts one in-process worker thread per core (11 here), each with its own V8 heap, and the release bundle grew past 6 GB.
   - `infra/relay/src/worker.ts`: 10 exact edits. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
   - `infra/relay/src/db.ts`: replaced by `relay/db.ts.template`. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades. Hand review on every upgrade.
@@ -842,7 +843,7 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 5 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
-  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 5 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard).
+  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 19 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard); use native streaming Markdown only for the unfinished fragment and show compact previews without formatting markers.
   - `apps/web/src/i18n/translations/de.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/web/src/i18n/translations/en.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
   - `apps/web/src/i18n/translations/es.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
@@ -938,7 +939,7 @@ Claude and Codex support Auto and fixed effort levels. The web composer offers a
   - `apps/web/src/composerDraftStore.ts`: 3 exact edits. thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 5 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/mobile/src/features/threads/ThreadSettingsSheet.tsx`: 10 exact edits. Thinking defaults in the mobile thread settings sheet.
-  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 5 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard).
+  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 19 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard); use native streaming Markdown only for the unfinished fragment and show compact previews without formatting markers.
   - `apps/mobile/src/i18n/translations/de.json`: 4 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/es.json`: 4 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/fr.json`: 4 exact edits. chain-rotation divider label; thinking-effort strings.
@@ -1469,6 +1470,24 @@ The server keeps ~/.slub/bottom-bar/attention.json listing threads that wait on 
   - `packages/contracts/src/index.ts`: `isDelegatedAppThread`, `OrchestrationV2ThreadShell`, `ThreadId`
 - **Keywords the audit matches:** Bottom Bar, needs input, unread reply, awaiting input, notification
 
+## Markdown in iPhone conversations
+
+Chat uses the native Markdown renderer for live replies, linked conversations and pending guest messages. It formats unfinished text as it arrives, gives system fonts explicit bold weight and keeps compact previews readable.
+
+- **ID:** `mobile-chat-markdown`
+- **Overlaps upstream:** Mobile messages, streaming Markdown, previews and native typography
+- **Upstream overrides:**
+  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 19 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard); use native streaming Markdown only for the unfinished fragment and show compact previews without formatting markers.
+  - `apps/mobile/src/features/threads/LinkedThreadSheet.tsx`: 5 exact edits. Render linked conversations with the same native message styles and safe external links as other previews.
+  - `apps/mobile/src/features/threads/ThreadGuestShareBar.tsx`: 3 exact edits. Format incoming guest messages before approval without opening local files or fetching guest images.
+  - `apps/mobile/src/features/threads/ThreadQueueControl.tsx`: 2 exact edits. Use the same compact Markdown label for queued messages.
+  - `apps/mobile/src/features/files/FileMarkdownPreview.tsx`: 4 exact edits. Match read-only Markdown to the user bubble in linked conversations.
+  - `apps/mobile/src/lib/markdownDocument.ts`: 1 exact edit. Show readable Markdown in compact message labels while leaving copy, edit and send text alone.
+  - `apps/mobile/src/lib/markdownDetails.ts`: 3 exact edits. A closed fold must keep literal trailing punctuation while the rest of a reply streams.
+  - `apps/mobile/src/native/SelectableMarkdownText.types.ts`: 1 exact edit. Expose native streaming repair to chat messages.
+  - `apps/mobile/src/native/EnrichedMarkdownText.tsx`: 3 exact edits. Request a bold weight for Slub's system font and repair unfinished Markdown while a reply arrives.
+- **Keywords the audit matches:** markdown, streaming, bold, linked threads, guest messages
+
 ## Drag the thread to hide the keyboard
 
 On iOS, dragging the conversation down hides the keyboard interactively, following the finger like Messages. Android hides it on drag. Taps on messages and the composer sitting above the keyboard are unchanged.
@@ -1476,7 +1495,7 @@ On iOS, dragging the conversation down hides the keyboard interactively, followi
 - **ID:** `thread-drag-dismiss-keyboard`
 - **Overlaps upstream:** Mobile thread feed scroll view
 - **Upstream overrides:**
-  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 5 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard).
+  - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 19 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard); use native streaming Markdown only for the unfinished fragment and show compact previews without formatting markers.
 - **Keywords the audit matches:** keyboard, keyboardDismissMode, interactive dismiss, thread feed
 
 ## Typed message answers open questions
