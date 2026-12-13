@@ -778,11 +778,11 @@
         },
         {
           "before": "  threadSummariesEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),\n",
-          "after": "  threadSummariesEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),\n  chainRotationEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),\n  chainRotationIdleMinutes: Schema.Number.pipe(Schema.withDecodingDefault(Effect.succeed(60))),\n  chainRotationMinContextTokens: Schema.Number.pipe(Schema.withDecodingDefault(Effect.succeed(40000))),\n  slubEffortManualLocksThread: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),\n  slubEffortProjectLocks: Schema.Record(Schema.String, Schema.String).pipe(\n    Schema.withDecodingDefault(Effect.succeed({})),\n  ),\n  slubEffortProjectDefaults: Schema.Record(Schema.String, Schema.String).pipe(\n    Schema.withDecodingDefault(Effect.succeed({})),\n  ),\n  slubEffortAppDefault: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(\"auto\"))),\n"
+          "after": "  threadSummariesEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),\n  chainRotationEnabled: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),\n  chainRotationIdleMinutes: Schema.Number.pipe(Schema.withDecodingDefault(Effect.succeed(60))),\n  chainRotationMinContextTokens: Schema.Number.pipe(Schema.withDecodingDefault(Effect.succeed(40000))),\n  slubEffortManualLocksThread: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(false))),\n  slubEffortProjectLocks: Schema.Record(Schema.String, Schema.String).pipe(\n    Schema.withDecodingDefault(Effect.succeed({})),\n  ),\n  slubEffortProjectDefaults: Schema.Record(Schema.String, Schema.String).pipe(\n    Schema.withDecodingDefault(Effect.succeed({})),\n  ),\n  slubEffortAppDefault: Schema.String.pipe(Schema.withDecodingDefault(Effect.succeed(\"auto\"))),\n  slubProjectChainIds: Schema.optionalKey(Schema.Array(Schema.String)),\n"
         },
         {
           "before": "  threadSummariesEnabled: Schema.optionalKey(Schema.Boolean),\n",
-          "after": "  threadSummariesEnabled: Schema.optionalKey(Schema.Boolean),\n  chainRotationEnabled: Schema.optionalKey(Schema.Boolean),\n  chainRotationIdleMinutes: Schema.optionalKey(Schema.Number),\n  chainRotationMinContextTokens: Schema.optionalKey(Schema.Number),\n  slubEffortManualLocksThread: Schema.optionalKey(Schema.Boolean),\n  slubEffortProjectLocks: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),\n  slubEffortProjectDefaults: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),\n  slubEffortAppDefault: Schema.optionalKey(Schema.String),\n"
+          "after": "  threadSummariesEnabled: Schema.optionalKey(Schema.Boolean),\n  chainRotationEnabled: Schema.optionalKey(Schema.Boolean),\n  chainRotationIdleMinutes: Schema.optionalKey(Schema.Number),\n  chainRotationMinContextTokens: Schema.optionalKey(Schema.Number),\n  slubEffortManualLocksThread: Schema.optionalKey(Schema.Boolean),\n  slubEffortProjectLocks: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),\n  slubEffortProjectDefaults: Schema.optionalKey(Schema.Record(Schema.String, Schema.String)),\n  slubEffortAppDefault: Schema.optionalKey(Schema.String),\n  slubProjectChainIds: Schema.optionalKey(Schema.Array(Schema.String)),\n"
         },
         {
           "before": "  threadDetailsItems: Schema.Record(Schema.String, Schema.Boolean).pipe(\n    Schema.withDecodingDefault(Effect.succeed({})),\n  ),\n",
@@ -1447,6 +1447,38 @@
         {
           "before": "  };\n  const dropThreadContextDrag = (point: { x: number; y: number }) => {",
           "after": "  });\n  const dropThreadContextDrag = (point: { x: number; y: number }) => {"
+        },
+        {
+          "before": "import { useStableCallback } from \"../hooks/useStableCallback\";",
+          "after": "import { useStableCallback } from \"../hooks/useStableCallback\";\nimport { projectChains, ungroupedTasks } from \"../../../slub/projectChains.ts\";\nimport { ProjectChainRow } from \"../../../slub/ProjectChainTrial.tsx\";"
+        },
+        {
+          "before": "  readonly projectScopeKey: string | null;",
+          "after": "  readonly projectScopeKey: string | null;\n  readonly chainGroups: readonly SidebarProjectSnapshot[];"
+        },
+        {
+          "before": "  const { pinnedThreads, activeThreads, workingThreads, snoozedThreads, settledThreads } =\n    partition;",
+          "after": "  const { pinnedThreads, workingThreads, snoozedThreads, settledThreads } =\n    partition;\n  const chains = projectChains(input.chainGroups, serverConfigs, partition.visibleThreads);\n  const activeThreads = ungroupedTasks(chains, partition.activeThreads, (thread) =>\n    threadShellKey(thread) === routeRowThreadKey || threadShellKey(thread) === optimisticDrop?.key,\n  );"
+        },
+        {
+          "before": "    ...partition,\n    threads,",
+          "after": "    ...partition,\n    activeThreads,\n    chains,\n    threads,"
+        },
+        {
+          "before": "      ...activeThreads,\n      ...workingThreads,",
+          "after": "      ...partition.activeThreads,\n      ...workingThreads,"
+        },
+        {
+          "before": "    searchableThreads,\n    settledVisibleCount,",
+          "after": "    searchableThreads,\n    chains,\n    settledVisibleCount,"
+        },
+        {
+          "before": "    folderGroups: boringSidebarEnabled",
+          "after": "    chainGroups: scopedProjectGroups.length === 0 ? scopeGroups : scopedProjectGroups,\n    folderGroups: boringSidebarEnabled"
+        },
+        {
+          "before": "                        onDraftContextMenu={handleDraftContextMenu}\n                      />,",
+          "after": "                        onDraftContextMenu={handleDraftContextMenu}\n                      />,\n                      ...chains.map((chain) => (\n                        <ProjectChainRow key={chain.key} chain={chain} open={navigateToThread} start={handleNewThread} />\n                      )),"
         }
       ]
     },
@@ -2522,11 +2554,11 @@
         },
         {
           "before": "  guestShare: Schema.optional(Schema.NullOr(ThreadGuestShare)),\n  pinnedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),",
-          "after": "  guestShare: Schema.optional(Schema.NullOr(ThreadGuestShare)),\n  settlements: Schema.optional(ThreadSettlements),\n  pinnedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),"
+          "after": "  guestShare: Schema.optional(Schema.NullOr(ThreadGuestShare)),\n  settlements: Schema.optional(ThreadSettlements),\n  slubScheduledOrigin: Schema.optional(Schema.Literal(true)),\n  pinnedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),"
         },
         {
           "before": "  limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecovery)),\n  pinnedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),",
-          "after": "  limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecovery)),\n  settlements: Schema.optional(ThreadSettlements),\n  pinnedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),"
+          "after": "  limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecovery)),\n  settlements: Schema.optional(ThreadSettlements),\n  slubScheduledOrigin: Schema.optional(Schema.Literal(true)),\n  pinnedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),"
         },
         {
           "before": "    type: Schema.Literal(\"thread.settle\"),\n    commandId: CommandId,\n    threadId: ThreadId,\n    expectedLatestRunId: Schema.optional(RunId),\n    settledAt: Schema.optional(Schema.DateTimeUtc),\n",
@@ -2762,6 +2794,22 @@
         {
           "before": "  const slubAutoEffort = yield* makeSlubAutoEffortClassifier(serverSettings);",
           "after": "  const slubAutoEffort = yield* makeSlubAutoEffortClassifier();"
+        },
+        {
+          "before": "import * as ServerSettings from \"../serverSettings.ts\";",
+          "after": "import * as ServerSettings from \"../serverSettings.ts\";\nimport { projectChainIds, resumesProjectTask } from \"../../../slub/projectChains.ts\";"
+        },
+        {
+          "before": "    if (projection.thread.settledOverride !== null) {",
+          "after": "    const keepChainSettled = projection.thread.settledOverride === \"settled\" &&\n      !resumesProjectTask(command) &&\n      projectChainIds(yield* serverSettings.getSettings.pipe(Effect.orElseSucceed(() => ({})))).includes(projection.thread.projectId);\n    if (projection.thread.settledOverride !== null && !keepChainSettled) {"
+        },
+        {
+          "before": "    const slubRotationPlan = yield* planSlubRotation({",
+          "after": "    const slubRotationPlan = keepChainSettled ? null : yield* planSlubRotation({"
+        },
+        {
+          "before": "      title: command.title,\n      ...(command.titleRenamed === true ? { titleRenamed: true } : {}),",
+          "after": "      title: command.title,\n      ...(command.titleRenamed === true ? { titleRenamed: true } : {}),\n      ...(command.initialMessage?.scheduledTaskId !== undefined &&\n      projectChainIds(yield* serverSettings.getSettings.pipe(Effect.orElseSucceed(() => ({})))).includes(command.projectId)\n        ? { slubScheduledOrigin: true as const }\n        : {}),"
         }
       ]
     },
@@ -2772,11 +2820,11 @@
       "edits": [
         {
           "before": "    settledAt: projection.thread.settledAt,\n    unsettledAt: projection.thread.unsettledAt ?? null,\n",
-          "after": "    settledAt: projection.thread.settledAt,\n    unsettledAt: projection.thread.unsettledAt ?? null,\n    ...(projection.thread.settlements?.length ? { settlements: projection.thread.settlements } : {}),\n"
+          "after": "    settledAt: projection.thread.settledAt,\n    unsettledAt: projection.thread.unsettledAt ?? null,\n    ...(projection.thread.settlements?.length ? { settlements: projection.thread.settlements } : {}),\n    ...(projection.thread.slubScheduledOrigin ? { slubScheduledOrigin: true as const } : {}),\n"
         },
         {
           "before": "    settledAt: input.state.thread.settledAt,\n    unsettledAt: input.state.thread.unsettledAt ?? null,\n",
-          "after": "    settledAt: input.state.thread.settledAt,\n    unsettledAt: input.state.thread.unsettledAt ?? null,\n    ...(input.state.thread.settlements?.length ? { settlements: input.state.thread.settlements } : {}),\n"
+          "after": "    settledAt: input.state.thread.settledAt,\n    unsettledAt: input.state.thread.unsettledAt ?? null,\n    ...(input.state.thread.settlements?.length ? { settlements: input.state.thread.settlements } : {}),\n    ...(input.state.thread.slubScheduledOrigin ? { slubScheduledOrigin: true as const } : {}),\n"
         },
         {
           "before": "} from \"@t3tools/shared/orchestrationV2ThreadError\";\nimport { threadPullRequestsOf } from \"../sourceControl/threadPullRequests.ts\";\nimport {\n  anchorsModelSwitch,\n  isModelSwitchCandidate,\n  isShownUserMessageItem,\n} from \"./modelSwitch.ts\";\nimport type {\n  OrchestrationV2AppThread,\n",
@@ -4396,6 +4444,14 @@
         {
           "before": "        </SettingsSection>\n        <ProjectDefaultsSettings category=\"project\" />",
           "after": "          <ProjectAsanaBoardRow members={group.memberProjects} />\n        </SettingsSection>\n        <ProjectDefaultsSettings category=\"project\" />"
+        },
+        {
+          "before": "import { ProjectDefaultsSettings } from \"./ProjectDefaultsSettings\";",
+          "after": "import { ProjectDefaultsSettings } from \"./ProjectDefaultsSettings\";\nimport { ProjectChainSetting } from \"../../../../slub/ProjectChainTrial.tsx\";"
+        },
+        {
+          "before": "        </SettingsSection>\n        <ProjectDefaultsSettings category=\"project\" />",
+          "after": "          {!group.archived && !group.isScratch && !hasMultipleCheckouts && !filePickerProject.isScratch && (\n            <ProjectChainSetting project={filePickerProject} />\n          )}\n        </SettingsSection>\n        <ProjectDefaultsSettings category=\"project\" />"
         }
       ]
     },

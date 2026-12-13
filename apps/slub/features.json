@@ -656,6 +656,22 @@
       "keywords": ["restart", "reload", "scroll", "session", "disclosures"]
     },
     {
+      "id": "project-chain-trial",
+      "name": "One project chain",
+      "summary": "Opt in from a single checkout's project settings. The desktop sidebar keeps a project visible while its tasks are settled. Open the latest task or expand its history to visit earlier workers. User sends and new launches keep the existing worker links and permissions. An agent message to an already settled worker can be a callback, so it leaves that worker settled. Turning off the switch restores the ordinary list.",
+      "area": "Project settings, sidebar and message intake",
+      "files": ["projectChains.ts", "ProjectChainTrial.tsx"],
+      "upstream": [
+        "packages/contracts/src/orchestrationV2.ts",
+        "apps/server/src/orchestration-v2/ProjectionStore.ts",
+        "packages/contracts/src/settings.ts",
+        "apps/server/src/orchestration-v2/Orchestrator.ts",
+        "apps/web/src/components/Sidebar.tsx",
+        "apps/web/src/components/settings/ProjectSettingsPanel.tsx"
+      ],
+      "keywords": ["project chain", "history", "settle"]
+    },
+    {
       "id": "settlements",
       "name": "Settle with a note and outcome",
       "summary": "A settled thread can carry a Settlement: a short note and an outcome (Worked, Didn't work, On hold), both optional. It shows as a small row at the end of the thread, never reaches the agent, and earlier Settlements stay visible as history after un-settling. The composer shows a Settle button (Cmd+Alt+S) while something is typed or attached, which settles with that text and any images or files as the note. Settling from a sidebar row shows a small note field above the sidebar footer right after (Enter saves, Escape or leaving it empty closes it). The MCP thread tool's settle action accepts a note and outcome. Mobile does not show Settlements yet.",
