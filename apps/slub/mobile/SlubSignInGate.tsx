@@ -6,6 +6,7 @@ import * as Linking from "expo-linking";
 import * as SplashScreen from "expo-splash-screen";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, useColorScheme, View } from "react-native";
+import { expoAction } from "./hudAction";
 import {
   EXPIRED_CODE_MESSAGE,
   INVALID_CODE_MESSAGE,
@@ -78,6 +79,15 @@ function SignedOutGate() {
     return () => subscription.remove();
   }, [clerk.isLoaded, isSignedIn, acceptCode]);
 
+  const modeAction = (next: typeof mode) =>
+    expoAction({
+      busy,
+      onActivate: () => {
+        setMode(next);
+        setError(null);
+      },
+    });
+
   if (mode === "email" && isLoaded) {
     return (
       <View style={{ flex: 1, backgroundColor: background }}>
@@ -125,38 +135,16 @@ function SignedOutGate() {
               </Pressable>
             </>
           )}
-          <Pressable
-            accessibilityRole="button"
-            disabled={busy}
-            onPress={() => {
-              setMode("welcome");
-              setError(null);
-            }}
-          >
+          <Pressable {...modeAction("welcome")}>
             <Text style={[styles.link, { color: foreground }]}>Back</Text>
           </Pressable>
         </>
       ) : (
         <>
-          <Pressable
-            accessibilityRole="button"
-            disabled={busy}
-            style={styles.button}
-            onPress={() => {
-              setMode("scan");
-              setError(null);
-            }}
-          >
+          <Pressable style={styles.button} {...modeAction("scan")}>
             <Text style={styles.buttonText}>Scan code from your Mac</Text>
           </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            disabled={busy}
-            onPress={() => {
-              setMode("email");
-              setError(null);
-            }}
-          >
+          <Pressable {...modeAction("email")}>
             <Text style={[styles.link, { color: foreground }]}>Sign in with email instead</Text>
           </Pressable>
         </>

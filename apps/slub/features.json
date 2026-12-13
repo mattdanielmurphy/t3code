@@ -604,6 +604,7 @@
         "mobile/SettingsAuthRouteScreen.tsx.template",
         "mobile/ConnectionsRouteScreen.tsx.template",
         "mobile/signIn.ts",
+        "mobile/hudAction.ts",
         "mobile/SlubSignInGate.tsx",
         "mobile/ConnectOnboardingRouteScreen.tsx.template",
         "mobile/RelayComputers.tsx",

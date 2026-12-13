@@ -8,6 +8,7 @@ import { Button } from "../web/src/components/ui/button";
 import { useT3ConnectAuthPrompt } from "../web/src/components/clerk/useT3ConnectAuthPrompt";
 import { hasCloudPublicConfig } from "../web/src/cloud/publicConfig";
 import { submitServerAuthCredential } from "../web/src/environments/primary";
+import { reactAction } from "./mobile/hudAction";
 
 /**
  * Pairing screen shortcut: signing in with the Slub account that owns this environment pairs the
@@ -72,8 +73,11 @@ function ConfiguredSlubAccountPair({
     <div className="mt-6 space-y-3">
       <Button
         className="w-full"
-        disabled={!isLoaded || busy || disabled}
-        onClick={() => (isSignedIn ? void pair() : openAuthPrompt())}
+        {...reactAction({
+          busy,
+          disabled: !isLoaded || disabled,
+          onActivate: () => (isSignedIn ? void pair() : openAuthPrompt()),
+        })}
       >
         <LogInIcon />
         {busy ? <T>Signing in...</T> : <T>Sign in with Slub account</T>}

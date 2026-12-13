@@ -625,7 +625,7 @@ A full-screen Slub account gate with Mac QR ticket or native email sign-in, rela
 
 - **ID:** `mobile-account`
 - **Overlaps upstream:** Mobile sign-in, navigation, connection persistence and theme tokens
-- **Slub files:** `mobile/connectOnboarding.ts.template`, `mobile/ConnectionsNewRouteScreen.tsx.template`, `mobile/T3Wordmark.tsx.template`, `mobile/SettingsAuthRouteScreen.tsx.template`, `mobile/ConnectionsRouteScreen.tsx.template`, `mobile/signIn.ts`, `mobile/SlubSignInGate.tsx`, `mobile/ConnectOnboardingRouteScreen.tsx.template`, `mobile/RelayComputers.tsx`, `scripts/mobileOverlay.ts`, `SlubAutoLink.tsx`
+- **Slub files:** `mobile/connectOnboarding.ts.template`, `mobile/ConnectionsNewRouteScreen.tsx.template`, `mobile/T3Wordmark.tsx.template`, `mobile/SettingsAuthRouteScreen.tsx.template`, `mobile/ConnectionsRouteScreen.tsx.template`, `mobile/signIn.ts`, `mobile/hudAction.ts`, `mobile/SlubSignInGate.tsx`, `mobile/ConnectOnboardingRouteScreen.tsx.template`, `mobile/RelayComputers.tsx`, `scripts/mobileOverlay.ts`, `SlubAutoLink.tsx`
 - **Upstream overrides:**
   - `apps/mobile/src/features/cloud/CloudAuthProvider.tsx`: 3 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/App.tsx`: 10 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
