@@ -662,12 +662,14 @@
       "area": "Thread lifecycle on web, desktop and MCP",
       "files": [
         "settlement.ts",
+        "interruptedApprovalsServer.ts",
         "SettlementLines.tsx",
         "SettleWithNoteButton.tsx",
         "SettleNoteField.tsx",
         "useSaveSettlement.ts"
       ],
       "upstream": [
+        "apps/server/src/orchestration-v2/EventSink.ts",
         "packages/contracts/src/orchestrationV2.ts",
         "apps/server/src/orchestration-v2/Orchestrator.ts",
         "apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts",

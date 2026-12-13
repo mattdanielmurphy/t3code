@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 66 features covering 277 upstream overrides.
+Pinned to T3 v0.1.13: 66 features covering 278 upstream overrides.
 
 ## Delegated task check-ins and deadlines
 
@@ -685,8 +685,9 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
 
 - **ID:** `settlements`
 - **Overlaps upstream:** Thread lifecycle on web, desktop and MCP
-- **Slub files:** `settlement.ts`, `SettlementLines.tsx`, `SettleWithNoteButton.tsx`, `SettleNoteField.tsx`, `useSaveSettlement.ts`
+- **Slub files:** `settlement.ts`, `interruptedApprovalsServer.ts`, `SettlementLines.tsx`, `SettleWithNoteButton.tsx`, `SettleNoteField.tsx`, `useSaveSettlement.ts`
 - **Upstream overrides:**
+  - `apps/server/src/orchestration-v2/EventSink.ts`: 3 exact edits. Cancel only pending command approvals owned by an interrupted run in the same write transaction.
   - `packages/contracts/src/orchestrationV2.ts`: 17 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: 43 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/orchestration-v2/ProviderAdapterRegistry.ts`: 2 exact edits. thinking-effort: the send path reads a model's effort choices from the provider's snapshot (Auto's normal tier is the model's own default).
@@ -704,6 +705,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `apps/web/src/components/Sidebar.tsx`: 20 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Also touches:** `apps/web/src/i18n/translations` (outside overrides.json)
 - **Upstream code it imports:**
+  - `apps/server/src/orchestration-v2/ProjectionStore.ts`: `ProjectionStoreV2Shape`
   - `apps/web/src/assets/assetUrls.ts`: `useAssetUrls`
   - `apps/web/src/components/chat/chatViewSend.ts`: `prepareTurnAttachments`
   - `apps/web/src/components/ui/button.tsx`: `Button`, `InlineButton`
@@ -729,7 +731,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `packages/client-runtime/src/errors/index.ts`: `thrownErrorMessage`
   - `packages/client-runtime/src/state/runtime.ts`: `isAtomCommandInterrupted`, `squashAtomCommandFailure`
   - `packages/contracts/src/chatAttachment.ts`: `ChatAttachment`, `PROVIDER_SEND_TURN_MAX_ATTACHMENTS`
-  - `packages/contracts/src/index.ts`: `EnvironmentId`, `ThreadId`, `ChatAttachment`
+  - `packages/contracts/src/index.ts`: `EventId`, `OrchestrationV2DomainEvent`, `EnvironmentId`, `ThreadId`, `ChatAttachment`
 - **Keywords the audit matches:** settle, note, outcome, settlement, history, worked
 
 ## Composer finish pill

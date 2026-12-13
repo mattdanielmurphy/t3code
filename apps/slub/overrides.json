@@ -7289,6 +7289,25 @@
           "after": "      inlineCodeColor: userBubble ? theme[\"--color-user-bubble-foreground-muted\"] : codeText,"
         }
       ]
+    },
+    {
+      "upstream": "apps/server/src/orchestration-v2/EventSink.ts",
+      "blob": "3f6744e576edd2060e7ab2e7562a8081719a8eaa",
+      "reason": "Cancel only pending command approvals owned by an interrupted run in the same write transaction",
+      "edits": [
+        {
+          "before": "import * as ProjectionStore from \"./ProjectionStore.ts\";",
+          "after": "import * as ProjectionStore from \"./ProjectionStore.ts\";\nimport { closeInterruptedCommands } from \"../../../slub/interruptedApprovalsServer.ts\";"
+        },
+        {
+          "before": "    const normalizeEvents = (events: ReadonlyArray<OrchestrationV2DomainEvent>) => {",
+          "after": "    const normalizePositions = (events: ReadonlyArray<OrchestrationV2DomainEvent>) => {"
+        },
+        {
+          "before": "    // The enclosing write or commit span already traces this projection bookkeeping.",
+          "after": "    const normalizeEvents = (events: ReadonlyArray<OrchestrationV2DomainEvent>) =>\n      events.some((event) => event.type === \"run.updated\" && event.payload.status === \"interrupted\")\n        ? closeInterruptedCommands(events, projectionStore).pipe(Effect.flatMap(normalizePositions))\n        : normalizePositions(events);\n\n    // The enclosing write or commit span already traces this projection bookkeeping."
+        }
+      ]
     }
   ]
 }

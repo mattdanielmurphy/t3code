@@ -23,6 +23,8 @@
     "../web/src/router.ts"
   ],
   "exclude": [
+    "interruptedApprovalsServer.ts",
+    "tests/interruptedApprovals.slub.ts",
     "delegatedTaskElapsedServer.ts",
     "tests/delegatedTaskElapsed.slub.ts",
     "taskDraftServer.ts",
