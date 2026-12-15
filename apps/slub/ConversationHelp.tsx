@@ -122,9 +122,9 @@ function QuickStart({ onContinue }: { onContinue: () => void }) {
             </summary>
             <p className="mt-2">
               <T>
-                Edit from here lets you redo a message. Fork from a reply keeps both paths. Settle
-                marks work done and keeps the thread searchable. Archive moves it out of the active
-                list. Delete removes it.
+                Edit from here removes later replies when you resend. Fork from a reply to keep both
+                paths. Settle marks work done and keeps it searchable. You can leave a note without
+                sending it. Archive hides the thread from the active list. Delete removes it.
               </T>
             </p>
             {undo ? (
@@ -150,12 +150,18 @@ function QuickStart({ onContinue }: { onContinue: () => void }) {
           </details>
           <details>
             <summary className="cursor-pointer font-medium">
-              <T>Fix a name in dictation</T>
+              <T>Attach a screenshot or fix a name</T>
             </summary>
             <p className="mt-2">
               <T>
-                In Settings → Voice → Dictionary, add the spelling you want. Choose Alias and save
-                the spelling dictation keeps getting wrong. This applies on this device.
+                Paste each screenshot beside the sentence it explains. To circle a detail on Mac,
+                use Markup in Preview before pasting.
+              </T>
+            </p>
+            <p className="mt-2">
+              <T>
+                For dictation, add a name in Settings → Voice → Dictionary. Choose Alias and save
+                the spelling that keeps coming up instead. This applies on this device.
               </T>
             </p>
           </details>
@@ -165,9 +171,9 @@ function QuickStart({ onContinue }: { onContinue: () => void }) {
             </summary>
             <p className="mt-2">
               <T>
-                Ask about notes or files by name, or attach them. Your assistant can only use files
-                and services it can access. A project may include shared instructions for work in
-                that folder.
+                A project may have shared instructions for everyone working in its folder. Say “Just
+                for this conversation” for a one-off preference. If you want to review a plan, ask
+                “What would you change? Leave my files alone for now.”
               </T>
             </p>
             <p className="mt-2">

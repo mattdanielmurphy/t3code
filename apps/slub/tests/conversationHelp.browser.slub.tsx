@@ -138,6 +138,10 @@ it("finds an exported chat in search, opens a reviewable draft and keeps other d
   await page.viewport(1200, 780);
   await userEvent.click(page.getByRole("button", { name: "Quick tips" }));
   await expect.element(page.getByText("Start with one question")).toBeVisible();
+  await userEvent.click(page.getByText("Change direction or finish a thread"));
+  await expect.element(page.getByText(/Fork from a reply to keep/u)).toBeVisible();
+  await userEvent.click(page.getByText("Attach a screenshot or fix a name"));
+  await expect.element(page.getByText(/Choose Alias and save/u)).toBeVisible();
   await userEvent.keyboard("{Escape}");
   await vi.waitFor(() => expect(editor.element().textContent).toContain("Reviewed summary"));
 });

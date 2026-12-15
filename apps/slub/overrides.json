@@ -3781,7 +3781,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/TimelineAssistantRows.tsx",
-      "blob": "1a291b67e583a235498e8da00aed091de48d0c5d",
+      "blob": "0eebd2e2445dcc88e80e1b71247f33ccaa7c494d",
       "reason": "/new: the handoff brief folds into one line while it streams and once it is done",
       "edits": [
         {
@@ -4378,7 +4378,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/useComposerSend.ts",
-      "blob": "9efeeec86853ffacfd7bfed29b61c08cf4ba2921",
+      "blob": "1f33f8a34c86a5e2c78da01aebdaaeec77543622",
       "reason": "thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released",
       "edits": [
         {
