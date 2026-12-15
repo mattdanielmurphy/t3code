@@ -12,14 +12,15 @@ codesign --verify --strict "$helper"
 mkdir -p "${plist:h}" "${program:h}"
 cp "$helper" "$program.next"
 mv "$program.next" "$program"
-python3 - "$plist.next" "$label" "$program" <<'PY'
-import plistlib,sys
-file,label,program=sys.argv[1:]
-with open(file,'wb') as output:
-    plistlib.dump(dict(Label=label,ProgramArguments=[program],RunAtLoad=True,
-        AssociatedBundleIdentifiers=['ca.mattmurphy.slub'],LimitLoadToSessionType='Aqua',
-        KeepAlive=dict(SuccessfulExit=False),ThrottleInterval=15),output)
-PY
+plutil -create xml1 "$plist.next"
+plutil -insert Label -string "$label" "$plist.next"
+plutil -insert ProgramArguments -array "$plist.next"
+plutil -insert ProgramArguments.0 -string "$program" "$plist.next"
+plutil -insert RunAtLoad -bool true "$plist.next"
+plutil -insert AssociatedBundleIdentifiers -json '["ca.mattmurphy.slub"]' "$plist.next"
+plutil -insert LimitLoadToSessionType -string Aqua "$plist.next"
+plutil -insert KeepAlive -json '{"SuccessfulExit":false}' "$plist.next"
+plutil -insert ThrottleInterval -integer 15 "$plist.next"
 plutil -lint "$plist.next"
 mv "$plist.next" "$plist"
 launchctl bootout "$domain/$label" 2>/dev/null || true

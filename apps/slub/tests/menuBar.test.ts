@@ -1,3 +1,8 @@
+// @effect-diagnostics nodeBuiltinImport:off -- Exercise the actual overlaid Electron keyboard path.
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+import { applyEdits } from "../scripts/overlay.ts";
+import { overrides } from "../scripts/features.ts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { stayInMenuBar } from "../hudkit/stayInMenuBar.ts";
 import { buildStamp } from "../scripts/compatKey.ts";
@@ -49,4 +54,17 @@ describe("Mac background host", () => {
       /^[A-Z][a-z]{1,6}-202612152359$/,
     );
   });
+});
+
+it("routes Cmd+Q through the hide menu instead of the upstream hold-to-quit handler", () => {
+  const patched = (name: string) => {
+    const file = overrides.find(
+      (entry) => entry.upstream === "apps/desktop/src/window/" + name + ".ts",
+    )!;
+    return applyEdits(NodeFS.readFileSync(NodePath.join(repo, file.upstream), "utf8"), file);
+  };
+  expect(patched("DesktopWindow")).toContain(
+    'if (environment.platform !== "darwin") quitShortcutHandler(event, input);',
+  );
+  expect(patched("DesktopApplicationMenu")).toContain("...menuBarCommands,");
 });

@@ -7077,6 +7077,10 @@
         {
           "before": "    activate: Effect.gen(function* () {",
           "after": "    activate: Effect.gen(function* () {\n      menuBar.restore();"
+        },
+        {
+          "before": "      quitShortcutHandler(event, input);",
+          "after": "      // On Mac the native Cmd+Q menu command only hides. Never send it to the quit gesture.\n      if (environment.platform !== \"darwin\") quitShortcutHandler(event, input);"
         }
       ]
     },

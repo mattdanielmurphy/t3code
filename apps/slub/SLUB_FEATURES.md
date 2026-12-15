@@ -228,7 +228,7 @@ Closing the main window or pressing ⌘Q leaves Slub Code serving the iPhone and
 - **Upstream overrides:**
   - `apps/desktop/src/app/DesktopApp.ts`: 4 exact edits. Serve the stable and alpha web lanes, following compatible shipments without restarting Electron; keep the Mac host in the menu bar.
   - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 10 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
-  - `apps/desktop/src/window/DesktopWindow.ts`: 11 exact edits. Present the current Slub renderer as the Palette composer without persisting temporary launcher bounds; keep the Mac host in the menu bar.
+  - `apps/desktop/src/window/DesktopWindow.ts`: 12 exact edits. Present the current Slub renderer as the Palette composer without persisting temporary launcher bounds; keep the Mac host in the menu bar.
 - **Keywords the audit matches:** menu bar, tray, launch at login, crash recovery
 
 ## Automatic local branch updates
@@ -1673,7 +1673,7 @@ The macOS Palette opens the real Slub Code draft composer with ⌥Space. The edi
 - **Upstream overrides:**
   - `apps/desktop/src/app/DesktopClerk.ts`: 9 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
   - `apps/desktop/src/preload.ts`: 2 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
-  - `apps/desktop/src/window/DesktopWindow.ts`: 11 exact edits. Present the current Slub renderer as the Palette composer without persisting temporary launcher bounds; keep the Mac host in the menu bar.
+  - `apps/desktop/src/window/DesktopWindow.ts`: 12 exact edits. Present the current Slub renderer as the Palette composer without persisting temporary launcher bounds; keep the Mac host in the menu bar.
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 15 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/routes/__root.tsx`: 9 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
 - **Upstream code it imports:**
