@@ -2327,6 +2327,146 @@
       ]
     },
     {
+      "upstream": "packages/client-runtime/src/connection/model.ts",
+      "blob": "27f45df8868aa062d38e73c1057565c4dce853df",
+      "reason": "Show only reachable Macs as connected and explain missing threads even when drafts are visible",
+      "loud": true,
+      "edits": [
+        {
+          "before": "export interface SupervisorConnectionState {",
+          "after": "export interface SupervisorConnectionState {\n  /** A resumed session is provisional until its existing health probe succeeds. */\n  readonly checkingReachability?: boolean;"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/client-runtime/src/connection/supervisor.ts",
+      "blob": "0964db0359b187c132f639cc5bb79744e73af748",
+      "reason": "Show only reachable Macs as connected and explain missing threads even when drafts are visible",
+      "loud": true,
+      "edits": [
+        {
+          "before": "      yield* Ref.set(probeUnanswered, true);",
+          "after": "      yield* Ref.set(probeUnanswered, true);\n      yield* SubscriptionRef.update(state, (current) => ({ ...current, checkingReachability: true }));"
+        },
+        {
+          "before": "            yield* Ref.set(probeUnanswered, false);",
+          "after": "            yield* Ref.set(probeUnanswered, false);\n            yield* SubscriptionRef.update(state, (current) => ({ ...current, checkingReachability: false }));"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/state/use-remote-environment-registry.ts",
+      "blob": "f8495bd3c3888bbb1d38084f6aeb2ddcd8c4452d",
+      "reason": "Show only reachable Macs as connected and explain missing threads even when drafts are visible",
+      "loud": true,
+      "edits": [
+        {
+          "before": "import * as Dialog from",
+          "after": "import { useMacConnections } from \"../slub/useMacConnections\";\nimport * as Dialog from"
+        },
+        {
+          "before": "  const { connectedEnvironments, connectionError, connectionState } = useRemoteConnectionStatus();",
+          "after": "  const { connectionError, connectionState } = useRemoteConnectionStatus();\n  const { computers: connectedEnvironments, count: connectedEnvironmentCount } = useMacConnections();"
+        },
+        {
+          "before": "connectedEnvironmentCount: connectedEnvironments.length,",
+          "after": "connectedEnvironmentCount,"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/settings/SettingsRouteScreen.tsx",
+      "blob": "2a0edba8a3cead7921dfad513829a6573ae60952",
+      "reason": "Show only reachable Macs as connected and explain missing threads even when drafts are visible",
+      "loud": true,
+      "edits": [
+        {
+          "before": "import { useSavedRemoteConnections } from \"../../state/use-remote-environment-registry\";",
+          "after": "import { useMacConnections } from \"../../slub/useMacConnections\";"
+        },
+        {
+          "before": "  const { savedConnectionsById } = useSavedRemoteConnections();\n  const accountLabel",
+          "after": "  const { label: status } = useMacConnections();\n  const accountLabel"
+        },
+        {
+          "before": "  const { savedConnectionsById } = useSavedRemoteConnections();",
+          "after": "  const { label: status } = useMacConnections();"
+        },
+        {
+          "before": "        environmentsRow(gt(\"Environments\"), Object.keys(savedConnectionsById).length),",
+          "after": "        environmentsRow(gt(\"Environments\"), status),"
+        },
+        {
+          "before": "environmentsRow(gt(\"Environments\"), Object.keys(savedConnectionsById).length)",
+          "after": "environmentsRow(gt(\"Environments\"), status)"
+        },
+        {
+          "before": "function environmentsRow(label: string, count: number)",
+          "after": "function environmentsRow(label: string, status: string)"
+        },
+        {
+          "before": "value: `${count}`,",
+          "after": "value: status,"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/home/HomeScreen.tsx",
+      "blob": "e5b23a2627d9c65542f62164e2677ee7f629ecf4",
+      "reason": "Show only reachable Macs as connected and explain missing threads even when drafts are visible",
+      "loud": true,
+      "edits": [
+        {
+          "before": "import { useGT, useMessages } from \"gt-react-native\";",
+          "after": "import { useGT, useMessages } from \"gt-react-native\";\nimport { useMacConnectionNotice } from \"../../slub/MacConnectionNotice\";"
+        },
+        {
+          "before": "  const hasAnyThreads =\n    props.threads.some((thread) => thread.archivedAt === null) ||\n    props.pendingTasks.length > 0 ||\n    threadListV2Layout.settledCount > 0;",
+          "after": "  const hasRemoteThreads = props.threads.some((thread) => thread.archivedAt === null) ||\n    threadListV2Layout.settledCount > 0;\n  const hasAnyThreads = hasRemoteThreads || props.pendingTasks.length > 0;\n  const macNotice = useMacConnectionNotice(props.selectedEnvironmentId, hasRemoteThreads);"
+        },
+        {
+          "before": "              <EmptyState\n                title={emptyState.title}",
+          "after": "              {macNotice ?? <EmptyState\n                title={emptyState.title}"
+        },
+        {
+          "before": "              />\n              {emptyState.loading ? (",
+          "after": "              />}\n              {!macNotice && emptyState.loading ? ("
+        },
+        {
+          "before": "      {listHeader}\n",
+          "after": "      {listHeader}\n      {macNotice}\n"
+        },
+        {
+          "before": "ListEmptyComponent={v2ListEmpty}",
+          "after": "ListEmptyComponent={macNotice ? null : v2ListEmpty}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ThreadNavigationSidebar.tsx",
+      "blob": "681f5d3c6fa0a7b3dd81980e357999208385ef87",
+      "reason": "Show only reachable Macs as connected and explain missing threads even when drafts are visible",
+      "loud": true,
+      "edits": [
+        {
+          "before": "import { useGT, useMessages } from \"gt-react-native\";",
+          "after": "import { useGT, useMessages } from \"gt-react-native\";\nimport { useMacConnectionNotice } from \"../../slub/MacConnectionNotice\";"
+        },
+        {
+          "before": "  const showAddEnvironment =",
+          "after": "  const macNotice = useMacConnectionNotice(\n    options.selectedEnvironmentId,\n    threads.some((thread) => thread.archivedAt === null),\n  );\n  const showAddEnvironment ="
+        },
+        {
+          "before": "                renderScrollComponent={NativeScrollView}",
+          "after": "                renderScrollComponent={NativeScrollView}\n                ListHeaderComponent={macNotice}"
+        },
+        {
+          "before": "  const listEmpty = (",
+          "after": "  const listEmpty = macNotice && Platform.OS === \"ios\" ? null : ("
+        }
+      ]
+    },
+    {
       "upstream": "apps/mobile/src/features/home/home-empty-state.ts",
       "blob": "6d8791211db9cb846f6d1209f1d2c2844a93bb96",
       "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",
@@ -2359,6 +2499,10 @@
         {
           "before": "      actions={[\n        {\n          accessibilityLabel: gt(\"Add environment\"),\n          icon: \"plus\",\n          tintColor: headerIconColor,\n          onPress: () => navigation.navigate(\"SettingsEnvironmentNew\"),\n        },\n      ]}\n",
           "after": ""
+        },
+        {
+          "before": "        <LocalEnvironmentList\n          environments={localEnvironments}\n          expandedId={null}\n          onToggle={openEnvironment}\n          opensDetails\n          onReconnect={onReconnectEnvironment}\n          onRemove={onRemoveEnvironmentPress}\n          onSetEnabled={onSetEnvironmentEnabled}\n          onUpdate={handleUpdateEnvironment}\n        />",
+          "after": "        {localEnvironments.length > 0 ? (\n        <LocalEnvironmentList\n          environments={localEnvironments}\n          expandedId={null}\n          onToggle={openEnvironment}\n          opensDetails\n          onReconnect={onReconnectEnvironment}\n          onRemove={onRemoveEnvironmentPress}\n          onSetEnabled={onSetEnvironmentEnabled}\n          onUpdate={handleUpdateEnvironment}\n        />\n        ) : null}"
         },
         {
           "before": "  const headerIconColor = useUniwindTheme()[\"--color-icon\"];\n",

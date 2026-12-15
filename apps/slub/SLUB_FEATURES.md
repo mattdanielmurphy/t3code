@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 66 features covering 277 upstream overrides.
+Pinned to T3 v0.1.13: 67 features covering 283 upstream overrides.
 
 ## Delegated task check-ins and deadlines
 
@@ -619,6 +619,26 @@ A top-level account item, skippable first-run sign-in, and authenticated one-tim
   - `apps/web/src/environments/primary/index.ts`: `submitServerAuthCredential`
 - **Keywords the audit matches:** Clerk, account, QR, sign-in, sign in
 
+## Live Mac status on iPhone
+
+Settings counts enabled computers with a confirmed thread stream. The thread list explains unreachable Macs above drafts and cached conversations while automatic reconnection continues.
+
+- **ID:** `mobile-live-connections`
+- **Overlaps upstream:** Mobile connection status, app resume and thread lists
+- **Slub files:** `mobile/macStatus.ts`, `mobile/useMacConnections.ts`, `mobile/MacConnectionNotice.tsx`
+- **Upstream overrides:**
+  - `packages/client-runtime/src/connection/model.ts`: 1 exact edit. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
+  - `packages/client-runtime/src/connection/supervisor.ts`: 2 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
+  - `apps/mobile/src/state/use-remote-environment-registry.ts`: 3 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
+  - `apps/mobile/src/features/settings/SettingsRouteScreen.tsx`: 7 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
+  - `apps/mobile/src/features/home/HomeScreen.tsx`: 6 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
+  - `apps/mobile/src/features/threads/ThreadNavigationSidebar.tsx`: 4 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
+- **Upstream code it imports:**
+  - `packages/client-runtime/src/connection/index.ts`: `EnvironmentConnectionPhase`, `NetworkStatus`
+  - `packages/client-runtime/src/state/shell.ts`: `EnvironmentShellStatus`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`
+- **Keywords the audit matches:** iPhone, connection status, offline, drafts, reachability
+
 ## Slub iPhone account remote control
 
 A full-screen Slub account gate with Mac QR ticket or native email sign-in, relay-only computers connected automatically, and Slub colors, system typography and identity.
@@ -638,7 +658,7 @@ A full-screen Slub account gate with Mac QR ticket or native email sign-in, rela
   - `apps/mobile/global.css`: 4 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/connection/storage.ts`: 1 exact edit. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/features/home/home-empty-state.ts`: 4 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
-  - `apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx`: 3 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/features/settings/SettingsEnvironmentsRouteScreen.tsx`: 4 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/features/cloud/connectOnboarding.ts`: replaced by `mobile/connectOnboarding.ts.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/features/cloud/ConnectOnboardingRouteScreen.tsx`: replaced by `mobile/ConnectOnboardingRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/features/connection/ConnectionsRouteScreen.tsx`: replaced by `mobile/ConnectionsRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.

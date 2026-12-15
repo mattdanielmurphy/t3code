@@ -129,6 +129,8 @@ export function stageUpstream(
         ? item.upstream.startsWith("packages/client-runtime/src/voice-input/") ||
           (kind === "mobile" &&
             [
+              "packages/client-runtime/src/connection/model.ts",
+              "packages/client-runtime/src/connection/supervisor.ts",
               "packages/client-runtime/src/state/server.ts",
               "packages/client-runtime/src/rpc/client.ts",
             ].includes(item.upstream))

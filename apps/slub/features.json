@@ -593,6 +593,26 @@
       "keywords": ["Clerk", "account", "QR", "sign-in", "sign in"]
     },
     {
+      "id": "mobile-live-connections",
+      "name": "Live Mac status on iPhone",
+      "summary": "Settings counts enabled computers with a confirmed thread stream. The thread list explains unreachable Macs above drafts and cached conversations while automatic reconnection continues.",
+      "area": "Mobile connection status, app resume and thread lists",
+      "files": [
+        "mobile/macStatus.ts",
+        "mobile/useMacConnections.ts",
+        "mobile/MacConnectionNotice.tsx"
+      ],
+      "upstream": [
+        "packages/client-runtime/src/connection/model.ts",
+        "packages/client-runtime/src/connection/supervisor.ts",
+        "apps/mobile/src/state/use-remote-environment-registry.ts",
+        "apps/mobile/src/features/settings/SettingsRouteScreen.tsx",
+        "apps/mobile/src/features/home/HomeScreen.tsx",
+        "apps/mobile/src/features/threads/ThreadNavigationSidebar.tsx"
+      ],
+      "keywords": ["iPhone", "connection status", "offline", "drafts", "reachability"]
+    },
+    {
       "id": "mobile-account",
       "name": "Slub iPhone account remote control",
       "summary": "A full-screen Slub account gate with Mac QR ticket or native email sign-in, relay-only computers connected automatically, and Slub colors, system typography and identity.",

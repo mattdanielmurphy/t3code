@@ -68,6 +68,7 @@
       "ignore": [
         "mobile/*.tsx",
         "mobile/projectTagOutbox.ts",
+        "mobile/useMacConnections.ts",
         "SettlementLines.tsx",
         "SettleWithNoteButton.tsx",
         "ComposerFinishPill.tsx",
