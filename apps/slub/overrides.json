@@ -907,6 +907,34 @@
         {
           "before": "function CloudSpeechLogo({ provider }: { provider: CloudSpeechProvider }) {",
           "after": "function CloudSpeechLogo({ provider }: { provider: CloudSpeechProvider }) {\n  if (provider === \"deepgram\")\n    return <span aria-hidden className=\"grid size-4 shrink-0 place-items-center text-[11px] font-bold\">D</span>;"
+        },
+        {
+          "before": "Names and terms to spell your way, saved on this device.",
+          "after": "Add the correct spelling, then choose Alias to save a common misspelling. Dictation uses this dictionary on this device."
+        },
+        {
+          "before": "  const addAlias = () => {",
+          "after": "  const aliasValue = normalizeTerm(aliasDraft?.value ?? \"\");\n  const aliasExists = spellings.has(aliasValue.toLocaleLowerCase());\n  const addAlias = () => {"
+        },
+        {
+          "before": "    if (!aliasDraft) return;\n    const value = normalizeTerm(aliasDraft.value);\n    if (!value || value.length > 50 || spellings.has(value.toLocaleLowerCase())) return;",
+          "after": "    if (!aliasDraft || disabled || !aliasValue || aliasValue.length > 50 || aliasExists) return;\n    const value = aliasValue;"
+        },
+        {
+          "before": "className=\"flex items-center gap-1 rounded-md border border-border/60 bg-muted/30 py-0.5 pl-2 pr-0.5 text-xs\"",
+          "after": "className=\"flex flex-wrap items-center gap-1 rounded-md border border-border/60 bg-muted/30 py-0.5 pl-2 pr-0.5 text-xs\""
+        },
+        {
+          "before": "              {aliasDraft?.term === term ? (\n                <Input",
+          "after": "              {aliasDraft?.term === term ? (\n                <>\n                <Input"
+        },
+        {
+          "before": "                  onBlur={() => setAliasDraft(null)}",
+          "after": "                  disabled={disabled}"
+        },
+        {
+          "before": "                    addAlias();\n                  }}\n                />",
+          "after": "                    addAlias();\n                  }}\n                />\n                <Button type=\"button\" size=\"xs\" variant=\"outline\" onClick={addAlias}\n                  disabled={disabled || !aliasValue || aliasValue.length > 50 || aliasExists}>\n                  <T>Save alias</T>\n                </Button>\n                <Button type=\"button\" size=\"xs\" variant=\"ghost-muted\" onClick={() => setAliasDraft(null)}>\n                  <T>Cancel</T>\n                </Button>\n                {aliasExists ? <span role=\"status\"><T>This spelling is already in your dictionary.</T></span> : null}\n                </>"
         }
       ]
     },
@@ -2103,36 +2131,6 @@
       ]
     },
     {
-      "upstream": "apps/web/src/components/clerk/BrowserManagedAuthShell.tsx",
-      "blob": "843329421873cff3339acdf0aebfa8e56a2ca64f",
-      "reason": "Slub account onboarding and one-time iPhone sign-in",
-      "edits": [
-        {
-          "before": "import { clerkAppearance }",
-          "after": "import { SlubAccountFirstRun } from \"../../../../slub/SlubAccount\";\nimport { clerkAppearance }"
-        },
-        {
-          "before": "<ManagedRelayAuthProvider>{children}</ManagedRelayAuthProvider>",
-          "after": "<ManagedRelayAuthProvider>{children}<SlubAccountFirstRun /></ManagedRelayAuthProvider>"
-        }
-      ]
-    },
-    {
-      "upstream": "apps/web/src/components/clerk/ElectronManagedAuthShell.tsx",
-      "blob": "8ed4de1ffba10f19b530e29cbfd23a6fe6badf85",
-      "reason": "Slub account onboarding and one-time iPhone sign-in",
-      "edits": [
-        {
-          "before": "import { clerkAppearance }",
-          "after": "import { SlubAccountFirstRun } from \"../../../../slub/SlubAccount\";\nimport { clerkAppearance }"
-        },
-        {
-          "before": "<ManagedRelayAuthProvider>{children}</ManagedRelayAuthProvider>",
-          "after": "<ManagedRelayAuthProvider>{children}<SlubAccountFirstRun /></ManagedRelayAuthProvider>"
-        }
-      ]
-    },
-    {
       "upstream": "apps/web/src/components/auth/PairingRouteSurface.tsx",
       "blob": "f6ec70432ad8beed32ef81041c4ef57be106a203",
       "reason": "Sign in with the Slub account that owns this environment instead of pasting a pairing token",
@@ -3087,6 +3085,10 @@
         {
           "before": "  ThreadOrganizeTool,",
           "after": "  SlubNewThreadTool,\n  ThreadOrganizeTool,"
+        },
+        {
+          "before": "else all outside a thread. Not exhaustive.",
+          "after": "else all outside a thread. Not exhaustive. Claude.ai web history is separate. For a missing web chat, suggest Search → Continue a Claude chat. Do not infer a sign-in or connector problem."
         }
       ]
     },
@@ -3770,6 +3772,10 @@
         {
           "before": "  ) : resolveUserMessagePresentation(row.message).attribution === \"automation\" ? (",
           "after": "  ) : isHandoffPrompt(row.message.text) ? (\n    <SlubHandoffPromptRow text={row.message.text} />\n  ) : resolveUserMessagePresentation(row.message).attribution === \"automation\" ? ("
+        },
+        {
+          "before": "<T>Edit from here</T>",
+          "after": "<T>Go back to this message and edit it. Later replies will be removed.</T>"
         }
       ]
     },
@@ -3785,6 +3791,10 @@
         {
           "before": "    text || (row.message.streaming || row.suppressEmptyResponse ? \"\" : gt(\"(empty response)\"));\n\n  return (",
           "after": "    text || (row.message.streaming || row.suppressEmptyResponse ? \"\" : gt(\"(empty response)\"));\n\n  if (isHandoffRun(ctx.threadRef, row.projectedItem?.item.runId)) {\n    return (\n      <SlubHandoffBriefRow streaming={Boolean(row.message.streaming)}>\n        <ChatMarkdown\n          text={messageText}\n          cwd={ctx.markdownCwd}\n          isStreaming={Boolean(row.message.streaming)}\n          streamingId={row.message.id}\n          skills={ctx.skills}\n          headingLevelOffset={MESSAGE_HEADING_LEVEL}\n        />\n      </SlubHandoffBriefRow>\n    );\n  }\n\n  return ("
+        },
+        {
+          "before": "<T>Fork from this response</T>",
+          "after": "<T>Start a new thread from here and keep the original</T>"
         }
       ]
     },
@@ -4381,7 +4391,7 @@
         },
         {
           "before": "import * as Equal from \"effect/Equal\";\nimport { releaseOneShotEffort } from \"../../../../slub/thinkingEffortDraft.ts\";\n",
-          "after": "import * as Equal from \"effect/Equal\";\nimport { releaseOneShotEffort } from \"../../../../slub/thinkingEffortDraft.ts\";\nimport { chooseProjectForDraft, readDraftSendTarget, retargetDraftToChoice } from \"../../../../slub/draftSendTarget.ts\";\nimport { autoIntakePrompt } from \"../../../../slub/autoIntake.ts\";\nimport {\n  useRenderedProjectGate,\n  waitForRetargetedRender,\n} from \"../../../../slub/renderedProjectGate.ts\";\n"
+          "after": "import * as Equal from \"effect/Equal\";\nimport { releaseOneShotEffort } from \"../../../../slub/thinkingEffortDraft.ts\";\nimport { chooseProjectForDraft, readDraftSendTarget, retargetDraftToChoice } from \"../../../../slub/draftSendTarget.ts\";\nimport { autoIntakeContext } from \"../../../../slub/autoIntake.ts\";\nimport {\n  useRenderedProjectGate,\n  waitForRetargetedRender,\n} from \"../../../../slub/renderedProjectGate.ts\";\n"
         },
         {
           "before": "    const workspaceDefault =\n      draftId && !sendInFlightRef.current ? readPendingWorkspaceDefault(draftId) : null;\n    if (workspaceDefault === null) return sendWithEnvironmentRefresh(...args);\n",
@@ -4409,7 +4419,7 @@
         },
         {
           "before": "              text: outgoingMessageText,\n              context: buildOutgoingMessageContext(\n                boundAttachmentIds(turnAttachmentsResult.value, composerAttachmentsSnapshot),\n              ),",
-          "after": "              text: autoIntake ? autoIntakePrompt(outgoingMessageText) : outgoingMessageText,\n              context: messageContext,"
+          "after": "              text: outgoingMessageText,\n              context: autoIntake ? autoIntakeContext(outgoingMessageText, messageContext) : messageContext,"
         },
         {
           "before": "    const title = deriveComposerSendTitle(sendSnapshot);",
@@ -5566,6 +5576,18 @@
         {
           "before": "      mode=\"none\"\n      items={resultRows.itemValues}\n",
           "after": "      mode=\"none\"\n      panelSize=\"fill\"\n      items={resultRows.itemValues}\n"
+        },
+        {
+          "before": "import { ThreadContextDragGhost }",
+          "after": "import { showConversationHelp } from \"../../../slub/ConversationHelp\";\nimport { ThreadContextDragGhost }"
+        },
+        {
+          "before": "  if (triageEnvironmentId !== null && canTriage) {",
+          "after": "  if (scratchTargetEnvironmentId !== null) {\n    actionItems.push({\n      kind: \"action\",\n      value: \"action:continue-claude-chat\",\n      searchTerms: [\"Claude.ai\", \"continue\", \"chat\", \"import\", \"history\", \"handoff\", \"export\"],\n      title: gt(\"Continue a Claude chat\"),\n      description: gt(\"Paste a summary or choose one exported chat\"),\n      icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,\n      run: async () => showConversationHelp(\"claude\"),\n    });\n  }\n  actionItems.push({\n    kind: \"action\",\n    value: \"action:conversation-tips\",\n    searchTerms: [\"help\", \"quick tips\", \"onboarding\", \"project\", \"settle\", \"fork\", \"thinking\", \"Asana\"],\n    title: gt(\"Quick tips for conversations\"),\n    icon: <MessageSquareDashedIcon className={ITEM_ICON_CLASS} />,\n    run: async () => showConversationHelp(\"start\"),\n  });\n  if (triageEnvironmentId !== null && canTriage) {"
+        },
+        {
+          "before": "                      ? { emptyStateMessage: gt(\"Couldn't search thread messages.\") }\n                      : {})}",
+          "after": "                      ? { emptyStateMessage: gt(\"Couldn't search thread messages.\") }\n                      : currentView === null && !isBrowsing && !isActionsOnly && scratchTargetEnvironmentId !== null && /claude/i.test(query)\n                        ? { emptyStateMessage: gt(\"No matches here. For Claude.ai history, search for “Continue a Claude chat”.\") }\n                        : {})}"
         }
       ]
     },
@@ -5593,6 +5615,10 @@
         {
           "before": "@import \"tailwindcss\";",
           "after": "@import \"tailwindcss\";\n@source \"../../slub/CitationComposer.tsx\";\n@source \"../../slub/ProjectTagExtension.tsx\";"
+        },
+        {
+          "before": "@import \"tailwindcss\";",
+          "after": "@import \"tailwindcss\";\n@source \"../../slub/ConversationHelp.tsx\";"
         }
       ]
     },
@@ -6058,6 +6084,10 @@
         {
           "before": "  {\n    id: \"thread-details-items\",\n",
           "after": "  {\n    id: \"slub-toolbar\",\n    title: msg(\"Toolbar\"),\n    to: \"/settings/appearance\",\n    searchTerms: [\n      msg(\"customize show hide icons buttons top right feedback git thread details terminal panel\"),\n    ],\n  },\n  {\n    id: \"thread-details-items\",\n"
+        },
+        {
+          "before": "phone tablet iPhone iPad iOS Android App Store Google Play QR",
+          "after": "phone iPhone iOS TestFlight QR Slub account"
         }
       ]
     },
@@ -6269,7 +6299,7 @@
     {
       "upstream": "apps/web/src/components/onboarding/WelcomePage.tsx",
       "blob": "a5a46efb19d17e3d99980efbef0eeb919934e548",
-      "reason": "Keep provider setup and the post-install check visible without restarting the app.",
+      "reason": "Clarify which account, history and projects are needed. Keep installation and the post-install check visible.",
       "edits": [
         {
           "before": "          onCommandFinished={() =>\n            void refreshProviders({\n              environmentId,\n              input: { instanceId: terminalSession.providerInstanceId },\n            })\n          }",
@@ -6298,6 +6328,94 @@
         {
           "before": "          <Button size=\"xs\" variant=\"ghost-muted\" onClick={onClose}>",
           "after": "          {terminalReady && !commandRunning && recheck !== \"idle\" ? (\n            <Button\n              size=\"xs\"\n              variant=\"ghost\"\n              disabled={recheck === \"checking\" || !canOperateTerminal}\n              onClick={() => void checkAgent()}\n            >\n              <T>Check again</T>\n            </Button>\n          ) : null}\n          <Button size=\"xs\" variant=\"ghost-muted\" onClick={onClose}>"
+        },
+        {
+          "before": "                Setting up{\" \"}",
+          "after": "                Plan a project, organize notes or write code. Choose one assistant on{\" \"}"
+        },
+        {
+          "before": "                  <Var>{label}</Var>\n                </span>\n                .",
+          "after": "                  <Var>{label}</Var>\n                </span>\n                ."
+        },
+        {
+          "before": "              <ProjectsSection",
+          "after": "              <WelcomeSection title={gt(\"Chat history\")}>\n                <p className=\"py-2 text-sm\">\n                  <T>Importing copies local threads, including Claude Code sessions. Your originals stay where they are. Claude.ai chats are separate.</T>\n                </p>\n                <details className=\"pb-1 text-sm text-muted-foreground\">\n                  <summary className=\"cursor-pointer text-foreground\"><T>Looking for a Claude.ai chat?</T></summary>\n                  <p className=\"mt-2\"><T>After setup, open Search and choose “Continue a Claude chat”. Paste a summary or pick a chat from your export. Signing in to Claude doesn’t import web chats or change your connections.</T></p>\n                  <p className=\"mt-2\"><T>For Asana boards, connect once in Settings → Asana. You can skip this if you just want to chat.</T></p>\n                </details>\n              </WelcomeSection>\n              <ProjectsSection"
+        },
+        {
+          "before": "    <WelcomeSection title={gt(\"Agents\")}>",
+          "after": "    <WelcomeSection title={gt(\"Agents\")}>\n      <p className=\"py-2 text-sm text-muted-foreground\">\n        <T>An agent is the assistant that answers you and can work with your files. Use your existing account. Once an agent says Ready, you can start.</T>\n      </p>"
+        },
+        {
+          "before": "<T>Set up one agent to start.</T>",
+          "after": "<T>Set up one agent to send messages.</T>"
+        },
+        {
+          "before": "<div className=\"flex items-center gap-3\">\n                {agentReady",
+          "after": "<div className=\"flex flex-wrap items-center gap-3\">\n                {agentReady"
+        },
+        {
+          "before": "From your <Var>{importSourcesLabel}</Var> history",
+          "after": "From your <Var>{importSourcesLabel}</Var> history on this computer. A project groups conversations around a folder. You can start without one."
+        },
+        {
+          "before": "description: importWarning,",
+          "after": "description: [importWarning, gt(\"Your original chats are untouched. Retry from Settings → About → Welcome page.\")].join(\" \"),"
+        },
+        {
+          "before": "gt(\"Could not check projects. {error}\", { error: scan.error })",
+          "after": "gt(\"Couldn’t check local project history. You can still start a new conversation. {error}\", { error: scan.error })"
+        },
+        {
+          "before": "gt(\"Review the command, then press Enter to run it.\")",
+          "after": "gt(\"Review the command below. Click inside the terminal and press Enter once to start.\")"
+        },
+        {
+          "before": "  readonly providerInstanceId: ServerProvider[\"instanceId\"];\n  readonly cwd: string;",
+          "after": "  readonly providerInstanceId: ServerProvider[\"instanceId\"];\n  readonly signingIn: boolean;\n  readonly cwd: string;"
+        },
+        {
+          "before": "      command: provider.installed",
+          "after": "      signingIn: provider.installed,\n      command: provider.installed"
+        },
+        {
+          "before": "gt(\"Running setup… Output appears below.\")",
+          "after": "session.signingIn\n              ? gt(\"Finish sign-in in your browser, then return here. Paste a code only if the sign-in prompt asks for it.\")\n              : gt(\"Installing… You can follow progress below. We’ll check the installation when it finishes.\")"
+        },
+        {
+          "before": "import { MOBILE_APP_URL } from \"../../branding\";",
+          "after": "import { SLUB_IPHONE_URL as MOBILE_APP_URL } from \"../../../../slub/firstRun\";"
+        },
+        {
+          "before": "<T>Scan with your phone to get the app.</T>",
+          "after": "<T>Optional. Scan with your iPhone camera to get Slub Code through TestFlight.</T>"
+        },
+        {
+          "before": "gt(\"T3 Code app for iPhone and Android\")",
+          "after": "gt(\"Slub Code for iPhone on TestFlight\")"
+        },
+        {
+          "before": "<T>Sign in to T3 Connect here, then in the app with the same account.</T>",
+          "after": "<T>Your Slub account connects devices. Sign in here and on your iPhone with the same Slub account. You can also do this later in Settings → Slub account.</T>"
+        },
+        {
+          "before": "<div className=\"flex items-center gap-8 pt-2 pb-3 pl-8\">",
+          "after": "<div className=\"flex flex-col items-start gap-4 pt-2 pb-3 pl-8 sm:flex-row sm:items-center\">"
+        },
+        {
+          "before": "              {agentReady ? (\n                <span />\n              ) : (",
+          "after": "              {agentReady && selected.length > 0 ? (\n                <Button variant=\"ghost-muted\" disabled={isImporting} onClick={() => {\n                  keepChoicesRef.current = true;\n                  projectImport.finishAfterImport();\n                }}>\n                  <T>Start without importing</T>\n                </Button>\n              ) : agentReady ? (\n                <span />\n              ) : ("
+        },
+        {
+          "before": "    let skippedThreadCount = 0;",
+          "after": "    let skippedThreadCount = 0;\n    const skipped = { limit: 0, unreadable: 0, folder: 0, resume: 0 };"
+        },
+        {
+          "before": "          skippedThreadCount += threadImportResult.value.skippedCount;",
+          "after": "          skippedThreadCount += threadImportResult.value.skippedCount;\n          const reasons = threadImportResult.value.skippedByReason;\n          if (reasons) {\n            skipped.limit += reasons.limit;\n            skipped.unreadable += reasons.unreadable;\n            skipped.folder += reasons.folder;\n            skipped.resume += reasons.resume;\n          }"
+        },
+        {
+          "before": "        importWarningRef.current = gt(\"Could not import thread history.\");\n      }",
+          "after": "        importWarningRef.current = gt(\"Could not import thread history.\");\n      }\n      const details = [\n        skipped.limit && gt(\"Size or batch limit ({count}). Retry to load more.\", { count: skipped.limit }),\n        skipped.unreadable && gt(\"Missing or unreadable history ({count}).\", { count: skipped.unreadable }),\n        skipped.folder && gt(\"Couldn’t match to this folder ({count}).\", { count: skipped.folder }),\n        skipped.resume && gt(\"Couldn’t resume or save ({count}).\", { count: skipped.resume }),\n      ].filter(Boolean);\n      if (details.length) importWarningRef.current += \" \" + details.join(\" \");"
         }
       ]
     },
@@ -7463,6 +7581,188 @@
         {
           "before": "      inlineCodeColor: codeText,",
           "after": "      inlineCodeColor: userBubble ? theme[\"--color-user-bubble-foreground-muted\"] : codeText,"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/contracts/src/composerContext.ts",
+      "blob": "a079d665e6a151bf6013b20a67adc9651a2c59a7",
+      "reason": "Keep the Auto destination separate from the text and attachments people send.",
+      "edits": [
+        {
+          "before": "  guest: Schema.optional(GuestMessageAttribution),",
+          "after": "  guest: Schema.optional(GuestMessageAttribution),\n  slubAutoIntake: Schema.optionalKey(Schema.Literal(true)),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/orchestration-v2/ProviderTurnStartService.ts",
+      "blob": "7fcd9ce50b602a37cae866e08cefef180f131283",
+      "reason": "Expand Auto routing instructions only on the provider copy, before size and slash command checks.",
+      "edits": [
+        {
+          "before": "import { projectComposerContextForProvider }",
+          "after": "import { forAutoIntakeProvider } from \"../../../slub/autoIntake.ts\";\nimport { projectComposerContextForProvider }"
+        },
+        {
+          "before": "      const providerMessage = unsentResumeMessage ?? message;",
+          "after": "      const providerMessage = forAutoIntakeProvider(unsentResumeMessage ?? message);"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/client-runtime/src/userMessage.ts",
+      "blob": "4e206e08f8afafd658643a8ff862557f1c9ae085",
+      "reason": "Unwrap legacy Auto messages in shared conversation surfaces, including the phone.",
+      "edits": [
+        {
+          "before": "import { msg } from \"gt-i18n\";",
+          "after": "import { msg } from \"gt-i18n\";\nimport { autoIntakeUserText } from \"../../../apps/slub/autoIntake.ts\";"
+        },
+        {
+          "before": "  return {\n    // The agent needs words to start a turn; people sent only the attachments.\n    text: isAttachmentOnlyBootstrapPrompt(message.text) ? \"\" : message.text,",
+          "after": "  const text = autoIntakeUserText(message.text);\n  return {\n    // The agent needs words to start a turn; people sent only the attachments.\n    text: isAttachmentOnlyBootstrapPrompt(text) ? \"\" : text,"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/session-logic.ts",
+      "blob": "1b561acc2beea7727be49b6d4b91e29f641a0e6a",
+      "reason": "Use the original user text for edits, copies and timeline actions in older Auto threads.",
+      "edits": [
+        {
+          "before": "        text: item.text,\n        ...(item.type === \"user_message\"",
+          "after": "        text: item.type === \"user_message\" ? autoIntakeUserText(item.text) : item.text,\n        ...(item.type === \"user_message\""
+        },
+        {
+          "before": "import type { ThreadStructureRuntime } from \"@t3tools/client-runtime/state/shell\";",
+          "after": "import { autoIntakeUserText } from \"../../slub/autoIntake.ts\";\nimport type { ThreadStructureRuntime } from \"@t3tools/client-runtime/state/shell\";"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/NoProjectsHero.tsx",
+      "blob": "cea7285d7bbd0229b00911465b8f891f94177d7a",
+      "reason": "Make starting a conversation the first action when there is no project.",
+      "edits": [
+        {
+          "before": "gt(\"Add a project, or start without one.\")",
+          "after": "gt(\"Ask a question or dictate an idea. Add a project when you want to work with files in a folder.\")"
+        },
+        {
+          "before": "<div className=\"mt-6 flex justify-center gap-2\">\n                <Button size=\"sm\" onClick={() => openCommandPalette({ open: \"add-project\" })}>\n                  <PlusIcon className=\"size-4\" />\n                  <T>Add project</T>\n                </Button>\n                {scratchTargetEnvironmentId === null ? null : (\n                  <Button\n                    size=\"sm\"\n                    variant=\"outline\"\n                    onClick={() => void startScratchThread(scratchTargetEnvironmentId)}\n                  >\n                    <MessageSquareDashedIcon className=\"size-4\" />\n                    <T>Start without a project</T>\n                  </Button>\n                )}\n              ",
+          "after": "<div className=\"mt-6 flex flex-wrap justify-center gap-2\">\n                {scratchTargetEnvironmentId === null ? null : (\n                  <Button size=\"sm\" onClick={() => void startScratchThread(scratchTargetEnvironmentId)}>\n                    <MessageSquareDashedIcon className=\"size-4\" />\n                    <T>Start a conversation</T>\n                  </Button>\n                )}\n                <Button size=\"sm\" variant={scratchTargetEnvironmentId ? \"outline\" : \"default\"} onClick={() => openCommandPalette({ open: \"add-project\" })}>\n                  <PlusIcon className=\"size-4\" />\n                  <T>Add project</T>\n                </Button>\n              "
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/DraftHeroHeadline.tsx",
+      "blob": "30b0927e1883d8476f6eb1a92db83709e2a4afa1",
+      "reason": "Keep the empty draft in sync with the actual Send choice instead of labeling Auto as No project.",
+      "edits": [
+        {
+          "before": "import { TriageDraftHero }",
+          "after": "import { DraftGuidance } from \"../../../../slub/ConversationHelp\";\nimport { TriageDraftHero }"
+        },
+        {
+          "before": "      {scratchWorkspaceRoot === null ? null : (\n        <p className=\"mt-2 flex h-6 w-full items-center justify-center text-sm\">\n          {isScratchDraft ? projectSelector : orStartWithoutProject}",
+          "after": "      {isScratchDraft && draftId ? (\n        <DraftGuidance draftId={draftId} />\n      ) : scratchWorkspaceRoot === null ? null : (\n        <p className=\"mt-2 flex h-6 w-full items-center justify-center text-sm\">\n          {orStartWithoutProject}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/settings/MobileAppSettingsRow.tsx",
+      "blob": "c7ebd5a4cde7f930d54cbf7b895bc913e5ade6d1",
+      "reason": "Use the same iPhone beta in Settings and on Welcome. Upstream apps cannot reach the Slub relay.",
+      "edits": [
+        {
+          "before": "import { AndroidIcon, AppleIcon }",
+          "after": "import { AppleIcon }"
+        },
+        {
+          "before": "const stores = [\n  {\n    label: msg(\"iPhone and iPad\"),\n    store: \"App Store\",\n    url: \"https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824\",\n    Icon: AppleIcon,\n  },\n  {\n    label: \"Android\",\n    store: \"Google Play\",\n    url: \"https://play.google.com/store/apps/details?id=com.t3tools.t3code\",\n    Icon: AndroidIcon,\n  },\n];\n\n",
+          "after": "import { SLUB_IPHONE_URL } from \"../../../../slub/firstRun\";\n\nconst stores = [\n  { label: msg(\"iPhone\"), store: \"TestFlight\", url: SLUB_IPHONE_URL, Icon: AppleIcon },\n];\n\n"
+        },
+        {
+          "before": "Connect to your server from your phone or tablet.",
+          "after": "Install Slub Code on iPhone, then sign in with the same Slub account on both devices."
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/project/AgentSessionScanner.ts",
+      "blob": "0f492c6c04db390d1469ab988ef244d836b32068",
+      "reason": "Classify each skipped local history file without sending a path or message to the client.",
+      "edits": [
+        {
+          "before": "| { readonly _tag: \"Skipped\" };",
+          "after": "| { readonly _tag: \"Skipped\"; readonly reason?: \"limit\" | \"unreadable\" | \"folder\" };"
+        },
+        {
+          "before": "completed === undefined && (transcriptsRemaining === 0 || bytesRemaining === 0)) {\n            return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\" });",
+          "after": "completed === undefined && (transcriptsRemaining === 0 || bytesRemaining === 0)) {\n            return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\", reason: \"limit\" });"
+        },
+        {
+          "before": "Option.isNone(stats) || stats.value.type !== \"File\") {\n            return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\" });",
+          "after": "Option.isNone(stats) || stats.value.type !== \"File\") {\n            return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\", reason: \"unreadable\" });"
+        },
+        {
+          "before": "decompressionBudget.bytesRemaining === 0)\n          ) {\n            return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\" });",
+          "after": "decompressionBudget.bytesRemaining === 0)\n          ) {\n            return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\", reason: \"limit\" });"
+        },
+        {
+          "before": "snapshot === null) {\n            return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\" });",
+          "after": "snapshot === null) {\n            return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\", reason: \"unreadable\" });"
+        },
+        {
+          "before": "Option.isNone(snapshot.cwd)) {\n            return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\" });",
+          "after": "Option.isNone(snapshot.cwd)) {\n            return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\", reason: \"folder\" });"
+        },
+        {
+          "before": "!(yield* belongsToRoot(path.resolve(expandedCwd)))) {\n            return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\" });",
+          "after": "!(yield* belongsToRoot(path.resolve(expandedCwd)))) {\n            return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\", reason: \"folder\" });"
+        },
+        {
+          "before": "candidate.source === \"codex\" && inheritedRecords === null) {\n              return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\" });",
+          "after": "candidate.source === \"codex\" && inheritedRecords === null) {\n              return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\", reason: \"unreadable\" });"
+        },
+        {
+          "before": "parsedThread === null) {\n            return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\" });",
+          "after": "parsedThread === null) {\n            return Option.some<AgentSessionRecentThread>({ _tag: \"Skipped\", reason: \"unreadable\" });"
+        }
+      ]
+    },
+    {
+      "upstream": "packages/contracts/src/agentSessions.ts",
+      "blob": "93e0e36e4fbd44accb21563995304a7490bcd59b",
+      "reason": "Return optional aggregate skip reasons alongside the existing history import totals.",
+      "edits": [
+        {
+          "before": "  skippedCount: NonNegativeInt,",
+          "after": "  skippedCount: NonNegativeInt,\n  skippedByReason: Schema.optionalKey(Schema.Struct({\n    limit: NonNegativeInt,\n    unreadable: NonNegativeInt,\n    folder: NonNegativeInt,\n    resume: NonNegativeInt,\n  })),"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/project/AgentSessionImporter.ts",
+      "blob": "0f8736986a2dfc4a7c00c6b87294e9f42767cf42",
+      "reason": "Distinguish sessions that could not be resumed or saved from those skipped during scanning.",
+      "edits": [
+        {
+          "before": "    let skippedCount = 0;",
+          "after": "    let skippedCount = 0;\n    const skippedByReason = { limit: 0, unreadable: 0, folder: 0, resume: 0 };"
+        },
+        {
+          "before": "if (outcome._tag === \"Skipped\") {",
+          "after": "if (outcome._tag === \"Skipped\") {\n          skippedByReason[outcome.reason ?? \"unreadable\"] += 1;"
+        },
+        {
+          "before": "} else if (imported === false) {",
+          "after": "} else if (imported === false) {\n          skippedByReason.resume += 1;"
+        },
+        {
+          "before": "return { importedCount, skippedCount } satisfies AgentSessionImportResult;",
+          "after": "return { importedCount, skippedCount, ...(skippedCount ? { skippedByReason } : {}) } satisfies AgentSessionImportResult;"
         }
       ]
     }

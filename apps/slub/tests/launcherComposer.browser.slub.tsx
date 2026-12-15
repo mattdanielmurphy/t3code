@@ -155,7 +155,7 @@ it("keeps the launcher's draft and sends to the same Auto intake as an in-app ne
     await expect.element(confirm).toBeVisible();
     (confirm.element() as HTMLButtonElement).focus();
     await userEvent.keyboard("{Enter}");
-    await expect.element(page.getByRole("button", { name: "Send to Auto triage" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Send with Auto" })).toBeVisible();
 
     const launches: OrchestrationV2ThreadLaunchInput[] = [];
     const projection = makeThreadProjectionFixture();
@@ -200,8 +200,8 @@ it("keeps the launcher's draft and sends to the same Auto intake as an in-app ne
     await vi.waitFor(() => expect(launches).toHaveLength(1), { timeout: 8_000 });
     expect(launches[0]).toMatchObject({ projectId: scratch.id });
     expect(launches[0]?.initialMessage?.text).toContain("Second line pasted");
-    expect(launches[0]?.initialMessage?.text).toContain("Auto intake agent");
-    expect(launches[0]?.initialMessage?.text).toContain("t3_thread_organize using action pin");
+    expect(launches[0]?.initialMessage?.text).not.toContain("Auto intake agent");
+    expect(launches[0]?.initialMessage?.context).toMatchObject({ slubAutoIntake: true });
     const launchedThreadId = launches[0]?.threadId;
     if (!launchedThreadId) throw new Error("Missing launched thread");
     // AppRoot fixtures do not start the background shell-to-draft promotion subscription.
@@ -215,7 +215,7 @@ it("keeps the launcher's draft and sends to the same Auto intake as an in-app ne
     await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
     openCommandPalette({ open: "new-thread-in" });
     await userEvent.click(page.getByRole("option", { name: /^No project/ }));
-    await expect.element(page.getByRole("button", { name: "Send to Auto triage" })).toBeVisible();
+    await expect.element(page.getByRole("button", { name: "Send with Auto" })).toBeVisible();
     await userEvent.click(editor);
     await userEvent.keyboard("First line{Shift>}{Enter}{/Shift}Second line pasted{Enter}");
     await vi.waitFor(() => expect(launches).toHaveLength(2), { timeout: 8_000 });

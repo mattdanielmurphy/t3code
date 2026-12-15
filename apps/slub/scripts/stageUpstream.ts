@@ -129,6 +129,7 @@ export function stageUpstream(
         ? item.upstream.startsWith("packages/client-runtime/src/voice-input/") ||
           (kind === "mobile" &&
             [
+              "packages/client-runtime/src/userMessage.ts",
               "packages/client-runtime/src/connection/model.ts",
               "packages/client-runtime/src/connection/supervisor.ts",
               "packages/client-runtime/src/state/server.ts",
@@ -176,6 +177,7 @@ export function stageUpstream(
       if (
         name.endsWith("Contract.ts") ||
         [
+          "autoIntake.ts",
           "ambiguityCheck.ts",
           "classifierModels.ts",
           "taskDraftBridge.ts",

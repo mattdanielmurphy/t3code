@@ -161,12 +161,12 @@ on the main window.
 ## Local document search
 
 Slub Code checks for QMD in the background when the desktop host starts. The
-`t3_qmd_search` agent tool returns paths and titles from its own `slub-code`
+`t3_qmd_search` agent tool requires Node.js and Bun on the host for automatic setup and returns paths and titles from its own `slub-code`
 index. Only folders explicitly added to that index are searchable. It uses
 keyword search and refreshes the index at startup and during later searches.
 
 From `apps/slub`, add a Markdown folder with
-`bun run setup-search collection-name /path/to/docs`. Run `bun run setup-search`
+`bun run setup-search collection-name /path/to/docs`. For an installed app without the source checkout, use `qmd --index slub-code collection add /path/to/docs --name collection-name` on the host. Run `bun run setup-search`
 to see the local index status. Each host has its own collections.
 
 ## Automatic updates from your local branch

@@ -9,6 +9,7 @@ import {
 } from "@t3tools/contracts";
 import { FolderLockIcon, LockIcon, Settings2Icon } from "lucide-react";
 import { useGT } from "gt-react";
+import { useState } from "react";
 
 import { ComposerControl, ComposerControlIcon } from "../web/src/components/chat/ComposerControl";
 import { modelChipPartClassName } from "./ModelChip";
@@ -21,6 +22,7 @@ import {
   Menu,
   MenuGroup,
   MenuGroupLabel,
+  MenuItem,
   MenuPopup,
   MenuRadioGroup,
   MenuRadioItem,
@@ -295,7 +297,7 @@ export function ThinkingLock(props: {
           <span data-composer-control-label>{modeLabel(nextMode)}</span>
         </TooltipTrigger>
         <TooltipPopup side="top" className="max-w-72">
-          {chipTooltip}
+          {gt("Thinking level")} · {chipTooltip}
         </TooltipPopup>
       </Tooltip>
       <MenuPopup align="start" side="top" width="content" {...menuProps}>
@@ -342,8 +344,35 @@ export function ThinkingLock(props: {
             />
           </div>
         </div>
+        <ThinkingHelp />
       </MenuPopup>
     </Menu>
+  );
+}
+
+function ThinkingHelp() {
+  const gt = useGT();
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <div className="mt-1 max-w-72 border-t border-border/70 pt-1">
+      <p className="px-2 pt-1 text-xs text-muted-foreground">
+        {gt("Auto adjusts thinking time to the task.")}
+      </p>
+      {expanded ? (
+        <p className="px-2 py-1 text-xs text-muted-foreground">
+          {gt(
+            "Lower levels can answer faster. Higher levels give the same model more time to think. Switching models may carry over a summary that leaves out details.",
+          )}
+        </p>
+      ) : null}
+      <MenuItem
+        closeOnClick={false}
+        aria-expanded={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        {expanded ? gt("Show less") : gt("Learn more")}
+      </MenuItem>
+    </div>
   );
 }
 

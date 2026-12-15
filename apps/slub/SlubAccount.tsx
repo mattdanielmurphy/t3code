@@ -19,7 +19,6 @@ import {
 import { QRCodeSvg } from "../web/src/components/ui/qr-code";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from "../web/src/components/ui/sidebar";
 import { phoneSignInSecondsLeft, phoneSignInUrl } from "./phoneSignIn";
-import { shouldOfferSlubAccount } from "./firstRun";
 
 export function SlubAccountSettingsItem() {
   const [open, setOpen] = useState(false);
@@ -41,36 +40,7 @@ export function SlubAccountSettingsItem() {
   );
 }
 
-export function SlubAccountFirstRun() {
-  if (!hasCloudPublicConfig()) return null;
-  return <ConfiguredFirstRun />;
-}
-
-function ConfiguredFirstRun() {
-  const { isLoaded, isSignedIn } = useAuth();
-  const [dismissed, setDismissed] = useState(false);
-  const show = isLoaded && shouldOfferSlubAccount(window.localStorage, !!isSignedIn) && !dismissed;
-  return (
-    <SlubAccountDialog
-      open={show}
-      onClose={() => {
-        window.localStorage.setItem("slub.accountOnboarding.v1", "done");
-        setDismissed(true);
-      }}
-      firstRun
-    />
-  );
-}
-
-function SlubAccountDialog({
-  open,
-  onClose,
-  firstRun = false,
-}: {
-  open: boolean;
-  onClose: () => void;
-  firstRun?: boolean;
-}) {
+function SlubAccountDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { isLoaded, isSignedIn } = useAuth();
   const { signOut } = useClerk();
   const { openAuthPrompt } = useT3ConnectAuthPrompt();
@@ -87,7 +57,10 @@ function SlubAccountDialog({
             <T>Slub account</T>
           </DialogTitle>
           <DialogDescription>
-            <T>Sign in to sync your machines and connect your iPhone.</T>
+            <T>
+              Use the same Slub account on your computer and iPhone to reach your threads. This is
+              separate from signing in to an assistant.
+            </T>
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-col gap-4 p-6 pt-0">
@@ -117,11 +90,6 @@ function SlubAccountDialog({
               <T>Sign in to your Slub account</T>
             </Button>
           )}
-          {firstRun ? (
-            <Button variant="ghost" onClick={onClose}>
-              <T>Skip for now</T>
-            </Button>
-          ) : null}
         </div>
       </DialogPopup>
     </Dialog>

@@ -1,4 +1,5 @@
 import "./extensionThemeBridge";
+import { ConversationHelpHost } from "./ConversationHelp";
 import { refreshTheme } from "../web/src/hooks/useTheme";
 import { seedSlubTheme } from "./slubTheme";
 import { useFirstRunDictation } from "./useFirstRunDictation";
@@ -26,6 +27,7 @@ export function SlubBootstrap() {
   useVoiceRecordingRecovery();
   return (
     <>
+      <ConversationHelpHost />
       <TaskDraftSync />
       <SelfUpdateFailureDialog />
       <ThreadSummaryHost />

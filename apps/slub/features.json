@@ -592,16 +592,15 @@
     {
       "id": "slub-account",
       "name": "Slub account and iPhone sign-in",
-      "summary": "A top-level account item, skippable first-run sign-in, and authenticated one-time iPhone QR tickets that expire after two minutes. Signing in with the owner's account also pairs a browser session on the pairing screen, no token needed.",
+      "summary": "A top-level account item, optional phone setup on Welcome, and authenticated one-time iPhone QR tickets that expire after two minutes. Signing in with the owner's account also pairs a browser session on the pairing screen, no token needed.",
       "area": "Web/desktop Clerk sign-in and relay client API",
       "files": ["SlubAccount.tsx", "SlubAccountPair.tsx", "phoneSignIn.ts"],
       "upstream": [
         "apps/web/src/components/settings/SettingsSidebarNav.tsx",
-        "apps/web/src/components/clerk/BrowserManagedAuthShell.tsx",
-        "apps/web/src/components/clerk/ElectronManagedAuthShell.tsx",
         "apps/web/src/components/auth/PairingRouteSurface.tsx",
         "packages/contracts/src/relay.ts",
-        "infra/relay/src/http/Api.ts"
+        "infra/relay/src/http/Api.ts",
+        "apps/web/src/components/settings/MobileAppSettingsRow.tsx"
       ],
       "keywords": ["Clerk", "account", "QR", "sign-in", "sign in"]
     },
@@ -1023,7 +1022,7 @@
     {
       "id": "project-guess",
       "name": "Auto intake for projectless drafts",
-      "summary": "Cmd+N opens a projectless draft whose default Send destination is Auto. On send, an intake agent receives the full request and can identify separate tasks, route them into existing projects, or create a project when needed. The picker also offers direct project destinations and No project. The legacy classifier RPC remains available for older clients.",
+      "summary": "New threads can start without a project. Auto routes work after Send. Its instructions are added only for the agent. Older messages show just the request. No project keeps the conversation here.",
       "area": "New thread shortcut, projectless draft, composer Send button, websocket method, auto-effort classifier helpers",
       "files": [
         "classifierModels.ts",
@@ -1045,7 +1044,11 @@
         "apps/server/src/observability/RpcInstrumentation.ts",
         "apps/server/src/ws.ts",
         "packages/client-runtime/src/state/server.ts",
-        "apps/server/src/orchestration-v2/runtimeLayer.ts"
+        "apps/server/src/orchestration-v2/runtimeLayer.ts",
+        "packages/contracts/src/composerContext.ts",
+        "apps/server/src/orchestration-v2/ProviderTurnStartService.ts",
+        "packages/client-runtime/src/userMessage.ts",
+        "apps/web/src/session-logic.ts"
       ],
       "keywords": [
         "new thread shortcut",
@@ -1470,6 +1473,29 @@
         "apps/web/src/routes/__root.tsx"
       ],
       "keywords": ["quick compose", "global shortcut", "launcher"]
+    },
+    {
+      "id": "conversation-help",
+      "name": "Getting started and continuing Claude chats",
+      "area": "Welcome, new thread, search and conversation actions",
+      "summary": "First run explains what needs an account and which threads are imported. Search and new drafts offer quick tips and a way to review a pasted handoff or one chat from a local Claude export in a new draft.",
+      "files": ["ConversationHelp.tsx", "claudeHandoff.ts"],
+      "upstream": [
+        "apps/web/src/components/onboarding/WelcomePage.tsx",
+        "apps/web/src/components/NoProjectsHero.tsx",
+        "apps/web/src/components/chat/DraftHeroHeadline.tsx",
+        "apps/web/src/components/CommandPalette.tsx",
+        "apps/web/src/components/chat/TimelineAssistantRows.tsx",
+        "apps/web/src/components/chat/TimelineUserMessageRow.tsx",
+        "apps/web/src/index.css",
+        "apps/web/src/components/settings/settingsSearch.ts",
+        "apps/server/src/project/AgentSessionScanner.ts",
+        "packages/contracts/src/agentSessions.ts",
+        "apps/server/src/project/AgentSessionImporter.ts",
+        "apps/server/src/mcp/toolkits/thread/tools.ts",
+        "apps/web/src/components/settings/VoiceSettingsPanel.tsx"
+      ],
+      "keywords": ["onboarding", "Claude.ai", "chat history", "handoff", "first run"]
     }
   ]
 }

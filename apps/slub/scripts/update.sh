@@ -45,8 +45,22 @@ for r in sorted(rs, key=lambda r: r["published_at"], reverse=True):
     if dmg: print(r["tag_name"], dmg[0]); break
 ') || true
 [[ -n "${TAG:-}" ]] || { echo "No Slub Code release found."; exit 1; }
-if [[ -d "$APP" && "$(cat "$STATE" 2>/dev/null)" == "$TAG" ]]; then
-  echo "Slub Code is up to date ($TAG)."; exit 0
+# A manual DMG install can leave the previous tag in installed-release.
+RELEASE_VERSION=${TAG#slub-code-}
+RELEASE_VERSION=${RELEASE_VERSION%%-*}
+if [[ -d "$APP" ]]; then
+  INSTALLED=$(plutil -extract CFBundleShortVersionString raw -o - "$APP/Contents/Info.plist" 2>/dev/null || true)
+  if [[ "$INSTALLED" == <->.<->.<-> && "$RELEASE_VERSION" == <->.<->.<-> ]]; then
+    autoload -Uz is-at-least
+    if [[ "$INSTALLED" != "$RELEASE_VERSION" ]] && is-at-least "$RELEASE_VERSION" "$INSTALLED"; then
+      echo "Slub Code $INSTALLED is newer than the available release ($TAG). Keeping it."
+      exit 0
+    fi
+    if [[ "$INSTALLED" == "$RELEASE_VERSION" && "$(cat "$STATE" 2>/dev/null)" == "$TAG" ]]; then
+      echo "Slub Code $INSTALLED is up to date ($TAG)."
+      exit 0
+    fi
+  fi
 fi
 
 if [[ "${1:-}" == --check ]] && pgrep -xq Slub; then
@@ -62,7 +76,7 @@ if [[ "${1:-}" != --detached && "${1:-}" != --check ]]; then
 fi
 
 WORK=$(mktemp -d ~/.slub/update.XXXXXX)
-trap 'hdiutil detach -quiet "$WORK/mnt" 2>/dev/null || true; rm -rf "$WORK"' EXIT
+trap 'hdiutil detach -quiet "$WORK/mnt" 2>/dev/null || true; mv "$WORK" ~/.Trash/' EXIT
 curl -fsSL "$URL" -o "$WORK/slub.dmg"
 hdiutil attach -quiet -nobrowse -readonly -mountpoint "$WORK/mnt" "$WORK/slub.dmg"
 NEW="$WORK/mnt/Slub Code.app"

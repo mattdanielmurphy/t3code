@@ -29,6 +29,7 @@ import {
   type FakeDriver,
 } from "../../web/test/fakeEnvironment";
 import { render } from "../../web/test/render";
+import { autoIntakeContext, forAutoIntakeProvider } from "../autoIntake";
 import { chooseProjectForDraft, type DraftSendTarget } from "../draftSendTarget.ts";
 import type { TaskDraft, TaskDraftSave } from "../taskDraftContract.ts";
 
@@ -86,7 +87,7 @@ async function sendFromProjectlessDraft(
   await expect.element(editor).toBeVisible();
   await userEvent.click(editor);
   await userEvent.keyboard("In Music Connect, fix the levels. Then add live dictation to Code.");
-  await expect.element(page.getByRole("button", { name: "Send to Auto triage" })).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Send with Auto" })).toBeVisible();
   if (target) chooseProjectForDraft(draftId, target);
   await userEvent.keyboard("{Enter}");
   // A project-file read the fake never answers holds the send until its 5 s timeout.
@@ -126,7 +127,8 @@ it("sends the complete mixed request to Auto in the scratch project", async () =
   using _launch = disposables[1];
   await using _app = app;
   expect(launches[0]).toMatchObject({ projectId: SCRATCH.id });
-  expect(JSON.stringify(launches[0])).toContain("Auto intake agent");
+  expect(JSON.stringify(launches[0])).not.toContain("Auto intake agent");
+  expect(launches[0]).toMatchObject({ initialMessage: { context: { slubAutoIntake: true } } });
   expect(JSON.stringify(launches[0])).toContain("Then add live dictation to Code.");
 });
 
@@ -138,7 +140,7 @@ it("keeps a deliberate No project send direct", async () => {
   using _launch = disposables[1];
   await using _app = app;
   expect(launches[0]).toMatchObject({ projectId: SCRATCH.id });
-  expect(JSON.stringify(launches[0])).not.toContain("Auto intake agent");
+  expect(JSON.stringify(launches[0])).not.toContain("slubAutoIntake");
 });
 
 it("restores two synced screenshot chips and sends their original bytes to Auto", async () => {
@@ -270,7 +272,7 @@ it("restores two synced screenshot chips and sends their original bytes to Auto"
     expect(useComposerDraftStore.getState().getComposerDraft(restoredId)?.images).toHaveLength(2),
   );
   await router.navigate({ to: "/draft/$draftId", params: { draftId: restoredId } });
-  const send = page.getByRole("button", { name: "Send to Auto triage" });
+  const send = page.getByRole("button", { name: "Send with Auto" });
   await expect.element(send).toBeVisible();
   await expect.poll(() => editor.element().querySelectorAll("img").length).toBe(2);
   await userEvent.click(send);
@@ -278,7 +280,8 @@ it("restores two synced screenshot chips and sends their original bytes to Auto"
 
   expect(launches[0]).toMatchObject({ projectId: SCRATCH.id, threadId: restoredId });
   const { text, attachments, context } = launches[0]!.initialMessage!;
-  expect(text).toContain("Auto intake agent");
+  expect(text).not.toContain("Auto intake agent");
+  expect(context).toMatchObject({ slubAutoIntake: true });
   const refs = collectComposerContextReferences(text);
   expect(refs).toHaveLength(2);
   const projected = projectComposerContextForProvider({ text, records: context?.records ?? [] });
@@ -299,3 +302,35 @@ it("restores two synced screenshot chips and sends their original bytes to Auto"
     );
   }
 }, 15_000);
+
+it("shows the original question in a legacy Auto bubble, with no hidden instructions to expand", async () => {
+  const text = "Where is the new version of conversation mode?";
+  const legacy = forAutoIntakeProvider({ text, context: autoIntakeContext(text) }).text.replace(
+    /Keep routing instructions,[\s\S]*?(?=## User request)/u,
+    "",
+  );
+  const fixture = threadWithHistory("auto-history", 1);
+  const thread = {
+    ...fixture,
+    items: fixture.items.map((item) =>
+      item.type === "user_message" ? { ...item, text: legacy } : item,
+    ),
+  };
+  using _environment = installFakeEnvironment([thread], {
+    acceptCommands: true,
+    extraProjects: [SCRATCH, { id: MUSIC, title: "Music Connect" }],
+  });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  await expect.element(page.getByText(text, { exact: true })).toBeVisible();
+  expect(document.body.textContent).not.toContain("Auto intake agent");
+  expect(document.body.textContent).not.toContain("User request");
+  expect(document.body.textContent).not.toContain("Show more");
+});

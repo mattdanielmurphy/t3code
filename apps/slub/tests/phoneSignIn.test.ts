@@ -1,6 +1,5 @@
 import { expect, it, vi } from "vite-plus/test";
 import { createPhoneSignInToken, phoneSignInSecondsLeft, phoneSignInUrl } from "../phoneSignIn";
-import { shouldOfferSlubAccount } from "../firstRun";
 import { auditedSource } from "../scripts/stageUpstream";
 
 it("mints a two-minute ticket for the authenticated user", async () => {
@@ -41,10 +40,14 @@ it("does not expose Clerk errors or accept malformed tickets", async () => {
   }
 });
 
-it("offers a skippable sign-in step only until dismissed or signed in", () => {
-  expect(shouldOfferSlubAccount({ getItem: () => null }, false)).toBe(true);
-  expect(shouldOfferSlubAccount({ getItem: () => "done" }, false)).toBe(false);
-  expect(shouldOfferSlubAccount({ getItem: () => null }, true)).toBe(false);
+it("offers the Slub iPhone app on Welcome without blocking the assistant setup", () => {
+  const welcome = auditedSource("apps/web/src/components/onboarding/WelcomePage.tsx");
+  expect(welcome).toContain("SLUB_IPHONE_URL");
+  expect(auditedSource("apps/web/src/components/settings/MobileAppSettingsRow.tsx")).toContain(
+    "SLUB_IPHONE_URL",
+  );
+  expect(welcome).not.toContain("iPhone and Android");
+  expect(welcome).toContain("Settings → Slub account");
 });
 
 it("audits the contract and handler edits and preserves dropped mobile telemetry", () => {

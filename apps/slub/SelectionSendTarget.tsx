@@ -14,8 +14,6 @@ import { toastManager } from "../web/src/components/ui/toast";
 import { SendTargetPicker } from "./SlubSendTarget";
 import { useProjectTagSend } from "./useProjectTagSend";
 
-import { autoIntakePrompt } from "./autoIntake";
-
 // The overlay adds this callback to the existing add-project intent.
 const openSelectionProjectPicker = openCommandPalette as (detail: {
   readonly open: "add-project";
@@ -75,10 +73,8 @@ export function SelectionSendTarget(props: {
             id: "selection",
             target: "new",
             projectId,
-            text:
-              project === null
-                ? autoIntakePrompt(selectionPrompt(props.citation, thread.title, queue))
-                : selectionPrompt(props.citation, thread.title, queue),
+            text: selectionPrompt(props.citation, thread.title, queue),
+            autoIntake: project === null,
             modelSelection: thread.modelSelection,
             thinkingLevel: null,
           },

@@ -7,9 +7,7 @@ import type {
 } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 
-export function shouldOfferSlubAccount(storage: Pick<Storage, "getItem">, signedIn: boolean) {
-  return !signedIn && storage.getItem("slub.accountOnboarding.v1") !== "done";
-}
+export const SLUB_IPHONE_URL = "https://testflight.apple.com/join/M9xuUJHv";
 
 /** The Whisper model OpenRouter serves when no Groq key is saved or Groq runs out of quota. */
 export const OPENROUTER_WHISPER = Schema.decodeSync(CloudSpeechModelId)(

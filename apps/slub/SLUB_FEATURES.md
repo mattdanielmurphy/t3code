@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 68 features covering 283 upstream overrides.
+Pinned to T3 v0.1.13: 69 features covering 291 upstream overrides.
 
 ## Delegated task check-ins and deadlines
 
@@ -70,7 +70,7 @@ Check wording reads the whole draft and offers two ways to clarify a single cons
 - **Slub files:** `AmbiguityReview.tsx`, `ambiguityCheck.ts`, `ambiguityCheckServer.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ChatComposer.tsx`: 41 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
-  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
   - `apps/server/src/ws.ts`: 21 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
@@ -102,7 +102,7 @@ Agent setup scrolls into view, shows whether the command is waiting or running, 
 - **ID:** `visible-provider-install`
 - **Overlaps upstream:** First-run agent setup
 - **Upstream overrides:**
-  - `apps/web/src/components/onboarding/WelcomePage.tsx`: 7 exact edits. Keep provider setup and the post-install check visible without restarting the app..
+  - `apps/web/src/components/onboarding/WelcomePage.tsx`: 29 exact edits. Clarify which account, history and projects are needed. Keep installation and the post-install check visible..
   - `apps/server/src/provider/Drivers/ClaudeHome.ts`: 1 exact edit. Find Claude’s native installer directory even when the desktop login PATH has not been reloaded..
   - `apps/web/src/onboarding/providerReadiness.logic.ts`: 1 exact edit. Claude sign-in finds the native installer binary without reopening the desktop app..
 - **Keywords the audit matches:** agent installation, onboarding terminal
@@ -144,11 +144,11 @@ Open your signed-in ChatGPT Dot as Hootie from the desktop thread list, command 
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: 3 exact edits. Keep the standalone ChatGPT Voice and Dot browsers local, without reporting their URLs or titles to a thread..
   - `apps/web/src/components/AppRouteModal.tsx`: 2 exact edits. Open the Hootie thread from Settings and Usage..
   - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Give ChatGPT Voice a Mac toolbar entry. Keep Hootie’s ChatGPT guest alive while navigating between threads..
-  - `apps/web/src/components/CommandPalette.tsx`: 6 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
+  - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone ChatGPT Voice and Dot tabs are never attached to a Slub thread..
   - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
   - `apps/web/src/router.ts`: 3 exact edits. Restore the saved workspace route and register the desktop-only Hootie thread..
-  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Upstream code it imports:**
   - `apps/web/src/browser/BrowserSurfaceSlot.tsx`: `BrowserSurfaceSlot`
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: `HostedBrowserWebview`
@@ -341,7 +341,7 @@ Adds Groq (whisper-large-v3-turbo) as a cloud speech provider with its own saved
   - `packages/contracts/src/speech.ts`: 9 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
   - `packages/contracts/src/settings.ts`: 19 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `apps/server/src/speech/CloudSpeech.ts`: 15 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
-  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 5 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
+  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 12 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
 - **Keywords the audit matches:** groq, whisper, cloud speech, speech provider
 
 ## Dictation destination fallback
@@ -374,7 +374,7 @@ On first run, picks a dictation engine automatically (saved Groq key, then OpenR
 - **Upstream overrides:**
   - `apps/web/src/routes/__root.tsx`: 9 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
 - **Upstream code it imports:**
-  - `apps/web/src/hooks/useTheme.ts`: `refreshTheme`, `default`
+  - `apps/web/src/hooks/useTheme.ts`: `refreshTheme`
   - `apps/web/src/speech/appleSpeech.ts`: `useAppleSpeechLocales`
   - `apps/web/src/speech/runEnvironmentSpeech.ts`: `runEnvironmentSpeech`
   - `apps/web/src/speech/voiceConsent.ts`: `chooseAudioDestination`, `useAudioChoice`
@@ -609,18 +609,17 @@ The app setup wizard offers a scoped approval code. OAuth approval stays on the 
 
 ## Slub account and iPhone sign-in
 
-A top-level account item, skippable first-run sign-in, and authenticated one-time iPhone QR tickets that expire after two minutes. Signing in with the owner's account also pairs a browser session on the pairing screen, no token needed.
+A top-level account item, optional phone setup on Welcome, and authenticated one-time iPhone QR tickets that expire after two minutes. Signing in with the owner's account also pairs a browser session on the pairing screen, no token needed.
 
 - **ID:** `slub-account`
 - **Overlaps upstream:** Web/desktop Clerk sign-in and relay client API
 - **Slub files:** `SlubAccount.tsx`, `SlubAccountPair.tsx`, `phoneSignIn.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/settings/SettingsSidebarNav.tsx`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in; an Asana entry that opens its setup.
-  - `apps/web/src/components/clerk/BrowserManagedAuthShell.tsx`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
-  - `apps/web/src/components/clerk/ElectronManagedAuthShell.tsx`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
   - `apps/web/src/components/auth/PairingRouteSurface.tsx`: 2 exact edits. Sign in with the Slub account that owns this environment instead of pasting a pairing token.
   - `packages/contracts/src/relay.ts`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
   - `infra/relay/src/http/Api.ts`: 2 exact edits. Slub account onboarding and one-time iPhone sign-in.
+  - `apps/web/src/components/settings/MobileAppSettingsRow.tsx`: 3 exact edits. Use the same iPhone beta in Settings and on Welcome. Upstream apps cannot reach the Slub relay..
 - **Upstream code it imports:**
   - `apps/web/src/cloud/publicConfig.ts`: `hasCloudPublicConfig`, `resolveCloudPublicConfig`, `resolveRelayClerkTokenOptions`
   - `apps/web/src/components/clerk/useT3ConnectAuthPrompt.tsx`: `useT3ConnectAuthPrompt`
@@ -726,7 +725,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `apps/server/src/orchestration-v2/ProjectionStore.ts`: 5 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/orchestration-v2/ThreadMessageIntake.ts`: 1 exact edit. Settlements: images and files kept with a settle note are claimed by the thread.
-  - `apps/server/src/mcp/toolkits/thread/tools.ts`: 8 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/mcp/toolkits/thread/tools.ts`: 9 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
   - `packages/client-runtime/src/operations/commands.ts`: 3 exact edits. Settlements: settle a thread with a note and outcome.
   - `packages/client-runtime/src/state/threadCommands.ts`: 1 exact edit. Settlements: settle a thread with a note and outcome.
@@ -777,7 +776,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
   - `apps/web/src/components/chat/ChatComposer.tsx`: 41 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 13 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 15 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
-  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerControl.tsx`: `ComposerControl`, `ComposerControlIcon`
   - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
@@ -874,7 +873,7 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
   - `apps/server/src/ws.ts`: 21 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/server.ts`: 11 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card; lists threads that wait on the user or hold an unseen reply for the Mac Bottom Bar.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 5 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 6 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 19 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard); use native streaming Markdown only for the unfinished fragment and show compact previews without formatting markers.
   - `apps/web/src/i18n/translations/de.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
@@ -970,7 +969,7 @@ Claude and Codex support Auto and fixed effort levels. The web composer offers a
   - `apps/web/src/components/chat/useComposerSend.ts`: 15 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released.
   - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 7 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread; model and effort share one neutral chip (same surface as the Settle pill) with two hit areas.
   - `apps/web/src/composerDraftStore.ts`: 3 exact edits. thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 5 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 6 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/mobile/src/features/threads/ThreadSettingsSheet.tsx`: 10 exact edits. Thinking defaults in the mobile thread settings sheet.
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 19 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard); use native streaming Markdown only for the unfinished fragment and show compact previews without formatting markers.
   - `apps/mobile/src/i18n/translations/de.json`: 4 exact edits. chain-rotation divider label; thinking-effort strings.
@@ -995,7 +994,7 @@ Claude and Codex support Auto and fixed effort levels. The web composer offers a
   - `apps/web/src/components/settings/ScopedSwitch.tsx`: `ScopedSwitch`
   - `apps/web/src/components/settings/settingsLayout.tsx`: `SettingsRow`
   - `apps/web/src/components/settings/useScopedSettings.ts`: `useScopedSettings`, `useUpdateScopedSettings`
-  - `apps/web/src/components/ui/menu.tsx`: `Menu`, `MenuGroup`, `MenuGroupLabel`, `MenuPopup`, `MenuRadioGroup`, `MenuRadioItem`, `MenuRadioItemIndicator`, `MenuSub`, `MenuSubPopup`, `MenuSubTrigger`, `MenuTrigger`
+  - `apps/web/src/components/ui/menu.tsx`: `Menu`, `MenuGroup`, `MenuGroupLabel`, `MenuItem`, `MenuPopup`, `MenuRadioGroup`, `MenuRadioItem`, `MenuRadioItemIndicator`, `MenuSub`, `MenuSubPopup`, `MenuSubTrigger`, `MenuTrigger`
   - `apps/web/src/components/ui/tooltip.tsx`: `Tooltip`, `TooltipPopup`, `TooltipTrigger`
   - `apps/web/src/composerDraftStore.ts`: `useComposerDraftStore`, `DraftId`, `useComposerThreadDraft`
   - `apps/web/src/hooks/useSettings.ts`: `useEnvironmentSettings`
@@ -1026,7 +1025,7 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
   - `apps/server/src/ws.ts`: 21 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
-  - `apps/server/src/mcp/toolkits/thread/tools.ts`: 8 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/mcp/toolkits/thread/tools.ts`: 9 exact edits. Settlements: carry the settle note and outcome through the server.
   - `packages/contracts/src/orchestratorMcp.ts`: 5 exact edits. Agents read a thread's rolling summary with t3_thread_read; Auto thinking level: t3_thread_send takes an effort for this message, `auto` included; and its Asana card; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/mcp/OrchestratorMcpService.ts`: 10 exact edits. t3_thread_read returns the thread's rolling summary; Auto thinking level: a send with an effort runs that message at it (`auto` lets Auto pick); and its Asana card; a t3_thread_send effort is a one-message pick; a delegated child's requested effort locks the child; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/server.ts`: 11 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card; lists threads that wait on the user or hold an unseen reply for the Mac Bottom Bar.
@@ -1081,7 +1080,7 @@ A Feedback button in the window's top-right toolbar opens a small box: type an i
 - **Upstream overrides:**
   - `apps/web/src/components/chat/PanelLayoutControls.tsx`: 4 exact edits. Toolbar Feedback button and the toolbar icon picker; thread details hidden by default..
   - `apps/web/src/components/settings/AppearanceSettingsPanel.tsx`: 2 exact edits. Slub toolbar icon picker row in Appearance..
-  - `apps/web/src/components/settings/settingsSearch.ts`: 1 exact edit. Settings search finds the Slub toolbar icon picker..
+  - `apps/web/src/components/settings/settingsSearch.ts`: 2 exact edits. Settings search finds the Slub toolbar icon picker..
   - `packages/contracts/src/settings.ts`: 19 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
 - **Upstream code it imports:**
   - `apps/web/src/branding.ts`: `APP_VERSION`
@@ -1153,7 +1152,7 @@ Right-click a thread in the sidebar and choose Move to project… to pick anothe
 
 ## Auto intake for projectless drafts
 
-Cmd+N opens a projectless draft whose default Send destination is Auto. On send, an intake agent receives the full request and can identify separate tasks, route them into existing projects, or create a project when needed. The picker also offers direct project destinations and No project. The legacy classifier RPC remains available for older clients.
+New threads can start without a project. Auto routes work after Send. Its instructions are added only for the agent. Older messages show just the request. No project keeps the conversation here.
 
 - **ID:** `project-guess`
 - **Overlaps upstream:** New thread shortcut, projectless draft, composer Send button, websocket method, auto-effort classifier helpers
@@ -1168,6 +1167,10 @@ Cmd+N opens a projectless draft whose default Send destination is Auto. On send,
   - `apps/server/src/ws.ts`: 21 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 11 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project; optional elapsed check-ins and deadlines for delegated work.
+  - `packages/contracts/src/composerContext.ts`: 1 exact edit. Keep the Auto destination separate from the text and attachments people send..
+  - `apps/server/src/orchestration-v2/ProviderTurnStartService.ts`: 2 exact edits. Expand Auto routing instructions only on the provider copy, before size and slash command checks..
+  - `packages/client-runtime/src/userMessage.ts`: 2 exact edits. Unwrap legacy Auto messages in shared conversation surfaces, including the phone..
+  - `apps/web/src/session-logic.ts`: 2 exact edits. Use the original user text for edits, copies and timeline actions in older Auto threads..
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`
   - `apps/server/src/project/ManagedProjectFolders.ts`
@@ -1194,7 +1197,7 @@ Cmd+N opens a projectless draft whose default Send destination is Auto. On send,
   - `apps/web/src/state/server.ts`: `primaryServerKeybindingsAtom`
   - `packages/client-runtime/src/state/projectGrouping.ts`: `pickableProjectGroups`
   - `packages/client-runtime/src/state/projects.ts`: `isScratchProject`
-  - `packages/contracts/src/index.ts`: `SettingsSecretValue`, `ProjectId`, `ScopedProjectRef`
+  - `packages/contracts/src/index.ts`: `SettingsSecretValue`, `ProjectId`, `ScopedProjectRef`, `OrchestrationMessageContext`
   - `packages/secret-provider-core/src/server/SecretResolver.ts`
   - `packages/shared/src/triagePrompt.ts`: `isTriagePrompt`
 - **Keywords the audit matches:** new thread shortcut, project guess, guess project, send to project, projectless draft
@@ -1231,7 +1234,7 @@ Selected assistant text offers a light Comment affordance. Clicking it or typing
   - `apps/web/src/components/chat/DesignRoundCard.tsx`: 1 exact edit. Fold the thread composer while a Design Studio option comment is open..
   - `apps/web/src/components/chat/ChatComposer.tsx`: 41 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 15 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
-  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerSurface.tsx`: `ComposerSurface`
   - `apps/web/src/components/composerContextActions.ts`: `ComposerContextActionsContext`
@@ -1307,7 +1310,7 @@ Hover over inline code in a chat sentence or focus its controls to reveal Run an
   - `apps/web/src/components/chat/MarkdownCodeBlock.tsx`: 5 exact edits. Run explicitly fenced Python and JavaScript in the existing user-invoked terminal surface..
   - `apps/web/src/components/chat/useChatTerminalActions.ts`: 8 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/components/terminal/useThreadTerminalActions.ts`: 3 exact edits. Keep chat command terminal IDs unique and scoped to the launch thread.
-  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
   - `apps/web/src/lib/sideChatPane.ts`: 2 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/markdown-clipboard.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
   - `packages/shared/src/composerTrigger.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
@@ -1344,7 +1347,7 @@ The floating selection toolbar puts Comment first, adds Side agent with a citati
   - `apps/web/src/components/ChatView.tsx`: 19 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge..
   - `apps/web/src/commandPaletteBus.ts`: 2 exact edits. Selection toolbar destinations reuse side chats and project sending.
   - `apps/web/src/components/CommandPalette.logic.ts`: 7 exact edits. Selection toolbar destinations reuse side chats and project sending; exact project searches list that project’s threads newest first.
-  - `apps/web/src/components/CommandPalette.tsx`: 6 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
+  - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
 - **Upstream code it imports:**
   - `apps/web/src/commandPaletteBus.ts`: `openCommandPalette`
   - `apps/web/src/components/chat/useSideChat.ts`: `SideChatMessage`
@@ -1451,10 +1454,10 @@ Type /new (or /new <focus>) in a thread's composer: the box clears at once and a
   - `apps/server/src/ws.ts`: 21 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 11 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project; optional elapsed check-ins and deadlines for delegated work.
-  - `apps/server/src/mcp/toolkits/thread/tools.ts`: 8 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/server/src/mcp/toolkits/thread/tools.ts`: 9 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 5 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
-  - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 2 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 6 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 3 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`
   - `apps/server/src/provider/ProviderRegistry.ts`
@@ -1609,9 +1612,9 @@ On desktop-width windows the command palette (Cmd+K, its submenus, folder browsi
 - **ID:** `command-palette-size`
 - **Overlaps upstream:** Command palette dialog size, result panel height and file picker panel
 - **Upstream overrides:**
-  - `apps/web/src/components/CommandPalette.tsx`: 6 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
+  - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/files/ProjectFilePicker.tsx`: 2 exact edits. File search fills the taller, steady-size palette.
-  - `apps/web/src/index.css`: 5 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Keywords the audit matches:** command palette, cmd+k, height, size, search results, file picker
 
 ## Deepgram Live dictation
@@ -1626,7 +1629,7 @@ Deepgram Live is an opt-in voice destination for web, desktop, and mobile. It sh
   - `packages/contracts/src/settings.ts`: 19 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
   - `apps/server/src/speech/CloudSpeech.ts`: 15 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
   - `apps/server/src/speech/stream.ts`: 3 exact edits. Stream opt-in Deepgram dictation from Slub Code.
-  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 5 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
+  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 12 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
   - `packages/client-runtime/src/voice-input/environment.ts`: 3 exact edits. Durable voice recording recovery without losing audio.
   - `apps/mobile/src/features/voice-input/voiceDestination.ts`: 2 exact edits. Stream opt-in Deepgram dictation from Slub Code.
   - `apps/mobile/src/features/voice-input/VoiceInputProvider.tsx`: 10 exact edits. Durable voice recording recovery without losing audio.
@@ -1686,6 +1689,44 @@ The macOS Palette opens the real Slub Code draft composer with ⌥Space. The edi
   - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`
   - `packages/client-runtime/src/state/projects.ts`: `isScratchProject`
 - **Keywords the audit matches:** quick compose, global shortcut, launcher
+
+## Getting started and continuing Claude chats
+
+First run explains what needs an account and which threads are imported. Search and new drafts offer quick tips and a way to review a pasted handoff or one chat from a local Claude export in a new draft.
+
+- **ID:** `conversation-help`
+- **Overlaps upstream:** Welcome, new thread, search and conversation actions
+- **Slub files:** `ConversationHelp.tsx`, `claudeHandoff.ts`
+- **Upstream overrides:**
+  - `apps/web/src/components/onboarding/WelcomePage.tsx`: 29 exact edits. Clarify which account, history and projects are needed. Keep installation and the post-install check visible..
+  - `apps/web/src/components/NoProjectsHero.tsx`: 2 exact edits. Make starting a conversation the first action when there is no project..
+  - `apps/web/src/components/chat/DraftHeroHeadline.tsx`: 2 exact edits. Keep the empty draft in sync with the actual Send choice instead of labeling Auto as No project..
+  - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
+  - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 3 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 6 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+  - `apps/web/src/components/settings/settingsSearch.ts`: 2 exact edits. Settings search finds the Slub toolbar icon picker..
+  - `apps/server/src/project/AgentSessionScanner.ts`: 9 exact edits. Classify each skipped local history file without sending a path or message to the client..
+  - `packages/contracts/src/agentSessions.ts`: 1 exact edit. Return optional aggregate skip reasons alongside the existing history import totals..
+  - `apps/server/src/project/AgentSessionImporter.ts`: 4 exact edits. Distinguish sessions that could not be resumed or saved from those skipped during scanning..
+  - `apps/server/src/mcp/toolkits/thread/tools.ts`: 9 exact edits. Settlements: carry the settle note and outcome through the server.
+  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 12 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
+- **Upstream code it imports:**
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogClose`, `DialogDescription`, `DialogFooter`, `DialogHeader`, `DialogPanel`, `DialogPopup`, `DialogTitle`
+  - `apps/web/src/components/ui/input.tsx`: `Input`
+  - `apps/web/src/components/ui/textarea.tsx`: `Textarea`
+  - `apps/web/src/composerDraftStore.ts`: `useComposerDraftStore`, `DraftId`
+  - `apps/web/src/hooks/useHandleNewThread.ts`: `useNewThreadHandler`
+  - `apps/web/src/hooks/useScratchProject.ts`: `useScratchProject`
+  - `apps/web/src/keybindings.ts`: `shortcutLabelForCommand`
+  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/state/environments.ts`: `usePrimaryEnvironmentId`
+  - `apps/web/src/state/server.ts`: `primaryServerKeybindingsAtom`
+  - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`
+  - `packages/contracts/src/index.ts`: `PROVIDER_SEND_TURN_MAX_INPUT_CHARS`
+  - `packages/shared/src/composerContextReferences.ts`: `replaceComposerContextReferences`
+- **Keywords the audit matches:** onboarding, Claude.ai, chat history, handoff, first run
 
 ## Tooling (not features)
 

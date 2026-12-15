@@ -28,6 +28,7 @@ import {
   startFanoutThread,
   type prepareTurnAttachments,
 } from "../web/src/components/chat/chatViewSend";
+import { autoIntakeContext } from "./autoIntake";
 import { dispatchSendPlan, type SendComponent } from "./projectTags";
 
 export function useProjectTagSend(defaultEnvironmentId: EnvironmentId, runtimeMode: RuntimeMode) {
@@ -97,6 +98,7 @@ export function useProjectTagSend(defaultEnvironmentId: EnvironmentId, runtimeMo
           const attachments = (input.attachments ?? []).filter(
             (attachment) => attachment.id !== undefined && attachmentIds.has(attachment.id),
           );
+          const context = records.length > 0 ? { version: 1 as const, records } : undefined;
           const start = (threadId: ThreadId) =>
             startTurn({
               environmentId,
@@ -108,7 +110,9 @@ export function useProjectTagSend(defaultEnvironmentId: EnvironmentId, runtimeMo
                   attachments,
                   ...withMessageContext({
                     text: component.text,
-                    context: records.length > 0 ? { version: 1, records } : undefined,
+                    context: component.autoIntake
+                      ? autoIntakeContext(component.text, context)
+                      : context,
                   }),
                 },
                 modelSelection: component.modelSelection,

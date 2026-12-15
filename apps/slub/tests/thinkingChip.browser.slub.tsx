@@ -111,6 +111,18 @@ const reset = () => {
   commands.settings = {};
 };
 
+it("explains thinking time without changing the chosen level", async () => {
+  reset();
+  await using screen = await render(<ThinkingChip />, { router: false });
+  const chip = screen.getByRole("button", { name: "Thinking level", exact: true });
+  await userEvent.click(chip);
+  await userEvent.click(page.getByRole("menuitem", { name: "Learn more" }));
+  await expect.element(page.getByText(/Switching models may carry over/u)).toBeVisible();
+  await expect.element(chip).toHaveTextContent("Auto");
+  expect(commands.setThreadSelection).not.toHaveBeenCalled();
+  await userEvent.keyboard("{Escape}");
+});
+
 it("shows plain Auto before a send, and a picked level for the next message only", async () => {
   reset();
   await using screen = await render(<ThinkingChip />, { router: false }); // no navigation in the chip
@@ -135,50 +147,55 @@ it("shows plain Auto before a send, and a picked level for the next message only
   await expect.poll(() => chip.element().textContent).toBe("Auto");
 });
 
-it("cycles a row's lock: this thread, then this project, then off", async () => {
+it("sets a thread default without changing the project", async () => {
   reset();
-  await using screen = await render(<ThinkingChip />, { router: false }); // no navigation in the chip
-  const chip = screen.getByRole("button", { name: "Thinking level", exact: true });
-  await userEvent.click(chip);
-  const lock = page.getByRole("button", {
-    name: /Not locked\. Click to lock high for this thread/,
-  });
-  await userEvent.click(lock);
-  expect(commands.setThreadSelection).toHaveBeenCalledTimes(1);
+  await using screen = await render(<ThinkingChip />, { router: false });
+  await userEvent.click(screen.getByRole("button", { name: "Thinking level" }));
+  await userEvent.click(page.getByRole("menuitem", { name: /Thread default/u }));
+  await userEvent.click(
+    page
+      .getByRole("group", { name: "Thread default" })
+      .getByRole("menuitemradio", { name: "high" }),
+  );
   expect(commands.setThreadSelection.mock.calls[0]![0].input.modelSelection.options).toEqual([
     { id: "reasoningEffort", value: "high" },
-    { id: "effortLock", value: true },
+    { id: "effortLock", value: "high" },
   ]);
-  // The lock press does not choose the row or close the menu.
-  await expect
-    .element(page.getByRole("menuitemradio", { name: "Auto", exact: true }))
-    .toBeVisible();
+  expect(commands.updateSettings).not.toHaveBeenCalled();
 });
 
-it("shows a thread lock with its icon, steps it to the project, and Auto unlocks", async () => {
+it("sets a project default without writing the thread", async () => {
   reset();
-  await using screen = await render(<ThinkingChip threadLock="high" />, { router: false }); // no navigation in the chip
+  await using screen = await render(<ThinkingChip />, { router: false });
+  await userEvent.click(screen.getByRole("button", { name: "Thinking level" }));
+  await userEvent.click(page.getByRole("menuitem", { name: /Project default/u }));
+  await userEvent.click(
+    page
+      .getByRole("group", { name: "Project default" })
+      .getByRole("menuitemradio", { name: "high" }),
+  );
+  expect(commands.updateSettings.mock.calls[0]![0].input.patch).toEqual({
+    slubEffortProjectDefaults: { "project-1": "high" },
+  });
+  expect(commands.setThreadSelection).not.toHaveBeenCalled();
+});
+
+it("returns a thread with a default to inherited thinking", async () => {
+  reset();
+  await using screen = await render(<ThinkingChip threadLock="high" />, { router: false });
   const chip = screen.getByRole("button", { name: "Thinking level", exact: true });
   await expect.element(chip).toHaveTextContent("high");
   expect(chip.element().querySelector("svg.lucide-lock")).not.toBeNull();
   expect(chip.element().getAttribute("data-effort-lock")).toBe("thread");
   await userEvent.click(chip);
   await expect.element(page.getByRole("menuitemradio", { name: /^high/ })).toBeChecked();
-  await userEvent.click(page.getByRole("button", { name: /Locked for this thread\./ }));
-  // Thread lock off, project lock on.
+  await userEvent.click(page.getByRole("menuitem", { name: /Thread default/u }));
+  await userEvent.click(page.getByRole("menuitemradio", { name: "Inherit" }));
   expect(commands.setThreadSelection.mock.calls[0]![0].input.modelSelection.options).toEqual([
     { id: "reasoningEffort", value: "auto" },
     { id: "effortLock", value: false },
   ]);
-  expect(commands.updateSettings.mock.calls[0]![0].input.patch).toEqual({
-    slubEffortProjectLocks: { "project-1": "high" },
-  });
-  await userEvent.click(page.getByRole("menuitemradio", { name: "Auto", exact: true }));
-  expect(commands.setThreadSelection).toHaveBeenCalledTimes(2);
-  expect(commands.setThreadSelection.mock.calls[1]![0].input.modelSelection.options).toEqual([
-    { id: "reasoningEffort", value: "auto" },
-    { id: "effortLock", value: false },
-  ]);
+  expect(commands.updateSettings).not.toHaveBeenCalled();
 });
 
 it("shows a project lock with the folder icon", async () => {
@@ -201,7 +218,7 @@ it("locks a picked level for the thread when the setting is on", async () => {
   );
   expect(commands.setThreadSelection.mock.calls[0]![0].input.modelSelection.options).toEqual([
     { id: "reasoningEffort", value: "high" },
-    { id: "effortLock", value: true },
+    { id: "effortLock", value: "high" },
   ]);
 });
 

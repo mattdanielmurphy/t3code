@@ -103,7 +103,7 @@ function ProjectlessSendTarget(
         ) ?? null)
       : null;
   const name = chosen?.title ?? (choice.kind === "auto" ? gt("Auto") : gt("No project"));
-  const label = choice.kind === "auto" ? gt("Send to Auto triage") : gt("Send to {name}", { name });
+  const label = choice.kind === "auto" ? gt("Send with Auto") : gt("Send to {name}", { name });
 
   return (
     <>
@@ -159,7 +159,7 @@ function ProjectlessSendTarget(
         </TooltipTrigger>
         <TooltipPopup>
           {choice.kind === "auto"
-            ? gt("Send to Auto triage")
+            ? gt("Auto answers here or sends each task to its project")
             : gt("{send} in {name}", { send: props.sendTooltip, name })}
         </TooltipPopup>
       </Tooltip>
@@ -220,7 +220,7 @@ export function SendTargetPicker(props: {
         value: AUTO_VALUE,
         searchTerms: ["auto", "triage", "route", "split"],
         title: gt("Auto"),
-        description: gt("Sort requests and send each to the right project"),
+        description: gt("Answer here or start threads in the right projects"),
         icon:
           props.selectedMode === "auto" ? (
             <CheckIcon className={ITEM_ICON_CLASS} />
@@ -234,7 +234,7 @@ export function SendTargetPicker(props: {
         value: NO_PROJECT_VALUE,
         searchTerms: ["no project", "none", "scratch", "without a project"],
         title: gt("No project"),
-        description: gt("Send from a scratch folder"),
+        description: gt("Keep this conversation here without routing it"),
         icon:
           props.selectedMode === "none" ? (
             <CheckIcon className={ITEM_ICON_CLASS} />
@@ -267,7 +267,7 @@ export function SendTargetPicker(props: {
       value: NEW_PROJECT_VALUE,
       searchTerms: ["new project", "add project", "create project"],
       title: gt("New project…"),
-      description: gt("Add a project, then send there"),
+      description: gt("Choose a folder for related files and conversations"),
       icon: <FolderPlusIcon className={ITEM_ICON_CLASS} />,
       run: async () => {
         props.onClose();

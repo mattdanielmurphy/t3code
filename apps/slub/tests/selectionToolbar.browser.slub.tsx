@@ -187,11 +187,12 @@ it.each([true, false])("sends the selection to Auto intake (queue: %s)", async (
   );
   await expect.poll(() => mocks.dispatch.mock.calls.length).toBe(1);
   const input = mocks.dispatch.mock.calls[0]?.[0] as unknown as {
-    plan: { projectId: string; text: string }[];
+    plan: { projectId: string; text: string; autoIntake?: boolean }[];
   };
   expect(input.plan[0]?.projectId).toBe("scratch");
-  expect(input.plan[0]?.text).toContain("Auto intake agent");
-  expect(input.plan[0]?.text.includes("## User request\n\n/queue ")).toBe(queue);
+  expect(input.plan[0]?.autoIntake).toBe(true);
+  expect(input.plan[0]?.text).not.toContain("Auto intake agent");
+  expect(input.plan[0]?.text.startsWith("/queue ")).toBe(queue);
   expect(input.plan[0]?.text.endsWith("Do this.")).toBe(!queue);
 });
 

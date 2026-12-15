@@ -89,7 +89,12 @@ export async function openAsanaBoardForThread(
   const outcome = await asanaCall(threadRef.environmentId, { action: "state", projectId });
   if (!outcome.ok) return notify("error", "Could not reach Asana", outcome.message);
   const { boardUrl, connected } = outcome.result;
-  if (!connected) return notify("error", "Asana is not connected", "Add a token in Settings.");
+  if (!connected)
+    return notify(
+      "error",
+      "Connect your Asana board",
+      "Open Settings → Asana. This connection is separate from your assistant’s sign-in.",
+    );
   if (boardUrl === null) {
     return notify("error", "No Asana board for this project", "Add one in the project's settings.");
   }
@@ -439,8 +444,8 @@ function AsanaSetupDialog({
         <DialogHeader>
           <DialogTitle>Asana</DialogTitle>
           <DialogDescription>
-            Connect Asana, then give each project its board. Threads then open the board and get
-            cards on it.
+            Connect once to link threads to Asana cards. This board connection is separate from any
+            tools you use in Claude.
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>

@@ -40,7 +40,13 @@ const makeSearch = Effect.gen(function* () {
   const config = yield* ServerConfig;
   const delimiter = platform === "win32" ? ";" : ":";
   const bin = platform === "win32" ? `${home}\\.bun\\bin` : `${home}/.bun/bin`;
-  const path = [bin, env.PATH].filter(Boolean).join(delimiter);
+  const path = [
+    bin,
+    env.PATH,
+    ...(platform === "darwin" ? ["/opt/homebrew/bin", "/usr/local/bin"] : []),
+  ]
+    .filter(Boolean)
+    .join(delimiter);
   const run = (command: string, args: ReadonlyArray<string>, timeout: Duration.Input) =>
     runner.run({
       command,
@@ -52,14 +58,19 @@ const makeSearch = Effect.gen(function* () {
     });
   const setup = yield* Effect.cachedWithTTL(
     Effect.gen(function* () {
-      const version = yield* run("qmd", ["--version"], "5 seconds").pipe(Effect.option);
-      if (version._tag === "Some" && version.value.code === 0) return true;
+      const available = (command: string) =>
+        run(command, ["--version"], "5 seconds").pipe(
+          Effect.map((result) => result.code === 0),
+          Effect.orElseSucceed(() => false),
+        );
+      if (yield* available("qmd")) return true;
+      if (!(yield* available("node")) || !(yield* available("bun"))) return false;
       const install = yield* run(
         "bun",
         ["install", "--global", "@tobilu/qmd@2.9.0"],
         "45 seconds",
       ).pipe(Effect.option);
-      return install._tag === "Some" && install.value.code === 0;
+      return install._tag === "Some" && install.value.code === 0 && (yield* available("qmd"));
     }),
     "5 minutes",
   );
@@ -86,7 +97,7 @@ const makeSearch = Effect.gen(function* () {
     if (!text) return { matches: [] };
     if (!(yield* setup))
       return yield* failure(
-        "QMD is unavailable. Install Bun and run Slub's search setup on this host.",
+        "Local note search needs Node.js, Bun and QMD on this computer. Check all three. This does not affect chat sign-in. You can read a known file directly.",
       );
     yield* refresh;
     const result = yield* run(
@@ -106,7 +117,7 @@ const makeSearch = Effect.gen(function* () {
     ).pipe(Effect.mapError(() => failure("QMD search could not run on this host.")));
     if (result.code !== 0) {
       return yield* failure(
-        "QMD could not search this index. Check the folder or collection with Slub's search setup.",
+        "Local note search failed. Check selected folders with qmd --index slub-code collection list. Only add folders the user has chosen.",
       );
     }
     return yield* Effect.try({

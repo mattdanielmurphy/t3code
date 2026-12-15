@@ -78,6 +78,7 @@ export function searchTagProjects<T extends { readonly title: string; readonly l
 }
 
 export interface SendComponent {
+  readonly autoIntake?: boolean;
   readonly id: string;
   readonly text: string;
   readonly projectId: string | null;

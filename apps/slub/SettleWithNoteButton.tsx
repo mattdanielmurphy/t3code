@@ -127,7 +127,7 @@ export function SettleWithNoteButton(props: {
       </TooltipTrigger>
       <TooltipPopup>
         <span className="flex items-center gap-2">
-          {label}
+          {gt("Mark done and keep this as a note without sending it")}
           {shortcut ? <Kbd>{shortcut}</Kbd> : null}
         </span>
       </TooltipPopup>
