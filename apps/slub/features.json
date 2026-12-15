@@ -159,6 +159,19 @@
       "keywords": ["ChatGPT Voice", "live voice", "warm webview"]
     },
     {
+      "id": "mac-presence",
+      "name": "Stay in the menu bar",
+      "summary": "Closing the main window or pressing ⌘Q leaves Slub Code serving the iPhone and incoming tasks. The menu bar reopens the same window or quits completely. The optional per-login supervisor restarts the installed Mac app in the background after a crash.",
+      "area": "Mac window lifecycle and launchd",
+      "files": ["menuBar.ts", "scripts/Presence.swift", "scripts/install-presence.sh"],
+      "upstream": [
+        "apps/desktop/src/app/DesktopApp.ts",
+        "apps/desktop/src/window/DesktopApplicationMenu.ts",
+        "apps/desktop/src/window/DesktopWindow.ts"
+      ],
+      "keywords": ["menu bar", "tray", "launch at login", "crash recovery"]
+    },
+    {
       "id": "local-self-update",
       "name": "Automatic local branch updates",
       "summary": "An opt-in launch agent (a branch change or every five minutes) builds each new commit on the local slub branch in a dedicated detached worktree once the branch has been still for a minute, replacing a stale or older package. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer. The existing sidebar update pill shows progress and errors and installs the prebuilt package (or queues the install while building), confirming only when threads are running. When nothing is running, a one-tap Restart now offer appears on returning to the window or starting a thread. Failed updates open a dialog from the sidebar or slubcode://update-failure, with a bounded log excerpt, copy and dismiss actions, and a remembered fix thread in the owner checkout. Update and rebuild logs retain their recent tail once they cross 4 MiB.",

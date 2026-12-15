@@ -143,7 +143,23 @@ for (const [name, select] of [
   for (const dependency of Object.keys(select(manifest.dependencies)))
     await install(dependency, from, NodePath.resolve(destination, `apps/${name}/node_modules`));
 }
+const helpers = NodePath.resolve(output, "Contents/Helpers");
+await NodeFSP.mkdir(helpers, { recursive: true });
+command("swiftc", [
+  NodePath.resolve(slub, "scripts/Presence.swift"),
+  "-O",
+  "-o",
+  NodePath.join(helpers, "SlubPresence"),
+]);
 const info = NodePath.resolve(output, "Contents/Info.plist");
+const { stamp } = JSON.parse(
+  await NodeFSP.readFile(
+    NodePath.resolve(destination, "apps/server/dist/client", WEB_STAMP_FILE),
+    "utf8",
+  ),
+);
+if (!/^[A-Z][a-z]{1,6}-[0-9]{12}$/.test(stamp)) throw new Error("Missing Slub build label");
+command("/usr/libexec/PlistBuddy", ["-c", `Add :BuildName string ${stamp}`, info]);
 // Hardened-runtime builds need a reason string for each privacy prompt a child process can raise.
 for (const [key, value] of Object.entries({
   NSAppleEventsUsageDescription:

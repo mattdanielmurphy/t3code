@@ -79,6 +79,7 @@
         "ModelPickerHeight.ts",
         "AlphaTag.tsx",
         "alphaWindow.ts",
+        "menuBar.ts",
         "AmbiguityReview.tsx",
         "ChatCommandResult.tsx",
         "ambiguityCheckServer.ts",

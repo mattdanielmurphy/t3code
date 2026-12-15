@@ -24,6 +24,8 @@ const SLUB_ROOTS = [
   "apps/slub/subscriptionClassifier.ts",
   "apps/slub/webLane.ts",
   "apps/slub/assets",
+  "apps/slub/hudkit/stayInMenuBar.ts",
+  "apps/slub/scripts/Presence.swift",
   "apps/slub/scripts/build.ts",
   "apps/slub/scripts/releaseIdentity.ts",
   "apps/slub/package.json",
@@ -84,15 +86,19 @@ export function compatKey(repo: string, overrides: readonly Override[]): string 
   return hash.digest("hex").slice(0, 16);
 }
 
-/** "Nov 29 14:02 · abc1234", with "+" when the working tree has uncommitted changes. */
+/** Assign one HUD Kit label for the app, About, and web client. Keep commit identity separate. */
 export function buildStamp(repo: string, now = new Date()): string {
-  const git = (...args: string[]) =>
-    NodeChildProcess.execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
-  const dirty = git("status", "--porcelain", "--untracked-files=no") !== "";
-  const month = now.toLocaleString("en-US", { month: "short" });
-  const time = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
-  const when = `${month} ${now.getDate()} ${time}`;
-  return `${when} · ${git("rev-parse", "--short", "HEAD")}${dirty ? "+" : ""}`;
+  const kit = process.env.HUD_KIT ?? NodePath.resolve(repo, "../hud-kit");
+  const script = NodePath.join(kit, "selfupdate/build_name.py");
+  const timestamp = new Date(now.getTime() - 6 * 3600000)
+    .toISOString()
+    .replace(/\D/g, "")
+    .slice(0, 12);
+  // Standalone builds outside the owner's workspace have no sibling HUD Kit checkout.
+  if (!NodeFS.existsSync(script)) return `Beacon-${timestamp}`;
+  return NodeChildProcess.execFileSync("python3", [script, "label", "--timestamp", timestamp], {
+    encoding: "utf8",
+  }).trim();
 }
 
 /** Full hash of HEAD, so the self-updater can tell which commits an installed build contains. */

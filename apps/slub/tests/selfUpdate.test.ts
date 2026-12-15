@@ -86,6 +86,9 @@ elif [[ "$1" == -e ]]; then cat "$FIXTURE/front"; else
 fi`,
   );
   executable(NodePath.join(bin, "ioreg"), 'echo "HIDIdleTime = $(cat "$FIXTURE/idle")"');
+  // Fixture directories have no Mach-O signature. An unsigned fixture reports no
+  // hashes, so switch-over still exercises the copy and launch path.
+  executable(NodePath.join(bin, "codesign"), "exit 0");
   executable(NodePath.join(bin, "lsappinfo"), "exit 0");
   executable(
     NodePath.join(bin, "open"),
@@ -171,6 +174,16 @@ const commitFile = (f: ReturnType<typeof fixture>, name: string) => {
 };
 
 describe("local self updater", () => {
+  it("does not reopen a fully quit Mac host for an automatic update", () => {
+    const f = fixture("different");
+    f.idle();
+    write(NodePath.join(f.dir, "idle"), "900000000000");
+    write(NodePath.join(f.data, "menu-bar-quit"), "123");
+    f.tick();
+    expect(f.status().state).toBe("waiting");
+    expect(f.log()).not.toContain("open ");
+  });
+
   it("supersedes a pending package when slub advances", () => {
     const f = fixture("different");
     f.tick();
@@ -276,7 +289,7 @@ describe("local self updater", () => {
     expect(NodeFS.existsSync(f.flag)).toBe(false);
   });
 
-  it("install-now while a tick holds the lock leaves the flag and returns at once", async () => {
+  it("leaves the install flag queued after waiting for a busy updater", async () => {
     const f = fixture("different");
     const child = NodeChildProcess.spawn(
       "zsh",
@@ -290,6 +303,7 @@ describe("local self updater", () => {
     );
     await new Promise<void>((resolve) => child.stdout.once("data", () => resolve()));
     try {
+      Object.assign(f.env, { SLUB_INSTALL_LOCK_WAIT: "0" });
       f.tick("--install-now");
       expect(NodeFS.existsSync(f.flag)).toBe(true);
       expect(f.log()).toContain("notify display notification");
@@ -334,6 +348,7 @@ describe("local self updater", () => {
       NodePath.join(f.bin, "cp"),
       'print -r -- "cp $*" >> "$FIXTURE/calls"; exec /bin/cp "$@"',
     );
+    write(NodePath.join(f.data, "menu-bar-hidden"), "1");
     const outsider = NodeChildProcess.spawn("sleep", ["300"]);
     executable(NodePath.join(f.bin, "lsappinfo"), `echo '"pid"=${outsider.pid}'`);
     try {
@@ -351,6 +366,7 @@ describe("local self updater", () => {
         pkg,
       ]);
       expect(f.log()).toContain("cp -c -R");
+      expect(f.log()).toContain("--args --slub-background");
       expect(f.log()).not.toContain("quit ");
       expect(NodeFS.readFileSync(NodePath.join(f.app, "version"), "utf8").trim()).toBe("new");
       expect(() => process.kill(outsider.pid!, 0)).not.toThrow();

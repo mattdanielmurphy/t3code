@@ -166,7 +166,11 @@ fi
 # The new app quits on its own when it still sees that lock, so reopen it instead of rolling back.
 CHECK_SECS="${SLUB_LAUNCH_CHECK_SECS:-10}"
 for attempt in 1 2 3; do
-  open "${OPEN_ARGS[@]}" "$APP"
+  if $BACKGROUND && [[ -s "$SLUB_HOME/menu-bar-hidden" ]]; then
+    open "${OPEN_ARGS[@]}" "$APP" --args --slub-background
+  else
+    open "${OPEN_ARGS[@]}" "$APP"
+  fi
   (( CHECK_SECS > 0 )) || break
   sleep "$CHECK_SECS"
   [[ -z "$(app_pid)" ]] || break

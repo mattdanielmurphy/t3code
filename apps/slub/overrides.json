@@ -535,7 +535,7 @@
     {
       "upstream": "apps/desktop/src/app/DesktopApp.ts",
       "blob": "e5d95fbaee295f7597cc3947a73feee65dc564df",
-      "reason": "Serve the stable and alpha web lanes, following compatible shipments without restarting Electron",
+      "reason": "Serve the stable and alpha web lanes, following compatible shipments without restarting Electron; keep the Mac host in the menu bar",
       "edits": [
         {
           "before": "import * as DesktopEnvironment from \"./DesktopEnvironment.ts\";",
@@ -544,6 +544,14 @@
         {
           "before": ": { assetDirectory: environment.clientAssetsDir }),",
           "after": ": { assetDirectory: makeDesktopWebLanes(environment.clientAssetsDir, environment.baseDir) }),"
+        },
+        {
+          "before": "import * as DesktopEnvironment from \"./DesktopEnvironment.ts\";",
+          "after": "import * as DesktopEnvironment from \"./DesktopEnvironment.ts\";\nimport { installMenuBar } from \"../../../slub/menuBar.ts\";"
+        },
+        {
+          "before": "  yield* appIdentity.configure;\n  // Sets canInstallUpdates, which the backend bootstrap payload reads.",
+          "after": "  yield* appIdentity.configure;\n  installMenuBar(environment.platform);\n  // Sets canInstallUpdates, which the backend bootstrap payload reads."
         }
       ]
     },
@@ -2550,7 +2558,7 @@
     {
       "upstream": "apps/desktop/src/window/DesktopApplicationMenu.ts",
       "blob": "6c9cb3fe02bf08624cab33c4ef0dbbb984705bf4",
-      "reason": "Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu.",
+      "reason": "Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar",
       "edits": [
         {
           "before": "import * as DesktopWindow from \"./DesktopWindow.ts\";",
@@ -2583,6 +2591,14 @@
         {
           "before": "              yield* updateNowFromMenu(dialog);\n            })),\n          },\n",
           "after": "              yield* updateNowFromMenu(dialog);\n            })),\n          },\n          {\n            label: \"Open Alpha Window\",\n            click: () => requestAlphaWindow(true),\n          },\n"
+        },
+        {
+          "before": "import * as DesktopWindow from \"./DesktopWindow.ts\";",
+          "after": "import * as DesktopWindow from \"./DesktopWindow.ts\";\nimport { menuBarCommands } from \"../../../slub/menuBar.ts\";"
+        },
+        {
+          "before": "          { role: \"quit\", label: m(msg(\"Quit {appName}\"), { appName: environment.displayName }) },",
+          "after": "          ...menuBarCommands,"
         }
       ]
     },
@@ -7016,7 +7032,7 @@
     {
       "upstream": "apps/desktop/src/window/DesktopWindow.ts",
       "blob": "0b635528a3cbe6ebf707ce9bf32ed6f95ecb20e6",
-      "reason": "Present the current Slub renderer as the Palette composer without persisting temporary launcher bounds",
+      "reason": "Present the current Slub renderer as the Palette composer without persisting temporary launcher bounds; keep the Mac host in the menu bar",
       "edits": [
         {
           "before": "import * as Electron from \"electron\";",
@@ -7041,6 +7057,26 @@
         {
           "before": "  const showConnectingSplash = Effect.gen(function* () {",
           "after": "  if (environment.platform === \"darwin\") {\n    setLauncherComposerWindowCreator(() => void runPromise(createMainIfBackendReady.pipe(Effect.ignoreCause)));\n  }\n\n  const showConnectingSplash = Effect.gen(function* () {"
+        },
+        {
+          "before": "import * as Electron from \"electron\";",
+          "after": "import * as Electron from \"electron\";\nimport { attachMenuBarWindow, menuBar } from \"../../../slub/menuBar.ts\";"
+        },
+        {
+          "before": "      if (!launcherComposerOwnsBounds(window) && persistedSettings.mainWindowMaximized)",
+          "after": "      if (menuBar.tucked) {\n        yield* dismissConnectingSplash;\n        return;\n      }\n      if (!launcherComposerOwnsBounds(window) && persistedSettings.mainWindowMaximized)"
+        },
+        {
+          "before": "    yield* electronWindow.setMain(window);",
+          "after": "    yield* electronWindow.setMain(window);\n    attachMenuBarWindow(window);"
+        },
+        {
+          "before": "  const showConnectingSplash = Effect.gen(function* () {",
+          "after": "  const showConnectingSplash = Effect.gen(function* () {\n    if (menuBar.tucked) return;"
+        },
+        {
+          "before": "    activate: Effect.gen(function* () {",
+          "after": "    activate: Effect.gen(function* () {\n      menuBar.restore();"
         }
       ]
     },

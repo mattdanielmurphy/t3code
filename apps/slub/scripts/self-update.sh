@@ -82,7 +82,7 @@ fi
 # A quick tick may have checked the flag just before it was set, so an install click waits briefly
 # for it to finish; a tick that is building sees the flag afterwards and installs.
 LOCK_WAIT=0
-$INSTALL_NOW && LOCK_WAIT=15
+$INSTALL_NOW && LOCK_WAIT=${SLUB_INSTALL_LOCK_WAIT:-15}
 zsystem flock -t $LOCK_WAIT -f update_fd "$SLUB_HOME/self-update.lock" || {
   notify "Slub Code restarts as soon as the update finishes building"
   exit 0
@@ -103,6 +103,8 @@ TRAPEXIT() {
 }
 
 safe_to_swap() {
+  # Quit Completely lasts until the next manual launch or login, even across new builds.
+  [[ ! -s "$SLUB_HOME/menu-bar-quit" ]] || return 1
   local busy idle front
   busy=$(sqlite3 -readonly "file:$SLUB_HOME/userdata/statev2.sqlite?mode=ro" "select count(*) from orchestration_v2_projection_runs where status in ('queued','preparing','starting','running','waiting')") || return 1
   [[ "$busy" == 0 ]] || return 1
