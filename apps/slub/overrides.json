@@ -2473,6 +2473,34 @@
       ]
     },
     {
+      "upstream": "apps/mobile/src/lib/attachmentUpload.ts",
+      "blob": "038033608eb664bc3a4e8e4f313dd6f75ad13cc0",
+      "reason": "Guard missing draft files before iOS starts a native upload on reconnect",
+      "loud": true,
+      "edits": [
+        {
+          "before": "    const result = await file.upload(url, {",
+          "after": "    // Restored drafts can outlive a local file. A missing file throws an uncaught\n    // NSException in iOS background URLSession before Expo can reject its promise.\n    if (!file.exists) {\n      throw new Error(`'${attachment.name}' is no longer available. Attach the file again.`);\n    }\n    const result = await file.upload(url, {"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/lib/attachmentUpload.test.ts",
+      "blob": "e72996f41648ad848982aa309d64809bef78e747",
+      "reason": "Guard missing draft files before iOS starts a native upload on reconnect",
+      "loud": true,
+      "edits": [
+        {
+          "before": "    exists = true;",
+          "after": "    get exists() {\n      return !this.uri.endsWith(\"/missing.png\");\n    }"
+        },
+        {
+          "before": "  it.effect(\"uploads a file-backed image from its owned copy without staging base64\", () =>",
+          "after": "  it.effect(\"keeps the draft and skips native upload when a restored file is missing\", () =>\n    Effect.gen(function* () {\n      const missing = { ...fileBackedImage, fileUri: \"file:///documents/t3-composer-attachments/missing.png\" };\n      const error = yield* Effect.flip(uploadComposerAttachment(environmentId, missing));\n      expect(error.message).toContain(\"no longer available\");\n      expect(mocks.upload).not.toHaveBeenCalled();\n      expect(mocks.deleteFile).not.toHaveBeenCalled();\n      expect(mocks.runAtomCommand).toHaveBeenCalledWith(\n        expect.anything(), mocks.removeUpload, expect.objectContaining({ environmentId }), expect.anything(),\n      );\n    }),\n  );\n\n  it.effect(\"uploads a file-backed image from its owned copy without staging base64\", () =>"
+        }
+      ]
+    },
+    {
       "upstream": "apps/mobile/src/features/home/home-empty-state.ts",
       "blob": "6d8791211db9cb846f6d1209f1d2c2844a93bb96",
       "reason": "Slub iPhone: account sign-in gate, relay-only computers and native Slub branding",

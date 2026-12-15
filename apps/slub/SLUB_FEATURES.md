@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 69 features covering 291 upstream overrides.
+Pinned to T3 v0.1.13: 69 features covering 293 upstream overrides.
 
 ## Delegated task check-ins and deadlines
 
@@ -644,6 +644,8 @@ Settings counts enabled computers with a confirmed thread stream. The thread lis
   - `apps/mobile/src/state/use-remote-environment-registry.ts`: 3 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
   - `apps/mobile/src/features/settings/SettingsRouteScreen.tsx`: 7 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
   - `apps/mobile/src/features/home/HomeScreen.tsx`: 6 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
+  - `apps/mobile/src/lib/attachmentUpload.ts`: 1 exact edit. Guard missing draft files before iOS starts a native upload on reconnect. Hand review on every upgrade.
+  - `apps/mobile/src/lib/attachmentUpload.test.ts`: 2 exact edits. Guard missing draft files before iOS starts a native upload on reconnect. Hand review on every upgrade.
   - `apps/mobile/src/features/threads/ThreadNavigationSidebar.tsx`: 4 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
 - **Upstream code it imports:**
   - `packages/client-runtime/src/connection/index.ts`: `EnvironmentConnectionPhase`, `NetworkStatus`

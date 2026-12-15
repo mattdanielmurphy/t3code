@@ -620,6 +620,8 @@
         "apps/mobile/src/state/use-remote-environment-registry.ts",
         "apps/mobile/src/features/settings/SettingsRouteScreen.tsx",
         "apps/mobile/src/features/home/HomeScreen.tsx",
+        "apps/mobile/src/lib/attachmentUpload.ts",
+        "apps/mobile/src/lib/attachmentUpload.test.ts",
         "apps/mobile/src/features/threads/ThreadNavigationSidebar.tsx"
       ],
       "keywords": ["iPhone", "connection status", "offline", "drafts", "reachability"]
