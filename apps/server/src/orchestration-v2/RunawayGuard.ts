@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off -- The macOS alert is a detached best-effort notification outside the dispatch effect.
 import * as NodeChildProcess from "node:child_process";
 
 /**

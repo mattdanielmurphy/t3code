@@ -156,13 +156,15 @@ export const startDeepgramStream = Effect.fn("CloudSpeech.startDeepgramStream")(
             byteLength > 5 * 60 * 16_000 * Float32Array.BYTES_PER_ELEMENT ||
             disconnected ||
             socket.readyState !== WebSocket.OPEN ||
-            socket.bufferedAmount > 256_000
+            ("bufferedAmount" in socket &&
+              typeof socket.bufferedAmount === "number" &&
+              socket.bufferedAmount > 256_000)
           )
             throw failed();
           const pcm = Int16Array.from(decodeSpeechPcm(bytes), (sample) =>
             Math.round(sample * (sample < 0 ? 32_768 : 32_767)),
           );
-          socket.send(pcm);
+          socket.send(new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength));
           const update = transcript.snapshot(revision);
           revision = update.revision;
           return update;

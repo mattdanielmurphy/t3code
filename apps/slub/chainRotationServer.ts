@@ -31,6 +31,12 @@ import {
   type SlubChainUndoResult,
   type SlubRotationMark,
 } from "./chainRotationContract.ts";
+import {
+  handoffMessageId,
+  handoffSeedText,
+  isHandoffPrompt,
+  readHandoffBrief,
+} from "./newThreadContract.ts";
 import { readThreadSummary } from "./threadSummaryServer.ts";
 
 type MessageDispatch = Extract<OrchestrationV2Command, { readonly type: "message.dispatch" }>;
@@ -46,7 +52,7 @@ type RotationProjection = Pick<
   | "contextTransfers"
 >;
 
-// In memory: a restart drops a queued /new handoff and the next message keeps the old session.
+// Cache warm handoffs, including the history fallback when the provider could not write a brief.
 const pendingHandoffs = new Map<string, string>();
 
 /** `/new` queues its brief; the thread's next message starts a fresh session seeded with it. */
@@ -97,6 +103,7 @@ function firstPrompt(
 export const planSlubRotation = Effect.fn("SlubChainRotation.plan")(function* (input: {
   readonly command: MessageDispatch;
   readonly projection: RotationProjection;
+  readonly projectionStore: Pick<ProjectionStore.ProjectionStoreV2Shape, "getThreadRecords">;
   readonly backgroundWork: Effect.Effect<boolean>;
 }) {
   const { command, projection } = input;
@@ -116,6 +123,18 @@ export const planSlubRotation = Effect.fn("SlubChainRotation.plan")(function* (i
     undefined,
   );
   const mode = command.dispatchMode.type;
+  const automatic =
+    mode === "defer_start" ||
+    command.createdBy === "system" ||
+    command.scheduledTaskId !== undefined ||
+    command.notification !== undefined ||
+    command.delegatedCompletion !== undefined ||
+    command.idleCompaction !== undefined ||
+    command.restartContinuationOfRunId !== undefined ||
+    command.usageLimitContinuationOfRunId !== undefined ||
+    command.manualContinuationOfRunId !== undefined ||
+    command.steerFollowUpOfRunId !== undefined ||
+    isSlashCommand(command);
   const openWork =
     projection.runs.some((run) => OPEN_RUN_STATUSES.has(run.status)) ||
     projection.runtimeRequests.some((request) => request.status === "pending") ||
@@ -123,25 +142,55 @@ export const planSlubRotation = Effect.fn("SlubChainRotation.plan")(function* (i
       (transfer) =>
         transfer.targetThreadId === projection.thread.id && transfer.status === "pending",
     );
-  const handoff = pendingHandoffs.get(projection.thread.id);
+  // A completed /new prompt is already durable. Only the last run can supply a seed.
+  // As soon as a new run is accepted the marker stops matching, even after a restart.
+  const threadId = projection.thread.id;
+  const queued = pendingHandoffs.get(threadId);
+  const recover =
+    queued === undefined &&
+    lastRun?.status === "completed" &&
+    lastRun.threadId === threadId &&
+    lastRun.providerThreadId === activeProviderThread.id &&
+    lastRun.userMessageId.startsWith(handoffMessageId(threadId, "")) &&
+    projection.turnItems.some(
+      (item) =>
+        item.type === "user_message" &&
+        item.runId === lastRun.id &&
+        item.messageId === lastRun.userMessageId &&
+        isHandoffPrompt(item.text),
+    );
   if (
-    handoff !== undefined &&
+    (queued !== undefined || recover) &&
     lastRun !== undefined &&
     !openWork &&
     mode !== "steer_active" &&
     mode !== "restart_active" &&
-    mode !== "defer_start" &&
-    command.createdBy !== "system" &&
-    !isSlashCommand(command) &&
+    !automatic &&
     !(yield* input.backgroundWork)
   ) {
-    pendingHandoffs.delete(projection.thread.id);
-    return {
-      seedText: handoff,
-      lastRunOrdinal: lastRun.ordinal,
-      contextBasis: "estimated",
-      contextTokens: 0,
-    } satisfies SlubRotationPlan;
+    let handoff = queued;
+    if (handoff === undefined && recover) {
+      // The command projection intentionally omits replies. Fetch this one run only.
+      const brief = yield* input.projectionStore
+        .getThreadRecords(threadId, ["turnItems"], {
+          turnItemRunIds: [lastRun.id],
+          turnItemTypes: ["assistant_message"],
+        })
+        .pipe(
+          Effect.map((answer) => readHandoffBrief(threadId, lastRun.id, answer.turnItems)),
+          Effect.orElseSucceed(() => null),
+        );
+      if (brief !== null) handoff = handoffSeedText(threadId, brief);
+    }
+    if (handoff !== undefined) {
+      pendingHandoffs.delete(threadId);
+      return {
+        seedText: handoff,
+        lastRunOrdinal: lastRun.ordinal,
+        contextBasis: "estimated",
+        contextTokens: 0,
+      } satisfies SlubRotationPlan;
+    }
   }
   // Without the settings service the off switch cannot be honoured, so nothing rotates.
   const settingsService = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
@@ -168,18 +217,7 @@ export const planSlubRotation = Effect.fn("SlubChainRotation.plan")(function* (i
     nowMs: DateTime.toEpochMillis(yield* DateTime.now),
     freshContext: command.freshContext,
     steersRunningTurn: mode === "steer_active" || mode === "restart_active",
-    automatic:
-      mode === "defer_start" ||
-      command.createdBy === "system" ||
-      command.scheduledTaskId !== undefined ||
-      command.notification !== undefined ||
-      command.delegatedCompletion !== undefined ||
-      command.idleCompaction !== undefined ||
-      command.restartContinuationOfRunId !== undefined ||
-      command.usageLimitContinuationOfRunId !== undefined ||
-      command.manualContinuationOfRunId !== undefined ||
-      command.steerFollowUpOfRunId !== undefined ||
-      isSlashCommand(command),
+    automatic,
     busy: openWork,
     sideChat: projection.thread.lineage.sideChat === true,
     lastRun:

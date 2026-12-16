@@ -52,7 +52,9 @@ it("streams interim words, replaces interim text, and commits each final result 
     expect(interim).toEqual({ committed: "", tentative: "first" });
     expect(updated).toEqual({ committed: "First sentence.", tentative: "new" });
     expect(final).toBe("First sentence. new words.");
-    expect(Array.from(socket.send.mock.calls[0]![0] as Int16Array)).toEqual([16_384, -32_768]);
+    const pcm = socket.send.mock.calls[0]![0];
+    expect(pcm).toBeInstanceOf(Uint8Array);
+    expect(Array.from(pcm as Uint8Array)).toEqual([0, 64, 0, 128]);
     expect(socket.close).toHaveBeenCalledOnce();
   } finally {
     vi.unstubAllGlobals();

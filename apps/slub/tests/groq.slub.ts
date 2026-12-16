@@ -18,7 +18,7 @@ import * as SecretResolver from "../../../packages/secret-provider-core/src/serv
 import * as CloudSpeech from "../../server/src/speech/CloudSpeech.ts";
 import * as ServerSettingsModule from "../../server/src/serverSettings.ts";
 import { buildTranscriptionPostProcessingPrompt } from "../../server/src/textGeneration/TranscriptionPostProcessing.ts";
-import { whisperVerbatimPrompt } from "../whisperPrompt";
+import { whisperVerbatimPrompt } from "../whisperPrompt.ts";
 
 // Type checking reads upstream contracts, which lack the build-time Groq edits.
 const isDestination = Schema.is(VoiceTranscriptionDestination);
@@ -60,6 +60,7 @@ it("sends Groq audio to whisper-large-v3-turbo as OpenAI-style multipart with it
       yield* service.setKey(GROQ, Redacted.make("gsk_test"));
       expect(yield* service.configured).toEqual({
         groq: true,
+        deepgram: false,
         openai: false,
         xai: false,
         openrouter: false,

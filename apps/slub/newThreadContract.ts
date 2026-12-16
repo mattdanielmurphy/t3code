@@ -1,3 +1,4 @@
+import type { OrchestrationV2TurnItem } from "@t3tools/contracts";
 import * as Schema from "effect/Schema";
 
 export class SlubNewThreadError extends Schema.TaggedError<SlubNewThreadError>()(
@@ -23,6 +24,28 @@ export type SlubNewThreadResult = typeof SlubNewThreadResult.Type;
 export function parseNewThreadCommand(text: string): { focus: string } | null {
   const match = /^\/new(?:\s+([\s\S]*))?$/i.exec(text.trim());
   return match === null ? null : { focus: match[1]?.trim() ?? "" };
+}
+
+/** Only the server's /new command marks a prompt. Pasting its text is an ordinary turn. */
+export function handoffMessageId(threadId: string, commandId: string): string {
+  return `slub-new:${threadId}:${commandId}`;
+}
+
+/** Share the warm and cold server's validation and never save an extra transcript. */
+export function readHandoffBrief(
+  threadId: string,
+  runId: string,
+  items: ReadonlyArray<OrchestrationV2TurnItem>,
+): string | null {
+  const lines: string[] = [];
+  for (const item of items) {
+    if (item.type !== "assistant_message" || item.threadId !== threadId || item.runId !== runId)
+      continue;
+    if (item.streaming || !item.text?.trim()) return null;
+    lines.push(item.text);
+  }
+  const brief = lines.join("\n\n").trim();
+  return brief && brief.split("\n").length <= 120 ? brief : null;
 }
 
 /** What the fresh session reads before the user's next message. */

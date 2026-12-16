@@ -14,7 +14,9 @@ import * as Option from "effect/Option";
 import * as ThreadManagement from "../server/src/orchestration-v2/ThreadManagementService.ts";
 import * as ProviderRegistry from "../server/src/provider/ProviderRegistry.ts";
 import {
+  handoffMessageId,
   newThreadBriefPrompt,
+  readHandoffBrief,
   handoffSeedText,
   newThreadPath,
   SlubNewThreadError,
@@ -108,7 +110,7 @@ const make = Effect.gen(function* () {
               type: "message.dispatch" as const,
               commandId: id,
               threadId,
-              messageId: MessageId.make(id),
+              messageId: MessageId.make(handoffMessageId(threadId, id)),
               text: newThreadBriefPrompt(input.focus?.trim() ?? "", links),
               attachments: [],
               dispatchMode: { type: "start_immediately" as const },
@@ -159,13 +161,7 @@ const make = Effect.gen(function* () {
                       turnItemTypes: ["assistant_message"],
                     })
                     .pipe(Effect.mapError(fail));
-                  brief =
-                    answer.turnItems
-                      .filter((item) => item.type === "assistant_message")
-                      .map((item) => item.text)
-                      .join("\n\n")
-                      .trim() || null;
-                  if (brief !== null && brief.split("\n").length > 120) brief = null;
+                  brief = readHandoffBrief(threadId, run.payload.id, answer.turnItems);
                 }
               }
             }

@@ -1,3 +1,4 @@
+// @effect-diagnostics nodeBuiltinImport:off -- The test checks actual shell output and exit markers.
 import * as NodeChildProcess from "node:child_process";
 import { expect, it } from "vite-plus/test";
 import {

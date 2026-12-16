@@ -213,8 +213,11 @@ it.effect("only an explicit stop cancels work, and a check-in is durable and del
             stopDelegatedTasks: () => Effect.void,
           }),
         ),
+      ).pipe(
+        Layer.provideMerge(
+          Layer.mergeAll(harness, db, ProjectionStore.layer.pipe(Layer.provide(db))),
+        ),
       ),
     ),
-    Effect.provide(Layer.mergeAll(harness, db, ProjectionStore.layer.pipe(Layer.provide(db)))),
   ),
 );
