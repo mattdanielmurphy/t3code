@@ -1498,6 +1498,18 @@
         "apps/web/src/components/settings/VoiceSettingsPanel.tsx"
       ],
       "keywords": ["onboarding", "Claude.ai", "chat history", "handoff", "first run"]
+    },
+    {
+      "id": "typing-hold",
+      "name": "Wait while you're typing",
+      "area": "Web and desktop composer",
+      "summary": "A message sent to an idle thread waits about a second and a half before its turn starts. If you start typing again it keeps waiting until you stop (8 seconds without a keystroke, 90 seconds at most), and anything else you send meanwhile is folded into that one message, text, images and context together, so the agent answers once. A composer banner says it is waiting and offers Send now. Sends that can't join (queued, steering, /compact, answers, new worktrees, project tags, Auto intake) first let the waiting message go so turns keep their order. Web and desktop only; the iPhone composer sends at once.",
+      "files": ["typingHold.ts", "typingHoldComposer.ts", "TypingHoldBanner.tsx"],
+      "upstream": [
+        "apps/web/src/components/chat/useComposerSend.ts",
+        "apps/web/src/components/ChatView.tsx"
+      ],
+      "keywords": ["typing", "wait", "hold", "follow-up", "fold", "merge messages", "debounce"]
     }
   ]
 }

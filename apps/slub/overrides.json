@@ -4407,7 +4407,7 @@
     {
       "upstream": "apps/web/src/components/chat/useComposerSend.ts",
       "blob": "1f33f8a34c86a5e2c78da01aebdaaeec77543622",
-      "reason": "thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released",
+      "reason": "thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message",
       "edits": [
         {
           "before": "import * as Equal from \"effect/Equal\";\n",
@@ -4468,6 +4468,30 @@
         {
           "before": "  const sendWithEnvironmentRefreshLatest = useStableCallback(sendWithEnvironmentRefresh);\n",
           "after": "  const sendWithEnvironmentRefreshLatest = useStableCallback(sendWithEnvironmentRefresh);\n  // Slub: which project the send callbacks above were last rendered with (see onSendWithRouting).\n  const renderedProjectGate = useRenderedProjectGate(\n    activeProject ? { environmentId: activeProject.environmentId, projectId: activeProject.id } : null,\n  );\n"
+        },
+        {
+          "before": "import { releaseOneShotEffort } from \"../../../../slub/thinkingEffortDraft.ts\";\n",
+          "after": "import { releaseOneShotEffort } from \"../../../../slub/thinkingEffortDraft.ts\";\nimport {\n  NO_TYPING_HOLD,\n  enterTypingHold,\n  foldTypingHoldParts,\n} from \"../../../../slub/typingHold.ts\";\nimport { composerActivity } from \"../../../../slub/typingHoldComposer.ts\";\n"
+        },
+        {
+          "before": "    if (failure === null && turnAttachmentsResult._tag === \"Failure\") {\n      failure = turnAttachmentsResult;\n    }\n\n    if (failure === null && compactBeforeSend) {\n",
+          "after": "    if (failure === null && turnAttachmentsResult._tag === \"Failure\") {\n      failure = turnAttachmentsResult;\n    }\n\n    // Slub: a new turn waits while the user keeps typing, and messages sent meanwhile fold into it.\n    const slubLeadPart =\n      failure === null && turnAttachmentsResult._tag === \"Success\"\n        ? {\n            messageId: messageIdForSend,\n            text: projectSendPlan[0]?.text ? outgoingMessageText : \"\",\n            attachments: turnAttachmentsResult.value,\n            context: buildOutgoingMessageContext(\n              boundAttachmentIds(turnAttachmentsResult.value, composerAttachmentsSnapshot),\n            ),\n          }\n        : null;\n    const slubTypingHold =\n      slubLeadPart === null\n        ? NO_TYPING_HOLD\n        : await enterTypingHold<\n            (typeof slubLeadPart.attachments)[number],\n            NonNullable<typeof slubLeadPart.context>,\n            AtomCommandResult<unknown, unknown>\n          >({\n            threadKey: routeThreadKey,\n            foldable:\n              isServerThread &&\n              !isLocalDraftThread &&\n              phase !== \"running\" &&\n              dispatchMode === \"auto\" &&\n              turnDispatchMode === \"auto\" &&\n              !shouldQueueBehindActiveRun &&\n              !compactBeforeSend &&\n              !baseBranchForWorktree &&\n              !sendQueuesBehindSetup &&\n              submissionIntent === \"foreground\" &&\n              freshArm === undefined &&\n              !directAnnotation &&\n              !autoIntake &&\n              projectSendPlan.length === 1 &&\n              projectSendPlan[0]?.target === \"current\" &&\n              !sendCtx?.questionAnswers?.length &&\n              approvalsToDecline.length === 0 &&\n              approvalFeedbackTarget === undefined,\n            part: slubLeadPart,\n            activity: composerActivity(composerDraftTarget),\n            // While it waits the composer can send again, so a follow-up can join it.\n            pause: () => {\n              sendInFlightRef.current = false;\n              if (isCurrentRouteThread()) resetLocalDispatch();\n            },\n            resume: () => {\n              sendInFlightRef.current = true;\n              if (isCurrentRouteThread()) beginLocalDispatch({ submissionIntent: \"foreground\" });\n            },\n          });\n    const slubHeld =\n      slubLeadPart === null\n        ? null\n        : foldTypingHoldParts(\n            slubLeadPart,\n            slubTypingHold.kind === \"lead\" ? slubTypingHold.followers : [],\n            outgoingMessageText,\n          );\n\n    if (failure === null && compactBeforeSend) {\n"
+        },
+        {
+          "before": "      const startPromise = dispatchProjectPlan({\n",
+          "after": "      const startPromise = slubTypingHold.kind === \"follow\" ? slubTypingHold.outcome : dispatchProjectPlan({\n"
+        },
+        {
+          "before": "            attachments: turnAttachmentsResult.value,\n            ...withMessageContext({\n              text: outgoingMessageText,\n              context: autoIntake ? autoIntakeContext(outgoingMessageText, messageContext) : messageContext,\n",
+          "after": "            attachments: slubHeld?.attachments ?? turnAttachmentsResult.value,\n            ...withMessageContext({\n              text: slubHeld?.text ?? outgoingMessageText,\n              context: autoIntake ? autoIntakeContext(outgoingMessageText, messageContext) : (slubHeld?.context ?? messageContext),\n"
+        },
+        {
+          "before": "      const startResult = await startPromise;\n      if (startResult._tag === \"Failure\") {\n",
+          "after": "      const startResult = await startPromise;\n      if (slubTypingHold.kind === \"lead\") slubTypingHold.settle(startResult);\n      // Slub: a folded message went out inside the leading one, so no row of its own comes back.\n      if (slubTypingHold.kind === \"follow\" && startResult._tag !== \"Failure\") {\n        setOptimisticUserMessages((existing) =>\n          existing.filter((message) => message.id !== messageIdForSend),\n        );\n        optimisticBlobPreviews.release(optimisticMessage);\n      }\n      if (startResult._tag === \"Failure\") {\n"
+        },
+        {
+          "before": "    if (failure !== null) {\n      if (isLocalDraftThread && draftId && draftThread) {\n",
+          "after": "    if (slubTypingHold.kind === \"lead\" && failure !== null) slubTypingHold.settle(failure);\n    if (failure !== null) {\n      if (isLocalDraftThread && draftId && draftThread) {\n"
         }
       ]
     },
@@ -5287,7 +5311,7 @@
     {
       "upstream": "apps/web/src/components/ChatView.tsx",
       "blob": "77a98aa69d5acea3949b9f722fd80ce65ff312b4",
-      "reason": "Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.",
+      "reason": "Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now",
       "edits": [
         {
           "before": "import { ChatHeader } from \"./chat/ChatHeader\";",
@@ -5364,6 +5388,18 @@
         {
           "before": "    const result = await interruptThreadTurn({\n      environmentId,\n      input: { threadId: activeThread.id },\n    });",
           "after": "    if (!canInterruptRunningThread || interruptibleRunId === null || isConfirmDialogActive()) return;\n    const confirmed = await requestConfirmDialog(gt(\"Stop the agent?\"), { variant: \"destructive\" });\n    if (\n      !confirmed ||\n      currentRouteThreadKeyRef.current !== routeThreadKey ||\n      readInterruptibleRunId() !== interruptibleRunId ||\n      !readEnvironmentScope(activeThread.environmentId, AuthOrchestrationOperateScope)\n    ) return;\n\n    onConfirmed?.();\n    const result = await interruptThreadTurn({\n      environmentId,\n      input: { threadId: activeThread.id, runId: interruptibleRunId },\n    });"
+        },
+        {
+          "before": "import { ThreadVoiceButton } from \"../../../slub/ThreadVoiceButton\";\n",
+          "after": "import { ThreadVoiceButton } from \"../../../slub/ThreadVoiceButton\";\nimport { typingHoldBannerItems, useTypingHold } from \"../../../slub/TypingHoldBanner\";\n"
+        },
+        {
+          "before": "  const composerSendHeld = useComposerSendHeld(composerDraftTargetKey);\n",
+          "after": "  const composerSendHeld = useComposerSendHeld(composerDraftTargetKey);\n  const slubTypingHold = useTypingHold(routeThreadKey);\n"
+        },
+        {
+          "before": "    const heldSendItems = composerSendHeld\n      ? [\n          heldComposerSendBannerItem(\n            { draftTarget: composerDraftTarget, onCancel: cancelHeldSendStable },\n            messages,\n          ),\n        ]\n      : [];\n",
+          "after": "    const heldSendItems = [\n      ...typingHoldBannerItems(routeThreadKey, slubTypingHold, messages),\n      ...(composerSendHeld\n        ? [\n            heldComposerSendBannerItem(\n              { draftTarget: composerDraftTarget, onCancel: cancelHeldSendStable },\n              messages,\n            ),\n          ]\n        : []),\n    ];\n"
         }
       ]
     },
