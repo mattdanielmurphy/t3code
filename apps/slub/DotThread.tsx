@@ -17,11 +17,12 @@ import {
   useSidebar,
 } from "~/components/ui/sidebar";
 import { Spinner } from "~/components/ui/spinner";
-import { isMacPlatform } from "~/lib/utils";
+import { formatShortcutLabel } from "~/keybindings";
 
 import { CHATGPT_VOICE_TAB } from "./chatGptVoiceConfig";
 import {
   DOT_CHAT_ACTION,
+  DOT_CHAT_SHORTCUT,
   DOT_CHAT_PATH,
   DOT_CHAT_TAB,
   DOT_CHAT_TITLE,
@@ -67,7 +68,7 @@ export function DotThreadButton() {
   const gt = useGT();
   const navigate = useNavigate();
   if (!supportsDotThread()) return null;
-  const shortcut = isMacPlatform(navigator.platform) ? "⌘⇧Y" : "Ctrl+Shift+Y";
+  const shortcut = formatShortcutLabel(DOT_CHAT_SHORTCUT);
   const label = gt("Open {name}", { name: DOT_CHAT_TITLE });
   return (
     <SharedTooltipTrigger

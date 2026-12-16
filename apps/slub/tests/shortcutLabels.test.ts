@@ -2,6 +2,8 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import { describe, expect, it } from "vite-plus/test";
+import { parseKeybindingShortcut } from "@t3tools/shared/keybindings";
+import { DOT_CHAT_ACCELERATOR, DOT_CHAT_SHORTCUT, isDotChatShortcut } from "../dotChatConfig";
 
 // Shortcut labels must come from the user's keybindings (shortcutLabelForCommand), never literals.
 const LITERAL_SHORTCUT = /["'`>](?:[⌘⌥⌃⇧]{1,4}[A-Z0-9↵]|(?:Ctrl|Alt|Cmd)\+[A-Za-z0-9])/;
@@ -19,6 +21,24 @@ describe("Slub shortcut labels", () => {
           ),
       );
     expect(offenders).toEqual([]);
+  });
+
+  it("keeps the Hootie tooltip, Electron menu and browser shortcut in sync", () => {
+    expect(parseKeybindingShortcut(DOT_CHAT_ACCELERATOR.replace("CmdOrCtrl", "mod"))).toEqual(
+      DOT_CHAT_SHORTCUT,
+    );
+    for (const platform of ["darwin", "win32"]) {
+      const input = {
+        key: "Y",
+        shift: true,
+        alt: false,
+        meta: platform === "darwin",
+        control: platform !== "darwin",
+      };
+      expect(isDotChatShortcut(input, platform)).toBe(true);
+      expect(isDotChatShortcut({ ...input, shift: false }, platform)).toBe(false);
+      expect(isDotChatShortcut({ ...input, alt: true }, platform)).toBe(false);
+    }
   });
 
   it("catches the old hardcoded Settle label", () => {
