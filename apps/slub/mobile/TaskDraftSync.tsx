@@ -29,6 +29,7 @@ import { writeFileAtomically } from "../lib/atomic-file";
 import { Toast } from "../components/ui/Toast";
 import {
   TaskDraftBridge,
+  withUploadedTaskDraftAttachments,
   type TaskDraftSyncState,
   type LocalTaskDraft,
 } from "../../../slub/taskDraftBridge.ts";
@@ -45,6 +46,7 @@ import {
 } from "../../../slub/taskDraftNotice.ts";
 import type { TaskDraftContent } from "../../../slub/taskDraftContract.ts";
 import { setDraftCopyDevice } from "../../../slub/taskDraftLabels.ts";
+import { contextForSyncedDraft, textForDraftSync } from "./draftAttachments";
 
 let bridge: TaskDraftBridge | null = null;
 const key = (id: string) => `new-task:${id}`;
@@ -55,7 +57,7 @@ function snapshot() {
     const id = draftKey.slice("new-task:".length);
     const content: TaskDraftContent = {
       projectId: draft.project.projectId,
-      text: draft.text,
+      text: textForDraftSync(draft.text, draft.context),
       attachments: draft.attachments.map((file) => {
         const metadata = {
           id: file.id,
@@ -118,7 +120,7 @@ async function start() {
           return { ...attachment, id: uploadedId };
         }),
       );
-      return { ...local.content, attachments };
+      return withUploadedTaskDraftAttachments(local.content, attachments);
     },
     apply: async (remote, rawEnvironmentId, guard) => {
       const environmentId = rawEnvironmentId as EnvironmentId;
@@ -167,6 +169,7 @@ async function start() {
           ...current[draftKey],
           text: content.text,
           attachments,
+          context: contextForSyncedDraft(content.text, attachments, current[draftKey]?.context),
           ...(content.modelSelection ? { modelSelection: content.modelSelection } : {}),
           ...(content.runtimeMode ? { runtimeMode: content.runtimeMode } : {}),
           ...(content.interactionMode ? { interactionMode: content.interactionMode } : {}),

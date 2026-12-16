@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 70 features covering 293 upstream overrides.
+Pinned to T3 v0.1.13: 70 features covering 295 upstream overrides.
 
 ## Delegated task check-ins and deadlines
 
@@ -37,9 +37,9 @@ The iOS composer renders bold, italic and underlined prompt text in place. Delim
 - **ID:** `ios-inline-prompt-formatting`
 - **Overlaps upstream:** Native iOS text editor
 - **Upstream overrides:**
-  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 17 exact edits. Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields.
-  - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 2 exact edits. Compile Slub presentation and layout in the native composer test harness.
-  - `apps/mobile/modules/t3-composer-editor/tests/ios/main.swift`: 1 exact edit. Keep the native composer test image provider on the PNG fallback path when UIKit also advertises HEIC.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 22 exact edits. Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields.
+  - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 3 exact edits. Compile Slub presentation and layout in the native composer test harness.
+  - `apps/mobile/modules/t3-composer-editor/tests/ios/main.swift`: 7 exact edits. Keep the native composer test image provider on the PNG fallback path when UIKit also advertises HEIC.
 - **Also touches:** `apps/slub/mobile/ComposerFormatting.swift`, `apps/slub/mobile/ComposerLayout.swift`, `apps/slub/tests/composerFormatting.swift.fixture` (outside overrides.json)
 - **Keywords the audit matches:** iOS editor, inline formatting
 
@@ -794,7 +794,7 @@ Stop asks for confirmation on mobile, desktop and web. A second tap on Send cann
 - **Overlaps upstream:** Thread composer, keyboard shortcut, background work and child agent controls
 - **Upstream overrides:**
   - `apps/mobile/src/features/threads/ThreadRouteScreen.tsx`: 5 exact edits. The thread header needs the thread's project to find its Asana board.
-  - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 4 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
+  - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 5 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 13 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/chat/ComposerFooterControls.tsx`: 1 exact edit. Require explicit confirmation before stopping a thread.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 41 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
@@ -1263,11 +1263,11 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
   - `apps/web/src/components/chat/useComposerSend.ts`: 21 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
   - `apps/mobile/src/features/threads/use-composer-command-menu.ts`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/threads/ComposerCommandPopover.tsx`: 10 exact edits. iPhone project tags reuse the composer command picker and native editing.
-  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 10 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 13 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/components/ComposerEditor.tsx`: 5 exact edits. iPhone project tags reuse the composer command picker and native editing.
-  - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 5 exact edits. iPhone project tags reuse the composer command picker and native editing.
-  - `apps/mobile/src/native/T3ComposerEditor.types.ts`: 2 exact edits. Pass the project tag environment to the iOS composer for project icons and display names.
-  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 17 exact edits. Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields.
+  - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 7 exact edits. iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/native/T3ComposerEditor.types.ts`: 3 exact edits. Pass the project tag environment to the iOS composer for project icons and display names.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 22 exact edits. Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields.
   - `apps/mobile/src/state/thread-outbox.ts`: 1 exact edit. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
   - `apps/mobile/src/state/thread-outbox-manager.ts`: 2 exact edits. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
   - `apps/mobile/src/state/thread-outbox-storage.ts`: 6 exact edits. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
@@ -1369,7 +1369,7 @@ Keeps new-task drafts shared across web, desktop, and phone on their project ser
 
 - **ID:** `server-task-drafts`
 - **Overlaps upstream:** New-task composer drafts, attachment lifetime, and owner-scoped RPC/MCP
-- **Slub files:** `taskDraftContract.ts`, `taskDraftServer.ts`, `taskDraftAttachmentProtection.ts`, `taskDraftBridge.ts`, `taskDraftTransport.ts`, `taskDraftNotice.ts`, `taskDraftLabels.ts`, `TaskDraftSync.tsx`, `taskDraftMcp.ts`, `mobile/TaskDraftSync.tsx`
+- **Slub files:** `taskDraftContract.ts`, `taskDraftServer.ts`, `taskDraftAttachmentProtection.ts`, `taskDraftBridge.ts`, `taskDraftTransport.ts`, `taskDraftNotice.ts`, `taskDraftLabels.ts`, `TaskDraftSync.tsx`, `taskDraftMcp.ts`, `mobile/TaskDraftSync.tsx`, `mobile/draftAttachments.ts`
 - **Upstream overrides:**
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
@@ -1382,6 +1382,8 @@ Keeps new-task drafts shared across web, desktop, and phone on their project ser
   - `apps/server/src/assets/AttachmentUpload.ts`: 2 exact edits. Server-synced new-task drafts.
   - `apps/server/src/mcp/McpHttpServer.ts`: 3 exact edits. Server-synced new-task drafts.
   - `apps/mobile/src/state/use-composer-drafts.ts`: 2 exact edits. Server-synced new-task drafts.
+  - `apps/mobile/src/features/threads/useSubmitAfterNativeImages.ts`: 3 exact edits. Keep iPhone screenshot references at the original paste selection.
+  - `apps/mobile/src/state/use-composer-attachment-actions.ts`: 1 exact edit. Keep iPhone screenshot references at the original paste selection.
   - `apps/mobile/src/App.tsx`: 10 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/features/threads/NewTaskDraftScreen.tsx`: 5 exact edits. Server-synced new-task drafts; Build project-tag outbox entries alongside the normal iPhone message.
   - `apps/mobile/src/features/home/usePendingTaskListActions.ts`: 2 exact edits. Server-synced new-task drafts.
@@ -1428,10 +1430,10 @@ Keeps new-task drafts shared across web, desktop, and phone on their project ser
   - `packages/client-runtime/src/state/assets.ts`: `resolveAssetUrl`
   - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `AtomCommand`
   - `packages/contracts/src/chatAttachment.ts`: `ChatImageAttachment`, `ChatFileAttachment`
-  - `packages/contracts/src/index.ts`: `ProjectId`, `ThreadId`, `ComposerContextId`, `AuthEnvironmentMaintainScope`, `sessionGrantsScope`, `AuthSessionState`, `EnvironmentId`, `OrchestratorMcpFailure`
+  - `packages/contracts/src/index.ts`: `ProjectId`, `ThreadId`, `ComposerContextId`, `AuthEnvironmentMaintainScope`, `sessionGrantsScope`, `AuthSessionState`, `EnvironmentId`, `OrchestratorMcpFailure`, `ComposerContextRecord`, `OrchestrationMessageContext`
   - `packages/contracts/src/modelSelection.ts`: `ModelSelection`
   - `packages/contracts/src/providerPolicy.ts`: `RuntimeMode`, `ProviderInteractionMode`
-  - `packages/shared/src/composerContextReferences.ts`: `formatComposerContextHref`, `replaceComposerContextReferences`, `toKindScopedComposerContextId`
+  - `packages/shared/src/composerContextReferences.ts`: `formatComposerContextHref`, `replaceComposerContextReferences`, `toKindScopedComposerContextId`, `collectComposerContextReferences`
   - `packages/shared/src/telemetryId.ts`: `hashTelemetryId`
 - **Keywords the audit matches:** drafts, new task, sync, offline, attachments
 
@@ -1559,7 +1561,7 @@ On Send, Slub checks whether your message already answers the open questions usi
   - `packages/provider-core/src/server/orchestrationInstructions.ts`: 1 exact edit. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts`: 6 exact edits. Send native Claude screenshots directly after their inline composer labels, preserving skill dispatch ordering..
   - `packages/shared/src/t3McpToolPresentation.ts`: 3 exact edits. The Asana card tool has a name in the activity feed.
-  - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 4 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
+  - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 5 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `packages/provider-core/src/server/textGenerationOperations.ts`: 1 exact edit. Run bounded classification with the selected signed-in Codex subscription.
   - `apps/server/src/textGeneration/CodexTextGeneration.ts`: 13 exact edits. Auto thinking level: a text-generation pick of Auto means the default effort.
   - `apps/server/src/provider/Drivers/CodexManagedProvider.ts`: 2 exact edits. Run bounded classification with the selected signed-in Codex subscription.
@@ -1638,7 +1640,7 @@ Deepgram Live is an opt-in voice destination for web, desktop, and mobile. It sh
   - `apps/mobile/src/features/voice-input/voiceInputSession.ts`: 9 exact edits. Durable voice recording recovery without losing audio.
   - `apps/mobile/src/features/voice-input/useVoiceInputController.ts`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
   - `apps/mobile/src/features/voice-input/ComposerDictationControl.tsx`: 2 exact edits. Stream opt-in Deepgram dictation from Slub Code.
-  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 10 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 13 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/issues/IssueCommentComposer.tsx`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
   - `apps/mobile/src/features/settings/components/ScheduledTaskPromptField.tsx`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
 - **Upstream code it imports:**
@@ -1664,7 +1666,7 @@ The workspace Compose action opens a draft with the keyboard ready. On a connect
 - **Upstream overrides:**
   - `apps/mobile/src/features/layout/AdaptiveWorkspaceLayout.tsx`: 7 exact edits. Open a projectless draft directly from the shared Compose action.
   - `apps/mobile/src/features/settings/ThreadSettingsSections.tsx`: 1 exact edit. The optional last-project preference matches the projectless Compose default.
-  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 10 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 13 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/threads/thread-list-v2-items.tsx`: 26 exact edits. Give iPhone threads and drafts spacious cards with larger titles and 48-point project icons.
 - **Keywords the audit matches:** new thread, compose, no project, keyboard, thread list
 

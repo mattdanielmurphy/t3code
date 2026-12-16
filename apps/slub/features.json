@@ -1192,7 +1192,8 @@
         "taskDraftLabels.ts",
         "TaskDraftSync.tsx",
         "taskDraftMcp.ts",
-        "mobile/TaskDraftSync.tsx"
+        "mobile/TaskDraftSync.tsx",
+        "mobile/draftAttachments.ts"
       ],
       "upstream": [
         "packages/contracts/src/rpc.ts",
@@ -1206,6 +1207,8 @@
         "apps/server/src/assets/AttachmentUpload.ts",
         "apps/server/src/mcp/McpHttpServer.ts",
         "apps/mobile/src/state/use-composer-drafts.ts",
+        "apps/mobile/src/features/threads/useSubmitAfterNativeImages.ts",
+        "apps/mobile/src/state/use-composer-attachment-actions.ts",
         "apps/mobile/src/App.tsx",
         "apps/mobile/src/features/threads/NewTaskDraftScreen.tsx",
         "apps/mobile/src/features/home/usePendingTaskListActions.ts",

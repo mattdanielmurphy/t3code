@@ -9,6 +9,30 @@
         {
           "before": "  override func loadObject(\n    ofClass aClass: NSItemProviderReading.Type,",
           "after": "  override var registeredTypeIdentifiers: [String] { [UTType.image.identifier] }\n\n  override func loadObject(\n    ofClass aClass: NSItemProviderReading.Type,"
+        },
+        {
+          "before": "pasteEditor.onPasteImages = { pastedImages.append($0) }",
+          "after": "pasteEditor.prepareImagePaste = { { pastedImages.append($0) } }"
+        },
+        {
+          "before": "gifEditor.onPasteImages = { urls in",
+          "after": "gifEditor.prepareImagePaste = { { urls in"
+        },
+        {
+          "before": "  exit(0)\n}",
+          "after": "  exit(0)\n} }"
+        },
+        {
+          "before": "  deferredEditor.onPasteImages = { urls in",
+          "after": "  deferredEditor.text = \"left right\"\n  deferredEditor.selectedRange = NSRange(location: 4, length: 0)\n  deferredEditor.prepareImagePaste = {\n    let captured = deferredEditor.selectedRange\n    return { urls in\n    check(captured.location == 4 && deferredEditor.selectedRange.location == 9, \"A pending paste must capture its original insertion point\")"
+        },
+        {
+          "before": "  deferredEditor.paste(itemProviders: [deferredProvider])",
+          "after": "  }\n  deferredEditor.paste(itemProviders: [deferredProvider])\n  deferredEditor.selectedRange = NSRange(location: 9, length: 0)"
+        },
+        {
+          "before": "// Inline provider completion places the attachment callback before this main-queue check.",
+          "after": "// Check the actual editor bridge as well as the provider's delivery order.\ndo {\n  let view = makeEditor(\"left right\")\n  let input = view.editor as! ComposerTextView\n  input.selectedRange = NSRange(location: 5, length: 0)\n  let deliver = input.prepareImagePaste?()\n  input.selectedRange = NSRange(location: 10, length: 0)\n  deliver?([\"test-image\"])\n  let payload = view.onComposerPasteImages.payloads.last\n  let selection = payload?[\"selection\"] as? [String: Int]\n  check(selection?[\"start\"] == 5 && selection?[\"end\"] == 5, \"Paste moved with the cursor\")\n  check(payload?[\"value\"] as? String == \"left right\", \"Paste lost its original text\")\n  let stale = input.prepareImagePaste?()\n  view.setControlledDocumentJson(document(\"next\", revision: 0, resetGeneration: 1))\n  stale?([\"stale\"])\n  check(view.onComposerPasteImages.payloads.count == 1, \"Paste leaked into the next draft\")\n}\n\n// Inline provider completion places the attachment callback before this main-queue check."
         }
       ]
     },
@@ -24,6 +48,10 @@
         {
           "before": "  readonly ref?: Ref<ComposerEditorHandle>;\n  readonly value: string;",
           "after": "  readonly ref?: Ref<ComposerEditorHandle>;\n  readonly value: string;\n  readonly projectTagEnvironmentId?: EnvironmentId | undefined;"
+        },
+        {
+          "before": "  readonly onPasteImages?: (uris: ReadonlyArray<string>) => void;",
+          "after": "  readonly onPasteImages?: (\n    uris: ReadonlyArray<string>,\n    insertion?: import(\"../state/use-composer-drafts\").ComposerDraftInsertion,\n  ) => void;"
         }
       ]
     },
@@ -190,6 +218,14 @@
         {
           "before": "  const themeJson = JSON.stringify(createNativeComposerTheme(theme));",
           "after": "  const themeJson = JSON.stringify({ ...createNativeComposerTheme(theme), ...createProjectFieldTheme(theme) });"
+        },
+        {
+          "before": "type NativePasteImagesEvent = NativeSyntheticEvent<{\n  readonly uris: ReadonlyArray<string>;",
+          "after": "type NativePasteImagesEvent = NativeSyntheticEvent<{\n  readonly uris: ReadonlyArray<string>;\n  readonly value: string;\n  readonly selection: ComposerEditorSelection;\n  readonly resetGeneration: number;"
+        },
+        {
+          "before": "      onComposerPasteImages={(event) => onPasteImages?.(event.nativeEvent.uris)}",
+          "after": "      onComposerPasteImages={(event) => {\n        const paste = event.nativeEvent;\n        if (paste.resetGeneration !== readResetGeneration()) return;\n        // Never replay the old text. The draft rebases this insertion over edits made while loading.\n        onPasteImages?.(paste.uris, { text: paste.value, ...paste.selection });\n      }}"
         }
       ]
     },
@@ -5843,6 +5879,36 @@
       ]
     },
     {
+      "upstream": "apps/mobile/src/features/threads/useSubmitAfterNativeImages.ts",
+      "blob": "8b8209562719fbe59d8ec5ee6a7dd23f207fc93f",
+      "reason": "Keep iPhone screenshot references at the original paste selection",
+      "edits": [
+        {
+          "before": "  readonly onPasteImages: (uris: ReadonlyArray<string>) => Promise<boolean>;",
+          "after": "  readonly onPasteImages: (\n    uris: ReadonlyArray<string>,\n    insertion?: import(\"../../state/use-composer-drafts\").ComposerDraftInsertion,\n  ) => Promise<boolean>;"
+        },
+        {
+          "before": "    pasteImages: (uris: ReadonlyArray<string>) => {",
+          "after": "    pasteImages: (\n      uris: ReadonlyArray<string>,\n      insertion?: import(\"../../state/use-composer-drafts\").ComposerDraftInsertion,\n    ) => {"
+        },
+        {
+          "before": "return props.onPasteImages(uris).then(",
+          "after": "return props.onPasteImages(uris, insertion).then("
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/state/use-composer-attachment-actions.ts",
+      "blob": "3e9c3439d41649349524530ef304cefd537fcaf9",
+      "reason": "Keep iPhone screenshot references at the original paste selection",
+      "edits": [
+        {
+          "before": "  const onNativePasteImages = async (uris: ReadonlyArray<string>) => {\n    const key = props.draftKey;\n    if (!key || props.locked || !uris.length) return false;\n    const insertion = captureComposerDraftInsertion(key);",
+          "after": "  const onNativePasteImages = async (\n    uris: ReadonlyArray<string>,\n    target?: ComposerDraftInsertion,\n  ) => {\n    const key = props.draftKey;\n    if (!key || props.locked || !uris.length) return false;\n    const insertion = target ?? captureComposerDraftInsertion(key);"
+        }
+      ]
+    },
+    {
       "upstream": "apps/mobile/src/state/use-composer-drafts.ts",
       "blob": "8bf91eaf923d001cf2d8f3a931217170200aae6a",
       "reason": "Server-synced new-task drafts",
@@ -6775,6 +6841,10 @@
         {
           "before": "onPress: () => void runStatusAction(\"stop\"),",
           "after": "onPress: requestBackgroundStop,"
+        },
+        {
+          "before": "  readonly onNativePasteImages: (uris: ReadonlyArray<string>) => Promise<boolean>;",
+          "after": "  readonly onNativePasteImages: (\n    uris: ReadonlyArray<string>,\n    insertion?: import(\"../../state/use-composer-drafts\").ComposerDraftInsertion,\n  ) => Promise<boolean>;"
         }
       ]
     },
@@ -6882,6 +6952,18 @@
         {
           "before": "                  onSubmit={(alternate) =>\n                    void handleSend(\n                      alternate && sendPresentation.alternate !== null\n                        ? sendPresentation.alternate\n                        : undefined,\n                    )\n                  }",
           "after": "                  onSubmit={(alternate) => {\n                    if (!alternate && composerMenu.trigger?.kind === \"project\" && composerMenu.items[0]) {\n                      composerMenu.onSelect(composerMenu.items[0]);\n                      return;\n                    }\n                    void handleSend(\n                      alternate && sendPresentation.alternate !== null\n                        ? sendPresentation.alternate\n                        : undefined,\n                    );\n                  }}"
+        },
+        {
+          "before": "  readonly onNativePasteImages: (uris: ReadonlyArray<string>) => Promise<boolean>;",
+          "after": "  readonly onNativePasteImages: (\n    uris: ReadonlyArray<string>,\n    insertion?: import(\"../../state/use-composer-drafts\").ComposerDraftInsertion,\n  ) => Promise<boolean>;"
+        },
+        {
+          "before": "                  onPasteImages={(uris) => {",
+          "after": "                  onPasteImages={(uris, insertion) => {"
+        },
+        {
+          "before": "void nativeImageSubmit.pasteImages(uris).finally(",
+          "after": "void nativeImageSubmit.pasteImages(uris, insertion).finally("
         }
       ]
     },
@@ -7167,6 +7249,26 @@
         {
           "before": "  override func deleteBackward() {\n",
           "after": "  // Slub: a project block's edge lines carry the panel's spacing in their fragments; keep the caret on the text.\n  override func caretRect(for position: UITextPosition) -> CGRect {\n    let rect = super.caretRect(for: position)\n    guard let layout = layoutManager as? SlubComposerLayout else { return rect }\n    return layout.caretRect(rect, at: offset(from: beginningOfDocument, to: position), insetTop: textContainerInset.top)\n  }\n\n  override func deleteBackward() {\n"
+        },
+        {
+          "before": "  var onPasteImages: (([String]) -> Void)?",
+          "after": "  // Bind the insertion point before asynchronous item providers can move it.\n  var prepareImagePaste: (() -> (([String]) -> Void)?)?"
+        },
+        {
+          "before": "        onPasteImages?(urls)",
+          "after": "        prepareImagePaste?()?(urls)"
+        },
+        {
+          "before": "    onPasteImagesPending?(providers.count)",
+          "after": "    let deliver = prepareImagePaste?()\n    onPasteImagesPending?(providers.count)"
+        },
+        {
+          "before": "        self.onPasteImages?(urls)",
+          "after": "        deliver?(urls)"
+        },
+        {
+          "before": "    textView.onPasteImages = { [weak self] urls in\n      self?.onComposerPasteImages([\"uris\": urls])\n    }",
+          "after": "    textView.prepareImagePaste = { [weak self] in\n      guard let self else { return nil }\n      let selection = self.sourceSelection()\n      let value = self.textView.serializedText()\n      let generation = self.resetGeneration\n      return { [weak self] urls in\n        guard let self, self.resetGeneration == generation else { return }\n        self.onComposerPasteImages([\n          \"uris\": urls,\n          \"value\": value,\n          \"selection\": [\"start\": selection.start, \"end\": selection.end],\n          \"resetGeneration\": generation,\n        ])\n      }\n    }"
         }
       ]
     },
@@ -7182,6 +7284,10 @@
         {
           "before": "source = source.replace(\"import ExpoModulesCore\\n\", \"\")",
           "after": "source = source.replace(\"import ExpoModulesCore\\n\", \"\")\nfor name in [\"ComposerFormatting\", \"ComposerLayout\", \"ComposerProjectFields\"]:\n    source += \"\\n\" + (module / f\"ios/{name}.swift\").read_text()"
+        },
+        {
+          "before": "enum T3ComposerClipboard {",
+          "after": "// Shadow UIKit in the standalone test executable. The multiline paste fixture\n// must never read or replace the host clipboard, even if a later assertion fails.\nprivate final class UIPasteboard {\n  static let general = UIPasteboard()\n  var items: [[String: Any]] = []\n  var numberOfItems: Int { items.count }\n  var strings: [String]? { items.compactMap { $0[UTType.utf8PlainText.identifier] as? String } }\n  let hasImages = false\n  let itemProviders: [NSItemProvider] = []\n  let images: [UIImage]? = nil\n}\nenum T3ComposerClipboard {"
         }
       ]
     },
