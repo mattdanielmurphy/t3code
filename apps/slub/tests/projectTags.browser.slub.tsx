@@ -25,6 +25,7 @@ import {
   type FakeDriver,
 } from "../../web/test/fakeEnvironment";
 import { render } from "../../web/test/render";
+import { DEFAULT_TYPING_HOLD_TIMINGS } from "../typingHold";
 
 vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
   const [actual, { fakeDriver }, Layer] = await Promise.all([
@@ -205,7 +206,14 @@ it("sends an untagged message exactly as before", async () => {
   using _environment = environment;
   await using _app = app;
   await userEvent.keyboard("#123 plain{Enter}");
-  await vi.waitFor(() => expect(JSON.stringify(dispatchedCommands())).toContain("#123 plain"));
+  // Untagged messages take the normal idle-thread path, including the typing grace period.
+  await vi.waitFor(
+    () => {
+      const sent = dispatchedCommands().filter((command) => command.type === "message.dispatch");
+      expect(sent.map((command) => command.text)).toEqual(["#123 plain"]);
+    },
+    { timeout: DEFAULT_TYPING_HOLD_TIMINGS.graceMs + 2_000 },
+  );
   const dispatched = JSON.stringify(dispatchedCommands());
   expect(dispatched).not.toContain("Sent to");
   expect(dispatched).not.toContain("project-music");
