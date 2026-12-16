@@ -93,6 +93,8 @@ it.each([
       const v = (save.query() ?? saveSlot).getBoundingClientRect();
       const describe = JSON.stringify({ a, s, e, v });
       const textEnd = e.right - parseFloat(getComputedStyle(editorEl).paddingRight);
+      const bodyStyle = getComputedStyle(editorEl.closest("[data-chat-composer-body]")!);
+      expect(bodyStyle.paddingTop).toBe(bodyStyle.paddingLeft);
       expect(a.bottom).toBeLessThanOrEqual(s.top);
       expect(Math.abs(a.left + a.width / 2 - (v.left + v.width / 2)), describe).toBeLessThanOrEqual(
         1,
