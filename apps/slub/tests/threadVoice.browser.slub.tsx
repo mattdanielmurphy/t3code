@@ -61,7 +61,13 @@ it("a real call panel queues only the spoken turn in its original environment an
             status: "completed",
           },
         ],
-        turnItems: [{ type: "assistant_message", runId: "run", text: "Reply to this call" }],
+        turnItems: [
+          {
+            type: "assistant_message",
+            runId: "run",
+            text: "Open [the notes](https://example.invalid/notes) or see https://example.invalid/share?id=1.",
+          },
+        ],
       },
     });
     return { _tag: "Success" };
@@ -113,7 +119,7 @@ it("a real call panel queues only the spoken turn in its original environment an
     });
     expect(mock.watch).toHaveBeenCalledWith(target);
     expect(play).toHaveBeenCalledWith(
-      "Reply to this call",
+      "Open the notes or see the link in the thread.",
       expect.any(AbortSignal),
       expect.any(Function),
     );

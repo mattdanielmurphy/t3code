@@ -12,7 +12,6 @@ import {
 import { Link } from "@tanstack/react-router";
 import type { MessageId, OrchestrationV2ThreadShell, ScopedThreadRef } from "@t3tools/contracts";
 import { DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS } from "@t3tools/contracts";
-import { speakableText } from "@t3tools/client-runtime/read-aloud";
 import {
   getEnvironmentSpeechStatus,
   transcribeEnvironmentPcm,
@@ -37,7 +36,7 @@ import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
 import { VoiceCall, isYourTurnKey, type ReplyPhase, type VoiceState } from "./threadVoice";
 import { openCallAudio } from "./threadVoiceAudio";
-import { voiceReply } from "./threadVoiceReply";
+import { spokenVoiceReply, voiceReply } from "./threadVoiceReply";
 
 type Target = ScopedThreadRef &
   Pick<OrchestrationV2ThreadShell, "title" | "runtimeMode" | "interactionMode">;
@@ -66,13 +65,7 @@ function followReply(
       unsubscribe();
       signal.removeEventListener("abort", abort);
       if ("failed" in result) return reject(new Error("Turn failed"));
-      const answer = speakableText(result.reply);
-      // Keep spoken answers brief. The complete response stays in the conversation.
-      resolve(
-        answer.length <= 480
-          ? answer
-          : answer.slice(0, 460).replace(/\s+\S*$/, "") + ". More in the thread.",
-      );
+      resolve(spokenVoiceReply(result.reply));
     };
     const unsubscribe = appAtomRegistry.subscribe(atom, inspect);
     signal.addEventListener("abort", abort, { once: true });

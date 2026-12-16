@@ -8,7 +8,38 @@ import {
   type VoiceHost,
   type VoiceState,
 } from "../threadVoice";
-import { voiceReply } from "../threadVoiceReply";
+import { spokenVoiceReply, voiceReply } from "../threadVoiceReply";
+
+it("speaks link labels and leaves bare addresses in the written reply", () => {
+  expect(spokenVoiceReply("[Read **the guide**](https://example.invalid/?a=2) first.")).toBe(
+    "Read the guide first.",
+  );
+  for (const address of [
+    "https://example.invalid/some/path?q=1#two",
+    "<http://example.invalid>",
+    "www.example.invalid/path",
+    "[https://example.invalid](https://example.invalid)",
+    "`t3-thread://v2/local/123`",
+    "HTTPS://EXAMPLE.INVALID/notes",
+  ]) {
+    expect(spokenVoiceReply(`See ${address}, then continue.`)).toBe(
+      "See the link in the thread, then continue.",
+    );
+  }
+  expect(spokenVoiceReply("Sources (https://example.invalid). Next.")).toBe(
+    "Sources (the link in the thread). Next.",
+  );
+  expect(spokenVoiceReply("Use [the site](https://example.invalid) and www.example.invalid!")).toBe(
+    "Use the site and the link in the thread!",
+  );
+  expect(spokenVoiceReply("Use HTTPS and the `URL` field.")).toBe("Use HTTPS and the URL field.");
+});
+
+it("removes long URLs before shortening the voice reply", () => {
+  const result = spokenVoiceReply(`Read https://example.invalid/${"x".repeat(650)}. Keep this.`);
+  expect(result).toBe("Read the link in the thread. Keep this.");
+  expect(spokenVoiceReply("Testing ".repeat(100))).toMatch(/\. More in the thread\.$/);
+});
 
 beforeEach(() => {
   vi.useFakeTimers();
