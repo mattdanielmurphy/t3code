@@ -37,18 +37,22 @@
     {
       "id": "inline-prediction",
       "name": "Inline sentence completion",
-      "summary": "A local predictor matches the end of a draft against recent user messages in this thread and common phrases. Tab or a tap inserts the faint suffix, Escape dismisses it, and sending ignores it. No provider sees the draft for predictions.",
+      "summary": "Local word and phrase predictions use English context and recent human prompts in the open thread. Enter holds unfinished contractions and partial words once. Tab or a tap inserts the faint suffix, Escape dismisses it, and sending ignores it. No provider sees the draft for predictions.",
       "area": "Web, desktop and native iOS message composers",
       "files": [
         "inlinePrediction.ts",
+        "predictionTable.ts",
+        "scripts/predictionTable.py",
         "InlinePredictionExtension.ts",
         "overrides/inlinePrediction.css"
       ],
       "alsoTouches": [
+        "apps/slub/PREDICTION-LICENSE.md",
         "apps/slub/mobile/ComposerPrediction.swift",
         "apps/slub/tests/composerPrediction.swift.fixture"
       ],
       "upstream": [
+        "apps/web/src/components/chat/useComposerEnterGuard.ts",
         "apps/web/src/components/chat/ChatComposer.tsx",
         "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
         "apps/mobile/src/features/threads/ThreadDetailScreen.tsx",

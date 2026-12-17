@@ -75,11 +75,11 @@ it("keeps the preview out of the document and the dispatched message", async () 
   await using _app = app;
   using _environment = environment;
   await userEvent.click(editor);
-  await userEvent.keyboard("Can you take a lo");
-  expect(prediction()?.dataset.slubPrediction).toBe("ok at this?");
-  expect(editor.element().textContent).toBe("Can you take a lo");
+  await userEvent.keyboard("Can you take a look");
+  expect(prediction()?.dataset.slubPrediction).toBe(" at this?");
+  expect(editor.element().textContent).toBe("Can you take a look");
   await userEvent.keyboard("{Enter}");
-  await expect.poll(() => sentMessages()[0]?.text).toBe("Can you take a lo");
+  await expect.poll(() => sentMessages()[0]?.text).toBe("Can you take a look");
   expect(prediction()).toBeNull();
 });
 
@@ -133,4 +133,35 @@ it("uses the open thread's wording and drops it when the composer switches threa
   await userEvent.click(editor);
   await userEvent.keyboard("Could we move the reh");
   expect(prediction()).toBeNull();
+});
+
+it("holds an interrupted contraction, lets Tab finish it, and sends only the edited message", async () => {
+  const { app, environment } = await openIdleThread("prediction-guard");
+  await using _app = app;
+  using _environment = environment;
+  const draft =
+    "It's really bad compared to Cotypist. Not nearly enough completions; too slow, and the completions aren";
+  await userEvent.click(editor);
+  await userEvent.keyboard(draft);
+  expect(prediction()?.dataset.slubPrediction).toBe("'t");
+  await userEvent.keyboard("{Enter}");
+  await expect.element(page.getByText(/Held back: looked unfinished/)).toBeVisible();
+  expect(editor.element().textContent).toBe(draft);
+  expect(sentMessages()).toHaveLength(0);
+  await userEvent.keyboard("{Tab} great{Enter}");
+  await expect.poll(() => sentMessages()[0]?.text).toBe(draft + "'t great");
+  expect(sentMessages()).toHaveLength(1);
+});
+
+it("still protects a dismissed suggestion and honors a second deliberate Enter", async () => {
+  const { app, environment } = await openIdleThread("prediction-confirm");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard("Those weren{Escape}{Enter}");
+  await expect.element(page.getByText(/Held back: looked unfinished/)).toBeVisible();
+  expect(prediction()).toBeNull();
+  expect(editor.element().textContent).toBe("Those weren");
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(() => sentMessages()[0]?.text).toBe("Those weren");
 });

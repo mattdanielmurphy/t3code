@@ -3334,6 +3334,25 @@
       ]
     },
     {
+      "upstream": "apps/web/src/components/chat/useComposerEnterGuard.ts",
+      "blob": "66e5f9bdba8e2e3bde4fb147713594138d4e3677",
+      "reason": "Use the same unfinished-word check for inline predictions and plain Enter, even if the preview was dismissed",
+      "edits": [
+        {
+          "before": "import { useEffect, useEffectEvent, useRef, useState } from \"react\";",
+          "after": "import { useEffect, useEffectEvent, useRef, useState } from \"react\";\nimport { unfinishedCompletion } from \"../../../../slub/inlinePrediction\";"
+        },
+        {
+          "before": "    if (pendingRef.current) return;",
+          "after": "    if (pendingRef.current || event.repeat) return;"
+        },
+        {
+          "before": "    if (decision.confirmed) {",
+          "after": "    if (!decision.confirmed && unfinishedCompletion(text)) {\n      hold(text, \"unfinished\");\n      return;\n    }\n    if (decision.confirmed) {"
+        }
+      ]
+    },
+    {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
       "blob": "f4c7cce869896153aebf12e48621b2d6c7453ea0",
       "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send.",

@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 73 features covering 303 upstream overrides.
+Pinned to T3 v0.1.13: 73 features covering 304 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -46,12 +46,13 @@ A local delegation can wake its parent for a progress review or stop at a reques
 
 ## Inline sentence completion
 
-A local predictor matches the end of a draft against recent user messages in this thread and common phrases. Tab or a tap inserts the faint suffix, Escape dismisses it, and sending ignores it. No provider sees the draft for predictions.
+Local word and phrase predictions use English context and recent human prompts in the open thread. Enter holds unfinished contractions and partial words once. Tab or a tap inserts the faint suffix, Escape dismisses it, and sending ignores it. No provider sees the draft for predictions.
 
 - **ID:** `inline-prediction`
 - **Overlaps upstream:** Web, desktop and native iOS message composers
-- **Slub files:** `inlinePrediction.ts`, `InlinePredictionExtension.ts`, `overrides/inlinePrediction.css`
+- **Slub files:** `inlinePrediction.ts`, `predictionTable.ts`, `scripts/predictionTable.py`, `InlinePredictionExtension.ts`, `overrides/inlinePrediction.css`
 - **Upstream overrides:**
+  - `apps/web/src/components/chat/useComposerEnterGuard.ts`: 3 exact edits. Use the same unfinished-word check for inline predictions and plain Enter, even if the preview was dismissed.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 42 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 9 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
@@ -60,7 +61,7 @@ A local predictor matches the end of a draft against recent user messages in thi
   - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 35 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
   - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 4 exact edits. Compile Slub presentation and layout in the native composer test harness.
-- **Also touches:** `apps/slub/mobile/ComposerPrediction.swift`, `apps/slub/tests/composerPrediction.swift.fixture` (outside overrides.json)
+- **Also touches:** `apps/slub/PREDICTION-LICENSE.md`, `apps/slub/mobile/ComposerPrediction.swift`, `apps/slub/tests/composerPrediction.swift.fixture` (outside overrides.json)
 - **Keywords the audit matches:** inline completion, predictive text, ghost text, autocomplete
 
 ## Inline formatting in the iOS composer

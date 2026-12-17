@@ -20,6 +20,7 @@ export function applyMobileOverlay(target: string) {
   for (const name of [
     "projectTagEditing.ts",
     "inlinePrediction.ts",
+    "predictionTable.ts",
     "projectTags.ts",
     "slubTheme.ts",
     "projectThread.ts",
