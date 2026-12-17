@@ -5478,6 +5478,14 @@
       "edits": [
         {
           "before": "import { useNativeFileDrag } from \"../useNativeFileDrag\";",
+          "after": "import { handleComposerPair } from \"../../../slub/composerPairs\";\nimport { useNativeFileDrag } from \"../useNativeFileDrag\";"
+        },
+        {
+          "before": "          // Composer commands keep precedence;",
+          "after": "          beforeinput: (view, event) => !literalText && handleComposerPair(view, event),\n          // Composer commands keep precedence;"
+        },
+        {
+          "before": "import { useNativeFileDrag } from \"../useNativeFileDrag\";",
           "after": "import { dispatchLauncherEditorEscape } from \"../../../slub/useLauncherComposer\";\nimport { useNativeFileDrag } from \"../useNativeFileDrag\";"
         },
         {
@@ -7224,8 +7232,16 @@
     {
       "upstream": "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift",
       "blob": "2f24b0d98752c926a3ececd00757cdd11353def2",
-      "reason": "Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields",
+      "reason": "Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields",
       "edits": [
+        {
+          "before": "private final class ComposerTextView: UITextView {",
+          "after": "private final class ComposerTextView: SlubPairingTextView {"
+        },
+        {
+          "before": "  var isReadOnly = false\n  var textPasteThresholdBytes",
+          "after": "  var textPasteThresholdBytes"
+        },
         {
           "before": "private struct ComposerTokenPayload",
           "after": "struct ComposerTokenPayload"
@@ -7327,7 +7343,7 @@
         },
         {
           "before": "source = source.replace(\"import ExpoModulesCore\\n\", \"\")",
-          "after": "source = source.replace(\"import ExpoModulesCore\\n\", \"\")\nfor name in [\"ComposerFormatting\", \"ComposerLayout\", \"ComposerProjectFields\"]:\n    source += \"\\n\" + (module / f\"ios/{name}.swift\").read_text()"
+          "after": "source = source.replace(\"import ExpoModulesCore\\n\", \"\")\nfor name in [\"ComposerFormatting\", \"ComposerLayout\", \"ComposerPairs\", \"ComposerProjectFields\"]:\n    source += \"\\n\" + (module / f\"ios/{name}.swift\").read_text()"
         },
         {
           "before": "enum T3ComposerClipboard {",

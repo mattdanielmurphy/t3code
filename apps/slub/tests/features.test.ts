@@ -13,11 +13,13 @@ import {
   resolveImport,
 } from "../scripts/features";
 import { indexOverrides } from "../scripts/overlay";
+import composerPairs from "../composerPairs.ts?raw";
 import composerFocus from "../composerSurfaceFocus.ts?raw";
 import projectFields from "../mobile/projectFieldPresentation.ts?raw";
 
 // Only the staged composers import these helpers. Check the actual names inserted by the overlay.
 it.each([
+  ["apps/web/src/components/ComposerPromptEditorTiptap.tsx", "composerPairs", composerPairs],
   ["apps/web/src/components/chat/ChatComposer.tsx", "composerSurfaceFocus", composerFocus],
   ["apps/mobile/src/native/T3ComposerEditor.ios.tsx", "projectFieldPresentation", projectFields],
 ])("resolves the staged composer helper exports in %s", (path, module, source) => {
