@@ -1,8 +1,17 @@
-import { EnvironmentId, ThreadId } from "@t3tools/contracts";
-import { expect, it, vi } from "vite-plus/test";
+import {
+  AuthSettingsWriteScope,
+  EnvironmentId,
+  ThreadId,
+  VoiceTranscriptionDestination,
+} from "@t3tools/contracts";
+import * as Effect from "effect/Effect";
+import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
+import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { page } from "vite-plus/test/browser";
 import "../../web/src/index.css";
 import { act, render } from "../../web/test/render";
+import { chooseAudioDestination } from "../../web/src/speech/voiceConsent";
 import { ThreadVoiceButton } from "../ThreadVoiceButton";
 
 const mock = vi.hoisted(() => ({
@@ -11,25 +20,63 @@ const mock = vi.hoisted(() => ({
   watch: vi.fn(),
   get: vi.fn(),
   unwatch: vi.fn(),
-  destination: {
-    prepared: { httpBaseUrl: "http://127.0.0.1", environmentId: "mac" },
-    grantId: "grant",
+  mac: {
+    httpBaseUrl: "http://127.0.0.1",
+    environmentId: "mac",
+    target: { _tag: "PrimaryConnectionTarget" },
   },
+  remote: { httpBaseUrl: "https://example.invalid", environmentId: "work" },
+  session: { state: { phase: "idle" } },
+  operate: true,
+  manage: true,
+  supported: true,
+  status: vi.fn(),
+  download: vi.fn(),
+  transcribe: vi.fn(),
+  cloud: vi.fn(),
 }));
 vi.mock("../threadVoiceAudio", () => ({ openCallAudio: mock.open }));
-vi.mock("../../web/src/hooks/useSettings", () => ({ getClientSettings: () => ({}) }));
-vi.mock("../../web/src/speech/voiceConsent", () => ({ bindAudioGrant: () => () => true }));
-vi.mock("../../web/src/speech/useEnvironmentSpeechInput", () => ({
-  useVoiceTranscriptionDestination: () => mock.destination,
+vi.mock("../../web/src/hooks/useSettings", () => ({
+  getClientSettings: () => ({}),
+  useClientSettingsHydrated: () => true,
 }));
+vi.mock("../../web/src/speech/appleSpeech", () => ({ useAppleSpeechLocales: () => ["en-US"] }));
 vi.mock("../../web/src/speech/voiceInputSession", () => ({
-  useRetainedVoiceInputSession: () => ({ state: { phase: "idle" } }),
-  useVoiceInputSessionSnapshot: () => ({ state: { phase: "idle" } }),
+  useRetainedVoiceInputSession: (input: { prepared: unknown; onDevice?: boolean }) =>
+    input.prepared || input.onDevice ? mock.session : null,
+  useVoiceInputSessionSnapshot: () => mock.session,
 }));
 vi.mock("../../web/src/speech/runEnvironmentSpeech", () => ({
-  runEnvironmentSpeech: async () => ({ supported: true, state: "ready", text: "Read the notes" }),
+  runEnvironmentSpeech: Effect.runPromise,
 }));
-vi.mock("../../web/src/state/environments", () => ({ usePrimaryEnvironmentId: () => "mac" }));
+vi.mock("@t3tools/client-runtime/voice-input", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@t3tools/client-runtime/voice-input")>()),
+  getEnvironmentSpeechStatus: mock.status,
+  downloadEnvironmentSpeechModel: mock.download,
+  transcribeEnvironmentPcm: mock.transcribe,
+  transcribeCloudPcm: mock.cloud,
+}));
+vi.mock("../../web/src/state/environments", () => ({
+  usePrimaryEnvironmentId: () => "mac",
+  useEnvironment: (id: string | null) =>
+    id && {
+      label: id,
+      serverConfig: {
+        environment: {
+          capabilities: {
+            voiceTranscription: mock.supported,
+            cloudVoiceTranscription: true,
+          },
+        },
+      },
+    },
+}));
+vi.mock("../../web/src/state/session", () => ({
+  useEnvironmentScope: (_id: string, scope: string) =>
+    scope === AuthSettingsWriteScope ? mock.manage : mock.operate,
+  usePreparedConnection: (id: string | null) =>
+    id === "mac" ? Option.some(mock.mac) : id === "work" ? Option.some(mock.remote) : Option.none(),
+}));
 vi.mock("../../web/src/state/use-orchestration-command", () => ({
   useOrchestrationCommand: () => mock.send,
 }));
@@ -41,12 +88,52 @@ vi.mock("../../web/src/rpc/atomRegistry", () => ({
   appAtomRegistry: { get: mock.get, subscribe: () => mock.unwatch },
 }));
 
-it("a real call panel queues only the spoken turn in its original environment and preserves the draft", async () => {
+const target = { environmentId: EnvironmentId.make("work"), threadId: ThreadId.make("chosen") };
+const button = (name: string) => page.getByRole("button", { name, exact: true });
+const audioKey = "t3code:voice-audio-grant:v1";
+const decodeDestination = Schema.decodeUnknownSync(VoiceTranscriptionDestination);
+const callButton = () => (
+  <ThreadVoiceButton
+    {...target}
+    title="Working notes"
+    runtimeMode="approval-required"
+    interactionMode="plan"
+  />
+);
+
+beforeEach(() => {
+  vi.resetAllMocks();
   vi.stubGlobal("desktopBridge", {});
-  const platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
-  const focused = vi.spyOn(document, "hasFocus").mockReturnValue(true);
-  const target = { environmentId: EnvironmentId.make("work"), threadId: ThreadId.make("chosen") };
-  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  mock.mac = {
+    httpBaseUrl: "http://127.0.0.1",
+    environmentId: "mac",
+    target: { _tag: "PrimaryConnectionTarget" },
+  };
+  mock.operate = mock.manage = mock.supported = true;
+  mock.session.state.phase = "idle";
+  mock.status.mockReturnValue(Effect.succeed({ supported: true, state: "ready" }));
+  mock.transcribe.mockReturnValue(Effect.succeed({ text: "Read the notes" }));
+  mock.open.mockResolvedValue(vi.fn());
+  chooseAudioDestination(
+    decodeDestination({
+      kind: "cloud",
+      environmentId: "mac",
+      provider: "groq",
+    }),
+  );
+});
+
+afterEach(() => {
+  window.localStorage.removeItem(audioKey);
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it("keeps Groq dictation but transcribes the call on this Mac and queues only text in the chosen thread", async () => {
+  const saved = window.localStorage.getItem(audioKey);
+  expect(JSON.parse(saved!).destination.provider).toBe("groq");
   const play = vi.fn();
   mock.open.mockResolvedValue(play);
   mock.send.mockImplementation(async ({ input }) => {
@@ -72,64 +159,284 @@ it("a real call panel queues only the spoken turn in its original environment an
     });
     return { _tag: "Success" };
   });
-  try {
-    await using _screen = await render(
-      <>
-        <textarea aria-label="Draft" defaultValue="do not send this" />
-        <ThreadVoiceButton
-          {...target}
-          title="Working notes"
-          runtimeMode="approval-required"
-          interactionMode="plan"
-        />
-      </>,
+  await using _screen = await render(
+    <>
+      <textarea aria-label="Draft" defaultValue="do not send this" />
+      {callButton()}
+    </>,
+  );
+  await button("Voice call in this thread").click();
+  expect(mock.open).not.toHaveBeenCalled();
+  await expect.element(page.getByText("Working notes")).toBeVisible();
+  await expect.element(button("Start call")).toBeVisible();
+  await page
+    .getByRole("group", { name: "Thread voice call" })
+    .screenshot({ path: "../tmp/mac-call-start.png" });
+  await button("Start call").click();
+  await expect.element(page.getByText("Listening")).toBeVisible();
+  const [signal, frame] = mock.open.mock.calls[0]!;
+  await act(() => {
+    for (let i = 0; i < 6; i++) frame(new Float32Array(800).fill(0.05));
+  });
+  const draft = page.getByLabelText("Draft").element();
+  draft.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  expect(mock.send).not.toHaveBeenCalled();
+  const panel = page.getByRole("group", { name: "Thread voice call" }).element();
+  await act(() => {
+    panel.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  await expect.element(page.getByText("Heard “Read the notes”")).toBeVisible();
+  expect(mock.status).toHaveBeenCalledWith(mock.mac);
+  expect(mock.transcribe).toHaveBeenCalledWith(
+    mock.mac,
+    expect.any(Uint8Array),
+    expect.any(Object),
+    expect.any(Function),
+  );
+  expect(mock.cloud).not.toHaveBeenCalled();
+  expect(mock.send).toHaveBeenCalledTimes(1);
+  expect(mock.send).toHaveBeenCalledWith({
+    environmentId: "work",
+    input: {
+      threadId: "chosen",
+      runtimeMode: "approval-required",
+      interactionMode: "plan",
+      dispatchMode: "queue",
+      message: {
+        messageId: expect.any(String),
+        text: "Read the notes",
+        role: "user",
+        attachments: [],
+      },
+    },
+  });
+  expect(mock.watch).toHaveBeenCalledWith(target);
+  expect(play).toHaveBeenCalledWith(
+    "Open the notes or see the link in the thread.",
+    expect.any(AbortSignal),
+    expect.any(Function),
+  );
+  expect(mock.unwatch).toHaveBeenCalledOnce();
+  await button("Hang up").click();
+  expect(signal.aborted).toBe(true);
+  expect((draft as HTMLTextAreaElement).value).toBe("do not send this");
+  expect(window.localStorage.getItem(audioKey)).toBe(saved);
+});
+
+async function openPanel() {
+  const screen = await render(callButton());
+  await button("Voice call in this thread").click();
+  await expect.element(page.getByText("Working notes")).toBeVisible();
+  return screen;
+}
+
+it.each(["Apple Speech", "another computer", "an offline computer", "this Mac"])(
+  "keeps dictation on %s and checks only the Mac for the call",
+  async (choice) => {
+    chooseAudioDestination(
+      choice === "Apple Speech"
+        ? { kind: "device" }
+        : {
+            kind: "environment",
+            environmentId: EnvironmentId.make(
+              choice === "this Mac" ? "mac" : choice === "another computer" ? "work" : "offline",
+            ),
+          },
     );
-    await button("Voice call in this thread").click();
+    const saved = window.localStorage.getItem(audioKey);
+    await using _screen = await openPanel();
     expect(mock.open).not.toHaveBeenCalled();
-    await expect.element(page.getByText("Working notes")).toBeVisible();
     await button("Start call").click();
     await expect.element(page.getByText("Listening")).toBeVisible();
-    const [signal, frame] = mock.open.mock.calls[0]!;
-    await act(() => {
-      for (let i = 0; i < 6; i++) frame(new Float32Array(800).fill(0.05));
-    });
-    const draft = page.getByLabelText("Draft").element();
-    draft.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    expect(mock.send).not.toHaveBeenCalled();
-    const panel = page.getByRole("group", { name: "Thread voice call" }).element();
-    await act(() => {
-      panel.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
-    });
-    await expect.element(page.getByText("Heard “Read the notes”")).toBeVisible();
-    expect(mock.send).toHaveBeenCalledTimes(1);
-    expect(mock.send).toHaveBeenCalledWith({
-      environmentId: "work",
-      input: {
-        threadId: "chosen",
-        runtimeMode: "approval-required",
-        interactionMode: "plan",
-        dispatchMode: "queue",
-        message: {
-          messageId: expect.any(String),
-          text: "Read the notes",
-          role: "user",
-          attachments: [],
-        },
-      },
-    });
-    expect(mock.watch).toHaveBeenCalledWith(target);
-    expect(play).toHaveBeenCalledWith(
-      "Open the notes or see the link in the thread.",
-      expect.any(AbortSignal),
-      expect.any(Function),
-    );
-    expect(mock.unwatch).toHaveBeenCalledOnce();
+    expect(mock.status).toHaveBeenCalledWith(mock.mac);
     await button("Hang up").click();
-    expect(signal.aborted).toBe(true);
-    expect((draft as HTMLTextAreaElement).value).toBe("do not send this");
-  } finally {
-    platform.mockRestore();
-    focused.mockRestore();
-    vi.unstubAllGlobals();
-  }
+    expect(window.localStorage.getItem(audioKey)).toBe(saved);
+  },
+);
+
+it("respects disabled audio and links to the setting without requesting a microphone", async () => {
+  chooseAudioDestination(null);
+  await using _screen = await openPanel();
+  await expect.element(page.getByText(/Voice input is off/)).toBeVisible();
+  await page
+    .getByRole("group", { name: "Thread voice call" })
+    .screenshot({ path: "../tmp/mac-call-off.png" });
+  expect(
+    page.getByRole("link", { name: "Voice settings" }).element().getAttribute("href"),
+  ).toContain("/settings/voice#voice-transcription-destination");
+  expect(button("Start call").query()).toBeNull();
+  expect(mock.open).not.toHaveBeenCalled();
+});
+
+it.each([
+  [
+    "a remote host",
+    () => {
+      mock.mac.httpBaseUrl = "https://example.invalid";
+    },
+  ],
+  [
+    "a tunnel on localhost",
+    () => {
+      mock.mac.target._tag = "SshConnectionTarget";
+    },
+  ],
+  [
+    "a different environment",
+    () => {
+      mock.mac.environmentId = "work";
+    },
+  ],
+  [
+    "an unavailable speech service",
+    () => {
+      mock.supported = false;
+    },
+  ],
+  [
+    "missing permission to run turns",
+    () => {
+      mock.operate = false;
+    },
+  ],
+  [
+    "active dictation",
+    () => {
+      mock.session.state.phase = "recording";
+    },
+  ],
+] as const)("prevents capture with %s", async (_reason, setup) => {
+  setup();
+  await using _screen = await openPanel();
+  expect(button("Start call").query()).toBeNull();
+  expect(mock.status).not.toHaveBeenCalled();
+  expect(mock.open).not.toHaveBeenCalled();
+});
+
+it("offers a local download for the selected missing model, then waits for a fresh Start call", async () => {
+  const saved = window.localStorage.getItem(audioKey);
+  mock.status.mockReturnValueOnce(
+    Effect.succeed({
+      supported: true,
+      state: "missing-model",
+      modelId: "fixture",
+      model: "Test speech",
+      size: 6_000_000,
+    }),
+  );
+  mock.download.mockReturnValue(
+    Effect.succeed({ models: [{ id: "fixture", state: "installed" }] }),
+  );
+  await using _screen = await openPanel();
+  await button("Start call").click();
+  await expect.element(page.getByText(/Calls need Test speech/)).toBeVisible();
+  await page
+    .getByRole("group", { name: "Thread voice call" })
+    .screenshot({ path: "../tmp/mac-call-download.png" });
+  expect(button("Start call").query()).toBeNull();
+  expect(mock.open).not.toHaveBeenCalled();
+  expect(mock.download).not.toHaveBeenCalled();
+  await button("Download model (6 MB)").click();
+  expect(mock.download).toHaveBeenCalledWith(mock.mac, "fixture");
+  await expect.element(button("Start call")).toBeVisible();
+  expect(mock.open).not.toHaveBeenCalled();
+  await button("Start call").click();
+  await expect.element(page.getByText("Listening")).toBeVisible();
+  expect(window.localStorage.getItem(audioKey)).toBe(saved);
+});
+
+it("does not download without settings permission", async () => {
+  mock.manage = false;
+  mock.status.mockReturnValue(
+    Effect.succeed({ supported: true, state: "missing-model", model: "Test speech" }),
+  );
+  await using _screen = await openPanel();
+  await button("Start call").click();
+  await expect.element(page.getByText(/Ask the Mac’s owner/)).toBeVisible();
+  expect(mock.download).not.toHaveBeenCalled();
+  expect(mock.open).not.toHaveBeenCalled();
+});
+
+it("explains denied Mac microphone access without retrying automatically", async () => {
+  mock.open.mockRejectedValue(new DOMException("denied", "NotAllowedError"));
+  await using _screen = await openPanel();
+  await button("Start call").click();
+  await expect.element(page.getByText(/Privacy & Security → Microphone/)).toBeVisible();
+  await page
+    .getByRole("group", { name: "Thread voice call" })
+    .screenshot({ path: "../tmp/mac-call-permission.png" });
+  expect(mock.open).toHaveBeenCalledTimes(1);
+  expect(mock.open.mock.calls[0]![0].aborted).toBe(true);
+  expect(mock.send).not.toHaveBeenCalled();
+});
+
+it("keeps failed call audio in the local retry queue even with cloud dictation enabled", async () => {
+  mock.transcribe.mockReturnValue(Effect.fail({ _tag: "LocalInferenceFailed" } as const));
+  await using _screen = await openPanel();
+  await button("Start call").click();
+  await expect.element(page.getByText("Listening")).toBeVisible();
+  const [, frame] = mock.open.mock.calls[0]!;
+  await act(() => {
+    for (let i = 0; i < 6; i++) frame(new Float32Array(800).fill(0.05));
+  });
+  await button("Your Turn").click();
+  await button("Retry locally").click();
+  await expect.element(button("Retry locally")).toBeVisible();
+  expect(mock.transcribe.mock.calls.map(([connection]) => connection)).toEqual([
+    mock.mac,
+    mock.mac,
+  ]);
+  expect(mock.cloud).not.toHaveBeenCalled();
+  expect(mock.send).not.toHaveBeenCalled();
+});
+
+it("stops on revocation during local transcription and ignores a late transcript", async () => {
+  const pending = Promise.withResolvers<{ text: string }>();
+  mock.transcribe.mockReturnValue(Effect.promise(() => pending.promise));
+  await using _screen = await openPanel();
+  await button("Start call").click();
+  await expect.element(page.getByText("Listening")).toBeVisible();
+  const [signal, frame, , allowed] = mock.open.mock.calls[0]!;
+  await act(() => {
+    for (let i = 0; i < 6; i++) frame(new Float32Array(800).fill(0.05));
+  });
+  await button("Your Turn").click();
+  expect(mock.transcribe).toHaveBeenCalledOnce();
+  const canSend = mock.transcribe.mock.calls[0]![3];
+  expect(canSend()).toBe(true);
+  await act(() => {
+    chooseAudioDestination(null);
+    expect(canSend()).toBe(false);
+  });
+  await expect.element(page.getByText(/Voice input is off/)).toBeVisible();
+  expect(signal.aborted).toBe(true);
+  expect(allowed()).toBe(false);
+  await act(async () => {
+    pending.resolve({ text: "stale transcript" });
+    await pending.promise;
+    chooseAudioDestination({ kind: "device" });
+  });
+  await expect.element(button("Start call")).toBeVisible();
+  expect(canSend()).toBe(false);
+  expect(mock.open).toHaveBeenCalledOnce();
+  expect(mock.send).not.toHaveBeenCalled();
+  expect(mock.cloud).not.toHaveBeenCalled();
+});
+
+it("ends a call if dictation starts or local permission goes away", async () => {
+  await using screen = await openPanel();
+  await button("Start call").click();
+  await expect.element(page.getByText("Listening")).toBeVisible();
+  mock.session.state.phase = "recording";
+  await screen.rerender(callButton());
+  await expect.element(page.getByText(/Finish dictation/)).toBeVisible();
+  expect(mock.open.mock.calls[0]![0].aborted).toBe(true);
+  mock.session.state.phase = "idle";
+  await screen.rerender(callButton());
+  await button("Start call").click();
+  await expect.element(page.getByText("Listening")).toBeVisible();
+  mock.operate = false;
+  await screen.rerender(callButton());
+  expect(mock.open.mock.calls[1]![0].aborted).toBe(true);
+  expect(button("Start call").query()).toBeNull();
 });

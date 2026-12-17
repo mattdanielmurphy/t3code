@@ -10,17 +10,25 @@ import {
   Volume2Icon,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
+import * as Option from "effect/Option";
 import type { MessageId, OrchestrationV2ThreadShell, ScopedThreadRef } from "@t3tools/contracts";
-import { DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS } from "@t3tools/contracts";
 import {
+  AuthOrchestrationOperateScope,
+  AuthSettingsWriteScope,
+  DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS,
+} from "@t3tools/contracts";
+import {
+  downloadEnvironmentSpeechModel,
   getEnvironmentSpeechStatus,
+  getSpeechModelDownloadOutcome,
   transcribeEnvironmentPcm,
   voiceInputBlocksSubmission,
 } from "@t3tools/client-runtime/voice-input";
 import { Button } from "~/components/ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
 import { Spinner } from "~/components/ui/spinner";
-import { getClientSettings } from "~/hooks/useSettings";
+import { isLoopbackHostname } from "~/environments/primary/target";
+import { getClientSettings, useClientSettingsHydrated } from "~/hooks/useSettings";
 import { isMacPlatform, newMessageId } from "~/lib/utils";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { runEnvironmentSpeech } from "~/speech/runEnvironmentSpeech";
@@ -30,7 +38,8 @@ import {
   useRetainedVoiceInputSession,
   useVoiceInputSessionSnapshot,
 } from "~/speech/voiceInputSession";
-import { usePrimaryEnvironmentId } from "~/state/environments";
+import { useEnvironment, usePrimaryEnvironmentId } from "~/state/environments";
+import { useEnvironmentScope, usePreparedConnection } from "~/state/session";
 import { environmentThreadDetails, threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
@@ -111,22 +120,40 @@ export function ThreadVoiceButton(props: Target) {
 }
 
 function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
+  // Watch dictation for revocation and microphone contention only. Start call is
+  // a separate, one-call opt-in to this Mac, regardless of where dictation goes.
   const destination = useVoiceTranscriptionDestination();
-  const { prepared, grantId } = destination;
-  const primary = usePrimaryEnvironmentId();
+  const { grantId } = destination;
+  const hydrated = useClientSettingsHydrated();
   const session = useRetainedVoiceInputSession(destination);
+  const checking =
+    !hydrated || (!session && (destination.prepared !== null || destination.onDevice));
   const busy = voiceInputBlocksSubmission(useVoiceInputSessionSnapshot(session).state);
+  const primary = usePrimaryEnvironmentId();
+  const connection = Option.getOrNull(usePreparedConnection(primary));
+  const url = connection && URL.parse(connection.httpBaseUrl);
+  const prepared =
+    connection?.environmentId === primary &&
+    connection.target._tag === "PrimaryConnectionTarget" &&
+    url &&
+    (url.protocol === "http:" || url.protocol === "https:") &&
+    isLoopbackHostname(url.hostname)
+      ? connection
+      : null;
+  const supported =
+    useEnvironment(primary)?.serverConfig?.environment.capabilities.voiceTranscription;
+  const canCall = useEnvironmentScope(primary, AuthOrchestrationOperateScope);
+  const canDownload = useEnvironmentScope(primary, AuthSettingsWriteScope);
+  const ready = !checking && !!grantId && !!prepared && supported && canCall && !busy;
   const startTurn = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: false });
   const [status, setStatus] = useState<VoiceState | "Starting" | null>(null);
   const [error, setError] = useState("");
+  const [missing, setMissing] = useState<{ modelId: string; model: string; size: number } | null>(
+    null,
+  );
+  const [downloading, setDownloading] = useState(false);
   const active = useRef<{ call: VoiceCall; stop: AbortController } | null>(null);
   const surface = useRef<HTMLDivElement>(null);
-  const local =
-    prepared &&
-    grantId &&
-    !destination.cloudProvider &&
-    prepared.environmentId === primary &&
-    ["localhost", "127.0.0.1", "[::1]"].includes(new URL(prepared.httpBaseUrl).hostname);
 
   const end = useCallback(() => {
     active.current?.call.close();
@@ -135,7 +162,7 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
   }, []);
   // A cached background ChatView must never retain its microphone or change the destination.
   useLayoutEffect(() => {
-    if (!local || !prepared || !grantId || busy) return;
+    if (!ready) return;
     const leave = () => {
       if (!active.current) return;
       end();
@@ -153,17 +180,39 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
         setStatus(null);
       }
     };
-  }, [end, hangUp, prepared, grantId, busy, local]);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Replacing a connection, grant or session ends the old call even when both are ready.
+  }, [end, hangUp, prepared, grantId, ready, session]);
+
+  async function downloadModel() {
+    if (!ready || !prepared || !missing || !canDownload || downloading) return;
+    setDownloading(true);
+    setError("");
+    try {
+      // Download the selected model only. Never write the speech or dictation settings.
+      const result = await runEnvironmentSpeech(
+        downloadEnvironmentSpeechModel(prepared, missing.modelId),
+      );
+      if (getSpeechModelDownloadOutcome(result, missing.modelId) === "incomplete") {
+        setError("Download incomplete. Try again.");
+        return;
+      }
+      setMissing(null);
+    } catch {
+      setError("Couldn’t download the model. Check your connection and try again.");
+    } finally {
+      setDownloading(false);
+    }
+  }
 
   async function start() {
-    if (active.current || !local || !session || busy) return;
+    if (active.current || !ready || !prepared || !grantId || missing) return;
     const consent = bindAudioGrant(grantId);
     const stop = new AbortController();
     const { signal } = stop;
     const allowed = () =>
       !signal.aborted &&
       consent() &&
-      !voiceInputBlocksSubmission(session.state) &&
+      (!session || !voiceInputBlocksSubmission(session.state)) &&
       !document.hidden &&
       document.hasFocus();
     const fail = (message: string) => {
@@ -221,10 +270,16 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
       const available = await runEnvironmentSpeech(getEnvironmentSpeechStatus(prepared), {
         signal,
       });
-      if (!available.supported || available.state === "missing-model")
-        return fail("Install a local transcription model in Settings → Voice first.");
-      if (available.state !== "ready" || !allowed())
-        return fail("Local speech is busy or unavailable.");
+      if (signal.aborted) return;
+      if (!allowed()) return fail("Voice access changed. Start the call again.");
+      if (!available.supported) return fail("Local transcription is unavailable on this Mac.");
+      if (available.state === "missing-model") {
+        end();
+        setStatus(null);
+        setMissing(available);
+        return;
+      }
+      if (available.state !== "ready") return fail("Local speech is busy or unavailable.");
       speak = await openCallAudio(
         signal,
         (pcm) => call.frame(pcm),
@@ -233,7 +288,11 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
       );
       if (!signal.aborted)
         setStatus({ phase: "Listening", hasSpeech: false, heard: "", retry: false });
-    } catch {
+    } catch (cause) {
+      if (cause instanceof DOMException && cause.name === "NotAllowedError")
+        return fail(
+          "Allow Slub Code in System Settings → Privacy & Security → Microphone, then try again.",
+        );
       fail("Could not start. Check local speech, microphone access and echo cancellation.");
     }
   }
@@ -256,21 +315,44 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
       }}
     >
       <div className="max-h-16 overflow-y-auto font-medium wrap-anywhere">{target.title}</div>
-      {!local || error ? (
+      {checking ? (
+        <p>Checking voice settings…</p>
+      ) : !grantId ? (
         <div role="alert">
-          {error || "Choose this Mac’s local transcription model for calls."}{" "}
+          Voice input is off. Choose a “Transcribe with” option in{" "}
           <Link className="underline" to="/settings/voice" hash="voice-transcription-destination">
             Voice settings
-          </Link>
+          </Link>{" "}
+          to enable it.
         </div>
       ) : busy ? (
         <p>Finish dictation before starting a call.</p>
+      ) : !prepared ? (
+        <p role="alert">Connect to this Mac’s local environment to start a call.</p>
+      ) : !canCall ? (
+        <p role="alert">You need permission to run turns on this Mac to start a call.</p>
+      ) : !supported ? (
+        <p role="alert">Local transcription is unavailable on this Mac.</p>
+      ) : missing ? (
+        <>
+          <p>Calls need {missing.model} on this Mac. Your dictation settings won’t change.</p>
+          {canDownload ? (
+            <Button size="sm" disabled={downloading} onClick={() => void downloadModel()}>
+              {downloading
+                ? "Downloading…"
+                : `Download model (${Math.ceil(missing.size / 1_000_000)} MB)`}
+            </Button>
+          ) : (
+            <p role="alert">Ask the Mac’s owner to download the model.</p>
+          )}
+        </>
       ) : !status ? (
         <p>
-          Pauses send your words to this thread. Audio stays in memory on this Mac. Closing this
-          panel ends the call.
+          Starting a call turns on your microphone. Audio stays in memory on this Mac. Pauses send
+          text to this thread. Close this panel to hang up. Dictation stays unchanged.
         </p>
       ) : null}
+      {ready && error && <p role="alert">{error}</p>}
       {status && (
         <div role="status" className="flex items-center gap-2">
           {state?.phase === "Speaking" ? (
@@ -304,8 +386,8 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        {!status && local && !busy && (
-          <Button size="sm" disabled={!session} onClick={() => void start()}>
+        {!status && ready && !missing && (
+          <Button size="sm" onClick={() => void start()}>
             <PhoneIcon />
             Start call
           </Button>
