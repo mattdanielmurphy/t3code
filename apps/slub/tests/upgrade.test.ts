@@ -1,5 +1,12 @@
 import { expect, it } from "vite-plus/test";
-import { changedOverrides, newestStable, reviewReport } from "../scripts/upgrade";
+import {
+  changedOverrides,
+  newestStable,
+  reviewReport,
+  checkCandidate,
+  resolveStable,
+  reviewedManifest,
+} from "../scripts/upgrade";
 import manifest from "../overrides.json" with { type: "json" };
 
 it("selects only stable version tags and orders versions numerically", () => {
@@ -44,4 +51,84 @@ it("flags upstream changes to the Groq provider files loudly", () => {
   );
   expect(reviewReport(quiet)).not.toContain("GROQ");
   expect(reviewReport([])).toBe("All override bases match the stable tag.");
+});
+
+it("uses only remote stable tags, peels annotated tags and verifies ancestry", () => {
+  const pin = "a".repeat(40);
+  const annotated = "b".repeat(40);
+  const commit = "c".repeat(40);
+  const commands: string[] = [];
+  const read = (...args: string[]) => {
+    commands.push(args.join(" "));
+    switch (args[0]) {
+      case "remote":
+        return "https://github.com/pingdotgg/t3code.git";
+      case "ls-remote":
+        return [
+          pin + "\trefs/tags/v1.0.0",
+          annotated + "\trefs/tags/v1.1.0",
+          commit + "\trefs/tags/v9.0.0-nightly.5",
+        ].join("\n");
+      case "fetch":
+        return "";
+      case "rev-parse":
+        if (args[1] === "HEAD") return "d".repeat(40);
+        if (args[1]!.includes("v1.0.0")) return pin;
+        return args[1]!.includes("^{commit}") ? commit : annotated;
+      case "merge-base":
+        return pin;
+      default:
+        throw new Error("Unexpected Git command");
+    }
+  };
+  expect(resolveStable("v1.0.0", undefined, read)).toMatchObject({ target: "v1.1.0", to: commit });
+  expect(commands.find((line) => line.startsWith("fetch "))).toContain("--no-tags");
+  expect(commands.some((line) => line.startsWith("tag "))).toBe(false);
+  expect(() => resolveStable("v1.0.0", "v9.0.0-nightly.5", read)).toThrow(/stable/);
+  expect(() =>
+    resolveStable("v1.0.0", "v1.0.0", (...args) =>
+      args[0] === "merge-base" ? commit : read(...args),
+    ),
+  ).toThrow(/ancestor/);
+  expect(() =>
+    resolveStable("v1.0.0", undefined, (...args) =>
+      args[0] === "merge-base" ? args[1]! : read(...args),
+    ),
+  ).toThrow(/stale/);
+  expect(resolveStable("v1.0.0", "v1.0.0", read).to).toBe(pin);
+});
+
+it("refuses the old blind apply, live checkout, and candidates without a matching audit", () => {
+  expect(() => checkCandidate(["--apply"], "next", "head")).toThrow(/reviewed/);
+  expect(() => checkCandidate(["--apply", "--accept-overrides"], "next", "head")).toThrow(
+    /reviewed/,
+  );
+  expect(() => checkCandidate(["--apply", "next"], "next", "head", () => "slub")).toThrow(/linked/);
+  const linked = (...args: string[]) => (args[0] === "branch" ? "upgrade/test" : args.join("-"));
+  expect(() => checkCandidate(["--apply", "next"], "next", "head", linked)).toThrow(/audit/);
+  expect(() => checkCandidate(["--accept-overrides", "next"], "next", "head", linked)).toThrow(
+    /audit/,
+  );
+});
+
+it("records merged input hashes only after every exact edit applies, leaving Slub's version alone", () => {
+  const original = {
+    baseTag: "v1.0.0",
+    overrides: [
+      {
+        upstream: "fork.ts",
+        blob: "old",
+        reason: "edited in Slub",
+        edits: [{ before: "x", after: "y" }],
+      },
+    ],
+  };
+  expect(() => reviewedManifest(original, "v1.1.0", () => ({ source: "xx", blob: "new" }))).toThrow(
+    /fork.ts/,
+  );
+  expect(reviewedManifest(original, "v1.1.0", () => ({ source: "x", blob: "merged" }))).toEqual({
+    baseTag: "v1.1.0",
+    overrides: [{ ...original.overrides[0], blob: "merged" }],
+  });
+  expect(original.overrides[0]!.blob).toBe("old");
 });

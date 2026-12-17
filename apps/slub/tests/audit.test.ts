@@ -1,17 +1,18 @@
+// @effect-diagnostics nodeBuiltinImport:off -- Verify actual candidate sources, including staged changes.
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+import { repo } from "../scripts/paths";
 import { expect, it } from "vite-plus/test";
 import {
   type TreeReader,
   classify,
   deterministicCheck,
   exportsName,
-  gitTree,
   parseJudgements,
-  pickTarget,
   renderReport,
 } from "../scripts/audit";
 import { type Feature, featureImports, features } from "../scripts/features";
 import type { Override } from "../scripts/overlay";
-import manifest from "../overrides.json" with { type: "json" };
 
 const feature: Feature = {
   id: "demo",
@@ -119,20 +120,51 @@ it("turns a judged duplicate into a decision line", () => {
   expect(report).toContain("1 duplicate, 0 conflict");
 });
 
-it("targets the newest stable tag, or the newest prerelease when no stable is newer", () => {
-  expect(pickTarget("v0.1.13", ["v0.1.13", "v0.1.14"], "v0.1.15-nightly.1")).toEqual({
-    target: "v0.1.14",
+it("checks dependent edits sequentially and reports an unjudged duplicate review honestly", () => {
+  const checks = deterministicCheck({
+    feature,
+    entries: [
+      {
+        ...entries[0]!,
+        edits: [
+          { before: "old", after: "middle" },
+          { before: "middle", after: "new" },
+        ],
+      },
+    ],
+    imports: [],
+    tree: tree({ pin: { ...pinTree }, next: { ...pinTree } } as never),
+    pin: "pin",
+    target: "next",
   });
-  expect(pickTarget("v0.1.13", ["v0.1.13", "v0.1.12"], "v0.1.14-nightly.1")).toMatchObject({
-    target: "v0.1.14-nightly.1",
+  expect(checks.breaks).toEqual([]);
+  const report = renderReport({
+    pin: "a",
+    target: "b",
+    date: "today",
+    commitCount: 1,
+    releases: [],
+    results: [],
+    judge: "skipped",
   });
+  expect(report).toContain("Duplicate review pending");
+  expect(report).not.toContain("shipped nothing");
 });
 
-it("finds every name Slub imports at the pinned tag (no false conflicts)", () => {
+it("finds every name Slub imports in the integrated fork (including Slub-only modules)", () => {
+  const candidate: TreeReader = {
+    blob: () => null,
+    show: (_, path) => {
+      const file = NodePath.resolve(repo, path);
+      return NodeFS.existsSync(file) && NodeFS.statSync(file).isFile()
+        ? NodeFS.readFileSync(file, "utf8")
+        : null;
+    },
+  };
   const missing = features.flatMap((item) =>
     featureImports(item).flatMap((dep) =>
       dep.names
-        .filter((name) => !exportsName(gitTree, manifest.baseTag, dep.target, name))
+        .filter((name) => !exportsName(candidate, "candidate", dep.target, name))
         .map((name) => `${dep.target}: ${name}`),
     ),
   );

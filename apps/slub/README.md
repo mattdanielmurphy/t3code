@@ -1,13 +1,13 @@
 # Slub Code
 
-An unofficial personal fork based on T3 Code, currently pinned to **v0.1.13**.
+An unofficial personal fork based on T3 Code, with the current pin in [overrides.json](overrides.json).
 It is not affiliated with or maintained by T3 Tools. The green Slub icon, the small
 Slub mark in the sidebar and the built-in Slub theme distinguish it from the
 official app. `bun run icon` redraws the icon files (it needs Chrome and the
 shared stamp drawing in `~/projects/pages/site/muzak-icon-stamp`).
 
-All maintained fork files live here. Upstream source files remain unchanged;
-the workspace lockfile is the only permitted change outside `apps/slub`.
+The fork includes both this overlay and direct edits in the web, server, desktop,
+mobile and shared packages. Review both kinds of changes during upgrades.
 The build imports upstream's Vite and desktop bundler configurations, redirects
 the few replaced modules, and applies checked, exact source edits to the rest.
 It does not copy the web application into this package.
@@ -244,37 +244,54 @@ unknown Groq setting when it later saves settings, so switch to Slub after impor
 
 ## Weekly stable upgrade
 
-Nothing is scheduled. Once a week, run the overlap audit above, then inspect the
-newest stable tag from the repository root:
+The Slub Code project task **Upgrade Slub Code to the latest stable T3 Code**
+runs Mondays at 08:00 Alberta Time (14:00 UTC), starting December 21, 2026.
+Use this one task. Record each attempt in [the upgrade log](audits/weekly.md)
+and the existing Weekly stable upgrade entry in the local ai-os request ledger.
 
-```sh
-bun apps/slub/scripts/upgrade.ts
-```
-
-The command fetches upstream tags, excludes prereleases, and compares every
-override's recorded blob with the newest stable tag. Groq-related source
-changes receive an additional prominent review warning. The current pin and
-all audited source hashes live in `overrides.json`.
-
-To merge the stable tag into a clean `slub` branch and run installation,
-typecheck, focused tests, and the complete Slub build:
-
-```sh
-bun apps/slub/scripts/upgrade.ts --apply
-```
-
-Changed overrides require a source audit. Inspect each reported file against
-its recorded blob, update any replacement or source edit, and commit those
-repairs. Only after reviewing them, run:
-
-```sh
-bun apps/slub/scripts/upgrade.ts --apply --accept-overrides
-```
-
-That records the accepted hashes and new pin. Inspect the resulting diff, run
-the isolated smoke test, commit the audited upgrade, and push only to origin.
-If a source edit no longer matches exactly once, the build fails with the
-affected upstream path. Never resolve that by editing the upstream file.
+1. Start in `/Users/matt/projects/slub-code`, even if the scheduler supplied another
+   checkout. Inspect active threads, the log, `git status -sb`, `git worktree list`
+   and `git branch --list 'upgrade/*'`. Coordinate with the owner of an active
+   candidate. Resume unfinished work in its existing worktree. Never reset,
+   clean, stash or interrupt another session.
+2. Verify the live branch is `slub` and fetch `git fetch --no-tags origin slub`.
+   Compare live and origin commits and pins. Run `bun apps/slub/scripts/upgrade.ts`
+   from the root. It verifies the remote pin and release ancestry, using only
+   stable vX.Y.Z tags advertised by pingdotgg/t3code. Check the corresponding
+   GitHub release is published and stable. When both trees already contain the
+   current pin and release commit, log the date and both tags and stop quietly.
+3. Create a clean linked worktree on a new `upgrade/` branch at current
+   `origin/slub`. Do not use the self-updater's checkout. Rerun the same
+   command there. Exit 2 means review is required. Read the printed report
+   under the worktree's Git directory. It checks a merge preview including
+   Slub-only files and direct edits. Review the release notes, overlapping
+   features and changed sources manually, including Groq, long recordings,
+   the iOS composer, authentication, storage and the private relay. A skipped
+   duplicate check leaves that decision open.
+4. Set `release` to the full upstream commit printed by that audit. Run
+   `bun apps/slub/scripts/upgrade.ts --apply "$release"` in the candidate.
+   This starts a merge without committing or updating the pin. Resolve and
+   stage conflicts and port broken overrides. Preserve Slub behavior and data.
+   Inspect replacements and exact edits against the actual merged inputs.
+   Link the owner's ignored relay settings as in `scripts/self-update.sh`
+   without printing or copying secrets.
+5. After review, run `bun apps/slub/scripts/upgrade.ts --accept-overrides "$release"`.
+   This validates staged sources before changing the candidate pin and hashes.
+   Slub's package version stays independent. The command runs `vp i` at the
+   root, then these checks from `apps/slub`. If a check fails, repair the
+   candidate and rerun the checks directly, starting with `bun run features`,
+   `bun run typecheck`, `bun run test --testTimeout=60000`, `bun run build` and `bun run smoke`.
+   Exercise changed features, including staged mobile sources and isolated
+   app data. Inspect the diff, scan for secrets and commit the verified merge.
+   If origin advanced, integrate the new work and repeat verification first.
+6. Fast-forward the live branch only when safe and push only to `origin/slub`.
+   Fetch it back, verify `git merge-base --is-ancestor "$release" origin/slub`
+   and inspect `git show origin/slub:apps/slub/overrides.json` for the new pin.
+   Use the [personal updater](#automatic-updates-from-your-local-branch) and
+   check the installed commit stamp. Never force a restart, interrupt a turn
+   or publish a release. Log fetched, merged, remote and installed states
+   separately. If blocked, keep the candidate, record its path, checks and
+   next step, and leave the working version intact.
 
 ## Feature list and upstream overlap audit
 
@@ -293,12 +310,12 @@ needs a feature in `features.json` (or a new feature) before the tests pass.
 Before the weekly upgrade, run the overlap audit from `apps/slub`:
 
 ```sh
-bun run audit                      # pin → newest stable tag (newest prerelease if no stable is newer)
-bun run audit -- --target v0.1.15  # a specific tag
+bun run audit                      # pin → newest stable upstream tag
+bun run audit -- --target v0.1.16  # a published stable tag at or after the pin
 bun run audit -- --no-ai           # git checks only, no Claude call
 ```
 
-It fetches upstream tags, reads release notes (`gh release view`) and commits between
+It fetches the selected upstream refs, reads stable release notes (`gh release view`) and commits between
 the pin and the target, then reports each feature as one of:
 
 - **duplicate**: T3 now ships the same capability. The report gives a
@@ -311,8 +328,8 @@ the pin and the target, then reports each feature as one of:
 The conflict checks are plain git. Only the duplicate (and "same behaviour, different
 direction") judgement asks Claude (`claude -p`, Sonnet, no tools), from the commit list,
 release notes and the commits that touch each feature. The report is saved in
-`audits/<date>-<pin>-to-<target>.md`; the command exits 2 when a duplicate or a
-must-fix conflict needs a decision. It never moves the pin, merges, or edits source.
+`audits/<date>-<pin>-to-<target>.md`; the command exits 2 for Git conflicts, duplicates or
+must-fix changes. The upgrade command runs the Git checks without an AI call. It never moves the pin, merges, or edits source.
 [First report](audits/2026-11-28-v0.1.13-to-v0.1.14-nightly.20261128.5413.md).
 
 ## Override inventory

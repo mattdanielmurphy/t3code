@@ -14,7 +14,7 @@ import {
   overrides,
 } from "./features.ts";
 import { repo, slub } from "./paths.ts";
-import { newestStable } from "./upgrade.ts";
+import { auditIdentity, blobs, mergePreview, resolveStable } from "./upgrade.ts";
 
 /**
  * Upstream overlap check. Reports, for every Slub feature, whether T3 changes between the pin and a
@@ -118,9 +118,13 @@ export function deterministicCheck(input: {
         );
       continue;
     }
-    const source = tree.show(target, upstream) ?? "";
+    let source = tree.show(target, upstream) ?? "";
     const failed = (entry.edits ?? [])
-      .map((edit, index) => ({ index, found: count(source, edit.before) }))
+      .map((edit, index) => {
+        const found = count(source, edit.before);
+        if (found === 1) source = source.replace(edit.before, edit.after);
+        return { index, found };
+      })
       .filter((item) => item.found !== 1);
     for (const item of failed)
       breaks.push(
@@ -254,10 +258,11 @@ export function renderReport(input: {
   if (input.judge !== "claude")
     lines.push(
       "",
-      `Duplicate check not run (${input.judge}); duplicates below are unjudged. Re-run without --no-ai.`,
+      `Duplicate check not run (${input.judge}); review the related changes manually.`,
     );
   lines.push("", "## Decisions for you", "");
-  if (!duplicates.length) lines.push("None: T3 shipped nothing that duplicates a Slub feature.");
+  if (!duplicates.length)
+    lines.push(input.judge === "claude" ? "No duplicate identified." : "Duplicate review pending.");
   for (const result of duplicates) {
     const j = result.judgement!;
     lines.push(
@@ -319,37 +324,51 @@ function run(
     if (options.allowFail) return null;
     throw new Error(`${command} ${args.join(" ")} failed: ${result.stderr?.trim()}`);
   }
-  return result.stdout.trim();
+  return result.stdout;
 }
 
-function memo(read: (rev: string, path: string) => string | null) {
-  const cache = new Map<string, string | null>();
-  return (rev: string, path: string) => {
-    const key = `${rev}:${path}`;
-    if (!cache.has(key)) cache.set(key, read(rev, path));
-    return cache.get(key)!;
+// Reading hundreds of modules through separate git show calls exceeds the test
+// timeout on macOS. Read only the audited sources, following barrel exports in batches.
+export function auditTree(head: string, tree: string): TreeReader {
+  const base = blobs(head);
+  const merged = tree === head ? base : blobs(tree);
+  const contents = new Map<string, string>();
+  const paths = new Set([
+    ...overrides.map((entry) => entry.upstream),
+    ...features.flatMap((feature) => featureImports(feature).map((dep) => dep.target)),
+  ]);
+  while (paths.size) {
+    const batch = [...paths].filter((path) => merged.has(path) && !contents.has(path));
+    paths.clear();
+    if (!batch.length) break;
+    const output = NodeChildProcess.execFileSync("git", ["cat-file", "--batch"], {
+      cwd: repo,
+      input: batch.map((path) => merged.get(path)).join("\n") + "\n",
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    let offset = 0;
+    for (const path of batch) {
+      const headerEnd = output.indexOf(10, offset);
+      const [oid, kind, size] = output.toString("utf8", offset, headerEnd).split(" ");
+      if (kind !== "blob" || oid !== merged.get(path)) throw new Error(`Cannot read ${path}`);
+      offset = headerEnd + 1;
+      const source = output.toString("utf8", offset, offset + Number(size));
+      offset += Number(size) + 1;
+      contents.set(path, source);
+      for (const match of source.matchAll(/export\s+\*\s+from\s+["']([^"']+)["']/g)) {
+        const child = NodePath.posix.join(
+          NodePath.posix.dirname(path),
+          match[1]!.replace(/\.js$/, ""),
+        );
+        for (const file of [child, child + ".ts", child + ".tsx", child + "/index.ts"])
+          paths.add(file);
+      }
+    }
+  }
+  return {
+    blob: (rev, path) => (rev === head ? base : merged).get(path) ?? null,
+    show: (rev, path) => (rev === tree ? (contents.get(path) ?? null) : null),
   };
-}
-
-export const gitTree: TreeReader = {
-  blob: memo(
-    (rev, path) =>
-      run("git", ["rev-parse", "--verify", "--quiet", `${rev}:${path}`], { allowFail: true }) ||
-      null,
-  ),
-  show: memo((rev, path) => run("git", ["show", `${rev}:${path}`], { allowFail: true })),
-};
-
-/** Newest stable tag after the pin; when there is none yet, the newest release of any kind. */
-export function pickTarget(pin: string, tags: string[], newestRelease: string | null) {
-  const stable = newestStable(tags);
-  if (stable && stable !== pin && newestStable([stable, pin]) === stable) return { target: stable };
-  if (newestRelease && newestRelease !== pin)
-    return {
-      target: newestRelease,
-      note: `No stable T3 release is newer than ${pin} yet, so this checks the newest prerelease; the weekly pin only moves to a stable tag.`,
-    };
-  return { target: pin, note: `${pin} is still the newest T3 release.` };
 }
 
 function argValue(name: string) {
@@ -358,43 +377,20 @@ function argValue(name: string) {
 }
 
 function main() {
-  const pin = manifest.baseTag;
-  if (!process.argv.includes("--no-fetch")) run("git", ["fetch", "upstream", "--tags", "--quiet"]);
-  const tags = (run("git", ["tag", "--list", "v*"]) ?? "").split("\n");
-  const newestRelease =
-    run(
-      "gh",
-      [
-        "release",
-        "list",
-        "-R",
-        "pingdotgg/t3code",
-        "--limit",
-        "1",
-        "--json",
-        "tagName",
-        "-q",
-        ".[0].tagName",
-      ],
-      {
-        allowFail: true,
-      },
-    ) ||
-    run("git", ["tag", "--list", "v*", "--sort=-creatordate"])?.split("\n")[0] ||
-    null;
-  const picked = argValue("--target")
-    ? { target: argValue("--target")! }
-    : pickTarget(pin, tags, newestRelease);
-  const { target } = picked;
-  const range = `${pin}..${target}`;
+  const { pin, target, from, to, head, tags } = resolveStable(
+    manifest.baseTag,
+    argValue("--target"),
+  );
+  const { tree, conflicts } = mergePreview(to);
+  const range = `${from}..${to}`;
+  const history = (run("git", ["log", "--format=%H", range]) ?? "").split("\n");
   const commits = (run("git", ["log", "--no-merges", "--format=%h %s", range]) ?? "")
     .split("\n")
     .filter(Boolean);
-  const releases = (
-    run("git", ["tag", "--merged", target, "--no-merged", pin, "--list", "v*"]) ?? ""
-  )
-    .split("\n")
-    .filter(Boolean);
+  const included = new Set(history);
+  const releases = [...tags]
+    .filter(([tag, sha]) => (tag === target && tag !== pin) || included.has(sha))
+    .map(([tag]) => tag);
   const prNumbers = new Set(
     commits.flatMap((line) => [...line.matchAll(/#(\d+)/g)].map((m) => m[1])),
   );
@@ -414,17 +410,34 @@ function main() {
     }
   }
 
+  const gitTree = auditTree(head, tree);
+  const commitsByPath = new Map<string, string[]>();
+  const changes =
+    run("git", [
+      "log",
+      "--no-merges",
+      "--no-renames",
+      "--format=%x00%h %s",
+      "--name-only",
+      range,
+    ]) ?? "";
+  for (const chunk of changes.split("\0")) {
+    const [title, ...files] = chunk.split("\n");
+    if (!title) continue;
+    for (const file of files) {
+      if (!file) continue;
+      const matches = commitsByPath.get(file) ?? [];
+      matches.push(title);
+      commitsByPath.set(file, matches);
+    }
+  }
   const items = features.map((feature) => {
     const imports = featureImports(feature);
     // Translations and shared imports change in most commits; matching on them would bury the signal.
     const paths = [...feature.upstream, ...(feature.alsoTouches ?? [])].filter(
       (path) => !path.includes("/i18n/translations/"),
     );
-    const byPath = paths.length
-      ? (run("git", ["log", "--no-merges", "--format=%h %s", range, "--", ...paths]) ?? "")
-          .split("\n")
-          .filter(Boolean)
-      : [];
+    const byPath = paths.flatMap((path) => commitsByPath.get(path) ?? []);
     const words = feature.keywords.map(
       (word) =>
         new RegExp(`(^|[^\\w])${word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^\\w]|$)`, "i"),
@@ -436,8 +449,8 @@ function main() {
       entries: overrides,
       imports,
       tree: gitTree,
-      pin,
-      target,
+      pin: head,
+      target: tree,
     });
     return { feature, related, checks };
   });
@@ -483,7 +496,7 @@ function main() {
   const report = renderReport({
     pin,
     target,
-    targetNote: picked.note,
+    targetNote: auditIdentity(head, to),
     date,
     commitCount: commits.length,
     releases,
@@ -493,10 +506,30 @@ function main() {
   const out =
     argValue("--out") ?? NodePath.resolve(slub, "audits", `${date}-${pin}-to-${target}.md`);
   NodeFS.mkdirSync(NodePath.dirname(out), { recursive: true });
-  NodeFS.writeFileSync(out, report);
-  console.log(report);
+  const direct = (run("git", ["diff", "--name-only", from, head, "--", ".", ":!apps/slub"]) ?? "")
+    .split("\n")
+    .filter(Boolean);
+  const upstream = new Set((run("git", ["diff", "--name-only", from, to]) ?? "").split("\n"));
+  const touched = direct.filter((path) => upstream.has(path));
+  const sections = [
+    report,
+    "## Merge preview",
+    "",
+    "Checks use the proposed merge tree, including Slub source changes. Conflicted paths need review after resolution.",
+    "",
+    `${conflicts.length} Git conflicts`,
+    "",
+    ...conflicts.map((path) => `- \`${path}\``),
+    "",
+    `${touched.length} of ${direct.length} paths changed outside apps/slub also changed upstream`,
+    "",
+    ...touched.map((path) => `- \`${path}\``),
+    "",
+  ].join("\n");
+  NodeFS.writeFileSync(out, sections);
+  console.log(sections);
   console.log(`Report saved to ${NodePath.relative(repo, out)}`);
-  if (results.some((r) => r.severity === "breaks" || r.verdict === "duplicate"))
+  if (conflicts.length || results.some((r) => r.severity === "breaks" || r.verdict === "duplicate"))
     process.exitCode = 2;
 }
 
