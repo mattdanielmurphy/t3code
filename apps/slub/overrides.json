@@ -537,7 +537,7 @@
     {
       "upstream": "packages/shared/src/themePalettes.ts",
       "blob": "00a6a9ac44e6fff81ab20ad228b6b20ce593b3f6",
-      "reason": "Built-in Slub theme in the icon's green and straw",
+      "reason": "Neutral Slub theme for the shell and projectless conversations",
       "edits": [
         {
           "before": "export const BUILT_IN_THEME_IDS = [\"t3-chat\",",
@@ -3296,19 +3296,15 @@
         },
         {
           "before": "                  \"relative transition-opacity duration-150\",\n                  composerSendHeld && \"opacity-65\",",
-          "after": "                  \"relative transition-opacity duration-150\",\n                  // Match the Send width plus the footer inset and its reserved Save slot.\n                  composerAttachButton && !dictationTakesFooter && \"min-h-8 pe-20 sm:pe-19\",\n                  composerSendHeld && \"opacity-65\","
+          "after": "                  \"relative transition-opacity duration-150\",\n                  // Match the Send width plus the footer inset and its reserved Save slot.\n                  !dictationTakesFooter && (composerAttachButton\n                    ? \"min-h-8 pe-20 sm:pe-19\"\n                    : canOperateThread && !activePendingProgress && prompt.trim() && \"min-h-8 pe-10\"),\n                  composerSendHeld && \"opacity-65\","
         },
         {
           "before": "                </ComposerContextActionsContext>\n                {showMobilePendingAnswerActions ? (",
-          "after": "                </ComposerContextActionsContext>\n                {composerAttachButton && !dictationTakesFooter ? (\n                  <div className=\"absolute -end-2 top-0 flex h-8 w-10 items-center justify-center\">\n                    {composerAttachButton}\n                  </div>\n                ) : null}\n                {showMobilePendingAnswerActions ? ("
+          "after": "                </ComposerContextActionsContext>\n                {composerAttachButton && !dictationTakesFooter ? (\n                  <div className=\"absolute -end-2 top-0 flex h-8 w-10 items-center justify-center\">\n                    {composerAttachButton}\n                  </div>\n                ) : null}\n                {canOperateThread && !isComposerCollapsedMobile && !activePendingProgress && !dictationTakesFooter ? (\n                  <AmbiguityReview\n                    key={composerDraftTargetKey}\n                    draft={prompt}\n                    environmentId={environmentId}\n                    besideAttachment={Boolean(composerAttachButton)}\n                    apply={(start, end, replacement, excerpt) =>\n                      applyPromptReplacementStable(start, end, replacement, { expectedText: excerpt })\n                    }\n                  />\n                ) : null}\n                {showMobilePendingAnswerActions ? ("
         },
         {
           "before": "import { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\n",
           "after": "import { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\nimport { AmbiguityReview } from \"../../../../slub/AmbiguityReview\";\n"
-        },
-        {
-          "before": "            <ComposerPromptLengthValidation\n",
-          "after": "            {canOperateThread && !isComposerCollapsedMobile && !activePendingProgress ? (\n              <AmbiguityReview\n                key={composerDraftTargetKey}\n                draft={prompt}\n                environmentId={environmentId}\n                showWhenUnavailable={compactDesktopComposer}\n                apply={(start, end, replacement, excerpt) =>\n                  applyPromptReplacementStable(start, end, replacement, { expectedText: excerpt })\n                }\n              />\n            ) : null}\n            <ComposerPromptLengthValidation\n"
         },
         {
           "before": "  const prompt = composerDraft.prompt;\n",
@@ -5436,6 +5432,26 @@
         {
           "before": "    const heldSendItems = composerSendHeld\n      ? [\n          heldComposerSendBannerItem(\n            { draftTarget: composerDraftTarget, onCancel: cancelHeldSendStable },\n            messages,\n          ),\n        ]\n      : [];\n",
           "after": "    const heldSendItems = [\n      ...typingHoldBannerItems(routeThreadKey, slubTypingHold, messages),\n      ...(composerSendHeld\n        ? [\n            heldComposerSendBannerItem(\n              { draftTarget: composerDraftTarget, onCancel: cancelHeldSendStable },\n              messages,\n            ),\n          ]\n        : []),\n    ];\n"
+        },
+        {
+          "before": "import { useTheme } from \"../hooks/useTheme\";",
+          "after": "import { useTheme } from \"../hooks/useTheme\";\nimport { resolveThemeHalf } from \"../themePalette\";\nimport { threadIconAtom, useThreadStyle } from \"../../../slub/threadStyle\";"
+        },
+        {
+          "before": "  const { resolvedTheme } = useTheme();",
+          "after": "  const { theme, themeHalves, resolvedTheme } = useTheme();"
+        },
+        {
+          "before": "  const canAutoBalanceEnvironments = hasMultipleEnvironments && !activeProjectIsScratch;",
+          "after": "  const canAutoBalanceEnvironments = hasMultipleEnvironments && !activeProjectIsScratch;\n  const colorProject = !activeProjectIsScratch && resolveThemeHalf(theme, themeHalves, resolvedTheme) === \"slub\"\n    ? activeProject : null;\n  const threadStyle = useThreadStyle(colorProject, resolvedTheme, useAtomValue(threadIconAtom(colorProject)));"
+        },
+        {
+          "before": "              {...conversationArea}\n",
+          "after": "              {...conversationArea}\n              style={threadStyle}\n"
+        },
+        {
+          "before": "              data-chat-composer-overlay=\"true\"\n",
+          "after": "              data-chat-composer-overlay=\"true\"\n              style={threadStyle}\n"
         }
       ]
     },
@@ -6845,6 +6861,18 @@
         {
           "before": "  readonly onNativePasteImages: (uris: ReadonlyArray<string>) => Promise<boolean>;",
           "after": "  readonly onNativePasteImages: (\n    uris: ReadonlyArray<string>,\n    insertion?: import(\"../../state/use-composer-drafts\").ComposerDraftInsertion,\n  ) => Promise<boolean>;"
+        },
+        {
+          "before": "import { ChildThreadApprovals } from \"./ChildThreadApprovals\";",
+          "after": "import { ThreadColors } from \"../../slub/ThreadColors\";\nimport { ChildThreadApprovals } from \"./ChildThreadApprovals\";"
+        },
+        {
+          "before": "    <ThreadDetailBody\n",
+          "after": "    <ThreadColors thread={props.selectedThread}>\n    <ThreadDetailBody\n"
+        },
+        {
+          "before": "      setStatusRequests={setStatusRequests}\n    />",
+          "after": "      setStatusRequests={setStatusRequests}\n    />\n    </ThreadColors>"
         }
       ]
     },
@@ -7933,6 +7961,28 @@
         {
           "before": "return { importedCount, skippedCount } satisfies AgentSessionImportResult;",
           "after": "return { importedCount, skippedCount, ...(skippedCount ? { skippedByReason } : {}) } satisfies AgentSessionImportResult;"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/settings/appearance/AppearancePreferencesProvider.tsx",
+      "blob": "6ce7bfd673491096c239d7a80b92b52656f76c38",
+      "reason": "Scope native and Uniwind project colors to the conversation only",
+      "edits": [
+        {
+          "before": "const AppearancePreferencesContext = createContext",
+          "after": "export const AppearancePreferencesContext = createContext"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/lib/mobileThemeVariables.ts",
+      "blob": "48f697d54556384edf90ee63dde44a4312a9a616",
+      "reason": "Use the Slub overlay for the default palette even when generated upstream defaults are present",
+      "edits": [
+        {
+          "before": "  const variables = usesDefaultPalette\n    ? defaults[appearance]\n    : getMobileThemeVariables(themeId, appearance);",
+          "after": "  const variables = themeId === \"material-you\"\n    ? defaults[appearance]\n    : getMobileThemeVariables(themeId, appearance);"
         }
       ]
     }

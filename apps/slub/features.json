@@ -46,7 +46,7 @@
     {
       "id": "ambiguity-review",
       "name": "Draft wording check",
-      "summary": "Check wording reads the whole draft and offers two ways to clarify a single consequential ambiguity. The quoted phrase is underlined. The draft changes only when you pick a reading.",
+      "summary": "The Check wording icon appears beside Attach for a nonempty draft. It reads the whole draft and offers two ways to clarify a single consequential ambiguity. The quoted phrase is underlined. The draft changes only when you pick a reading.",
       "area": "Web and desktop composer",
       "files": ["AmbiguityReview.tsx", "ambiguityCheck.ts", "ambiguityCheckServer.ts"],
       "upstream": [
@@ -333,7 +333,7 @@
     {
       "id": "unofficial-branding",
       "name": "Unofficial Slub name and icon",
-      "summary": "Shows the app as \"Slub Code\" with its own macOS app ID and the green Slub icon (a thread with a slub in it, in the stamp style shared with Mattinee and Muzak), so it never looks like the official app. Chat timeline rows for built-in tools and newly created threads use action icons. A built-in Slub theme in the icon's green and straw (light and dark) is picked on first launch. In it, your own message bubbles are Mattinee's pale green.",
+      "summary": "Shows the app as \"Slub Code\" with its own macOS app ID and the green Slub icon (a thread with a slub in it, in the stamp style shared with Mattinee and Muzak), so it never looks like the official app. Chat timeline rows for built-in tools and newly created threads use action icons. The default Slub theme keeps the shell neutral in light and dark. A conversation picks up its project icon color on the canvas, composer, messages and actions. Shared house glyphs use the project's monogram color.",
       "area": "App name, wordmark, icon, theme, desktop identity",
       "files": [
         "overrides/T3Wordmark.tsx",
@@ -342,6 +342,9 @@
         "assets/icon.png",
         "assets/icon-small.png",
         "slubTheme.ts",
+        "projectThread.ts",
+        "threadStyle.ts",
+        "mobile/ThreadColors.tsx",
         "scripts/branding.ts"
       ],
       "upstream": [
@@ -351,6 +354,10 @@
         "apps/web/src/components/chat/TimelineToolActivityIcon.tsx",
         "apps/web/src/components/chat/V2LifecycleRow.tsx",
         "packages/shared/src/themePalettes.ts",
+        "apps/web/src/components/ChatView.tsx",
+        "apps/mobile/src/features/threads/ThreadDetailScreen.tsx",
+        "apps/mobile/src/features/settings/appearance/AppearancePreferencesProvider.tsx",
+        "apps/mobile/src/lib/mobileThemeVariables.ts",
         "apps/desktop/src/app/DesktopEnvironment.ts",
         "apps/server/src/cloud/bootService.ts",
         "apps/server/src/serviceLauncher.ts"

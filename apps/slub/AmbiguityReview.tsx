@@ -5,6 +5,7 @@ import { LoaderCircleIcon, SpellCheckIcon } from "lucide-react";
 import { useState } from "react";
 import { appAtomRegistry } from "../web/src/rpc/atomRegistry";
 import { serverEnvironment } from "../web/src/state/server";
+import { SharedTooltipTrigger } from "../web/src/components/ui/shared-tooltip";
 import { Button } from "../web/src/components/ui/button";
 import {
   AMBIGUITY_PROMPT_LIMIT,
@@ -25,12 +26,12 @@ export function AmbiguityReview({
   draft,
   environmentId,
   apply,
-  showWhenUnavailable = false,
+  besideAttachment,
 }: {
   readonly draft: string;
   readonly environmentId: EnvironmentId;
   readonly apply: (start: number, end: number, replacement: string, excerpt: string) => boolean;
-  readonly showWhenUnavailable?: boolean;
+  readonly besideAttachment: boolean;
 }) {
   const gt = useGT();
   const [pending, setPending] = useState<string | null>(null);
@@ -39,7 +40,7 @@ export function AmbiguityReview({
   );
   const result = review?.draft === draft ? review.result : null;
   const canCheck = draft.trim().length > 0 && draft.length <= AMBIGUITY_PROMPT_LIMIT;
-  if (!canCheck && !showWhenUnavailable) return null;
+  if (!canCheck) return null;
 
   const check = async () => {
     setReview(null);
@@ -71,27 +72,42 @@ export function AmbiguityReview({
           ? gt("No wording stood out as ambiguous.")
           : null;
   return (
-    <span className="block px-3 pb-1 text-xs">
-      <Button
-        type="button"
-        size="xs"
-        variant="ghost-muted"
-        title={gt("Send this draft to your configured model to look for ambiguity")}
-        disabled={!canCheck || pending !== null}
-        onClick={() => void check()}
+    <>
+      <span
+        className={
+          besideAttachment
+            ? "absolute end-8 top-0 flex size-8 items-center justify-center"
+            : "absolute -end-2 top-0 flex h-8 w-10 items-center justify-center"
+        }
       >
-        {pending === draft ? (
-          <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
-        ) : (
-          <SpellCheckIcon aria-hidden="true" />
-        )}
-        {pending === draft ? gt("Checking wording…") : gt("Check wording")}
-      </Button>
-      <span role="status" className="ms-2 text-muted-foreground">
-        {message}
+        <SharedTooltipTrigger
+          label={gt("Check wording for ambiguity with your configured model")}
+          render={
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label={pending === draft ? gt("Checking wording…") : gt("Check wording")}
+              disabled={pending !== null}
+              onPointerDown={(event) => event.preventDefault()}
+              onClick={() => void check()}
+            />
+          }
+        >
+          {pending === draft ? (
+            <LoaderCircleIcon className="animate-spin" aria-hidden="true" />
+          ) : (
+            <SpellCheckIcon aria-hidden="true" />
+          )}
+        </SharedTooltipTrigger>
       </span>
+      {message ? (
+        <span role="status" className="block pt-1 text-xs text-muted-foreground">
+          {message}
+        </span>
+      ) : null}
       {flag ? (
-        <span className="block px-2 pb-1">
+        <span className="block pb-1 text-xs break-words">
           <span className="block py-1">
             {gt("What did you mean by")}{" "}
             <span className="font-medium underline decoration-wavy underline-offset-4">
@@ -123,6 +139,6 @@ export function AmbiguityReview({
           </span>
         </span>
       ) : null}
-    </span>
+    </>
   );
 }

@@ -46,7 +46,7 @@ it.each([
 ])(
   "the paperclip aligns above Save as draft at $width px (projectless: $projectless)",
   async ({ width, projectless }) => {
-    const thread = threadWithHistory("attach-placement", 1);
+    const thread = threadWithHistory(`attach-placement-${width}-${projectless}`, 1);
     const scratchProject = ProjectId.make("scratch");
     using _environment = installFakeEnvironment([thread], {
       acceptCommands: true,
@@ -108,15 +108,27 @@ it.each([
       ).toBeTruthy();
     }
 
+    const wording = page.getByRole("button", { name: "Check wording" });
     expectAligned();
+    expect(wording.query()).toBeNull();
+    const initialHeight = editor.element().closest("form")!.getBoundingClientRect().height;
     await userEvent.click(editor);
+    await userEvent.keyboard("draft");
+    await expect.element(wording).toBeVisible();
+    const w = wording.element().getBoundingClientRect();
+    const a = attach.element().getBoundingClientRect();
+    expect(w.right).toBeLessThanOrEqual(a.left);
+    expect(w.top).toBeCloseTo(a.top, 0);
+    expect(w.left).toBeGreaterThanOrEqual(editor.element().getBoundingClientRect().right);
+    expect(wording.element().textContent).toBe("");
+    expect(editor.element().closest("form")!.getBoundingClientRect().height).toBe(initialHeight);
     await userEvent.keyboard("hello{Shift>}{Enter}{/Shift}second line");
     await expect.element(save).toBeVisible();
     await vi.waitFor(expectAligned);
   },
 );
 
-it("focuses the prompt from empty space beside Check wording and in the footer", async () => {
+it("focuses the prompt from empty space near the editor and in the footer", async () => {
   const thread = threadWithHistory("composer-focus", 1);
   using _environment = installFakeEnvironment([thread], { acceptCommands: true });
   __setClientSettingsForTests({
@@ -130,17 +142,22 @@ it("focuses the prompt from empty space beside Check wording and in the footer",
   await page.viewport(1280, 900);
   await using _app = await render(<AppRoot router={router} />, { router: false });
   const editor = page.getByTestId("composer-editor");
-  const wording = page.getByRole("button", { name: "Check wording" });
-  await expect.element(wording).toBeVisible();
+  await expect.element(editor).toBeVisible();
   const input = editor.element() as HTMLElement;
   const surface = input.closest<HTMLElement>("[data-chat-composer-main-surface]")!;
   const bounds = surface.getBoundingClientRect();
-  const button = wording.element().getBoundingClientRect();
-  const position = { x: bounds.width / 2, y: button.top + button.height / 2 - bounds.top };
+  const button = page
+    .getByRole("button", { name: "Attach files" })
+    .element()
+    .getBoundingClientRect();
+  const position = { x: 5, y: button.top + button.height / 2 - bounds.top };
   input.blur();
   await userEvent.click(surface, { position });
   expect(input).toHaveFocus();
-  await userEvent.keyboard("hello{ArrowLeft}");
+  await userEvent.keyboard("hello");
+  await expect.element(editor).toHaveTextContent("hello");
+  await userEvent.keyboard("{ArrowLeft}");
+  await vi.waitFor(() => expect(window.getSelection()?.anchorOffset).toBe(4));
   input.blur();
   await userEvent.click(surface, { position: { x: 5, y: bounds.height - 14 } });
   expect(input).toHaveFocus();
