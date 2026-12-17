@@ -111,7 +111,7 @@ function GuideSection({
 }) {
   return (
     <Collapsible className="border-t">
-      <CollapsibleTrigger className="group flex min-h-11 w-full items-center gap-3 rounded-md py-2 text-start text-base font-semibold hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
+      <CollapsibleTrigger className="group flex min-h-11 w-full items-center gap-3 rounded-md py-2 text-start text-base font-semibold hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring">
         <Icon aria-hidden className="size-5 shrink-0 text-primary" />
         <span className="flex-1">{title}</span>
         <ChevronDownIcon
@@ -120,7 +120,7 @@ function GuideSection({
         />
       </CollapsibleTrigger>
       <CollapsiblePanel animate={false}>
-        <dl className="space-y-2.5 pb-3 text-sm sm:space-y-1.5 sm:ps-8">{children}</dl>
+        <dl className="space-y-2.5 pt-0.5 pb-3 text-sm sm:space-y-1.5 sm:ps-8">{children}</dl>
       </CollapsiblePanel>
     </Collapsible>
   );
@@ -176,8 +176,8 @@ function QuickStart({ onContinue }: { onContinue: () => void }) {
             <SplitIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
             <span>
               <T>
-                Type <Kbd>#</Kbd> and the first letter of a project to send just that part
-                separately.
+                Type <Kbd className="text-foreground">#</Kbd> and the first letter of a project to
+                send just that part separately.
               </T>
             </span>
           </li>
@@ -187,7 +187,7 @@ function QuickStart({ onContinue }: { onContinue: () => void }) {
               <T>
                 <strong>Search</strong>{" "}
                 {search && (
-                  <Kbd>
+                  <Kbd className="text-foreground">
                     <Var>{search}</Var>
                   </Kbd>
                 )}{" "}
@@ -211,7 +211,7 @@ function QuickStart({ onContinue }: { onContinue: () => void }) {
               <GuideTip label={gt("Undo settle")}>
                 <T>
                   Click outside the editor, then press{" "}
-                  <Kbd>
+                  <Kbd className="text-foreground">
                     <Var>{undo}</Var>
                   </Kbd>
                   .
