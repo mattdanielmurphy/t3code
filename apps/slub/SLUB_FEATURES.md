@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 70 features covering 297 upstream overrides.
+Pinned to T3 v0.1.13: 70 features covering 298 upstream overrides.
 
 ## Delegated task check-ins and deadlines
 
@@ -176,7 +176,8 @@ Start a call on an existing thread with this Mac’s local speech model. Pauses 
   - `apps/web/src/components/ui/button.tsx`: `Button`
   - `apps/web/src/components/ui/popover.tsx`: `Popover`, `PopoverPopup`, `PopoverTrigger`
   - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
-  - `apps/web/src/hooks/useSettings.ts`: `getClientSettings`
+  - `apps/web/src/environments/primary/target.ts`: `isLoopbackHostname`
+  - `apps/web/src/hooks/useSettings.ts`: `getClientSettings`, `useClientSettingsHydrated`
   - `apps/web/src/lib/utils.ts`: `isMacPlatform`, `newMessageId`
   - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
   - `apps/web/src/speech/browserMicrophones.ts`: `chooseRecordingMicrophone`
@@ -186,12 +187,13 @@ Start a call on an existing thread with this Mac’s local speech model. Pauses 
   - `apps/web/src/speech/useEnvironmentSpeechInput.ts`: `useVoiceTranscriptionDestination`
   - `apps/web/src/speech/voiceConsent.ts`: `bindAudioGrant`
   - `apps/web/src/speech/voiceInputSession.ts`: `useRetainedVoiceInputSession`, `useVoiceInputSessionSnapshot`
-  - `apps/web/src/state/environments.ts`: `usePrimaryEnvironmentId`
+  - `apps/web/src/state/environments.ts`: `useEnvironment`, `usePrimaryEnvironmentId`
+  - `apps/web/src/state/session.ts`: `useEnvironmentScope`, `usePreparedConnection`
   - `apps/web/src/state/threads.ts`: `environmentThreadDetails`, `threadEnvironment`
   - `apps/web/src/state/use-orchestration-command.ts`: `useOrchestrationCommand`
   - `packages/client-runtime/src/read-aloud/text.ts`: `speakableText`
-  - `packages/client-runtime/src/voice-input/index.ts`: `getEnvironmentSpeechStatus`, `transcribeEnvironmentPcm`, `voiceInputBlocksSubmission`
-  - `packages/contracts/src/index.ts`: `MessageId`, `OrchestrationV2ThreadShell`, `ScopedThreadRef`, `DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS`, `OrchestrationV2ThreadProjection`
+  - `packages/client-runtime/src/voice-input/index.ts`: `downloadEnvironmentSpeechModel`, `getEnvironmentSpeechStatus`, `getSpeechModelDownloadOutcome`, `transcribeEnvironmentPcm`, `voiceInputBlocksSubmission`
+  - `packages/contracts/src/index.ts`: `MessageId`, `OrchestrationV2ThreadShell`, `ScopedThreadRef`, `AuthOrchestrationOperateScope`, `AuthSettingsWriteScope`, `DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS`, `OrchestrationV2ThreadProjection`
 - **Keywords the audit matches:** live voice, hands-free, barge-in, Your Turn
 
 ## ChatGPT Voice panel on Mac
@@ -356,13 +358,18 @@ On destination failure, reuses saved audio with a configured Groq key, a configu
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
 - **Keywords the audit matches:** groq, rate limit, rate-limit, openrouter whisper
 
-## Browser extension side panel follows the theme
+## Browser extension workspace and theme
 
-When the app is framed by the Slub browser extension's side panel, it posts its current palette (the app theme and font variables, plus light or dark) to the panel whenever they change, so the panel's own header and settings match the app live. The server allows only browser-extension pages to frame the app.
+When the app is framed by the Slub browser extension's side panel, it posts its current palette (the app theme and font variables, plus light or dark) to the panel whenever they change, so the panel's own header and settings match the app live. The server allows only browser-extension pages to frame the app. The framed client uses a fresh RPC ticket to connect to its own workspace because Chrome omits the session cookie from the socket handshake.
 
 - **ID:** `extension-theme-bridge`
 - **Overlaps upstream:** Slub browser extension
-- **Slub files:** `extensionThemeBridge.ts`
+- **Slub files:** `extensionThemeBridge.ts`, `extensionSocket.ts`
+- **Upstream overrides:**
+  - `packages/client-runtime/src/connection/resolver.ts`: 2 exact edits. Authorize the Chrome sidebar's primary workspace socket with a fresh same-origin RPC ticket. Hand review on every upgrade.
+- **Upstream code it imports:**
+  - `packages/client-runtime/src/connection/model.ts`: `ConnectionBlockedError`, `ConnectionTransientError`
+  - `packages/contracts/src/index.ts`: `AuthWebSocketTicketResult`
 - **Keywords the audit matches:** side panel, sidebar, extension, iframe, theme
 
 ## Dictation works on first launch
