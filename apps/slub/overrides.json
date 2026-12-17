@@ -3416,7 +3416,7 @@
     {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
       "blob": "f4c7cce869896153aebf12e48621b2d6c7453ea0",
-      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send.",
+      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply",
       "edits": [
         {
           "before": "          ref={composerMainSurfaceRef}",
@@ -3585,6 +3585,10 @@
         {
           "before": "                    suggestionListId={composerSuggestionListId}",
           "after": "                    predictionHistory={\n                      composerMenuOpen || activePendingProgress || isComposerApprovalState || speechInput.freezesEditor\n                        ? undefined\n                        : () => freshSessionArmed ? \"\" : predictionHistory(promptHistoryEntries)\n                    }\n                    suggestionListId={composerSuggestionListId}"
+        },
+        {
+          "before": "            onAnsweredInMessage={\n              composerSendState.hasSendableContent",
+          "after": "            predictionHistory={() =>\n              freshSessionArmed ? \"\" : predictionHistory(promptHistoryEntries)\n            }\n            // An answer carries only text, so a picture pasted there joins the reply below it.\n            onPasteImages={(files) => {\n              const end = promptRef.current.length;\n              void addComposerAttachments(files, { selection: { start: end, end } });\n            }}\n            onAnsweredInMessage={\n              composerSendState.hasSendableContent"
         }
       ]
     },
@@ -5475,7 +5479,7 @@
     {
       "upstream": "apps/web/src/components/chat/ComposerQuestions.tsx",
       "blob": "4b4add7e5c19d0634bbf46ebd5961c984c8ec9e8",
-      "reason": "Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it",
+      "reason": "Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it; answer fields type like the thread composer (predictions, typing fixes, dictation, pasted pictures) and grow with the text",
       "edits": [
         {
           "before": "<div data-composer-questions>",
@@ -5500,6 +5504,57 @@
         {
           "before": "                {!required && (\n",
           "after": "                {onAnsweredInMessage && (\n                  <Button size=\"xs\" variant=\"secondary\" disabled={disabled} onClick={onAnsweredInMessage}>\n                    {gt(\"I answered the question\")}\n                  </Button>\n                )}\n                {!required && (\n"
+        },
+        {
+          "before": "import { ComposerBanner } from \"./ComposerBanner\";",
+          "after": "import { ComposerBanner } from \"./ComposerBanner\";\nimport {\n  ComposerAnswerField,\n  type ComposerAnswerFieldHandle,\n} from \"../../../../slub/ComposerAnswerField\";"
+        },
+        {
+          "before": "  onAnsweredInMessage,\n}: {",
+          "after": "  onAnsweredInMessage,\n  predictionHistory,\n  onPasteImages,\n}: {"
+        },
+        {
+          "before": "  onAnsweredInMessage?: (() => void) | undefined;\n",
+          "after": "  onAnsweredInMessage?: (() => void) | undefined;\n  predictionHistory?: (() => string) | undefined;\n  onPasteImages?: ((files: File[]) => void) | undefined;\n"
+        },
+        {
+          "before": "<div className=\"max-h-64 space-y-3 overflow-y-auto px-3 py-2\">",
+          "after": "<div className=\"max-h-[min(28rem,50dvh)] space-y-3 overflow-y-auto px-3 py-2\">"
+        },
+        {
+          "before": "                  projectId={projectId}\n                  onChange={onChange}\n                />",
+          "after": "                  projectId={projectId}\n                  onChange={onChange}\n                  predictionHistory={predictionHistory}\n                  onPasteImages={onPasteImages}\n                />"
+        },
+        {
+          "before": "?.querySelector<HTMLElement>(\"button[data-question-option], input\")",
+          "after": "?.querySelector<HTMLElement>('button[data-question-option], [contenteditable=\"true\"]')"
+        },
+        {
+          "before": "  projectId,\n  onChange,\n}: {\n  question: ThreadQuestion;",
+          "after": "  projectId,\n  onChange,\n  predictionHistory,\n  onPasteImages,\n}: {\n  question: ThreadQuestion;"
+        },
+        {
+          "before": "  onChange: (answer: ThreadQuestionAnswer) => void;\n}) {\n  const gt = useGT();\n  const inputRef = useRef<HTMLInputElement | null>(null);\n  const speech = useTextFieldSpeech({\n    environmentId,\n    projectId,\n    ownerKey: JSON.stringify([\"thread-question\", environmentId, question.id]),\n    text: answer.text,\n    textareaRef: inputRef,\n    onTextChange: (text) => onChange({ ...answer, text, skipped: false }),\n    disabled,\n  });\n",
+          "after": "  onChange: (answer: ThreadQuestionAnswer) => void;\n  predictionHistory?: (() => string) | undefined;\n  onPasteImages?: ((files: File[]) => void) | undefined;\n}) {\n  const gt = useGT();\n  // The answer field owns its dictation; Skip still stops it through this handle.\n  const answerField = useRef<ComposerAnswerFieldHandle | null>(null);\n  const speech = { cancel: () => answerField.current?.cancelDictation() };\n"
+        },
+        {
+          "before": "      <div className=\"flex flex-wrap items-center gap-1.5\">\n        <Input\n          ref={inputRef}\n          className=\"min-w-40 flex-1\"\n          maxLength={4000}\n          value={answer.text}\n          readOnly={speech.freezesEditor}\n          placeholder={gt(\"Other answer\")}\n          aria-label={gt(\"Other answer for: {question}\", { question: question.text })}\n          onChange={(event) => onChange({ ...answer, text: event.target.value, skipped: false })}\n          // Keep typing out of the composer's key handling, but let bound app shortcuts through.\n          onKeyDown={(event) => {\n            if (!hasCommandForKeyDown(event.nativeEvent)) event.stopPropagation();\n          }}\n        />\n        <TextFieldSpeechControls speech={speech} disabled={disabled} />\n      </div>",
+          "after": "      <ComposerAnswerField\n        handleRef={answerField}\n        value={answer.text}\n        onChange={(text) => onChange({ ...answer, text, skipped: false })}\n        maxLength={4000}\n        placeholder={gt(\"Other answer\")}\n        ariaLabel={gt(\"Other answer for: {question}\", { question: question.text })}\n        disabled={disabled}\n        environmentId={environmentId}\n        projectId={projectId}\n        ownerKey={JSON.stringify([\"thread-question\", environmentId, question.id])}\n        predictionHistory={predictionHistory}\n        onPasteImages={onPasteImages}\n      />"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/ComposerQuestions.browser.test.tsx",
+      "blob": "4e80a023a8199d0a55757043dad9bd1cccf7e1cd",
+      "reason": "Run the same question card checks with the Slub answer field; option tooltips render outside the card, so look them up on the page",
+      "edits": [
+        {
+          "before": "import { userEvent } from \"vite-plus/test/browser\";",
+          "after": "import { page, userEvent } from \"vite-plus/test/browser\";"
+        },
+        {
+          "before": "await expect.element(screen.getByText(\"Heavier type for headings.\")).toBeVisible();",
+          "after": "await expect.element(page.getByText(\"Heavier type for headings.\")).toBeVisible();"
         }
       ]
     },
@@ -5942,7 +5997,7 @@
     {
       "upstream": "apps/web/src/index.css",
       "blob": "8c54ae7d5017f05a344d4e99651a5fc4477c72ee",
-      "reason": "Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan.",
+      "reason": "Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and the taller question card",
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
@@ -5971,6 +6026,14 @@
         {
           "before": "sm:max-h-none sm:max-w-2xl\");",
           "after": "sm:max-h-none sm:max-w-2xl *:scroll-mt-(--sidebar-working-shelf-height) max-h-[45vh] overscroll-contain -mx-0.5 px-0.5 sticky top-0 z-10 bg-sidebar\");"
+        },
+        {
+          "before": "@source \"../../slub/CitationComposer.tsx\";",
+          "after": "@source \"../../slub/CitationComposer.tsx\";\n@source \"../../slub/ComposerAnswerField.tsx\";"
+        },
+        {
+          "before": "px-0.5 sticky top-0 z-10 bg-sidebar\");",
+          "after": "px-0.5 sticky top-0 z-10 bg-sidebar max-h-[min(28rem,50dvh)]\");"
         }
       ]
     },

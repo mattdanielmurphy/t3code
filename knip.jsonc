@@ -65,7 +65,8 @@
       // and DefaultModel.tsx and ModelPickerHeight.ts (the model picker's set-default button and fitted height),
       // and AlphaTag.tsx and alphaWindow.ts (the alpha window),
       // and AmbiguityReview.tsx, ambiguityCheckServer.ts, qmdSearchMcp.ts and ChatCommandResult.tsx.
-      // and TypingHoldBanner.tsx and typingHoldComposer.ts (the wait-while-typing hold).
+      // and TypingHoldBanner.tsx and typingHoldComposer.ts (the wait-while-typing hold),
+      // and ComposerAnswerField.tsx (question answer fields).
       "ignore": [
         "mobile/*.tsx",
         "mobile/projectTagOutbox.ts",
@@ -87,6 +88,7 @@
         "qmdSearchMcp.ts",
         "TypingHoldBanner.tsx",
         "typingHoldComposer.ts",
+        "ComposerAnswerField.tsx",
         "ModelIcons.tsx",
         "hudkit/**",
         "SettleNoteField.tsx",

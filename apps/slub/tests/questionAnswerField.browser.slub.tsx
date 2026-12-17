@@ -1,0 +1,290 @@
+import { createMemoryHistory } from "@tanstack/react-router";
+import {
+  ORCHESTRATION_V2_WS_METHODS,
+  ProviderInstanceId,
+  WS_METHODS,
+  type ThreadQuestion,
+} from "@t3tools/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import type * as Context from "effect/Context";
+import * as DateTime from "effect/DateTime";
+import * as Effect from "effect/Effect";
+import * as Stream from "effect/Stream";
+import { beforeEach, expect, it, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
+import { AppRoot } from "../../web/src/AppRoot";
+import "../../web/src/components/ChatView";
+import "../../web/src/index.css";
+import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
+import { appAtomRegistry } from "../../web/src/rpc/atomRegistry";
+import { getRouter } from "../../web/src/router";
+import {
+  ENVIRONMENT_ID,
+  PROJECT_ID,
+  answerRpc,
+  dispatchedCommands,
+  installFakeEnvironment,
+  threadWithHistory,
+  type FakeDriver,
+} from "../../web/test/fakeEnvironment";
+import { render } from "../../web/test/render";
+
+vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
+  const [actual, { fakeDriver }, Layer] = await Promise.all([
+    original<{ readonly ConnectionDriver: Context.Key<unknown, FakeDriver> }>(),
+    import("../../web/test/fakeEnvironment"),
+    import("effect/Layer"),
+  ]);
+  return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
+});
+
+const AT = DateTime.makeUnsafe("2026-03-17T19:12:28.000Z");
+const QUESTION: ThreadQuestion = {
+  id: "typed",
+  text: "Did it type?",
+  options: [{ label: "It typed it" }, { label: "Nothing typed" }],
+};
+
+// Every test serves a new shell for the same environment id.
+beforeEach(() => appAtomRegistry.reset());
+
+/** Opens a thread whose shell carries an open question, like composerQuestionSend does. */
+async function openThreadWithQuestion(name: string) {
+  const base = threadWithHistory(name, 1);
+  const thread = {
+    ...base,
+    items: base.items.map((item) =>
+      item.type === "user_message"
+        ? { ...item, text: "Move the rehearsal to Friday afternoon." }
+        : item,
+    ),
+  };
+  const environment = installFakeEnvironment([thread], { acceptCommands: true });
+  const model = thread.modelSelection ?? {
+    instanceId: ProviderInstanceId.make("codex"),
+    model: "",
+  };
+  const shell = {
+    id: thread.id,
+    projectId: PROJECT_ID,
+    title: thread.title,
+    providerInstanceId: model.instanceId,
+    modelSelection: model,
+    runtimeMode: "full-access",
+    interactionMode: "default",
+    branch: "main",
+    worktreePath: null,
+    activeProviderThreadId: null,
+    openQuestions: [QUESTION],
+    lineage: { rootThreadId: thread.id, parentThreadId: null, relationshipToParent: null },
+    forkedFrom: null,
+    createdBy: "user",
+    creationSource: "web",
+    latestRunId: thread.runs.at(-1)?.id ?? null,
+    activeRunId: null,
+    status: "completed",
+    pendingRuntimeRequest: null,
+    latestVisibleMessage: null,
+    latestUserMessageAt: AT,
+    hasActionableProposedPlan: false,
+    itemCount: thread.items.length,
+    visibleItemCount: thread.items.length,
+    createdAt: AT,
+    updatedAt: AT,
+    archivedAt: null,
+    settledOverride: null,
+    settledAt: null,
+    lastVisitedAt: AT,
+    deletedAt: null,
+  };
+  const shellRpc = answerRpc(ORCHESTRATION_V2_WS_METHODS.subscribeShell, () =>
+    Stream.concat(
+      Stream.make(
+        {
+          kind: "snapshot",
+          snapshot: {
+            schemaVersion: 1,
+            snapshotSequence: 1,
+            projects: [
+              {
+                id: PROJECT_ID,
+                title: "render",
+                workspaceRoot: "/workspace/render",
+                repositoryIdentity: null,
+                defaultModelSelection: null,
+                scripts: [],
+                createdAt: "2026-03-17T19:12:28.000Z",
+                updatedAt: "2026-03-17T19:12:28.000Z",
+              },
+            ],
+            threads: [shell],
+            archivedThreads: [],
+          },
+        },
+        { kind: "synchronized" },
+      ),
+      Stream.never,
+    ),
+  );
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await page.viewport(1280, 900);
+  const app = await render(<AppRoot router={router} />, { router: false });
+  const cleanup = {
+    async [Symbol.asyncDispose]() {
+      await app[Symbol.asyncDispose]();
+      shellRpc[Symbol.dispose]();
+      environment[Symbol.dispose]();
+    },
+  };
+  try {
+    await expect.element(page.getByRole("group", { name: QUESTION.text })).toBeVisible();
+  } catch (error) {
+    await cleanup[Symbol.asyncDispose]();
+    throw error;
+  }
+  return cleanup;
+}
+
+const answer = page.getByRole("textbox", { name: `Other answer for: ${QUESTION.text}` });
+const answerText = () => answer.element().textContent;
+const prediction = () => answer.element().querySelector<HTMLElement>("[data-slub-prediction]");
+const sentMessages = () =>
+  dispatchedCommands().filter((command) => command.type === "message.dispatch");
+
+it("wraps a long answer and grows line by line up to a limit, then scrolls", async () => {
+  await using _app = await openThreadWithQuestion("answer-grows");
+  const field = answer.element() as HTMLElement;
+  expect(field.getAttribute("contenteditable")).toBe("true");
+  const empty = field.getBoundingClientRect().height;
+  const lineHeight = Number.parseFloat(getComputedStyle(field).lineHeight);
+  expect(empty).toBeLessThan(lineHeight * 2);
+
+  await userEvent.click(answer);
+  const long =
+    "still seeing the green icon in the corner; when it was working, I didn't see it at all, " +
+    "so I think the search box opens but the microphone never hands the words to it, and when " +
+    "I tried again from the home screen it opened the keyboard but never filled in the title";
+  await userEvent.keyboard(long);
+  // The whole sentence stays visible: it wraps instead of running off the right edge.
+  expect(field.scrollWidth).toBeLessThanOrEqual(field.clientWidth);
+  const wrapped = field.getBoundingClientRect().height;
+  expect(wrapped).toBeGreaterThanOrEqual(empty + 2 * lineHeight - 1);
+  expect(field.scrollHeight).toBeLessThanOrEqual(field.clientHeight + 1);
+
+  // Shift+Enter adds a line without sending.
+  await userEvent.keyboard("{Shift>}{Enter}{/Shift}second line");
+  expect(field.getBoundingClientRect().height).toBeGreaterThan(wrapped);
+  expect(sentMessages()).toHaveLength(0);
+
+  for (let line = 0; line < 14; line++) {
+    await userEvent.keyboard(`{Shift>}{Enter}{/Shift}line ${line}`);
+  }
+  // Past about ten lines the field stops growing and scrolls instead.
+  const capped = field.getBoundingClientRect().height;
+  expect(capped).toBeLessThan(lineHeight * 12);
+  expect(field.scrollHeight).toBeGreaterThan(field.clientHeight);
+  await page.screenshot({ path: "../../slub/tmp/question-answer-grows.png" });
+});
+
+it("offers the composer's inline prediction and typing fixes in the answer", async () => {
+  await using _app = await openThreadWithQuestion("answer-predicts");
+  await userEvent.click(answer);
+  await userEvent.keyboard("Can you take a look");
+  expect(prediction()?.dataset.slubPrediction).toBe(" at this?");
+  expect(answerText()).toBe("Can you take a look");
+  await userEvent.keyboard("{Tab}");
+  expect(answerText()).toBe("Can you take a look at this?");
+  expect(prediction()).toBeNull();
+  await expect.element(answer).toHaveFocus();
+
+  await userEvent.keyboard(" i dont think it typed REALLY anything.");
+  expect(answerText()).toContain("I don't think it typed");
+  await page.screenshot({ path: "../../slub/tmp/question-answer-predicts.png" });
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(sentMessages()).toHaveLength(1));
+  expect(sentMessages()[0]).toMatchObject({
+    context: {
+      questionAnswers: [
+        {
+          questionId: "typed",
+          text: "Can you take a look at this? I don't think it typed *really* anything.",
+          skipped: false,
+        },
+      ],
+    },
+  });
+});
+
+it("sends a picture pasted into the answer with the reply", async () => {
+  using _uploads = acceptUploads();
+  await using _app = await openThreadWithQuestion("answer-paste");
+  await userEvent.click(answer);
+  await userEvent.keyboard("Here is the screen");
+  const data = new DataTransfer();
+  data.items.add(await pngFile("tv.png"));
+  answer
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  const composer = page.getByTestId("composer-editor");
+  await expect
+    .element(composer.getByRole("button", { name: /Image attachment, tv.png, / }), {
+      timeout: 6000,
+    })
+    .toBeVisible();
+  expect(answerText()).toBe("Here is the screen");
+  await userEvent.click(answer);
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(
+    () => {
+      expect(sentMessages()).toHaveLength(1);
+      expect(sentMessages()[0]).toMatchObject({
+        context: { questionAnswers: [{ questionId: "typed", text: "Here is the screen" }] },
+      });
+      expect(sentMessages()[0]?.attachments).toHaveLength(1);
+    },
+    { timeout: 8000 },
+  );
+});
+
+// The upload queue outlives each render, so answer every upload request.
+function acceptUploads(): Disposable {
+  let nextId = 0;
+  const mint = answerRpc(WS_METHODS.attachmentsCreateUploadUrl, () =>
+    Effect.succeed({ attachmentId: `upload-${++nextId}`, relativeUrl: "/upload", expiresAt: 0 }),
+  );
+  const verify = answerRpc(WS_METHODS.assetsCreateUrl, () =>
+    Effect.succeed({ relativeUrl: "/upload-1", expiresAt: 0 }),
+  );
+  const status = vi.spyOn(XMLHttpRequest.prototype, "status", "get").mockReturnValue(200);
+  const upload = vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(function (
+    this: XMLHttpRequest,
+  ) {
+    queueMicrotask(() => this.dispatchEvent(new ProgressEvent("load")));
+  });
+  return {
+    [Symbol.dispose]() {
+      upload.mockRestore();
+      status.mockRestore();
+      verify[Symbol.dispose]();
+      mint[Symbol.dispose]();
+    },
+  };
+}
+
+async function pngFile(name: string): Promise<File> {
+  const canvas = document.createElement("canvas");
+  canvas.width = 40;
+  canvas.height = 30;
+  canvas.getContext("2d")!.fillRect(0, 0, 40, 30);
+  const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), "image/png"));
+  return new File([blob], name, { type: "image/png" });
+}

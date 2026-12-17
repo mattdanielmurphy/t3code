@@ -1182,6 +1182,21 @@
       "keywords": ["selection comment", "composer fold", "screenshot paste"]
     },
     {
+      "id": "question-answer-composer",
+      "name": "Question answers type like the composer",
+      "summary": "The free-text answer under each agent question uses the thread composer's editor. It offers the same inline predictions and typing fixes, pairs quotes, keeps dictation, and grows from one line to about ten before scrolling. Enter sends the reply like the composer and Shift+Enter adds a line. A picture pasted into an answer joins the reply as an attachment, because an answer holds only text.",
+      "area": "Desktop and web question cards",
+      "files": ["ComposerAnswerField.tsx"],
+      "alsoTouches": ["apps/slub/tests/questionAnswerField.browser.slub.tsx"],
+      "upstream": [
+        "apps/web/src/components/chat/ComposerQuestions.tsx",
+        "apps/web/src/components/chat/ComposerQuestions.browser.test.tsx",
+        "apps/web/src/components/chat/ChatComposer.tsx",
+        "apps/web/src/index.css"
+      ],
+      "keywords": ["question card", "answer field", "reply box", "autocomplete"]
+    },
+    {
       "id": "project-tags",
       "name": "#project tags route part of a message to a new thread in another project",
       "summary": "Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one makes a chip. Click the tag to change the destination for its entire block. Enter follows the standard send shortcut. Shift+Enter continues a tagged block, and Shift+Enter on its empty line ends the block. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan. iPhone uses the same search and send planner, with Return for continuing or ending a block and the durable mobile outbox for all parts of the send.",
