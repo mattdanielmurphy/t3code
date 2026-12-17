@@ -394,18 +394,26 @@ On destination failure, reuses saved audio with a configured Groq key, a configu
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
 - **Keywords the audit matches:** groq, rate limit, rate-limit, openrouter whisper
 
-## Browser extension workspace and theme
+## Chrome sidebar: workspace, theme, page attach and settings
 
-When the app is framed by the Slub browser extension's side panel, it posts its current palette (the app theme and font variables, plus light or dark) to the panel whenever they change, so the panel's own header and settings match the app live. The server allows only browser-extension pages to frame the app. The framed client uses a fresh RPC ticket to connect to its own workspace because Chrome omits the session cookie from the socket handshake.
+When the app is framed by the Slub browser extension's side panel, it posts its current palette (the app theme and font variables, plus light or dark) to the panel whenever they change, so the panel's settings match the app live. The server allows only browser-extension pages to frame the app. The framed client uses a fresh RPC ticket to connect to its own workspace because Chrome omits the session cookie from the socket handshake. The page beside the sidebar joins the composer by itself, once per page and composer, as a removable SnapShot image: a screenshot plus title, address, selection and visible text, which agents read as untrusted window data. In the sidebar the toolbar gains a button that attaches the page again and the sidebar settings gear, so the panel needs no header of its own.
 
 - **ID:** `extension-theme-bridge`
 - **Overlaps upstream:** Slub browser extension
-- **Slub files:** `extensionThemeBridge.ts`, `extensionSocket.ts`
+- **Slub files:** `extensionThemeBridge.ts`, `extensionSocket.ts`, `extensionFrame.ts`, `extensionPage.ts`, `ExtensionSidebar.tsx`
 - **Upstream overrides:**
   - `packages/client-runtime/src/connection/resolver.ts`: 2 exact edits. Authorize the Chrome sidebar's primary workspace socket with a fresh same-origin RPC ticket. Hand review on every upgrade.
+  - `apps/web/src/components/chat/PanelLayoutControls.tsx`: 6 exact edits. Toolbar Feedback button and the toolbar icon picker; thread details hidden by default; in the Chrome sidebar, attach-page and sidebar-settings buttons..
 - **Upstream code it imports:**
+  - `apps/web/src/components/chat/composerAttachmentFiles.ts`: `readComposerImageBytes`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
+  - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
+  - `apps/web/src/composerDraftStore.ts`: `ComposerImageAttachment`, `ComposerThreadTarget`, `PersistedComposerImageAttachment`, `composerTargetKey`, `useComposerDraftStore`
+  - `apps/web/src/lib/utils.ts`: `randomUUID`
+  - `apps/web/src/threadRoutes.ts`: `resolveThreadRouteTarget`
   - `packages/client-runtime/src/connection/model.ts`: `ConnectionBlockedError`, `ConnectionTransientError`
-  - `packages/contracts/src/index.ts`: `AuthWebSocketTicketResult`
+  - `packages/contracts/src/index.ts`: `AuthWebSocketTicketResult`, `PROVIDER_SEND_TURN_MAX_ATTACHMENTS`, `PROVIDER_SEND_TURN_MAX_IMAGE_BYTES`, `SNAP_SHOT_ACCESSIBLE_TEXT_MAX_CHARS`, `SnapShotSource`
 - **Keywords the audit matches:** side panel, sidebar, extension, iframe, theme
 
 ## Dictation works on first launch
@@ -1150,7 +1158,7 @@ A Feedback button in the window's top-right toolbar opens a small box: type an i
 - **Overlaps upstream:** Window toolbar, Settings, Asana service
 - **Slub files:** `SlubFeedback.tsx`, `toolbarItems.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/PanelLayoutControls.tsx`: 4 exact edits. Toolbar Feedback button and the toolbar icon picker; thread details hidden by default..
+  - `apps/web/src/components/chat/PanelLayoutControls.tsx`: 6 exact edits. Toolbar Feedback button and the toolbar icon picker; thread details hidden by default; in the Chrome sidebar, attach-page and sidebar-settings buttons..
   - `apps/web/src/components/settings/AppearanceSettingsPanel.tsx`: 2 exact edits. Slub toolbar icon picker row in Appearance..
   - `apps/web/src/components/settings/settingsSearch.ts`: 2 exact edits. Settings search finds the Slub toolbar icon picker..
   - `packages/contracts/src/settings.ts`: 19 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.

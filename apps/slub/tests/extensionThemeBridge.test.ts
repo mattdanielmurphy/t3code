@@ -15,5 +15,6 @@ it("reports only theme and font variables, plus the dark class", () => {
     source: "slub-code-theme",
     dark: true,
     vars: { "--app-theme-canvas": "#fff", "--font-sans": "Inter" },
+    capabilities: ["settings", "page"],
   });
 });

@@ -347,11 +347,20 @@
     },
     {
       "id": "extension-theme-bridge",
-      "name": "Browser extension workspace and theme",
-      "summary": "When the app is framed by the Slub browser extension's side panel, it posts its current palette (the app theme and font variables, plus light or dark) to the panel whenever they change, so the panel's own header and settings match the app live. The server allows only browser-extension pages to frame the app. The framed client uses a fresh RPC ticket to connect to its own workspace because Chrome omits the session cookie from the socket handshake.",
+      "name": "Chrome sidebar: workspace, theme, page attach and settings",
+      "summary": "When the app is framed by the Slub browser extension's side panel, it posts its current palette (the app theme and font variables, plus light or dark) to the panel whenever they change, so the panel's settings match the app live. The server allows only browser-extension pages to frame the app. The framed client uses a fresh RPC ticket to connect to its own workspace because Chrome omits the session cookie from the socket handshake. The page beside the sidebar joins the composer by itself, once per page and composer, as a removable SnapShot image: a screenshot plus title, address, selection and visible text, which agents read as untrusted window data. In the sidebar the toolbar gains a button that attaches the page again and the sidebar settings gear, so the panel needs no header of its own.",
       "area": "Slub browser extension",
-      "files": ["extensionThemeBridge.ts", "extensionSocket.ts"],
-      "upstream": ["packages/client-runtime/src/connection/resolver.ts"],
+      "files": [
+        "extensionThemeBridge.ts",
+        "extensionSocket.ts",
+        "extensionFrame.ts",
+        "extensionPage.ts",
+        "ExtensionSidebar.tsx"
+      ],
+      "upstream": [
+        "packages/client-runtime/src/connection/resolver.ts",
+        "apps/web/src/components/chat/PanelLayoutControls.tsx"
+      ],
       "keywords": ["side panel", "sidebar", "extension", "iframe", "theme"]
     },
     {

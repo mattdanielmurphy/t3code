@@ -6446,7 +6446,7 @@
     {
       "upstream": "apps/web/src/components/chat/PanelLayoutControls.tsx",
       "blob": "85a1b9f4b7cca0edf112722e5a7890625cab4fca",
-      "reason": "Toolbar Feedback button and the toolbar icon picker; thread details hidden by default.",
+      "reason": "Toolbar Feedback button and the toolbar icon picker; thread details hidden by default; in the Chrome sidebar, attach-page and sidebar-settings buttons.",
       "edits": [
         {
           "before": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";\n",
@@ -6463,6 +6463,14 @@
         {
           "before": "      {showRightPanelControl ? (\n",
           "after": "      {showRightPanelControl && slubToolbar.rightPanel ? (\n"
+        },
+        {
+          "before": "import { useMobileSidebarSheetMounted } from \"../ui/sidebar\";",
+          "after": "import { useMobileSidebarSheetMounted } from \"../ui/sidebar\";\nimport { ExtensionToolbarButtons } from \"../../../../slub/ExtensionSidebar\";"
+        },
+        {
+          "before": "      ) : null}\n    </div>\n  );\n});\n\nexport const RightPanelMaximizeControl",
+          "after": "      ) : null}\n      {showRightPanelControl ? <ExtensionToolbarButtons /> : null}\n    </div>\n  );\n});\n\nexport const RightPanelMaximizeControl"
         }
       ]
     },

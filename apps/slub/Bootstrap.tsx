@@ -11,6 +11,7 @@ import { useWebUpdate } from "./useWebUpdate";
 import { useVoiceRecordingRecovery } from "./useVoiceRecordingRecovery";
 import { TaskDraftSync } from "./TaskDraftSync";
 import { SelfUpdateFailureDialog } from "./SelfUpdateFailureDialog";
+import { ExtensionPageAttach } from "./ExtensionSidebar";
 
 try {
   // The page has already painted the standard theme by now, so repaint with the one just picked.
@@ -32,6 +33,7 @@ export function SlubBootstrap() {
       <SelfUpdateFailureDialog />
       <ThreadSummaryHost />
       <SlubAutoLink />
+      <ExtensionPageAttach />
     </>
   );
 }
