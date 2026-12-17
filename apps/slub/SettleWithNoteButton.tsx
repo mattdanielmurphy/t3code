@@ -26,7 +26,8 @@ import { finishSegmentClassName, finishSegmentLabelClassName } from "./ComposerF
 
 /**
  * Grows out of Send's left side in the composer, only while something is typed: settles the thread and keeps what
- * is typed as its Settlement note instead of sending it as a message.
+ * is typed as its Settlement note instead of sending it as a message. It is never disabled: open reply-box questions
+ * stay unanswered on the settled thread, and a save in flight only ignores repeat clicks.
  */
 export function SettleWithNoteButton(props: {
   readonly environmentId: EnvironmentId;
@@ -36,7 +37,6 @@ export function SettleWithNoteButton(props: {
   readonly attachments: ReadonlyArray<ComposerImageAttachment | ComposerFileAttachment>;
   readonly usesAttachmentUploads: boolean;
   readonly draftTarget: ComposerThreadTarget;
-  readonly disabled: boolean;
   readonly onSettled: () => void;
 }) {
   const gt = useGT();
@@ -46,7 +46,7 @@ export function SettleWithNoteButton(props: {
   const note = props.text.trim();
   const kept = props.usesAttachmentUploads ? props.attachments : [];
   const empty = note === "" && kept.length === 0;
-  const unavailable = props.disabled || empty || saving;
+  const unavailable = empty || saving;
   const clearComposerPromptAndImages = useComposerDraftStore(
     (store) => store.clearComposerPromptAndImages,
   );
@@ -116,7 +116,6 @@ export function SettleWithNoteButton(props: {
           type="button"
           className={finishSegmentClassName("start")}
           aria-label={label}
-          aria-disabled={unavailable}
           aria-busy={saving || undefined}
           onPointerDown={(event) => event.preventDefault()}
           onClick={() => void submit()}

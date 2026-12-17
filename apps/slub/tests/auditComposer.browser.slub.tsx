@@ -51,12 +51,28 @@ it("offers the normal settle action below a completed reply", async () => {
   );
 });
 
-it("does not offer settle while the agent awaits an answer", async () => {
+// Settle is always available (Matt, 2026-12-17): a question waiting on an answer stays unanswered.
+it("offers settle while the agent awaits an answer", async () => {
   const thread = threadWithQuestion("settle-awaiting-input", "Which format should I use?");
   using _environment = installFakeEnvironment([thread], { acceptCommands: true });
   await using _app = await showThread(thread.id);
   await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
-  await expect.element(page.getByText("Settle thread", { exact: true })).not.toBeInTheDocument();
+  await page.getByText("Settle thread", { exact: true }).click();
+  await vi.waitFor(() =>
+    expect(dispatchedCommands()).toContainEqual(expect.objectContaining({ type: "thread.settle" })),
+  );
+});
+
+it("offers settle below a stopped reply", async () => {
+  const base = threadWithHistory("settle-stopped", 1);
+  const thread = {
+    ...base,
+    runs: base.runs.map((run) => ({ ...run, status: "interrupted" as const })),
+  };
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  await using _app = await showThread(thread.id);
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+  await expect.element(page.getByText("Settle thread", { exact: true })).toBeVisible();
 });
 
 it("applies only the selected wording and leaves the prompt unsent", async () => {

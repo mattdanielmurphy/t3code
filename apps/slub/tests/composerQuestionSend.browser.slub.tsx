@@ -460,3 +460,53 @@ it("shows Checking your answer on the Send button while the check runs", async (
   await expect.element(page.getByText("1 question unanswered")).toBeVisible();
   expect(sentMessages()).toHaveLength(0);
 });
+
+// Settle is never disabled (Matt, 2026-12-17: "This button should never be disabled"). Typed text
+// becomes the Settlement note and the open question stays unanswered on the thread.
+const settleWithNote = () => page.getByRole("button", { name: "Settle and save this as a note" });
+
+it("settles with the typed text as the note while a question is open", async () => {
+  const { app, environment, shellRpc, checkInputs } =
+    await openThreadWithQuestion("settle-open-question");
+  await using _app = app;
+  using _environment = environment;
+  using _shellRpc = shellRpc;
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await userEvent.keyboard("Don't care about the folders");
+  await expect.element(settleWithNote()).toBeVisible();
+  await expect.element(settleWithNote()).not.toHaveAttribute("aria-disabled");
+  await settleWithNote().click();
+  await vi.waitFor(() =>
+    expect(dispatchedCommands()).toContainEqual(
+      expect.objectContaining({
+        type: "thread.settle",
+        settlement: expect.objectContaining({ note: "Don't care about the folders" }),
+      }),
+    ),
+  );
+  expect(sentMessages()).toHaveLength(0);
+  expect(checkInputs).toHaveLength(0);
+});
+
+it("keeps Settle clickable while the agent is still running", async () => {
+  const { app, environment, shellRpc } = await openThreadWithQuestion("settle-running", true);
+  await using _app = app;
+  using _environment = environment;
+  using _shellRpc = shellRpc;
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await userEvent.keyboard("Done with this");
+  await expect.element(settleWithNote()).toBeVisible();
+  await expect.element(settleWithNote()).not.toHaveAttribute("aria-disabled");
+});
+
+it("offers Settle below the reply while reply-box questions are open", async () => {
+  const { app, environment, shellRpc } = await openThreadWithQuestion("settle-offer-question");
+  await using _app = app;
+  using _environment = environment;
+  using _shellRpc = shellRpc;
+  await page.getByText("Settle thread", { exact: true }).click();
+  await vi.waitFor(() =>
+    expect(dispatchedCommands()).toContainEqual(expect.objectContaining({ type: "thread.settle" })),
+  );
+  expect(sentMessages()).toHaveLength(0);
+});

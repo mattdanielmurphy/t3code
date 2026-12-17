@@ -124,7 +124,7 @@ The Check wording icon appears beside Attach for a nonempty draft. It reads the 
 
 ## Settle after a completed reply
 
-An action below the latest completed reply settles the thread using the same action as the shortcut. It appears only when the thread is clear of active work and questions.
+An action below the latest finished reply (completed, stopped or failed) settles the thread using the same action as the shortcut. It appears whenever the thread is clear of active work, approvals and queued messages; a question waiting in the reply box or on a reply never hides it, and settling leaves that question unanswered (Matt, 2026-12-17: Settle is always available).
 
 - **ID:** `settle-after-reply`
 - **Overlaps upstream:** Web and desktop conversation
@@ -805,7 +805,7 @@ Restore the last route, timeline anchor and disclosures, and sidebar scroll from
 
 ## Settle with a note and outcome
 
-A settled thread can carry a Settlement: a short note and an outcome (Worked, Didn't work, On hold), both optional. It shows as a small row at the end of the thread, never reaches the agent, and earlier Settlements stay visible as history after un-settling. The composer shows a Settle button (Cmd+Alt+S) while something is typed or attached, which settles with that text and any images or files as the note. Settling from a sidebar row shows a small note field above the sidebar footer right after (Enter saves, Escape or leaving it empty closes it). The MCP thread tool's settle action accepts a note and outcome. Mobile does not show Settlements yet.
+A settled thread can carry a Settlement: a short note and an outcome (Worked, Didn't work, On hold), both optional. It shows as a small row at the end of the thread, never reaches the agent, and earlier Settlements stay visible as history after un-settling. The composer shows a Settle button (Cmd+Alt+S) while something is typed or attached, which settles with that text and any images or files as the note. That button is never disabled: open questions stay unanswered on the settled thread, and a run the server must stop first explains itself in a toast. Settling from a sidebar row shows a small note field above the sidebar footer right after (Enter saves, Escape or leaving it empty closes it). The MCP thread tool's settle action accepts a note and outcome. Mobile does not show Settlements yet.
 
 - **ID:** `settlements`
 - **Overlaps upstream:** Thread lifecycle on web, desktop and MCP
