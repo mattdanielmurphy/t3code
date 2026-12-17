@@ -1,6 +1,10 @@
 import { msg } from "gt-i18n";
 import { detailFromError, translatableDetail } from "../errors/translatable.ts";
-import type { DesktopSshEnvironmentTarget, EnvironmentId } from "@t3tools/contracts";
+import type {
+  DesktopSshEnvironmentTarget,
+  EnvironmentId,
+  ExecutionEnvironmentDescriptor,
+} from "@t3tools/contracts";
 import { resolveRemotePairingTarget } from "@t3tools/shared/remote";
 import * as Clock from "effect/Clock";
 import * as Context from "effect/Context";
@@ -83,11 +87,11 @@ export class ConnectionOnboarding extends Context.Service<
     readonly updateBearer: (
       input: BearerConnectionUpdateInput,
     ) => Effect.Effect<void, ConnectionAttemptError | Persistence.ConnectionPersistenceError>;
-    /** Whether `host` answers this device as `environmentId`. Nothing is sent but the question. */
-    readonly reaches: (input: {
+    /** The descriptor if `host` answers this device as `environmentId`. */
+    readonly probe: (input: {
       readonly host: string;
       readonly environmentId: EnvironmentId;
-    }) => Effect.Effect<boolean>;
+    }) => Effect.Effect<ExecutionEnvironmentDescriptor | null>;
   }
 >()("@t3tools/client-runtime/connection/onboarding/ConnectionOnboarding") {}
 
@@ -221,7 +225,7 @@ const registerPairingConnection = Effect.fn(
 
 const REACHABILITY_TIMEOUT_MS = 6_000;
 
-const reachesEnvironment = Effect.fn("clientRuntime.connection.onboarding.reachesEnvironment")(
+const probeEnvironment = Effect.fn("clientRuntime.connection.onboarding.probeEnvironment")(
   function* (input: { readonly host: string; readonly environmentId: EnvironmentId }) {
     const httpBaseUrl = yield* Effect.try({
       try: () => normalizeHttpBaseUrl(input.host),
@@ -235,9 +239,9 @@ const reachesEnvironment = Effect.fn("clientRuntime.connection.onboarding.reache
       httpBaseUrl,
       timeoutMs: REACHABILITY_TIMEOUT_MS,
     });
-    return descriptor.environmentId === input.environmentId;
+    return descriptor.environmentId === input.environmentId ? descriptor : null;
   },
-  Effect.orElseSucceed(() => false),
+  Effect.orElseSucceed(() => null),
 );
 
 const isBearerProfile = Schema.is(BearerConnectionProfile);
@@ -404,9 +408,9 @@ export const make = Effect.gen(function* () {
       Effect.provideService(EnvironmentRegistry.EnvironmentRegistry, registry),
       Effect.provideService(ConnectionCredentialStore.ConnectionCredentialStore, credentials),
     ),
-    reaches: Effect.fnUntraced(
+    probe: Effect.fnUntraced(
       function* (input) {
-        return yield* reachesEnvironment(input);
+        return yield* probeEnvironment(input);
       },
       Effect.provideService(HttpClient.HttpClient, httpClient),
     ),

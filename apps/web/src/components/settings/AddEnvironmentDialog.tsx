@@ -1,7 +1,12 @@
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
 import { pipe } from "effect/Function";
-import { ChevronsLeftRightEllipsisIcon, PlusIcon, TerminalIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  ChevronsLeftRightEllipsisIcon,
+  PlusIcon,
+  TerminalIcon,
+} from "lucide-react";
 import { useAtomValue } from "@effect/atom-react";
 import { type KeyboardEvent, type ReactNode, useEffect, useRef, useState } from "react";
 import { T, useGT, useMessages, Var } from "gt-react";
@@ -19,6 +24,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import * as Option from "effect/Option";
 
+import { APP_BASE_NAME } from "~/branding";
 import { cn } from "../../lib/utils";
 import { formatDesktopSshTarget } from "./EnvironmentRow";
 import { Input } from "../ui/input";
@@ -43,6 +49,7 @@ import {
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { Alert, AlertDescription } from "../ui/alert";
 import { Button } from "../ui/button";
+import { Collapsible, CollapsiblePanel, CollapsibleTrigger } from "../ui/collapsible";
 import { AnimatedHeight } from "../AnimatedHeight";
 import { environmentCatalog } from "~/connection/catalog";
 import {
@@ -229,6 +236,11 @@ export function AddEnvironmentDialog({
     onErrorChange(null);
     let remotePairingInput: ReturnType<typeof parseRemotePairingFields>;
     try {
+      if (prefill && !savedBackendHost.trim()) {
+        onErrorChange(gt("Enter the other machine’s address in Connection details."));
+        setIsAddingSavedBackend(false);
+        return;
+      }
       remotePairingInput = parseRemotePairingFields({
         host: savedBackendHost,
         pairingCode: savedBackendPairingCode,
@@ -420,6 +432,26 @@ export function AddEnvironmentDialog({
     );
   };
 
+  const renderPairingCodeField = () => (
+    <label className="block">
+      <span className="mb-1.5 block text-xs font-medium text-foreground">
+        <T>Pairing code</T>
+      </span>
+      <Input
+        value={savedBackendPairingCode}
+        onChange={(event) => {
+          const value = event.target.value;
+          const pairingUrl = prefill === null ? null : parsePairingUrlFields(value);
+          if (pairingUrl !== null) setSavedBackendHost(pairingUrl.host);
+          setSavedBackendPairingCode(pairingUrl?.pairingCode ?? value);
+        }}
+        placeholder={gt("PAIRCODE")}
+        disabled={isAddingSavedBackend}
+        spellCheck={false}
+      />
+    </label>
+  );
+
   const renderRemoteFields = () => (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_10rem]">
@@ -435,18 +467,7 @@ export function AddEnvironmentDialog({
             spellCheck={false}
           />
         </label>
-        <label className="block">
-          <span className="mb-1.5 block text-xs font-medium text-foreground">
-            <T>Pairing code</T>
-          </span>
-          <Input
-            value={savedBackendPairingCode}
-            onChange={(event) => setSavedBackendPairingCode(event.target.value)}
-            placeholder={gt("PAIRCODE")}
-            disabled={isAddingSavedBackend}
-            spellCheck={false}
-          />
-        </label>
+        {renderPairingCodeField()}
       </div>
       <div>
         <span className="mt-1 block text-2xs text-muted-foreground">
@@ -665,6 +686,107 @@ export function AddEnvironmentDialog({
     </div>
   );
 
+  const renderConnectionModes = () => (
+    <div className="grid gap-3 sm:grid-cols-2">
+      {renderConnectionModeCard({
+        mode: "remote",
+        title: gt("Remote link"),
+        description: gt("Enter a backend host and pairing code."),
+        icon: <ChevronsLeftRightEllipsisIcon aria-hidden className="size-4" />,
+      })}
+      {desktopBridge
+        ? renderConnectionModeCard({
+            mode: "ssh",
+            title: SSH_PROTOCOL_NAME,
+            description: gt("Use local SSH config, agent, and tunnels for the backend."),
+            icon: <TerminalIcon aria-hidden className="size-4" />,
+          })
+        : null}
+    </div>
+  );
+  const renderGuidedHostField = () => (
+    <label className="block">
+      <span className="mb-1.5 block text-xs font-medium text-foreground">
+        <T>Host</T>
+      </span>
+      <Input
+        value={savedBackendHost}
+        onChange={(event) => handleSavedBackendHostChange(event.target.value)}
+        placeholder="host.example.test"
+        disabled={isAddingSavedBackend}
+        spellCheck={false}
+      />
+    </label>
+  );
+
+  const renderConnectionDetails = () => (
+    <Collapsible defaultOpen={prefill?.host === null}>
+      <CollapsibleTrigger render={<Button size="xs" variant="ghost-muted" className="group" />}>
+        <ChevronDownIcon className="group-data-panel-open:rotate-180" />
+        <T>Connection details</T>
+      </CollapsibleTrigger>
+      <CollapsiblePanel>
+        <div className="space-y-3 pt-2">
+          {renderConnectionModes()}
+          {savedBackendMode === "remote" ? renderGuidedHostField() : null}
+        </div>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+  const renderGuidedPairing = (target: AddEnvironmentPrefill) => {
+    const machine = target.otherMac
+      ? gt("{label} (your other Mac)", { label: target.label })
+      : target.label;
+    return (
+      <div className="space-y-4">
+        {savedBackendMode === "remote" ? (
+          <form
+            className="space-y-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!isAddingSavedBackend) void handleAddSavedBackend();
+            }}
+          >
+            <ol className="list-decimal space-y-2 ps-5 text-sm text-muted-foreground marker:font-medium">
+              <li>
+                {gt("On {machine}, open {app} and go to Settings → Sharing & access.", {
+                  machine,
+                  app: APP_BASE_NAME,
+                })}
+              </li>
+              <li>
+                <T>
+                  Under <strong>Authorized clients</strong>, choose <strong>Create link</strong>.
+                  Select <strong>Standard</strong> under <strong>Permissions</strong>, then choose{" "}
+                  <strong>Create link</strong>.
+                </T>
+              </li>
+              <li>
+                <T>Enter the pairing code here. You can also paste the pairing link.</T>
+              </li>
+            </ol>
+            {renderPairingCodeField()}
+            {error ? (
+              <p role="alert" className="text-xs text-destructive">
+                {error}
+              </p>
+            ) : null}
+            <Button type="submit" className="w-full" disabled={isAddingSavedBackend}>
+              {isAddingSavedBackend ? gt("Connecting…") : gt("Connect")}
+            </Button>
+          </form>
+        ) : null}
+        {target.reason === "link_access" ? (
+          <p className="text-xs text-muted-foreground">
+            <T>Link with Full access to pair automatically next time.</T>
+          </p>
+        ) : null}
+        {renderConnectionDetails()}
+        {savedBackendMode === "ssh" ? renderSshFields() : null}
+      </div>
+    );
+  };
+
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <SharedTooltipTrigger
@@ -686,14 +808,20 @@ export function AddEnvironmentDialog({
           </>
         }
       />
-      <DialogPopup className="max-h-[80dvh] sm:max-w-3xl">
+      <DialogPopup className={cn("max-h-[80dvh]", prefill ? "sm:max-w-lg" : "sm:max-w-3xl")}>
         <DialogHeader>
           <DialogTitle>
-            {routeTarget
-              ? gt("Add a route to {environment}", { environment: routeTarget.label })
-              : prefill
-                ? gt("Connect to {environment}", { environment: prefill.label })
-                : gt("Add Environment")}
+            {routeTarget ? (
+              gt("Add a route to {environment}", { environment: routeTarget.label })
+            ) : prefill ? (
+              <span className="block text-balance">
+                {prefill.thisMac
+                  ? gt("Use {label} from this Mac", { label: prefill.label })
+                  : gt("Use {label} from this device", { label: prefill.label })}
+              </span>
+            ) : (
+              gt("Add Environment")
+            )}
           </DialogTitle>
           <DialogDescription>
             {routeTarget
@@ -701,35 +829,21 @@ export function AddEnvironmentDialog({
                   "Pair this machine again over another address, such as its Tailscale name. It joins the existing routes instead of adding a second machine.",
                 )
               : prefill
-                ? gt(
-                    "Create a pairing code on {environment}, in its Settings → Sharing & access or with `t3 auth pairing create`, and enter it here.",
-                    { environment: prefill.label },
-                  )
+                ? gt("Pair once to reply and approve in these threads.")
                 : gt("Pair another environment to this client.")}
           </DialogDescription>
         </DialogHeader>
         <DialogPanel>
-          <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {renderConnectionModeCard({
-                mode: "remote",
-                title: gt("Remote link"),
-                description: gt("Enter a backend host and pairing code."),
-                icon: <ChevronsLeftRightEllipsisIcon aria-hidden className="size-4" />,
-              })}
-              {desktopBridge
-                ? renderConnectionModeCard({
-                    mode: "ssh",
-                    title: SSH_PROTOCOL_NAME,
-                    description: gt("Use local SSH config, agent, and tunnels for the backend."),
-                    icon: <TerminalIcon aria-hidden className="size-4" />,
-                  })
-                : null}
+          {prefill ? (
+            renderGuidedPairing(prefill)
+          ) : (
+            <div className="space-y-4">
+              {renderConnectionModes()}
+              <AnimatedHeight>
+                {savedBackendMode === "ssh" ? renderSshFields() : renderRemoteModeBody()}
+              </AnimatedHeight>
             </div>
-            <AnimatedHeight>
-              {savedBackendMode === "ssh" ? renderSshFields() : renderRemoteModeBody()}
-            </AnimatedHeight>
-          </div>
+          )}
         </DialogPanel>
       </DialogPopup>
     </Dialog>

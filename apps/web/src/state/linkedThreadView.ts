@@ -3,6 +3,7 @@ import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environ
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import {
   connectLinkedEnvironment,
+  type LinkedEnvironmentManualReason,
   type LinkedThreadOpen,
   resolveLinkedThreadOpen,
 } from "@t3tools/client-runtime/linked-thread";
@@ -12,7 +13,7 @@ import { AsyncResult, Atom } from "effect/reactivity";
 
 import type { TurnItemSource } from "../components/chat/timelineRowContext";
 import { selectThreadRightPanelState, useRightPanelStore } from "../rightPanelStore";
-import { connectPairing, reachesEnvironment } from "../connection/onboarding";
+import { connectPairing, probeEnvironment } from "../connection/onboarding";
 import { openLinkedThreadRead } from "../lib/sideChatPane";
 import type { LinkedThreadSurface } from "../linkedThreadSurface";
 import { buildThreadRouteParams } from "../threadRoutes";
@@ -157,6 +158,9 @@ export interface AddEnvironmentPrefill {
   readonly environmentId: EnvironmentId;
   readonly label: string;
   readonly host: string | null;
+  readonly reason: LinkedEnvironmentManualReason;
+  readonly thisMac: boolean;
+  readonly otherMac: boolean;
 }
 
 export const addEnvironmentPrefillAtom = Atom.make<AddEnvironmentPrefill | null>(null).pipe(
@@ -195,7 +199,7 @@ export function useConnectLinkedEnvironment(
   );
   const quiet = { reportFailure: false, reportDefect: false } as const;
   const requestPairing = useAtomCommand(peerLinkEnvironment.pairClient, quiet);
-  const reaches = useAtomCommand(reachesEnvironment, quiet);
+  const probe = useAtomCommand(probeEnvironment, quiet);
   const pair = useAtomCommand(connectPairing, quiet);
   const [state, setState] = useAtom(
     linkedEnvironmentConnectAtom(
@@ -222,18 +226,17 @@ export function useConnectLinkedEnvironment(
     const stayed = () => !tabClosed && router.state.location.href === startedOn;
     const outcome = await connectLinkedEnvironment({
       label: surface.label,
+      mayPair,
       requestPairing: async () => {
-        // Without it the linking environment refuses; the user can still pair by hand.
-        if (!mayPair) return null;
         const result = await requestPairing({
           environmentId: surface.viaEnvironmentId,
           input: { environmentId: surface.environmentId },
         });
         return result._tag === "Success" ? result.value : null;
       },
-      reaches: async (host) => {
-        const result = await reaches({ host, environmentId: surface.environmentId });
-        return result._tag === "Success" && result.value;
+      probe: async (host) => {
+        const result = await probe({ host, environmentId: surface.environmentId });
+        return result._tag === "Success" ? result.value : null;
       },
       pair: async ({ host, pairingCode }) => {
         const result = await pair({
@@ -262,10 +265,14 @@ export function useConnectLinkedEnvironment(
       });
       return outcome;
     }
+    const thisMac = /^Mac/i.test(navigator.platform);
     const prefill = {
       environmentId: surface.environmentId,
       label: outcome.label,
       host: outcome.host,
+      reason: outcome.reason,
+      thisMac,
+      otherMac: thisMac && outcome.platform?.os === "darwin",
     };
     setState({ phase: "manual", prefill });
     if (stayed()) addWithCode(prefill);

@@ -261,28 +261,39 @@ describe("connectLinkedEnvironment", () => {
     reason: "link_access",
     ...target,
   };
+  const descriptor = { label: "Renamed VM", platform: { os: "linux", arch: "x64" } } as const;
   const connect = (
     pairing: PeerLinkClientPairingResult | null,
     reachable: ReadonlyArray<string> | ((host: string) => Promise<boolean>),
     paired = true,
+    mayPair = true,
   ) => {
+    let asked = false;
     const pairs: Array<{ host: string; pairingCode: string }> = [];
     return connectLinkedEnvironment({
       label: "vm (saved name)",
-      requestPairing: async () => pairing,
-      reaches:
-        typeof reachable === "function" ? reachable : async (host) => reachable.includes(host),
+      mayPair,
+      requestPairing: async () => {
+        asked = true;
+        return pairing;
+      },
+      probe: async (host) => {
+        const reached =
+          typeof reachable === "function" ? await reachable(host) : reachable.includes(host);
+        return reached ? descriptor : null;
+      },
       pair: async (input) => {
         pairs.push(input);
         return paired;
       },
-    }).then((outcome) => ({ outcome, pairs }));
+    }).then((outcome) => ({ outcome, pairs, asked }));
   };
 
   it("redeems the pairing at the first address this device reaches", async () => {
     expect(await connect(credential, [tailnet])).toEqual({
       outcome: { type: "connected" },
       pairs: [{ host: tailnet, pairingCode: "ONE-TIME" }],
+      asked: true,
     });
     expect((await connect(credential, [tailnet, lan])).pairs[0]?.host).toBe(lan);
   });
@@ -295,13 +306,18 @@ describe("connectLinkedEnvironment", () => {
       expected: {
         outcome: { type: "connected" },
         pairs: [{ host: tailnet, pairingCode: "ONE-TIME" }],
+        asked: true,
       },
     },
     {
       name: "prefills the preferred address even when an alternate answers first",
       pairing: unsupported,
       preferredReachable: true,
-      expected: { outcome: { type: "manual", label: "VM", host: lan }, pairs: [] },
+      expected: {
+        outcome: { type: "manual", reason: "link_access", host: lan, ...descriptor },
+        pairs: [],
+        asked: true,
+      },
     },
   ])("$name without waiting for a silent last address", async (row) => {
     const last = "https://other.example.test";
@@ -327,29 +343,56 @@ describe("connectLinkedEnvironment", () => {
     expect(await connect(credential, [])).toEqual({
       outcome: { type: "unreachable", label: "VM" },
       pairs: [],
+      asked: true,
     });
   });
 
   it("leaves pairing to the user when the link cannot do it, with an address filled in", async () => {
-    const manual = (host: string | null) => ({
-      outcome: { type: "manual", label: "VM", host },
-      pairs: [],
+    expect((await connect(unsupported, [tailnet])).outcome).toEqual({
+      type: "manual",
+      reason: "link_access",
+      host: tailnet,
+      ...descriptor,
     });
-    expect(await connect(unsupported, [tailnet])).toEqual(manual(tailnet));
     // An address the user can correct beats an empty field.
-    expect(await connect(unsupported, [])).toEqual(manual(lan));
-    expect(await connect({ ...unsupported, urls: [] }, [])).toEqual(manual(null));
-    // The linking environment never answered, so only the client's own name is known.
-    expect((await connect(null, [lan])).outcome).toEqual({
+    expect((await connect(unsupported, [])).outcome).toEqual({
       type: "manual",
-      label: "vm (saved name)",
-      host: null,
-    });
-    // The one-time pairing was refused where it was redeemed.
-    expect((await connect(credential, [lan], false)).outcome).toEqual({
-      type: "manual",
+      reason: "link_access",
       label: "VM",
       host: lan,
+    });
+  });
+
+  it("does not ask for a code when this client lacks permission", async () => {
+    expect(await connect(credential, [lan], true, false)).toEqual({
+      outcome: {
+        type: "manual",
+        reason: "client_access",
+        label: "vm (saved name)",
+        host: null,
+      },
+      pairs: [],
+      asked: false,
+    });
+  });
+
+  it("reports a failed pairing when a request or redemption is refused", async () => {
+    for (const response of [credential, { ...unsupported, reason: "refused" } as const]) {
+      expect((await connect(response, [lan], false)).outcome).toEqual({
+        type: "manual",
+        reason: "pairing_failed",
+        host: lan,
+        ...descriptor,
+      });
+    }
+  });
+
+  it("uses a generic reason when the linking environment gives no pairing answer", async () => {
+    expect((await connect(null, [lan])).outcome).toEqual({
+      type: "manual",
+      reason: "other",
+      label: "vm (saved name)",
+      host: null,
     });
   });
 });

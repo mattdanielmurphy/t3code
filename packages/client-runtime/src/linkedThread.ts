@@ -1,5 +1,6 @@
 import type {
   EnvironmentId,
+  ExecutionEnvironmentDescriptor,
   OrchestrationV2ProjectedTurnItem,
   OrchestrationV2ThreadHistoryPage,
   OrchestrationV2ThreadProjection,
@@ -60,13 +61,25 @@ export function resolveLinkedThreadOpen(input: {
   return input.own === undefined ? "unavailable" : "direct";
 }
 
+export type LinkedEnvironmentManualReason =
+  | "link_access"
+  | "client_access"
+  | "pairing_failed"
+  | "other";
+
 export type LinkedEnvironmentConnection =
   /** This client paired with the linked environment and saved it. */
   | { readonly type: "connected" }
   /** No address the linking environment knows answers from this device. */
   | { readonly type: "unreachable"; readonly label: string }
   /** The user pairs with a code of their own, in the add-environment flow, with this filled in. */
-  | { readonly type: "manual"; readonly label: string; readonly host: string | null };
+  | {
+      readonly type: "manual";
+      readonly label: string;
+      readonly host: string | null;
+      readonly reason: LinkedEnvironmentManualReason;
+      readonly platform?: ExecutionEnvironmentDescriptor["platform"];
+    };
 
 /**
  * Connects this client to a linked environment. The linking environment asks it for a one-time
@@ -75,38 +88,67 @@ export type LinkedEnvironmentConnection =
  */
 export async function connectLinkedEnvironment(options: {
   readonly label: string;
+  /** Whether this client may ask the linking environment for a pairing. */
+  readonly mayPair: boolean;
   /** Asks the linking environment for a pairing; null when it could not answer. */
   readonly requestPairing: () => Promise<PeerLinkClientPairingResult | null>;
-  /** Whether an address answers this device as the linked environment. */
-  readonly reaches: (host: string) => Promise<boolean>;
+  /** The descriptor, when an address answers this device as the linked environment. */
+  readonly probe: (
+    host: string,
+  ) => Promise<Pick<ExecutionEnvironmentDescriptor, "label" | "platform"> | null>;
   /** Pairs at `host` with the one-time credential and saves the environment. */
   readonly pair: (input: {
     readonly host: string;
     readonly pairingCode: string;
   }) => Promise<boolean>;
 }): Promise<LinkedEnvironmentConnection> {
+  const manual = (
+    reason: LinkedEnvironmentManualReason,
+    label: string,
+    host: string | null,
+    platform?: ExecutionEnvironmentDescriptor["platform"],
+  ): LinkedEnvironmentConnection => ({
+    type: "manual",
+    label,
+    host,
+    reason,
+    ...(platform === undefined ? {} : { platform }),
+  });
+  if (!options.mayPair) return manual("client_access", options.label, null);
   const pairing = await options.requestPairing();
-  if (pairing === null) return { type: "manual", label: options.label, host: null };
+  if (pairing === null) return manual("other", options.label, null);
   const { label, urls } = pairing;
   // Asked together, taken in the linking environment's order of preference.
-  const probes = urls.map((url) =>
-    options.reaches(url).then(
-      (reached) => (reached ? url : null),
+  const probes = urls.map((host) =>
+    options.probe(host).then(
+      (descriptor) => (descriptor === null ? null : { host, descriptor }),
       () => null,
     ),
   );
-  let host: string | null = null;
+  let reached = null;
   for (const probe of probes) {
-    host = await probe;
-    if (host !== null) break;
+    reached = await probe;
+    if (reached !== null) break;
   }
   if (pairing.type === "unsupported") {
-    return { type: "manual", label, host: host ?? urls[0] ?? null };
+    const reason =
+      pairing.reason === "link_access"
+        ? "link_access"
+        : pairing.reason === "refused"
+          ? "pairing_failed"
+          : "other";
+    return manual(
+      reason,
+      reached?.descriptor.label ?? label,
+      reached?.host ?? urls[0] ?? null,
+      reached?.descriptor.platform,
+    );
   }
-  if (host === null) return { type: "unreachable", label };
+  if (reached === null) return { type: "unreachable", label };
+  const { host, descriptor } = reached;
   return (await options.pair({ host, pairingCode: pairing.credential }))
     ? { type: "connected" }
-    : { type: "manual", label, host };
+    : manual("pairing_failed", descriptor.label, host, descriptor.platform);
 }
 
 const hasStringField = <K extends string>(value: unknown, key: K): value is Record<K, string> =>

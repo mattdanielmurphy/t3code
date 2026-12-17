@@ -36,10 +36,10 @@ export const connectSshEnvironment = createRuntimeCommand(connectionAtomRuntime,
     ),
 });
 
-export const reachesEnvironment = createRuntimeCommand(connectionAtomRuntime, {
-  label: "web:connection:reaches-environment",
+export const probeEnvironment = createRuntimeCommand(connectionAtomRuntime, {
+  label: "web:connection:probe-environment",
   execute: (input: { readonly host: string; readonly environmentId: EnvironmentId }) =>
     ConnectionOnboarding.ConnectionOnboarding.pipe(
-      Effect.flatMap((onboarding) => onboarding.reaches(input)),
+      Effect.flatMap((onboarding) => onboarding.probe(input)),
     ),
 });

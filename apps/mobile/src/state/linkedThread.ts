@@ -6,7 +6,7 @@ import {
 import type { EnvironmentId, OrchestrationV2Subagent } from "@t3tools/contracts";
 import { useState } from "react";
 
-import { connectPairingUrl, reachesEnvironment } from "../connection/onboarding";
+import { connectPairingUrl, probeEnvironment } from "../connection/onboarding";
 import { linkedEnvironmentPrefillAtom } from "../features/connection/linkedEnvironmentPrefill";
 import { buildPairingUrl } from "../features/connection/pairing";
 import { useEnvironments } from "./environments";
@@ -54,25 +54,24 @@ export function useConnectLinkedEnvironment(target: LinkedThreadTarget) {
   );
   const quiet = { reportFailure: false, reportDefect: false } as const;
   const requestPairing = useAtomCommand(peerLinkEnvironment.pairClient, quiet);
-  const reaches = useAtomCommand(reachesEnvironment, quiet);
+  const probe = useAtomCommand(probeEnvironment, quiet);
   const pair = useAtomCommand(connectPairingUrl, quiet);
   const [state, setState] = useState<LinkedEnvironmentConnectState>({ phase: "idle" });
   const connect = async () => {
     setState({ phase: "connecting" });
     const outcome = await connectLinkedEnvironment({
       label: target.label,
+      mayPair,
       requestPairing: async () => {
-        // Without it the linking environment refuses; the user can still pair by hand.
-        if (!mayPair) return null;
         const result = await requestPairing({
           environmentId: target.viaEnvironmentId,
           input: { environmentId: target.environmentId },
         });
         return result._tag === "Success" ? result.value : null;
       },
-      reaches: async (host) => {
-        const result = await reaches({ host, environmentId: target.environmentId });
-        return result._tag === "Success" && result.value;
+      probe: async (host) => {
+        const result = await probe({ host, environmentId: target.environmentId });
+        return result._tag === "Success" ? result.value : null;
       },
       pair: async ({ host, pairingCode }) => {
         const result = await pair({

@@ -15,6 +15,7 @@ import {
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../ui/alert";
 import { Button } from "../ui/button";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./ComposerBannerStack";
+import { ComposerBanner } from "./ComposerBanner";
 import { ComposerSurface } from "./ComposerSurface";
 import {
   ReadOnlyComposerBar,
@@ -37,13 +38,13 @@ function LinkedThreadComposer(props: {
   readonly via: string;
   readonly working: boolean;
   readonly action?: ReactNode;
-  readonly notice?: ComposerBannerStackItem | null;
+  readonly notice?: ReactNode;
 }) {
   const { label, via } = props;
   const gt = useGT();
   return (
     <div className="chat-composer-lane flex shrink-0 flex-col gap-1 pt-1.5 pb-4 sm:pt-2 sm:pb-5">
-      {props.notice ? <ComposerBannerStack items={[props.notice]} detached /> : null}
+      {props.notice}
       <ComposerSurface.Shell>
         <ComposerSurface.Host>
           <div className="relative z-10">
@@ -124,32 +125,55 @@ export function LinkedThread(props: {
               "Join a network it is on, such as its Tailscale network, and try again. You can keep reading here.",
             ),
           }
-        : connectState.phase === "manual"
-          ? {
-              id: "manual",
-              variant: "info",
-              icon: <PlugIcon />,
-              title: gt("{label} needs a pairing code", { label: connectState.prefill.label }),
-              description: gt("Create one on it, then add it to this device as an environment."),
-              actions: (
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  onClick={() => connection.addWithCode(connectState.prefill)}
-                >
-                  <T>Enter code</T>
-                </Button>
-              ),
-            }
-          : null;
-  const connectAction = (
-    <Button size="sm" variant="outline" disabled={connecting} onClick={() => void connect()}>
-      <PlugIcon aria-hidden />
-      <span className="@max-[320px]/composer-surface:sr-only">
-        <T>Connect to interact</T>
-      </span>
-    </Button>
-  );
+        : null;
+  const notice =
+    connectState.phase === "manual" ? (
+      <ComposerBanner.Root variant="info" detached density="comfortable" role="status">
+        <ComposerBanner.Row>
+          <ComposerBanner.Icon>
+            <PlugIcon />
+          </ComposerBanner.Icon>
+          <ComposerBanner.Content className="flex-col items-start gap-0.5 py-1">
+            <span className="text-balance font-medium">
+              {connectState.prefill.otherMac
+                ? gt("You can read threads from {label}, your other Mac.", {
+                    label: connectState.prefill.label,
+                  })
+                : gt("You can read threads from {label} here.", {
+                    label: connectState.prefill.label,
+                  })}
+            </span>
+            <span className="text-muted-foreground">
+              {connectState.prefill.thisMac
+                ? gt(
+                    "To reply or approve from this Mac, enter a pairing code from that machine once.",
+                  )
+                : gt("To reply or approve here, enter a pairing code from that machine once.")}
+            </span>
+          </ComposerBanner.Content>
+          <ComposerBanner.Actions>
+            <Button
+              size="xs"
+              variant="ghost"
+              onClick={() => connection.addWithCode(connectState.prefill)}
+            >
+              <T>Set up</T>
+            </Button>
+          </ComposerBanner.Actions>
+        </ComposerBanner.Row>
+      </ComposerBanner.Root>
+    ) : connectNotice ? (
+      <ComposerBannerStack items={[connectNotice]} detached />
+    ) : null;
+  const connectAction =
+    connectState.phase === "manual" ? null : (
+      <Button size="sm" variant="outline" disabled={connecting} onClick={() => void connect()}>
+        <PlugIcon aria-hidden />
+        <span className="@max-[320px]/composer-surface:sr-only">
+          <T>Connect to interact</T>
+        </span>
+      </Button>
+    );
   const failure = error === null ? null : linkedThreadFailure(error, { via, label }, m);
   const retryAction = failure?.retryable ? (
     <AlertAction>
@@ -210,7 +234,7 @@ export function LinkedThread(props: {
             label={label}
             via={via}
             working={false}
-            notice={connectNotice}
+            notice={notice}
             action={connectAction}
           />
         </>
@@ -245,7 +269,7 @@ export function LinkedThread(props: {
                 label={label}
                 via={via}
                 working={working}
-                notice={connectNotice}
+                notice={notice}
                 action={connectAction}
               />
             </>
