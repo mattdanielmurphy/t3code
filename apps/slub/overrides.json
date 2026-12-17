@@ -234,6 +234,14 @@
         {
           "before": "    isNativeEcho,\n    resetGeneration,",
           "after": "    isNativeEcho,\n    predictionScope: props.predictionScope,\n    prediction: isNativeEcho ? props.prediction : null,\n    resetGeneration,"
+        },
+        {
+          "before": "          label:\n            token.type === \"skill\"",
+          "after": "          imageLabel: record?.kind === \"image\" ? gt(\"Image\") : undefined,\n          label:\n            token.type === \"skill\""
+        },
+        {
+          "before": "    tokens,\n    props.context,",
+          "after": "    tokens,\n    gt,\n    props.context,"
         }
       ]
     },
@@ -7551,7 +7559,7 @@
         },
         {
           "before": "    if tokensMatchCurrentValue() {\n      tokensNeedRebuild = false",
-          "after": "    if predictionScope != nil, predictionRevision == nativeEventCount,\n       textView.markedTextRange == nil, !isReadOnly, textView.isEditable {\n      if let suffix = document.prediction {\n        sentenceRequest.cancel()\n        showSentence(suffix)\n      } else if textView.isFirstResponder && textView.selectedRange == NSRange(location: textView.textStorage.length, length: 0) {\n        sentenceRequest.update(value) { [weak self] suffix in\n          guard let self, self.value == self.sentenceRequest.latest else { return }\n          self.showSentence(suffix)\n        }\n      }\n    }\n    if tokensMatchCurrentValue() {\n      tokensNeedRebuild = false"
+          "after": "    if predictionScope != nil, predictionRevision == nativeEventCount,\n       textView.markedTextRange == nil, !isReadOnly, textView.isEditable {\n      if let suffix = sentenceRequest.retained(value, fallback: document.prediction) {\n        showSentence(suffix)\n      } else if textView.isFirstResponder && textView.selectedRange == NSRange(location: textView.textStorage.length, length: 0) {\n        sentenceRequest.update(value) { [weak self] suffix in\n          guard let self, self.value == self.sentenceRequest.latest else { return }\n          self.showSentence(suffix)\n        }\n      }\n    }\n    if tokensMatchCurrentValue() {\n      tokensNeedRebuild = false"
         },
         {
           "before": "    value = textView.serializedText()\n    revealSelectionAfterLayout()",
@@ -7584,6 +7592,26 @@
         {
           "before": "    let measuredHeight = min(lineHeight * 4, fittedHeight)",
           "after": "    let extraHeight = textView.prediction?.extraHeight ?? 0\n    let measuredHeight = min(lineHeight * 4, fittedHeight + extraHeight)"
+        },
+        {
+          "before": "  let iconUri: String?",
+          "after": "  let iconUri: String?\n  let imageLabel: String?"
+        },
+        {
+          "before": "      label: token.label,\n      detail: token.detail,",
+          "after": "      label: token.imageLabel ?? token.label,\n      detail: token.imageLabel == nil ? token.detail : nil,\n      pill: token.imageLabel != nil,"
+        },
+        {
+          "before": "  private func renderChip(\n    label: String,\n    detail: String?,",
+          "after": "  private func renderChip(\n    label: String,\n    detail: String?,\n    pill: Bool,"
+        },
+        {
+          "before": "    let padding: CGFloat = 5",
+          "after": "    let padding: CGFloat = pill ? 7 : 5"
+        },
+        {
+          "before": "    return renderer.image { _ in\n      if let icon {",
+          "after": "    return renderer.image { _ in\n      if pill {\n        color.withAlphaComponent(0.13).setFill()\n        UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: width, height: height), cornerRadius: height / 2).fill()\n      }\n      if let icon {"
         }
       ]
     },

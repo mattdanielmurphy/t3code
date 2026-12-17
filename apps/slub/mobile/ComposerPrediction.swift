@@ -101,6 +101,18 @@ final class SlubSentenceRequest {
     return suffix
   }
 
+  func retained(_ text: String, fallback: String?) -> String? {
+    if text.hasPrefix(latest), let rest = Self.remaining(completion, after: text) {
+      latest = text
+      return rest
+    }
+    guard let fallback else { return nil }
+    cancel()
+    latest = text
+    completion = text + fallback
+    return fallback
+  }
+
   func update(_ text: String, display: @escaping (String) -> Void) {
     #if canImport(FoundationModels)
     guard #available(iOS 26, macCatalyst 26, *),

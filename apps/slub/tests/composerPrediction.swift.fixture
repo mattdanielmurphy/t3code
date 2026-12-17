@@ -93,3 +93,28 @@ do {
 check(SlubSentenceRequest.remaining("Please make this work on my phone.", after: "Please make this wo") == "rk on my phone.", "Lost a matching in-flight completion")
 check(SlubSentenceRequest.remaining("Please make this work on my phone.", after: "Please make it") == nil, "Accepted a stale sentence")
 check(SlubSentenceRequest.remaining("Please make this work.", after: "Please make this wo") == nil, "Offered a single word ending")
+
+do {
+  MainActor.assumeIsolated {
+    let request = SlubSentenceRequest()
+    let stem = "meanwhile, I want to"
+    let rest = "be able to do this on my phone."
+    _ = request.retained(stem, fallback: " " + rest)
+    check(request.retained(stem + " ", fallback: "be") == rest, "A space shortened a matching sentence")
+    check(request.retained(stem + " b", fallback: nil) == String(rest.dropFirst()), "Lost sentence inside a word")
+    check(request.retained(stem + " go", fallback: nil) == nil, "Kept a divergent sentence")
+    request.cancel()
+    check(request.retained(stem + " ", fallback: nil) == nil, "Recovered a cancelled sentence")
+  }
+}
+
+do {
+  let source = "![file-123456789012345678901234567890.png](t3-context://v1/image/photo)"
+  let token: [String: Any] = ["type": "context", "source": source, "start": 0, "end": source.utf16.count,
+    "label": "file-123456789012345678901234567890.png", "imageLabel": "Image", "detail": "53 KB"]
+  let tokens = String(decoding: try! JSONSerialization.data(withJSONObject: [token]), as: UTF8.self)
+  let view = makeEditor(source, tokensJson: tokens)
+  check(view.editor.textStorage.length == 1 && view.text == source, "Image-only draft lost its reference")
+  guard let chip = view.chip(at: 0) else { fatalError("Missing image pill") }
+  check(chip.bounds.width > 0 && chip.bounds.width < 112, "Image pill still shows the filename or size")
+}

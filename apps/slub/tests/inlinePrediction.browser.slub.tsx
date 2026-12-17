@@ -245,3 +245,21 @@ it("keeps a local sentence ahead of typing and ignores results after dismissal",
     vi.unstubAllGlobals();
   }
 });
+
+it("keeps the same sentence as a fast typist crosses the space after 'I want to'", async () => {
+  const { app, environment } = await openIdleThread("prediction-matching-space");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard("meanwhile, I want to");
+  const suffix = prediction()?.dataset.slubPrediction;
+  expect(suffix).toMatch(/^ be able to do this on my /);
+  for (const [index, character] of [..." be "].entries()) {
+    await userEvent.keyboard(character);
+    expect(prediction()?.dataset.slubPrediction).toBe(suffix!.slice(index + 1));
+  }
+  const typed = editor.element().textContent;
+  expect(typed).toMatch(/I want to be $/);
+  await userEvent.keyboard("{Tab}");
+  expect(editor.element().textContent).toBe(typed + suffix!.slice(4));
+});

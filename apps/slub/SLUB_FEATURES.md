@@ -17,7 +17,7 @@ Typing an opening quote, backtick or bracket in a message puts the cursor betwee
 - **Slub files:** `composerPairs.ts`, `composerProse.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
-  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 38 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 43 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
   - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 4 exact edits. Compile Slub presentation and layout in the native composer test harness.
 - **Also touches:** `apps/slub/mobile/ComposerPairs.swift`, `apps/slub/tests/composerFormatting.swift.fixture`, `apps/slub/tests/composerPairs.browser.slub.tsx` (outside overrides.json)
 - **Keywords the audit matches:** brackets, quotes, backticks, auto-pairing
@@ -60,8 +60,8 @@ Typing offers sentence continuations from recent human prompts in the open threa
   - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 9 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 22 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/native/T3ComposerEditor.types.ts`: 4 exact edits. Pass the project tag environment to the iOS composer for project icons and display names.
-  - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
-  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 38 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
+  - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 10 exact edits. iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 43 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
   - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 4 exact edits. Compile Slub presentation and layout in the native composer test harness.
 - **Also touches:** `apps/slub/PREDICTION-LICENSE.md`, `apps/slub/mobile/ComposerPrediction.swift`, `apps/slub/tests/composerPrediction.swift.fixture` (outside overrides.json)
 - **Keywords the audit matches:** inline completion, predictive text, ghost text, autocomplete
@@ -73,7 +73,7 @@ The iOS composer renders bold, italic and underlined prompt text in place. Delim
 - **ID:** `ios-inline-prompt-formatting`
 - **Overlaps upstream:** Native iOS text editor
 - **Upstream overrides:**
-  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 38 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 43 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
   - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 4 exact edits. Compile Slub presentation and layout in the native composer test harness.
   - `apps/mobile/modules/t3-composer-editor/tests/ios/main.swift`: 7 exact edits. Keep the native composer test image provider on the PNG fallback path when UIKit also advertises HEIC.
 - **Also touches:** `apps/slub/mobile/ComposerFormatting.swift`, `apps/slub/mobile/ComposerLayout.swift`, `apps/slub/tests/composerFormatting.swift.fixture` (outside overrides.json)
@@ -1320,9 +1320,9 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
   - `apps/mobile/src/features/threads/ComposerCommandPopover.tsx`: 10 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 22 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/components/ComposerEditor.tsx`: 5 exact edits. iPhone project tags reuse the composer command picker and native editing.
-  - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 10 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/native/T3ComposerEditor.types.ts`: 4 exact edits. Pass the project tag environment to the iOS composer for project icons and display names.
-  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 38 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 43 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
   - `apps/mobile/src/state/thread-outbox.ts`: 1 exact edit. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
   - `apps/mobile/src/state/thread-outbox-manager.ts`: 2 exact edits. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
   - `apps/mobile/src/state/thread-outbox-storage.ts`: 6 exact edits. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
