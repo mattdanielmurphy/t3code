@@ -799,6 +799,19 @@ Evidence: `~/projects/ui-recorder/recordings/2026-12-17_00-18-34/` (the SpaceTim
 
 Open X/Y decisions: fold while watching (as soon as a newer one lands, or only after you leave); the newest reply (stays full under the card, or is folded into it); catch-up scope (since your last message, or since you last opened the thread). Layout wireframes come after.
 
+**Decided (Matt, 2026-12-17):** older updates shrink as soon as a newer one lands; the newest reply stays full under the card; the card covers everything since your last message.
+
+### Update 2026-12-17 · No separate reply box: questions live in the thread
+
+**Matt (verbatim):**
+
+> I remembered just now, a great idea; the reply box is obsolete for a lot of things I think.
+> I don't like how there's a reply box and then the thread separately. when I see the reply box is present I'm SO tempted to read its questions instead of the thread; but sometimes I miss something as a result.
+>
+> And I don't get why the reply box should be so small etc...
+
+**Take:** right, and it's the third time: "the thread IS the form" (2026-11-30) and "No reply box anywhere, on any surface" (2026-12-03, Slub Chat folds into Slub Code) asked for the same thing. Neither was built, and neither was tracked in ai-os ASKS.md, so nothing chased it; it now has an ASKS line. "Obsolete" is half right: the separate box goes, but what it does well stays: questions survive later replies, one-tap options, Skip, and the "2 unanswered" check at send. Those move into the newest reply, at full thread width and natural height, so the cramped inner scroll disappears too. It joins the catch-up naturally: card, then newest reply, then its questions, then a plain composer. Build them as one change. Size: medium for desktop web; the iPhone card from 2026-12-03 is replaced, not extended.
+
 ## 2026-12-17 · Projects → home chat → tasks, in the alpha window (Duet-style)
 
 **Idea (Matt):** go all in on project coordinators as chains: one sidebar item per project that you talk to, threads you almost never see, a task-oriented view copying Claude Duet's good ideas, and Slub Chat / Slub Code / Slub Design as variations of one tool where the choice sets the setting and intention. Build it only in the Slub Code Alpha window so the daily app stays safe.
