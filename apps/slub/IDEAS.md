@@ -798,3 +798,22 @@ Evidence: `~/projects/ui-recorder/recordings/2026-12-17_00-18-34/` (the SpaceTim
 5. **Never folded:** your messages, open questions and approvals, failures.
 
 Open X/Y decisions: fold while watching (as soon as a newer one lands, or only after you leave); the newest reply (stays full under the card, or is folded into it); catch-up scope (since your last message, or since you last opened the thread). Layout wireframes come after.
+
+## 2026-12-17 · Projects → home chat → tasks, in the alpha window (Duet-style)
+
+**Idea (Matt):** go all in on project coordinators as chains: one sidebar item per project that you talk to, threads you almost never see, a task-oriented view copying Claude Duet's good ideas, and Slub Chat / Slub Code / Slub Design as variations of one tool where the choice sets the setting and intention. Build it only in the Slub Code Alpha window so the daily app stays safe.
+
+**Take:** Strong, and most pieces exist (chains rotation, `/new` handoff, the 2026-12-03 home-thread + ⌘N grid idea, today's rolling catch-up). Duet already ships this exact shape: channels with a main chat that "starts fresh; messages, tasks and files stay", tasks with Needs you / Waiting / Scheduled / Suggested / Done, sessions hidden behind "Show sessions", "Catch me up" and "What's left for you". The waste today comes from two rules, not the idea: you start a new thread per ask, and the split-asks rule makes that thread start more threads. Fix: one level only (home chat → task; a task never starts a task), and new asks always go to the home chat. Auto-pinning came from the 2026-11-27 pin rule, replaced today. Alpha-only is feasible: the alpha window has its own web lane and storage; server additions must stay additive so stable sees tasks as ordinary threads. Pushback: Tyler's Dec 16 "director" point (lean on Duet) argues for the 80/20: home chat + task list + hidden sessions first, modes later. Size: medium-large. Design discussion first; nothing built.
+
+**Matt's words (verbatim):**
+
+> I kind of forgot that we were trying to do the "project coordinators" idea with "chains" of threads that are just one item in the sidebar, and I don't ever care or interface with threads the majority of the time.
+> I think it _is_ the smartest way to go about it.
+> Right now a big problem is, we've dipped our toe into the project coordinator idea, and it's actually just costing a ton of waste because I'm starting new threads for when I know I'm asking for something new, and then _those_ threads are _themselves_ starting new threads to do the work. Another annoying thing is all these threads are auto-pinned it seems; so I can't manually pin anything to make it stand out.
+>
+> I also am very much interested in having a task-oriented approach here. It seems like Claude Duet has some really great ideas; we should copy the good ones.
+>
+> Also, we need to think about Slub Chat and Slub Design.
+> It seems like it makes perfect sense to have these all kind of be variations of the same tool, and they all kind of work interchangeably if one wants. But, which one you choose determines like the setting and intention of what you're doing.
+>
+> Maybe for now in the interest of not fucking myself over given that I rely on this, make this alpha window stuff only.
