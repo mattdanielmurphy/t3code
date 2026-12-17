@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 75 features covering 308 upstream overrides.
+Pinned to T3 v0.1.13: 76 features covering 308 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -854,7 +854,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
 - **Upstream overrides:**
   - `apps/web/src/components/ChatView.tsx`: 27 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
-  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 13 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
+  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 14 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/index.css`: 9 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and the taller question card.
 - **Upstream code it imports:**
@@ -873,7 +873,7 @@ Stop asks for confirmation on mobile, desktop and web. A second tap on Send cann
 - **Upstream overrides:**
   - `apps/mobile/src/features/threads/ThreadRouteScreen.tsx`: 5 exact edits. The thread header needs the thread's project to find its Asana board.
   - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 9 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
-  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 13 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
+  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 14 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/chat/ComposerFooterControls.tsx`: 1 exact edit. Require explicit confirmation before stopping a thread.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
   - `apps/web/src/components/ChatView.tsx`: 27 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
@@ -889,7 +889,7 @@ The composer's Stop button uses the same message-action colours as Send, so it r
 - **ID:** `stop-button-theme`
 - **Overlaps upstream:** Composer primary actions
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 13 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
+  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 14 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
 - **Keywords the audit matches:** stop, interrupt, send, composer, colour
 
 ## Live thread summaries
@@ -1046,7 +1046,7 @@ Claude and Codex support Auto and fixed effort levels. The web composer offers a
   - `apps/server/src/mcp/toolkits/orchestrator/tools.ts`: 4 exact edits. Auto thinking level: the send description says `effort` takes `auto`.
   - `apps/server/src/mcp/toolkits/project/tools.ts`: 2 exact edits. Auto thinking level: t3_thread_launch takes an effort that the new thread keeps, `auto` included.
   - `apps/server/src/mcp/toolkits/project/handlers.ts`: 3 exact edits. Auto thinking level: a launch with an effort locks the new thread at it (`auto` leaves it on Auto).
-  - `apps/web/src/components/chat/useComposerSend.ts`: 21 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
+  - `apps/web/src/components/chat/useComposerSend.ts`: 22 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
   - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 7 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread; model and effort share one neutral chip (same surface as the Settle pill) with two hit areas.
   - `apps/web/src/composerDraftStore.ts`: 3 exact edits. thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 6 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
@@ -1239,8 +1239,8 @@ New threads can start without a project. Auto routes work after Send. Its instru
 - **Slub files:** `classifierModels.ts`, `classifierKeysServer.ts`, `projectGuess.ts`, `projectGuessContract.ts`, `projectGuessServer.ts`, `renderedProjectGate.ts`, `SlubSendTarget.tsx`, `draftSendTarget.ts`, `autoIntake.ts`
 - **Upstream overrides:**
   - `packages/shared/src/keybindings.ts`: 3 exact edits. Dictation on mod+d, diff on mod+shift+d; terminal shortcuts preserved; mod+n starts a projectless draft that guesses its project.
-  - `apps/web/src/components/chat/useComposerSend.ts`: 21 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
-  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 13 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
+  - `apps/web/src/components/chat/useComposerSend.ts`: 22 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
+  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 14 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
@@ -1356,6 +1356,19 @@ The free-text answer under each agent question uses the thread composer's editor
   - `packages/contracts/src/index.ts`: `EnvironmentId`, `ProjectId`
 - **Keywords the audit matches:** question card, answer field, reply box, autocomplete
 
+## Submit Design Studio answers from the composer
+
+Picks and notes from the latest design round enable Submit answers in the thread composer. Partial rounds show progress and can be sent with or without a typed message. A successful dispatch clears the sent notes and keeps picks editable.
+
+- **ID:** `design-studio-composer-answers`
+- **Overlaps upstream:** Design Studio and thread composer
+- **Upstream overrides:**
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
+  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 14 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
+  - `apps/web/src/components/chat/DesignRoundCard.tsx`: 1 exact edit. Fold the thread composer while a Design Studio option comment is open..
+  - `apps/web/src/components/chat/useComposerSend.ts`: 22 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
+- **Keywords the audit matches:** design round, submit answers, composer
+
 ## #project tags route part of a message to a new thread in another project
 
 Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one makes a chip. Click the tag to change the destination for its entire block. Enter follows the standard send shortcut. Shift+Enter continues a tagged block, and Shift+Enter on its empty line ends the block. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan. iPhone uses the same search and send planner, with Return for continuing or ending a block and the durable mobile outbox for all parts of the send.
@@ -1366,7 +1379,7 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
 - **Upstream overrides:**
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/composer-rich-text-doc.ts`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer.
-  - `apps/web/src/components/chat/useComposerSend.ts`: 21 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
+  - `apps/web/src/components/chat/useComposerSend.ts`: 22 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
   - `apps/mobile/src/features/threads/use-composer-command-menu.ts`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/threads/ComposerCommandPopover.tsx`: 10 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 22 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
@@ -1554,7 +1567,7 @@ Type /new (or /new <focus>) in a thread's composer: the box clears at once and a
   - `apps/web/src/composer-logic.ts`: 1 exact edit. Continue a thread with /new and a handoff.
   - `apps/web/src/components/chat/composerSlashCommandSearch.ts`: 1 exact edit. Continue a thread with /new and a handoff.
   - `apps/web/src/components/chat/useComposerMenuItems.ts`: 2 exact edits. Continue a thread with /new and a handoff.
-  - `apps/web/src/components/chat/useComposerSend.ts`: 21 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
+  - `apps/web/src/components/chat/useComposerSend.ts`: 22 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
   - `apps/server/src/orchestration-v2/ThreadLaunchService.ts`: 2 exact edits. Continue a thread with /new and a handoff.
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: 43 exact edits. Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock; optional elapsed check-ins and deadlines for delegated work.
   - `packages/contracts/src/orchestrationV2.ts`: 17 exact edits. Settlements: an optional note and outcome carried by the settle command and kept on the thread; Auto thinking level: the user message records the level Auto picked; Auto thinking level: the stored user message records the level too; optional elapsed check-ins and deadlines for delegated work.
@@ -1653,7 +1666,7 @@ On Send, Slub checks whether your message already answers the open questions usi
 - **Slub files:** `questionAnswerCheck.ts`, `questionAnswerCheckClient.ts`, `questionAnswerCheckContract.ts`, `questionAnswerCheckServer.ts`, `subscriptionClassifier.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
-  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 13 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
+  - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 14 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
@@ -1849,7 +1862,7 @@ A message sent to an idle thread waits about a second and a half before its turn
 - **Overlaps upstream:** Web and desktop composer
 - **Slub files:** `typingHold.ts`, `typingHoldComposer.ts`, `TypingHoldBanner.tsx`
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/useComposerSend.ts`: 21 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
+  - `apps/web/src/components/chat/useComposerSend.ts`: 22 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
   - `apps/web/src/components/ChatView.tsx`: 27 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerBannerStack.tsx`: `ComposerBannerStackItem`

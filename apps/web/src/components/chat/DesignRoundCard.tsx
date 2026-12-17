@@ -1,9 +1,4 @@
-import {
-  DesignRound,
-  DesignRoundStep,
-  type EnvironmentId,
-  type ScopedThreadRef,
-} from "@t3tools/contracts";
+import { type DesignRound, type EnvironmentId, type ScopedThreadRef } from "@t3tools/contracts";
 import {
   HTML_RENDER_COLUMN_WIDTH,
   htmlRenderFileName,
@@ -19,9 +14,7 @@ import {
   MessageSquareIcon,
   SquareDashedMousePointerIcon,
 } from "lucide-react";
-import { useEffect, useState } from "react";
-import * as Schema from "effect/Schema";
-import { getLocalStorageItem, setLocalStorageItem } from "~/hooks/useLocalStorage";
+import { useState } from "react";
 
 import { useLongLivedAssetUrl } from "~/assets/longLivedAssetUrls";
 import { observeResize } from "~/lib/observeResize";
@@ -33,154 +26,47 @@ import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { HtmlRenderCanvas } from "./HtmlRenderCanvas";
 import { HtmlRenderDialog } from "./HtmlRenderDialog";
 
-const Choice = Schema.Literals(["X", "Y", "Not sure", "Like both", "Like neither"]);
-type Choice = typeof Choice.Type;
-const SavedRound = Schema.Struct({
-  source: Schema.String,
-  round: Schema.Struct({ title: Schema.String, steps: Schema.Array(DesignRoundStep) }),
-  answers: Schema.Record(Schema.String, Choice),
-  submitted: Schema.optional(Schema.Boolean),
-  sent: Schema.optional(Schema.Record(Schema.String, Choice)),
-  notes: Schema.optional(Schema.Array(Schema.String)),
-});
-function readSavedRound(key: string) {
-  try {
-    return getLocalStorageItem(key, SavedRound);
-  } catch {
-    return null;
-  }
-}
+import {
+  designRoundStorageKey,
+  pickedText,
+  shownOptions,
+  stepId,
+  useDesignRound,
+  type Choice,
+  type Step,
+} from "./designRoundSubmission";
 
-const stepId = (step: Step) => `${step.key}:${step.revision}`;
-
-type Step = DesignRound["steps"][number];
 type Box = { x: number; y: number; width: number; height: number };
-type Answers = Readonly<Record<string, Choice>>;
-
-/**
- * Every step is drawn before anything is picked. A step built on an earlier step carries a
- * version drawn on each of that step's options, so the one shown matches the earlier pick.
- * "Like both", "Like neither" and "Not sure" keep the version drawn on X.
- */
-function shownOptions(
-  step: Step,
-  steps: readonly Step[],
-  answers: Answers,
-  seen: ReadonlySet<Step> = new Set(),
-): {
-  X: Step["X"];
-  Y: Step["Y"];
-  basis: { step: Step; on: "X" | "Y"; title: string; followsPick: boolean } | null;
-} {
-  if (!step.builtOn) return { X: step.X, Y: step.Y, basis: null };
-  const { key, ifY } = step.builtOn;
-  const candidates = steps.filter((entry) => entry !== step && entry.key === key);
-  const base = candidates.find((entry) => answers[stepId(entry)]) ?? candidates[0];
-  const answer = base ? answers[stepId(base)] : undefined;
-  const on = answer === "Y" ? "Y" : "X";
-  const pair = on === "Y" ? ifY : step;
-  // Revised rounds keep older steps, so guard against a loop across revisions.
-  if (!base || seen.has(base)) return { X: pair.X, Y: pair.Y, basis: null };
-  const baseShown = shownOptions(base, steps, answers, new Set([...seen, step]));
-  return {
-    X: pair.X,
-    Y: pair.Y,
-    basis: { step: base, on, title: baseShown[on].title, followsPick: answer === on },
-  };
-}
-
-const pickedText = (choice: Choice, options: ReturnType<typeof shownOptions>) =>
-  choice === "X" || choice === "Y" ? `${choice} · ${options[choice].title}` : choice;
 
 export function DesignRoundCard(props: {
   round: DesignRound;
   environmentId: EnvironmentId;
   threadRef?: ScopedThreadRef | undefined;
-  onSend?: ((text: string) => Promise<void>) | undefined;
+  canOperateThread?: boolean | undefined;
 }) {
   const gt = useGT();
-  const storageKey = `t3:design-round:${props.environmentId}:${props.threadRef?.threadId ?? "test"}:${props.round.title}`;
-  const source = JSON.stringify(props.round);
-  const [saved, setSaved] = useState(
-    () => readSavedRound(storageKey) ?? { source, round: props.round, answers: {} },
+  const storageKey = designRoundStorageKey(
+    props.environmentId,
+    props.threadRef?.threadId,
+    props.round,
   );
+  const { saved, pending, enabled, update } = useDesignRound(storageKey, props.round);
   const { answers, round } = saved;
-  if (saved.source !== source) {
-    const current = round.steps.find((step) => !answers[stepId(step)]);
-    const retained = round.steps.filter((step) => answers[stepId(step)] || step === current);
-    const ids = new Set(retained.map(stepId));
-    setSaved({
-      ...saved,
-      source,
-      round: {
-        title: props.round.title,
-        steps: [...retained, ...props.round.steps.filter((step) => !ids.has(stepId(step)))],
-      },
-    });
-  }
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- mirrors round progress to browser storage across timeline virtualization and reloads
-  useEffect(() => {
-    try {
-      setLocalStorageItem(storageKey, saved, SavedRound);
-    } catch {
-      console.warn("Could not persist design round progress.");
-    }
-  }, [storageKey, saved]);
-  const [error, setError] = useState(false);
-  const [sending, setSending] = useState(false);
+  const notes = saved.notes ?? [];
   const active = round.steps.find((step) => !answers[stepId(step)]);
   const visible = round.steps.filter((step) => answers[stepId(step)] || step === active);
-  const disabled = !props.onSend || sending;
-  const send = async (text: string) => {
-    if (!props.onSend) return false;
-    setSending(true);
-    setError(false);
-    const success = await props.onSend(text).then(
-      () => true,
-      () => false,
-    );
-    setError(!success);
-    setSending(false);
-    return success;
-  };
-  const notes = saved.notes ?? [];
-  const done = round.steps.every((entry) => answers[stepId(entry)]);
-  const moved = (entry: Step) => saved.sent?.[stepId(entry)] !== answers[stepId(entry)];
-  // A built-on step whose earlier pick changed now shows other drawings, so it goes out again too.
-  const changed = round.steps.filter((entry) => {
-    const basis = shownOptions(entry, round.steps, answers).basis;
-    return moved(entry) || (basis !== null && moved(basis.step));
-  });
-  const pending = done && (notes.length > 0 || changed.length > 0);
-  // Picks, comments and marks stay local; one message goes out per Send so the agent runs once.
+  const disabled = props.canOperateThread === false;
   const pick = (step: Step, choice: Choice) =>
-    setSaved({ ...saved, answers: { ...answers, [stepId(step)]: choice } });
+    update((current) =>
+      current.answers[stepId(step)] === choice
+        ? current
+        : { ...current, answers: { ...current.answers, [stepId(step)]: choice } },
+    );
   const note = (step: Step, text: string) =>
-    setSaved({ ...saved, notes: [...notes, `${step.key} · ${step.question}: ${text}`] });
-  // Name the option as well as its letter, and the earlier pick a built-on step was drawn on.
-  const answerLine = (entry: Step) => {
-    const options = shownOptions(entry, round.steps, answers);
-    const answer = answers[stepId(entry)];
-    const picked = answer ? pickedText(answer, options) : "";
-    const basis = options.basis
-      ? ` (drawn on ${options.basis.step.key}: ${options.basis.on} · ${options.basis.title})`
-      : "";
-    return `- ${entry.key} · ${entry.question}: ${picked}${basis}`;
-  };
-  const submit = async () => {
-    const steps = saved.submitted ? changed : round.steps;
-    const summary = steps.map(answerLine).join("\n");
-    const heading = saved.submitted ? "Changed answers" : "Answers";
-    const text = [
-      `## ${heading}\n\nDesign round: ${props.round.title}`,
-      summary,
-      notes.length ? `Notes:\n${notes.map((entry) => `- ${entry}`).join("\n")}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
-    if (!(await send(text))) return;
-    setSaved({ ...saved, submitted: true, sent: answers, notes: [] });
-  };
+    update((current) => ({
+      ...current,
+      notes: [...(current.notes ?? []), `${step.key} · ${step.question}: ${text}`],
+    }));
   const middle = [
     ["Not sure", CircleHelpIcon, gt("Not sure")],
     ["Like both", EqualIcon, gt("Like both")],
@@ -261,23 +147,14 @@ export function DesignRoundCard(props: {
           </div>
         );
       })}
-      {pending || notes.length > 0 ? (
-        <div className="flex items-center gap-2">
-          {pending ? (
-            <Button disabled={disabled} onClick={() => void submit()}>
-              {saved.submitted ? <T>Send changes</T> : <T>Send answers</T>}
-            </Button>
-          ) : null}
-          {notes.length > 0 ? (
-            <span className="text-xs text-muted-foreground">
-              {gt("{count} notes go with your answers", { count: notes.length })}
-            </span>
-          ) : null}
-        </div>
+      {pending ? (
+        <p className="text-xs text-muted-foreground">
+          {enabled ? <T>Answers go with your next message.</T> : <T>Submit answers is off.</T>}
+        </p>
       ) : null}
-      {error ? (
-        <p role="alert" className="text-xs text-destructive">
-          <T>Could not send feedback. Try again.</T>
+      {notes.length > 0 ? (
+        <p className="text-xs text-muted-foreground">
+          {gt("{count} notes go with your answers", { count: notes.length })}
         </p>
       ) : null}
     </section>

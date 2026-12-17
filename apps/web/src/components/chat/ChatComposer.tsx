@@ -236,6 +236,14 @@ import {
 } from "./ComposerAttachmentStrip";
 import { CollapsedComposerStopAction, ComposerPrimaryActions } from "./ComposerPrimaryActions";
 import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
+import { Switch } from "../ui/switch";
+import {
+  allowsDesignAnswers,
+  designRoundStorageKey,
+  readDesignRoundSubmission,
+  useDesignRound,
+  type DesignRoundSubmission,
+} from "./designRoundSubmission";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
 import { resolveComposerMenuActiveItemId } from "./composerMenuHighlight";
 import { buildPullRequestReferenceContext } from "../pullRequest/pullRequestDetail.logic";
@@ -369,6 +377,7 @@ export interface ChatComposerHandle {
   addTerminalContext: (selection: TerminalContextSelection) => void;
   getSendContext: () => {
     questionAnswers?: readonly ThreadQuestionAnswer[];
+    designRoundSubmission?: DesignRoundSubmission | undefined;
     answeringPendingUserInput: boolean;
     prompt: string;
     images: ComposerImageAttachment[];
@@ -763,6 +772,36 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   }, []);
   const questionPreparations = useQuestionAttachmentPreparation((state) => state.counts);
   const prompt = composerDraft.prompt;
+  const latestDesignEntry = promptHistoryEntries.findLast(
+    (entry) => entry.kind === "html-render" && entry.htmlRender.designRound !== undefined,
+  );
+  const designRound =
+    latestDesignEntry?.kind === "html-render"
+      ? latestDesignEntry.htmlRender.designRound
+      : undefined;
+  const designRoundKey =
+    designRound &&
+    routeKind === "server" &&
+    activeThreadId &&
+    !activeThread?.lineage.sideChat &&
+    !isEditingQueuedMessage &&
+    !activePendingProgress &&
+    !activePendingApproval?.supportsFeedback
+      ? designRoundStorageKey(environmentId, activeThreadId, designRound)
+      : null;
+  const designAnswers = useDesignRound(
+    designRoundKey,
+    designRoundKey === null ? undefined : designRound,
+  );
+  const pendingDesignAnswers = allowsDesignAnswers(prompt) ? designAnswers.pending : null;
+  const includeDesignAnswers = pendingDesignAnswers !== null && designAnswers.enabled;
+  const designAnswersLabel =
+    pendingDesignAnswers && pendingDesignAnswers.answered < pendingDesignAnswers.total
+      ? gt("Submit answers · {answered} of {total}", {
+          answered: pendingDesignAnswers.answered,
+          total: pendingDesignAnswers.total,
+        })
+      : gt("Submit answers");
   const composerImages = attachmentDraft.images;
   const composerFiles = attachmentDraft.files;
   const inlineFileIdSet = (() => {
@@ -1172,6 +1211,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     !forceExpandedOnMobile &&
     !isComposerFocused &&
     !hasMultilinePrompt &&
+    pendingDesignAnswers === null &&
     pendingUserInputs.length === 0;
 
   const composerEditorRef = useRef<ComposerPromptEditorHandle>(null);
@@ -1381,8 +1421,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     : null;
   const hasMessageToSend =
     composerSendState.hasSendableContent || messageHasPreparingImages || openQuestions.length > 0;
+  const hasSendableMessage = hasMessageToSend || includeDesignAnswers;
   const showResumeAction =
     openQuestions.length === 0 &&
+    !includeDesignAnswers &&
     canResume &&
     !composerDraftHasUserContent(composerDraft) &&
     !messageHasPreparingImages &&
@@ -1395,7 +1437,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     noProviderAvailable ||
     projectSelectionRequired ||
     environmentUnavailable !== null ||
-    (!hasMessageToSend && !showResumeAction);
+    (!hasSendableMessage && !showResumeAction);
   const collapsedComposerPrimaryActionLabel = composerSendHeld
     ? gt("Sending when ready")
     : showResumeAction
@@ -2343,7 +2385,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     if (activePendingProgress) {
       return activePendingProgress.isLastQuestion && Boolean(activePendingResolvedAnswers);
     }
-    return hasMessageToSend;
+    return hasSendableMessage;
   };
 
   const submitComposerRef = useRef<
@@ -3572,6 +3614,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         });
       },
       getSendContext: () => ({
+        designRoundSubmission:
+          designRoundKey !== null && designRound
+            ? readDesignRoundSubmission(designRoundKey, designRound)
+            : undefined,
         questionAnswers: openQuestions.flatMap((question) => {
           const answer = formAnswersRef.current[composerDraftTargetKey]?.[question.id];
           return answer ? [answer] : [];
@@ -3620,6 +3666,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     }),
     [
       activeThread,
+      designRoundKey,
+      designRound,
       openQuestions,
       composerDraftTargetKey,
       addComposerAttachments,
@@ -3898,7 +3946,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   canOperateThread={canOperateThread}
                   canInterrupt={canInterrupt}
                   runId={activeThread?.runtime?.activeRunId ?? null}
-                  hasSendableContent={hasMessageToSend}
+                  hasSendableContent={hasSendableMessage}
                   isEditingQueuedMessage={isEditingQueuedMessage}
                   onInterrupt={handleInterruptPrimaryActionStable}
                 >
@@ -4166,6 +4214,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                 className={cn(
                   "flex min-w-0 flex-nowrap items-center overflow-visible px-2 pb-2",
                   pendingUserInputs.length > 0 && "pt-2",
+                  pendingDesignAnswers && "@max-[440px]/composer-surface:items-end",
                   showMobilePendingAnswerActions &&
                     speechInput.state.phase === "idle" &&
                     "hidden sm:flex",
@@ -4180,7 +4229,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                   data-chat-composer-primary-actions-compact={
                     isComposerPrimaryActionsCompact ? "true" : "false"
                   }
-                  className="flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-2"
+                  className={cn(
+                    "flex min-w-0 flex-1 flex-nowrap items-center justify-end gap-2",
+                    pendingDesignAnswers && "@max-[440px]/composer-surface:flex-wrap",
+                  )}
                 >
                   <div
                     ref={attachExpandedComposerControls}
@@ -4225,7 +4277,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     sendDisabledReason={primaryActionSendDisabledReason}
                     isEnvironmentUnavailable={primaryActionEnvironmentUnavailable}
                     isPreparingWorktree={isPreparingWorktree}
-                    hasSendableContent={hasMessageToSend || voiceInputActive}
+                    hasSendableContent={hasSendableMessage || voiceInputActive}
                     canResume={showResumeAction}
                     preserveComposerFocusOnPointerDown={isMobileViewport}
                     isEditingQueuedMessage={isEditingQueuedMessage}
@@ -4234,6 +4286,19 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     onPreviousPendingQuestion={onPreviousActivePendingUserInputQuestion}
                     onInterrupt={handleInterruptPrimaryActionStable}
                     compactBeforeSendTokens={props.resumeCompactionTokens}
+                    beforeSubmit={
+                      pendingDesignAnswers ? (
+                        <label className="flex shrink-0 items-center gap-1.5 whitespace-nowrap text-xs text-muted-foreground">
+                          <Switch
+                            size="sm"
+                            aria-label={designAnswersLabel}
+                            checked={designAnswers.enabled}
+                            onCheckedChange={designAnswers.setEnabled}
+                          />
+                          {designAnswersLabel}
+                        </label>
+                      ) : undefined
+                    }
                     hideCompactToggle={dictationTakesFooter}
                     keepFullHistory={props.keepFullHistory}
                     onToggleKeepFullHistory={props.onToggleKeepFullHistory}

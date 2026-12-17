@@ -1,4 +1,11 @@
 import { rememberReadAloudSend } from "../../readAloud";
+import {
+  acknowledgeDesignRoundSubmission,
+  allowsDesignAnswers,
+  appendDesignAnswers,
+  designRoundSubmissionInFlight,
+  setDesignRoundSubmissionInFlight,
+} from "./designRoundSubmission";
 import * as Equal from "effect/Equal";
 import { msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
@@ -862,6 +869,18 @@ export function useComposerSend(input: ComposerSendInput) {
       );
       return;
     }
+    const includedDesignAnswers =
+      isServerThread &&
+      !isLocalDraftThread &&
+      !activeThread.lineage.sideChat &&
+      !directAnnotation &&
+      approvalFeedbackTarget === undefined &&
+      multipleModelSelections === null &&
+      allowsDesignAnswers(promptAtSend) &&
+      sendCtx.designRoundSubmission &&
+      !designRoundSubmissionInFlight(sendCtx.designRoundSubmission)
+        ? sendCtx.designRoundSubmission
+        : undefined;
     const {
       trimmedPrompt: trimmed,
       sendableTerminalContexts: sendableComposerTerminalContexts,
@@ -873,6 +892,7 @@ export function useComposerSend(input: ComposerSendInput) {
       terminalContexts: composerTerminalContexts,
       elementContextCount:
         (sendCtx?.questionAnswers?.length ?? 0) +
+        (includedDesignAnswers ? 1 : 0) +
         composerPreviewAnnotations.length +
         composerReviewComments.length +
         composerThreadContexts.length +
@@ -1120,7 +1140,7 @@ export function useComposerSend(input: ComposerSendInput) {
       models: ctxSelectedProviderModels,
       effort: ctxSelectedPromptEffort,
       text:
-        messageTextForSend ||
+        appendDesignAnswers(messageTextForSend, includedDesignAnswers) ||
         (sendCtx?.questionAnswers?.length ? "" : ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),
     });
     if (
@@ -1431,6 +1451,7 @@ export function useComposerSend(input: ComposerSendInput) {
       });
       return;
     }
+    if (includedDesignAnswers) setDesignRoundSubmissionInFlight(includedDesignAnswers, true);
     const optimisticAttachments = optimisticMessageAttachments(composerAttachmentsSnapshot);
     if (!shouldQueueBehindActiveRun) {
       anchorNewTurn(
@@ -1548,6 +1569,9 @@ export function useComposerSend(input: ComposerSendInput) {
 
     let backgroundDraftOpened = false;
     let turnStartSucceeded = false;
+    const acceptDesignAnswers = () => {
+      if (includedDesignAnswers) acknowledgeDesignRoundSubmission(includedDesignAnswers);
+    };
     if (failure === null && turnAttachmentsResult._tag === "Success") {
       const bootstrap =
         isLocalDraftThread || baseBranchForWorktree
@@ -1645,6 +1669,7 @@ export function useComposerSend(input: ComposerSendInput) {
         failure = startResult;
       } else {
         turnStartSucceeded = true;
+        acceptDesignAnswers();
         if (checkoutPullRequestUrl) {
           linkCheckoutPullRequest(
             scopeThreadRef(environmentId, threadIdForSend),
@@ -1693,6 +1718,7 @@ export function useComposerSend(input: ComposerSendInput) {
       }
     }
 
+    if (includedDesignAnswers) setDesignRoundSubmissionInFlight(includedDesignAnswers, false);
     if (failure !== null) {
       if (isLocalDraftThread && draftId && draftThread) {
         restoreFailedDraftThread(

@@ -375,11 +375,7 @@ export function HtmlRenderTimelineRow({
           round={row.htmlRender.designRound}
           environmentId={ctx.activeThreadEnvironmentId}
           threadRef={ctx.threadRef ?? undefined}
-          onSend={
-            ctx.canOperateThread && ctx.onSendAppMessage
-              ? (text) => ctx.onSendAppMessage!(text, true)
-              : undefined
-          }
+          canOperateThread={ctx.canOperateThread}
         />
       </div>
     );

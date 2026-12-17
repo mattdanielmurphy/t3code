@@ -21,6 +21,12 @@ vi.mock(import("~/assets/longLivedAssetUrls"), () => ({
 }));
 
 import { DesignRoundCard } from "./DesignRoundCard";
+import { designRoundStorageKey, readDesignRoundSubmission } from "./designRoundSubmission";
+
+const environmentId = EnvironmentId.make("test");
+const pendingText = (design: DesignRound) =>
+  readDesignRoundSubmission(designRoundStorageKey(environmentId, undefined, design), design)
+    ?.text ?? "";
 
 const responsiveMockup = `data:text/html,${encodeURIComponent(`
   <!doctype html>
@@ -60,51 +66,30 @@ function round(title: string): DesignRound {
   };
 }
 
-it("keeps picks and comments local until Send, then sends only changes", async () => {
+it("keeps picks and notes on the card and points to the composer", async () => {
   localStorage.clear();
-  const onSend = vi.fn(async (_text: string) => {});
+  const design = round("Comments");
   await using screen = await render(
-    <div style={{ width: 1200 }}>
-      <DesignRoundCard
-        round={round("Comments")}
-        environmentId={EnvironmentId.make("test")}
-        onSend={onSend}
-      />
-      <textarea aria-label="Message" />
+    <div style={{ width: 360 }}>
+      <DesignRoundCard round={design} environmentId={environmentId} />
     </div>,
   );
-  await userEvent.fill(screen.getByRole("textbox", { name: "Message" }), "Still typing");
   await userEvent.click(screen.getByRole("button", { name: "Pick X", exact: true }));
   await expect.element(screen.getByText("Picked")).toBeVisible();
   await expect.element(screen.getByText("Step 2 · Color")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Comment · Y", exact: true }).last());
   await userEvent.fill(screen.getByRole("textbox", { name: "Comment on Y" }), "Use a warmer color");
   await userEvent.click(screen.getByRole("button", { name: "Add comment" }));
-  await userEvent.click(screen.getByRole("button", { name: "Pick Y", exact: true }).last());
-  await userEvent.click(screen.getByRole("button", { name: "Pick X", exact: true }).last());
-  await userEvent.click(screen.getByRole("button", { name: "Pick Y", exact: true }).first());
-  await userEvent.click(screen.getByRole("button", { name: "Pick X", exact: true }).first());
-  expect(onSend).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
-  expect(onSend).toHaveBeenCalledOnce();
-  expect(onSend.mock.calls[0]?.[0]).toContain("## Answers");
-  expect(onSend.mock.calls[0]?.[0]).toContain("Color · Color: Y");
-  expect(onSend.mock.calls[0]?.[0]).toContain(
-    "Color · Color: Comment on Y · Second: Use a warmer color",
-  );
+  const hint = screen.getByText("Answers go with your next message.");
+  await expect.element(hint).toBeVisible();
+  const line = document.createRange();
+  line.selectNodeContents(hint.element());
+  expect(line.getClientRects()).toHaveLength(1);
+  await expect.element(screen.getByText("1 notes go with your answers")).toBeVisible();
   await expect
-    .element(screen.getByRole("button", { name: "Send changes" }))
+    .element(screen.getByRole("button", { name: /^Send (answers|changes)$/ }))
     .not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Pick Y", exact: true }).first());
-  expect(onSend).toHaveBeenCalledOnce();
-  await userEvent.click(screen.getByRole("button", { name: "Send changes" }));
-  expect(onSend).toHaveBeenCalledTimes(2);
-  expect(onSend.mock.calls[1]?.[0]).toContain("## Changed answers");
-  expect(onSend.mock.calls[1]?.[0]).toContain("Layout · Layout: Y");
-  expect(onSend.mock.calls[1]?.[0]).not.toContain("Color · Color");
-  await expect
-    .element(screen.getByRole("textbox", { name: "Message" }))
-    .toHaveValue("Still typing");
+  expect(pendingText(design)).toContain("Color · Color: Comment on Y · Second: Use a warmer color");
 });
 
 it("keeps the mockup and its comment box aligned through expansion, zoom and fit", async () => {
@@ -125,27 +110,17 @@ it("keeps the mockup and its comment box aligned through expansion, zoom and fit
     { signal: listener.signal },
   );
   try {
-    const design = round("Zoom");
-    const step = design.steps[0]!;
-    const onSend = vi.fn(async (_text: string) => {});
+    const full = round("Zoom");
+    const step = full.steps[0]!;
+    const design = {
+      ...full,
+      steps: [
+        { ...step, X: { ...step.X, page: { ...step.X.page, attachmentId: "responsive-mockup" } } },
+      ],
+    };
     await using screen = await render(
       <div style={{ width: 360 }}>
-        <DesignRoundCard
-          round={{
-            ...design,
-            steps: [
-              {
-                ...step,
-                X: {
-                  ...step.X,
-                  page: { ...step.X.page, attachmentId: "responsive-mockup" },
-                },
-              },
-            ],
-          }}
-          environmentId={EnvironmentId.make("test")}
-          onSend={onSend}
-        />
+        <DesignRoundCard round={design} environmentId={environmentId} />
       </div>,
     );
     const inline = document.querySelector<HTMLIFrameElement>('iframe[title="First"]')!;
@@ -213,8 +188,7 @@ it("keeps the mockup and its comment box aligned through expansion, zoom and fit
     );
     await userEvent.click(screen.getByRole("button", { name: "Add comment" }));
     await userEvent.click(screen.getByRole("button", { name: "Pick X", exact: true }));
-    await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
-    const sent = onSend.mock.calls[0]?.[0] ?? "";
+    const sent = pendingText(design);
     expect(sent).toContain("Adjust this lyric");
     const anchor = JSON.parse(
       sent.match(/Box \(fractions of the option\): (\{[^\n]+\})/)?.[1] ?? "{}",
@@ -232,7 +206,7 @@ it("gives each preview the full lane when the comparison is constrained", async 
   localStorage.clear();
   await using screen = await render(
     <div data-testid="lane" style={{ width: 640 }}>
-      <DesignRoundCard round={round("Viewport")} environmentId={EnvironmentId.make("test")} />
+      <DesignRoundCard round={round("Viewport")} environmentId={environmentId} />
     </div>,
   );
   const first = screen.getByRole("button", { name: "Zoom X" });
@@ -246,30 +220,22 @@ it("gives each preview the full lane when the comparison is constrained", async 
   expect(box(second.element()).top).toBe(box(first.element()).top);
 });
 
-it("keeps both, neither and uncertain choices local until Send", async () => {
+it("keeps both, neither and uncertain choices in the pending answers", async () => {
   localStorage.clear();
-  const onSend = vi.fn(async (_text: string) => {});
+  const design = round("Alternatives");
   await using screen = await render(
-    <DesignRoundCard
-      round={round("Alternatives")}
-      environmentId={EnvironmentId.make("test")}
-      onSend={onSend}
-    />,
+    <DesignRoundCard round={design} environmentId={environmentId} />,
   );
   await userEvent.click(screen.getByRole("button", { name: "Like both", exact: true }));
   await userEvent.click(screen.getByRole("button", { name: "Like neither", exact: true }).last());
   await userEvent.click(screen.getByRole("button", { name: "Not sure", exact: true }).last());
-  expect(onSend).not.toHaveBeenCalled();
-  await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
-  expect(onSend).toHaveBeenCalledOnce();
-  expect(onSend.mock.calls[0]?.[0]).toContain("Layout · Layout: Like both");
-  expect(onSend.mock.calls[0]?.[0]).toContain("Color · Color: Like neither");
-  expect(onSend.mock.calls[0]?.[0]).toContain("Spacing · Spacing: Not sure");
+  expect(pendingText(design)).toContain("Layout · Layout: Like both");
+  expect(pendingText(design)).toContain("Color · Color: Like neither");
+  expect(pendingText(design)).toContain("Spacing · Spacing: Not sure");
 });
 
 it("draws the next step on the option picked in the step it is built on", async () => {
   localStorage.clear();
-  const onSend = vi.fn(async (_text: string) => {});
   const option = (title: string, page: string) => ({
     title,
     description: `Preview ${title}`,
@@ -304,7 +270,7 @@ it("draws the next step on the option picked in the step it is built on", async 
   };
   await using screen = await render(
     <div style={{ width: 1200 }}>
-      <DesignRoundCard round={design} environmentId={EnvironmentId.make("test")} onSend={onSend} />
+      <DesignRoundCard round={design} environmentId={environmentId} />
     </div>,
   );
   const shownPages = () =>
@@ -332,9 +298,7 @@ it("draws the next step on the option picked in the step it is built on", async 
   await expect.element(screen.getByText("Drawn with your step 1 pick: Stems")).toBeVisible();
 
   await userEvent.click(screen.getByRole("button", { name: "Pick Y", exact: true }).last());
-  await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
-  expect(onSend).toHaveBeenCalledOnce();
-  const sent = onSend.mock.calls[0]?.[0] ?? "";
+  const sent = pendingText(design);
   expect(sent).toContain("- parts · How are the word parts drawn?: X · Stems\n");
   expect(sent).toContain(
     "- hint · Which words look clickable?: Y · Dotted (drawn on parts: X · Stems)",
@@ -349,9 +313,7 @@ it("draws the next step on the option picked in the step it is built on", async 
 
   // Changing the earlier pick resends the step drawn on it.
   await userEvent.click(screen.getByRole("button", { name: "Pick Y", exact: true }).first());
-  await userEvent.click(screen.getByRole("button", { name: "Send changes" }));
-  expect(onSend).toHaveBeenCalledTimes(2);
-  const changes = onSend.mock.calls[1]?.[0] ?? "";
+  const changes = pendingText(design);
   expect(changes).toContain("- parts · How are the word parts drawn?: Y · Brackets\n");
   expect(changes).toContain(
     "- hint · Which words look clickable?: Y · Dotted (drawn on parts: Y · Brackets)",

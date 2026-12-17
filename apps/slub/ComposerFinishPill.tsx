@@ -28,6 +28,7 @@ export function ComposerFinishSlots(props: {
 export function ComposerFinishPill(props: {
   readonly children: ReactNode;
   readonly showSegments?: boolean;
+  readonly beforeSend?: ReactNode;
 }) {
   const slots = use(FinishSlots);
   const settle = props.showSegments === false ? null : (slots?.settle ?? null);
@@ -37,11 +38,13 @@ export function ComposerFinishPill(props: {
       <span
         className={cn(
           "inline-flex items-center rounded-s-full",
+          props.beforeSend && "gap-2",
           save === null && "rounded-e-full",
           (settle !== null || save !== null) && "bg-message-action/16",
         )}
       >
         {settle !== null ? <Segment>{settle}</Segment> : null}
+        {props.beforeSend}
         <span className="relative inline-flex">{props.children}</span>
       </span>
       <span className="inline-flex w-10 shrink-0">

@@ -1067,7 +1067,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/de.json",
-      "blob": "2a3e23cbdf97ad4be04a3fb68908c684cedeee8b",
+      "blob": "c75481e14a2b84bab9c8ee813ae687a886e19c1b",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -1102,7 +1102,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/en.json",
-      "blob": "c67332cfed0760b1f02fb9b9918508fcdeab0b10",
+      "blob": "ef38e228a511a83923ec918df49ae5c3b2ae9993",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -1137,7 +1137,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/es.json",
-      "blob": "10fbcaa064b95d876fba601d56c31b3f613f7045",
+      "blob": "7fb35084cfae61d841171b1c00ffb7111cc65b36",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -1172,7 +1172,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/fr.json",
-      "blob": "7080348ff5aa7a221df8068913ba6083e5cbd728",
+      "blob": "ebd085b8aa44ad6e85f551aa874e1452de79a93b",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -1207,7 +1207,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/ja.json",
-      "blob": "8e9abede521f54541892513de6e3de65eb473d48",
+      "blob": "a7c04f74eb15800bad147367892939537b8dc5b3",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -1242,7 +1242,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/ko.json",
-      "blob": "b6e86e9bd48dad6f5a061ff96dc207143f7ed351",
+      "blob": "1a6d61b1d67679c36b22c40888749f0ff09348a0",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -1277,7 +1277,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/pt-BR.json",
-      "blob": "087f7a3c670ace47bd37eeec61ecbdb3f0a6d0fe",
+      "blob": "68082516258cc8c6be374860e9880aab412c4d3e",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -1312,7 +1312,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/ru.json",
-      "blob": "b5931148f4cb12f9be04c29e9b80111fdc22ac12",
+      "blob": "3df1f3b5cc2ccb90eebf0bf518da43403d4dc520",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -1347,7 +1347,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/sv.json",
-      "blob": "4e480370c2dce164bed55cb6eed3ee0c37ce683e",
+      "blob": "29e2bdfe7556738aaa6c10dd3ca0ef9545f85701",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -1382,7 +1382,7 @@
     },
     {
       "upstream": "apps/web/src/i18n/translations/zh.json",
-      "blob": "a63a3ef63ef359f58db130540d11cc47fe612dd0",
+      "blob": "dd12c6a0cfb16d4db74cbe1dc813237421e5db47",
       "reason": "Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery",
       "edits": [
         {
@@ -3415,7 +3415,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
-      "blob": "f4c7cce869896153aebf12e48621b2d6c7453ea0",
+      "blob": "4748402ce17b3e26abe6cb7eeea9d4963487705a",
       "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply",
       "edits": [
         {
@@ -3816,7 +3816,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
-      "blob": "99f5fafef38ecd6c7648a93c6c85c5e16e68a002",
+      "blob": "6309b88a33edf686ec202ca6bffcb03d29aeb479",
       "reason": "Use the message-action theme for Stop and anchor Send next to a fixed Save slot.",
       "edits": [
         {
@@ -3828,8 +3828,12 @@
           "after": "import { Spinner } from \"../ui/spinner\";\nimport { SlubSendTarget } from \"../../../../slub/SlubSendTarget\";\nimport { ComposerFinishPill } from \"../../../../slub/ComposerFinishPill\";\n"
         },
         {
+          "before": "      {beforeSubmit}\n      {submit}",
+          "after": "      {submit}"
+        },
+        {
           "before": "  const submit = (\n    <Tooltip key=\"submit\">\n      <TooltipTrigger render={<span className=\"inline-flex\" />}>{sendButton}</TooltipTrigger>\n      <TooltipPopup>{submitTooltip}</TooltipPopup>\n    </Tooltip>\n  );\n",
-          "after": "  const plainSubmit = (\n    <Tooltip key=\"submit\">\n      <TooltipTrigger render={<span className=\"inline-flex\" />}>{sendButton}</TooltipTrigger>\n      <TooltipPopup>{submitTooltip}</TooltipPopup>\n    </Tooltip>\n  );\n  const submit = (\n    <ComposerFinishPill key=\"submit\">\n      {showResume || isRunning || isEditingQueuedMessage ? (\n        plainSubmit\n      ) : (\n      <SlubSendTarget\n        key=\"submit\"\n        fallback={plainSubmit}\n        disabled={\n          isBusyOrHeld ||\n          isSendDisabled ||\n          isEnvironmentUnavailable ||\n          (!hasSendableContent && !showResume)\n        }\n        busy={isBusyOrHeld}\n        onSend={(event) => {\n          if (stopPhase === \"landed\") {\n            event.preventDefault();\n            return;\n          }\n          onSubmitMessage?.(event);\n        }}\n        pointerFocusProps={pointerFocusProps}\n        sendTooltip={submitStatus ?? submitTooltip}\n      />\n      )}\n    </ComposerFinishPill>\n  );\n"
+          "after": "  const plainSubmit = (\n    <Tooltip key=\"submit\">\n      <TooltipTrigger render={<span className=\"inline-flex\" />}>{sendButton}</TooltipTrigger>\n      <TooltipPopup>{submitTooltip}</TooltipPopup>\n    </Tooltip>\n  );\n  const submit = (\n    <ComposerFinishPill key=\"submit\" beforeSend={beforeSubmit}>\n      {showResume || isRunning || isEditingQueuedMessage ? (\n        plainSubmit\n      ) : (\n      <SlubSendTarget\n        key=\"submit\"\n        fallback={plainSubmit}\n        disabled={\n          isBusyOrHeld ||\n          isSendDisabled ||\n          isEnvironmentUnavailable ||\n          (!hasSendableContent && !showResume)\n        }\n        busy={isBusyOrHeld}\n        onSend={(event) => {\n          if (stopPhase === \"landed\") {\n            event.preventDefault();\n            return;\n          }\n          onSubmitMessage?.(event);\n        }}\n        pointerFocusProps={pointerFocusProps}\n        sendTooltip={submitStatus ?? submitTooltip}\n      />\n      )}\n    </ComposerFinishPill>\n  );\n"
         },
         {
           "before": "\"relative isolate flex h-9 w-9 items-center justify-center overflow-hidden rounded-full shadow-xs transition-all duration-150 enabled:cursor-pointer enabled:inset-shadow-control-highlight hover:scale-105 active:inset-shadow-control-pressed active:shadow-none disabled:pointer-events-none disabled:shadow-none disabled:hover:scale-100 sm:h-8 sm:w-8 [&_svg]:pointer-events-none\"",
@@ -4049,7 +4053,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/TimelineAssistantRows.tsx",
-      "blob": "0eebd2e2445dcc88e80e1b71247f33ccaa7c494d",
+      "blob": "3cb2c8db96ef8dc3e1a9265f3af88b7cd4b42c6d",
       "reason": "/new: the handoff brief folds into one line while it streams and once it is done",
       "edits": [
         {
@@ -4646,7 +4650,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/useComposerSend.ts",
-      "blob": "1f33f8a34c86a5e2c78da01aebdaaeec77543622",
+      "blob": "5b456e3cfadf6b9a1a994735746d39244f9e3a0c",
       "reason": "thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message",
       "edits": [
         {
@@ -4678,8 +4682,12 @@
           "after": "    const projectSendPlan = planSend({ text: messageTextForSend, projectId: activeProject.id, modelSelection: ctxSelectedModelSelection, thinkingLevel: ctxSelectedPromptEffort ?? null });\n    const requestedDestination = isLocalDraftThread && activeProjectIsScratch && draftId !== null\n      ? readDraftSendTarget(draftId)\n      : null;\n    if (requestedDestination?.kind === \"project\") {\n      setThreadError(threadIdForSend, m(msg(\"The selected project is no longer available.\")));\n      return;\n    }\n    const autoIntake = requestedDestination?.kind === \"auto\";\n    if ((projectSendPlan.length > 1 || autoIntake) && multipleModelSelections !== null) {\n      setThreadError(threadIdForSend, m(msg(\"Choose one model before sending to Auto or using project tags.\")));\n      return;\n    }\n    const outgoingMessageText = formatOutgoingPrompt({"
         },
         {
-          "before": "        messageTextForSend ||\n        (sendCtx?.questionAnswers?.length ? \"\" : ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),",
-          "after": "        projectSendPlan[0]!.text ||\n        (sendCtx?.questionAnswers?.length ? \"\" : ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),"
+          "before": "        appendDesignAnswers(messageTextForSend, includedDesignAnswers) ||\n        (sendCtx?.questionAnswers?.length ? \"\" : ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),",
+          "after": "        appendDesignAnswers(projectSendPlan[0]!.text, includedDesignAnswers) ||\n        (sendCtx?.questionAnswers?.length ? \"\" : ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),"
+        },
+        {
+          "before": "        acceptDesignAnswers();",
+          "after": "        if (slubTypingHold.kind === \"follow\") acceptDesignAnswers();"
         },
         {
           "before": "      const startPromise = startThreadTurn({",
@@ -4695,7 +4703,7 @@
         },
         {
           "before": "      });\n      if (backgroundThreadRef) {\n        try {",
-          "after": "      }),\n      });\n      if (backgroundThreadRef) {\n        try {"
+          "after": "      }).then((result) => {\n          if (result._tag === \"Success\") acceptDesignAnswers();\n          return result;\n        }),\n      });\n      if (backgroundThreadRef) {\n        try {"
         },
         {
           "before": "import { rememberReadAloudSend } from \"../../readAloud\";",
@@ -4715,7 +4723,7 @@
         },
         {
           "before": "    if (failure === null && turnAttachmentsResult._tag === \"Failure\") {\n      failure = turnAttachmentsResult;\n    }\n\n    if (failure === null && compactBeforeSend) {\n",
-          "after": "    if (failure === null && turnAttachmentsResult._tag === \"Failure\") {\n      failure = turnAttachmentsResult;\n    }\n\n    // Slub: a new turn waits while the user keeps typing, and messages sent meanwhile fold into it.\n    const slubLeadPart =\n      failure === null && turnAttachmentsResult._tag === \"Success\"\n        ? {\n            messageId: messageIdForSend,\n            text: projectSendPlan[0]?.text ? outgoingMessageText : \"\",\n            attachments: turnAttachmentsResult.value,\n            context: buildOutgoingMessageContext(\n              boundAttachmentIds(turnAttachmentsResult.value, composerAttachmentsSnapshot),\n            ),\n          }\n        : null;\n    const slubTypingHold =\n      slubLeadPart === null\n        ? NO_TYPING_HOLD\n        : await enterTypingHold<\n            (typeof slubLeadPart.attachments)[number],\n            NonNullable<typeof slubLeadPart.context>,\n            AtomCommandResult<unknown, unknown>\n          >({\n            threadKey: routeThreadKey,\n            foldable:\n              isServerThread &&\n              !isLocalDraftThread &&\n              phase !== \"running\" &&\n              dispatchMode === \"auto\" &&\n              turnDispatchMode === \"auto\" &&\n              !shouldQueueBehindActiveRun &&\n              !compactBeforeSend &&\n              !baseBranchForWorktree &&\n              !sendQueuesBehindSetup &&\n              submissionIntent === \"foreground\" &&\n              freshArm === undefined &&\n              !directAnnotation &&\n              !autoIntake &&\n              projectSendPlan.length === 1 &&\n              projectSendPlan[0]?.target === \"current\" &&\n              !sendCtx?.questionAnswers?.length &&\n              approvalsToDecline.length === 0 &&\n              approvalFeedbackTarget === undefined,\n            part: slubLeadPart,\n            activity: composerActivity(composerDraftTarget),\n            // While it waits the composer can send again, so a follow-up can join it.\n            pause: () => {\n              sendInFlightRef.current = false;\n              if (isCurrentRouteThread()) resetLocalDispatch();\n            },\n            resume: () => {\n              sendInFlightRef.current = true;\n              if (isCurrentRouteThread()) beginLocalDispatch({ submissionIntent: \"foreground\" });\n            },\n          });\n    const slubHeld =\n      slubLeadPart === null\n        ? null\n        : foldTypingHoldParts(\n            slubLeadPart,\n            slubTypingHold.kind === \"lead\" ? slubTypingHold.followers : [],\n            outgoingMessageText,\n          );\n\n    if (failure === null && compactBeforeSend) {\n"
+          "after": "    if (failure === null && turnAttachmentsResult._tag === \"Failure\") {\n      failure = turnAttachmentsResult;\n    }\n\n    // Slub: a new turn waits while the user keeps typing, and messages sent meanwhile fold into it.\n    const slubLeadPart =\n      failure === null && turnAttachmentsResult._tag === \"Success\"\n        ? {\n            messageId: messageIdForSend,\n            text: projectSendPlan[0]?.text || includedDesignAnswers ? outgoingMessageText : \"\",\n            attachments: turnAttachmentsResult.value,\n            context: buildOutgoingMessageContext(\n              boundAttachmentIds(turnAttachmentsResult.value, composerAttachmentsSnapshot),\n            ),\n          }\n        : null;\n    const slubTypingHold =\n      slubLeadPart === null\n        ? NO_TYPING_HOLD\n        : await enterTypingHold<\n            (typeof slubLeadPart.attachments)[number],\n            NonNullable<typeof slubLeadPart.context>,\n            AtomCommandResult<unknown, unknown>\n          >({\n            threadKey: routeThreadKey,\n            foldable:\n              isServerThread &&\n              !isLocalDraftThread &&\n              phase !== \"running\" &&\n              dispatchMode === \"auto\" &&\n              turnDispatchMode === \"auto\" &&\n              !shouldQueueBehindActiveRun &&\n              !compactBeforeSend &&\n              !baseBranchForWorktree &&\n              !sendQueuesBehindSetup &&\n              submissionIntent === \"foreground\" &&\n              freshArm === undefined &&\n              !directAnnotation &&\n              !autoIntake &&\n              projectSendPlan.length === 1 &&\n              projectSendPlan[0]?.target === \"current\" &&\n              !sendCtx?.questionAnswers?.length &&\n              approvalsToDecline.length === 0 &&\n              approvalFeedbackTarget === undefined,\n            part: slubLeadPart,\n            activity: composerActivity(composerDraftTarget),\n            // While it waits the composer can send again, so a follow-up can join it.\n            pause: () => {\n              sendInFlightRef.current = false;\n              if (isCurrentRouteThread()) resetLocalDispatch();\n            },\n            resume: () => {\n              sendInFlightRef.current = true;\n              if (isCurrentRouteThread()) beginLocalDispatch({ submissionIntent: \"foreground\" });\n            },\n          });\n    const slubHeld =\n      slubLeadPart === null\n        ? null\n        : foldTypingHoldParts(\n            slubLeadPart,\n            slubTypingHold.kind === \"lead\" ? slubTypingHold.followers : [],\n            outgoingMessageText,\n          );\n\n    if (failure === null && compactBeforeSend) {\n"
         },
         {
           "before": "      const startPromise = dispatchProjectPlan({\n",
@@ -8005,7 +8013,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/DesignRoundCard.tsx",
-      "blob": "118ac7b2b890074c796c5402d99ec4b1d4477a90",
+      "blob": "aea0f8bbfbd1f60f1d5114d0dbdd5f7e61a562f5",
       "reason": "Fold the thread composer while a Design Studio option comment is open.",
       "edits": [
         {
@@ -8016,7 +8024,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/ComposerFooterControls.tsx",
-      "blob": "e49005753287b551aaabdcde9dc381e43179ad79",
+      "blob": "1e5e0d0ea114bc9354c3dc858395667c26f582ac",
       "reason": "Require explicit confirmation before stopping a thread",
       "edits": [
         {

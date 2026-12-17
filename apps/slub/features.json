@@ -1197,6 +1197,20 @@
       "keywords": ["question card", "answer field", "reply box", "autocomplete"]
     },
     {
+      "id": "design-studio-composer-answers",
+      "name": "Submit Design Studio answers from the composer",
+      "summary": "Picks and notes from the latest design round enable Submit answers in the thread composer. Partial rounds show progress and can be sent with or without a typed message. A successful dispatch clears the sent notes and keeps picks editable.",
+      "area": "Design Studio and thread composer",
+      "files": [],
+      "upstream": [
+        "apps/web/src/components/chat/ChatComposer.tsx",
+        "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
+        "apps/web/src/components/chat/DesignRoundCard.tsx",
+        "apps/web/src/components/chat/useComposerSend.ts"
+      ],
+      "keywords": ["design round", "submit answers", "composer"]
+    },
+    {
       "id": "project-tags",
       "name": "#project tags route part of a message to a new thread in another project",
       "summary": "Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one makes a chip. Click the tag to change the destination for its entire block. Enter follows the standard send shortcut. Shift+Enter continues a tagged block, and Shift+Enter on its empty line ends the block. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan. iPhone uses the same search and send planner, with Return for continuing or ending a block and the durable mobile outbox for all parts of the send.",

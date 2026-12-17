@@ -41,6 +41,7 @@ interface PendingActionState {
 interface ComposerPrimaryActionsProps {
   /** Footer controls (dictation) that always sit right before the primary button. */
   children?: ReactNode;
+  beforeSubmit?: ReactNode;
   compact: boolean;
   canOperateThread: boolean;
   pendingAction: PendingActionState | null;
@@ -234,6 +235,7 @@ export function CollapsedComposerStopAction({
 
 export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   children,
+  beforeSubmit,
   compact,
   canOperateThread,
   pendingAction,
@@ -498,17 +500,37 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
       <TooltipPopup>{submitTooltip}</TooltipPopup>
     </Tooltip>
   );
+  const submitAction = beforeSubmit ? (
+    <div
+      className={cn(
+        "flex shrink-0 items-center justify-end gap-2",
+        (compactTokens === null || hideCompactToggle) && "@max-[440px]/composer-surface:basis-full",
+      )}
+    >
+      {beforeSubmit}
+      {submit}
+    </div>
+  ) : (
+    submit
+  );
   if (compactTokens === null || hideCompactToggle) {
     return withStopButton(
       <>
         {children}
-        {submit}
+        {submitAction}
       </>,
     );
   }
 
   return withStopButton(
-    <div data-chat-composer-compact-send="true" className="flex items-center gap-2">
+    <div
+      data-chat-composer-compact-send="true"
+      className={cn(
+        "flex items-center gap-2",
+        beforeSubmit &&
+          "@max-[440px]/composer-surface:basis-full @max-[440px]/composer-surface:justify-end",
+      )}
+    >
       <SharedTooltipTrigger
         render={
           <button
@@ -545,7 +567,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
         <span className="text-muted-foreground">{compactTokens}</span>
       </SharedTooltipTrigger>
       {children}
-      {submit}
+      {submitAction}
     </div>,
   );
 });
