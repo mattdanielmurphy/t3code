@@ -1,0 +1,16 @@
+{
+  "upstream": "packages/client-runtime/src/connection/resolver.ts",
+  "blob": "f80c608f15415ede666aaba5ff0702b1d55728fe",
+  "reason": "Authorize the Chrome sidebar's primary workspace socket with a fresh same-origin RPC ticket",
+  "loud": true,
+  "edits": [
+    {
+      "before": "import { msg } from \"gt-i18n\";",
+      "after": "import { msg } from \"gt-i18n\";\nimport { authorizeExtensionSocket } from \"../../../../apps/slub/extensionSocket\";"
+    },
+    {
+      "before": "socketUrl: primarySocketUrl(target, presentation.metadata, yield* readClientOwnerParams),",
+      "after": "socketUrl: yield* authorizeExtensionSocket(primarySocketUrl(target, presentation.metadata, yield* readClientOwnerParams)),"
+    }
+  ]
+}

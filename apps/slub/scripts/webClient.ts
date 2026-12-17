@@ -5,7 +5,8 @@ import * as NodeFSP from "node:fs/promises";
 import * as NodePath from "node:path";
 
 import { build as buildWeb } from "vite-plus";
-import { slubOverlay } from "./overlay.ts";
+import { applyEdits, slubOverlay } from "./overlay.ts";
+import sidebarPatch from "./sidebarWebPatch.json" with { type: "json" };
 import { repo, slub } from "./paths.ts";
 import { WEB_STAMP_FILE, type WebStamp } from "../webLane.ts";
 import { loadSlubPublicEnvironment } from "./relayEnv.ts";
@@ -20,7 +21,18 @@ export async function buildWebClient(outDir: string, stamp: WebStamp): Promise<v
     await buildWeb({
       configFile: NodePath.resolve(webRoot, "vite.config.ts"),
       root: webRoot,
-      plugins: [slubOverlay()],
+      plugins: [
+        slubOverlay(),
+        // Globe backport of d0a5040c8a. Only the browser bundle uses this edit.
+        {
+          name: "slub:sidebar-web",
+          enforce: "pre",
+          transform(source, id) {
+            if (id.split("?")[0] !== NodePath.resolve(repo, sidebarPatch.upstream)) return;
+            return { code: applyEdits(source, sidebarPatch), map: null };
+          },
+        },
+      ],
       define: {
         "import.meta.env.VITE_RELAY_OTLP_TRACES_URL": JSON.stringify(""),
         "import.meta.env.VITE_RELAY_OTLP_TRACES_DATASET": JSON.stringify(""),

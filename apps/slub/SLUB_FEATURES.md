@@ -157,7 +157,7 @@ Open your signed-in ChatGPT Dot as Hootie from the desktop thread list, command 
   - `apps/web/src/components/ui/sidebar.tsx`: `SidebarInset`, `SidebarMenu`, `SidebarMenuButton`, `SidebarMenuItem`, `useSidebar`
   - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
   - `apps/web/src/components/WorkspacePageHeader.tsx`: `WorkspacePageHeader`
-  - `apps/web/src/lib/utils.ts`: `isMacPlatform`
+  - `apps/web/src/keybindings.ts`: `formatShortcutLabel`
   - `packages/contracts/src/index.ts`: `EnvironmentId`, `FILL_PREVIEW_VIEWPORT`, `ThreadId`
 - **Keywords the audit matches:** ChatGPT, Dot, Hootie, browser guest
 
@@ -175,7 +175,8 @@ Start a call on an existing thread with this Mac’s local speech model. Pauses 
   - `apps/web/src/components/ui/button.tsx`: `Button`
   - `apps/web/src/components/ui/popover.tsx`: `Popover`, `PopoverPopup`, `PopoverTrigger`
   - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
-  - `apps/web/src/hooks/useSettings.ts`: `getClientSettings`
+  - `apps/web/src/environments/primary/target.ts`: `isLoopbackHostname`
+  - `apps/web/src/hooks/useSettings.ts`: `getClientSettings`, `useClientSettingsHydrated`
   - `apps/web/src/lib/utils.ts`: `isMacPlatform`, `newMessageId`
   - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
   - `apps/web/src/speech/browserMicrophones.ts`: `chooseRecordingMicrophone`
@@ -185,12 +186,13 @@ Start a call on an existing thread with this Mac’s local speech model. Pauses 
   - `apps/web/src/speech/useEnvironmentSpeechInput.ts`: `useVoiceTranscriptionDestination`
   - `apps/web/src/speech/voiceConsent.ts`: `bindAudioGrant`
   - `apps/web/src/speech/voiceInputSession.ts`: `useRetainedVoiceInputSession`, `useVoiceInputSessionSnapshot`
-  - `apps/web/src/state/environments.ts`: `usePrimaryEnvironmentId`
+  - `apps/web/src/state/environments.ts`: `useEnvironment`, `usePrimaryEnvironmentId`
+  - `apps/web/src/state/session.ts`: `useEnvironmentScope`, `usePreparedConnection`
   - `apps/web/src/state/threads.ts`: `environmentThreadDetails`, `threadEnvironment`
   - `apps/web/src/state/use-orchestration-command.ts`: `useOrchestrationCommand`
   - `packages/client-runtime/src/read-aloud/text.ts`: `speakableText`
-  - `packages/client-runtime/src/voice-input/index.ts`: `getEnvironmentSpeechStatus`, `transcribeEnvironmentPcm`, `voiceInputBlocksSubmission`
-  - `packages/contracts/src/index.ts`: `MessageId`, `OrchestrationV2ThreadShell`, `ScopedThreadRef`, `DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS`, `OrchestrationV2ThreadProjection`
+  - `packages/client-runtime/src/voice-input/index.ts`: `downloadEnvironmentSpeechModel`, `getEnvironmentSpeechStatus`, `getSpeechModelDownloadOutcome`, `transcribeEnvironmentPcm`, `voiceInputBlocksSubmission`
+  - `packages/contracts/src/index.ts`: `MessageId`, `OrchestrationV2ThreadShell`, `ScopedThreadRef`, `AuthOrchestrationOperateScope`, `AuthSettingsWriteScope`, `DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS`, `OrchestrationV2ThreadProjection`
 - **Keywords the audit matches:** live voice, hands-free, barge-in, Your Turn
 
 ## ChatGPT Voice panel on Mac
@@ -361,7 +363,10 @@ When the app is framed by the Slub browser extension's side panel, it posts its 
 
 - **ID:** `extension-theme-bridge`
 - **Overlaps upstream:** Slub browser extension
-- **Slub files:** `extensionThemeBridge.ts`
+- **Slub files:** `extensionThemeBridge.ts`, `extensionSocket.ts`, `scripts/sidebarWebPatch.json`
+- **Upstream code it imports:**
+  - `packages/client-runtime/src/connection/model.ts`: `ConnectionBlockedError`, `ConnectionTransientError`
+  - `packages/contracts/src/index.ts`: `AuthWebSocketTicketResult`
 - **Keywords the audit matches:** side panel, sidebar, extension, iframe, theme
 
 ## Dictation works on first launch
@@ -1473,7 +1478,7 @@ Type /new (or /new <focus>) in a thread's composer: the box clears at once and a
   - `apps/web/src/state/entities.ts`: `readThreadTurnItems`
   - `apps/web/src/state/server.ts`: `serverEnvironment`
   - `packages/client-runtime/src/state/runtime.ts`: `runAtomCommand`, `AtomCommand`
-  - `packages/contracts/src/index.ts`: `CommandId`, `MessageId`, `ThreadId`, `EnvironmentId`, `ScopedThreadRef`
+  - `packages/contracts/src/index.ts`: `OrchestrationV2TurnItem`, `CommandId`, `MessageId`, `ThreadId`, `EnvironmentId`, `ScopedThreadRef`
   - `packages/provider-core/src/server/handoffBudget.ts`: `historicalMessage`, `renderHistory`, `selectHistory`
   - `packages/shared/src/threadLinks.ts`: `formatThreadLink`
 - **Keywords the audit matches:** /new, new thread, handoff, continue thread, chain

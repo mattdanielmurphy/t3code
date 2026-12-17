@@ -296,7 +296,7 @@
       "name": "Browser extension side panel follows the theme",
       "summary": "When the app is framed by the Slub browser extension's side panel, it posts its current palette (the app theme and font variables, plus light or dark) to the panel whenever they change, so the panel's own header and settings match the app live. The server allows only browser-extension pages to frame the app.",
       "area": "Slub browser extension",
-      "files": ["extensionThemeBridge.ts"],
+      "files": ["extensionThemeBridge.ts", "extensionSocket.ts", "scripts/sidebarWebPatch.json"],
       "upstream": [],
       "keywords": ["side panel", "sidebar", "extension", "iframe", "theme"]
     },
