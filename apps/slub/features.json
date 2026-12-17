@@ -1564,6 +1564,24 @@
         "apps/web/src/components/ChatView.tsx"
       ],
       "keywords": ["typing", "wait", "hold", "follow-up", "fold", "merge messages", "debounce"]
+    },
+    {
+      "id": "working-shelf-top",
+      "name": "Working threads stay at the top",
+      "summary": "The Working shelf leads the thread list, opens by default and stays stuck to the top while the rest of the list scrolls, on web, desktop and the iPhone thread list. Drags, sweeps and revealed rows work below it.",
+      "area": "Web sidebar and iPhone thread list",
+      "files": ["mobile/workingShelf.ts"],
+      "upstream": [
+        "apps/web/src/components/Sidebar.tsx",
+        "apps/web/src/components/Sidebar.logic.ts",
+        "apps/web/src/components/Sidebar.drag.ts",
+        "apps/mobile/src/features/threads/threadListV2.ts",
+        "apps/mobile/src/features/threads/threadListV2.test.ts",
+        "apps/mobile/src/features/threads/use-thread-list-v2-shelf-preferences.ts",
+        "apps/mobile/src/features/home/HomeScreen.tsx",
+        "apps/web/src/index.css"
+      ],
+      "keywords": ["working", "running threads", "sticky", "pinned to top", "sidebar order"]
     }
   ]
 }

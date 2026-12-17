@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 72 features covering 298 upstream overrides.
+Pinned to T3 v0.1.13: 73 features covering 303 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -103,7 +103,7 @@ The Check wording icon appears beside Attach for a nonempty draft. It reads the 
 - **Slub files:** `AmbiguityReview.tsx`, `ambiguityCheck.ts`, `ambiguityCheckServer.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ChatComposer.tsx`: 42 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
-  - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 7 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
   - `apps/server/src/ws.ts`: 21 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
@@ -180,9 +180,9 @@ Open your signed-in ChatGPT Dot as Hootie from the desktop thread list, command 
   - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Give ChatGPT Voice a Mac toolbar entry. Keep Hootie’s ChatGPT guest alive while navigating between threads..
   - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone ChatGPT Voice and Dot tabs are never attached to a Slub thread..
-  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 33 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
   - `apps/web/src/router.ts`: 3 exact edits. Restore the saved workspace route and register the desktop-only Hootie thread..
-  - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 7 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Upstream code it imports:**
   - `apps/web/src/browser/BrowserSurfaceSlot.tsx`: `BrowserSurfaceSlot`
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: `HostedBrowserWebview`
@@ -531,7 +531,7 @@ Thread cards in the sidebar show the project icon as a large side column, and le
 - **Slub files:** `projectDisplayName.ts`, `projectIconBox.ts`, `sharedProvider.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/ProjectFavicon.tsx`: 7 exact edits. Project icons fill the same box whatever their kind: image margins are trimmed and glyph icons can sit on a tile.
-  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 33 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
   - `apps/web/src/components/sidebar/SidebarThreadRow.tsx`: 7 exact edits. Sidebar thread cards show the project icon as a large side column with a tight name and title pair, and can leave out a shared provider icon.
   - `apps/web/src/sidebarProjectGrouping.ts`: 2 exact edits. Project groups named after a repository slug show in title case.
   - `apps/web/src/state/projects.ts`: 2 exact edits. Project names that are slugs show in title case everywhere the web client reads a project.
@@ -565,7 +565,7 @@ A second desktop window (app menu **Open Alpha Window**, or `open -g slubcode://
   - `apps/desktop/src/ipc/methods/snapShot.ts`: 2 exact edits. Snapshots work from the alpha window as they do from the main window.
   - `apps/desktop/src/app/DesktopClerk.ts`: 9 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
   - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 10 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
-  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 33 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Upstream code it imports:**
   - `apps/desktop/src/electron/ElectronProtocol.ts`: `getDesktopScheme`
   - `apps/desktop/src/electron/ElectronShell.ts`: `parseSafeExternalUrl`, `parseWebExternalUrl`
@@ -695,7 +695,7 @@ Settings counts enabled computers with a confirmed thread stream. The thread lis
   - `packages/client-runtime/src/connection/supervisor.ts`: 2 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
   - `apps/mobile/src/state/use-remote-environment-registry.ts`: 3 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
   - `apps/mobile/src/features/settings/SettingsRouteScreen.tsx`: 7 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
-  - `apps/mobile/src/features/home/HomeScreen.tsx`: 6 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
+  - `apps/mobile/src/features/home/HomeScreen.tsx`: 14 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
   - `apps/mobile/src/lib/attachmentUpload.ts`: 1 exact edit. Guard missing draft files before iOS starts a native upload on reconnect. Hand review on every upgrade.
   - `apps/mobile/src/lib/attachmentUpload.test.ts`: 2 exact edits. Guard missing draft files before iOS starts a native upload on reconnect. Hand review on every upgrade.
   - `apps/mobile/src/features/threads/ThreadNavigationSidebar.tsx`: 4 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
@@ -787,7 +787,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `apps/web/src/components/chat/ThreadStatusLine.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 7 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 42 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
-  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 33 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Also touches:** `apps/web/src/i18n/translations` (outside overrides.json)
 - **Upstream code it imports:**
   - `apps/web/src/assets/assetUrls.ts`: `useAssetUrls`
@@ -830,7 +830,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
   - `apps/web/src/components/chat/ChatComposer.tsx`: 42 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 13 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
-  - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 7 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerControl.tsx`: `ComposerControl`, `ComposerControlIcon`
   - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
@@ -885,7 +885,7 @@ Each thread keeps a rolling summary, updated with the text-generation model when
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
   - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog; and the Asana board, card, link and setup items.
-  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 33 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/Orchestrator.ts`
@@ -1178,7 +1178,7 @@ Right-click a thread in the sidebar and choose Move to project… to pick anothe
   - `apps/web/src/hooks/showThreadUndoNotice.ts`: 6 exact edits. Move a thread to another project (Slub thread move).
   - `apps/web/src/components/sidebar/SidebarThreadUndoNotice.tsx`: 2 exact edits. Move a thread to another project (Slub thread move).
   - `apps/web/src/components/threadActionMenu.logic.ts`: 7 exact edits. A Summary item in the thread menu.
-  - `apps/web/src/components/Sidebar.tsx`: 18 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.tsx`: 33 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/Orchestrator.ts`: `threadHasUnfinishedWork`
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`
@@ -1288,7 +1288,7 @@ Selected assistant text offers a light Comment affordance. Clicking it or typing
   - `apps/web/src/components/chat/DesignRoundCard.tsx`: 1 exact edit. Fold the thread composer while a Design Studio option comment is open..
   - `apps/web/src/components/chat/ChatComposer.tsx`: 42 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
-  - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 7 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerSurface.tsx`: `ComposerSurface`
   - `apps/web/src/components/composerContextActions.ts`: `ComposerContextActionsContext`
@@ -1364,7 +1364,7 @@ Hover over inline code in a chat sentence or focus its controls to reveal Run an
   - `apps/web/src/components/chat/MarkdownCodeBlock.tsx`: 5 exact edits. Run explicitly fenced Python and JavaScript in the existing user-invoked terminal surface..
   - `apps/web/src/components/chat/useChatTerminalActions.ts`: 8 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/components/terminal/useThreadTerminalActions.ts`: 3 exact edits. Keep chat command terminal IDs unique and scoped to the launch thread.
-  - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 7 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
   - `apps/web/src/lib/sideChatPane.ts`: 2 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/markdown-clipboard.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
   - `packages/shared/src/composerTrigger.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
@@ -1670,7 +1670,7 @@ On desktop-width windows the command palette (Cmd+K, its submenus, folder browsi
 - **Upstream overrides:**
   - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/files/ProjectFilePicker.tsx`: 2 exact edits. File search fills the taller, steady-size palette.
-  - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 7 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Keywords the audit matches:** command palette, cmd+k, height, size, search results, file picker
 
 ## Deepgram Live dictation
@@ -1760,7 +1760,7 @@ First run explains what needs an account and which threads are imported. Search 
   - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 3 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 6 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
-  - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+  - `apps/web/src/index.css`: 7 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
   - `apps/web/src/components/settings/settingsSearch.ts`: 2 exact edits. Settings search finds the Slub toolbar icon picker..
   - `apps/server/src/project/AgentSessionScanner.ts`: 9 exact edits. Classify each skipped local history file without sending a path or message to the client..
   - `packages/contracts/src/agentSessions.ts`: 1 exact edit. Return optional aggregate skip reasons alongside the existing history import totals..
@@ -1804,6 +1804,24 @@ A message sent to an idle thread waits about a second and a half before its turn
   - `apps/web/src/composerDraftStore.ts`: `composerDraftHasUserContent`, `useComposerDraftStore`, `ComposerThreadTarget`
   - `apps/web/src/i18n/messages.ts`: `m`, `MessageResolver`
 - **Keywords the audit matches:** typing, wait, hold, follow-up, fold, merge messages, debounce
+
+## Working threads stay at the top
+
+The Working shelf leads the thread list, opens by default and stays stuck to the top while the rest of the list scrolls, on web, desktop and the iPhone thread list. Drags, sweeps and revealed rows work below it.
+
+- **ID:** `working-shelf-top`
+- **Overlaps upstream:** Web sidebar and iPhone thread list
+- **Slub files:** `mobile/workingShelf.ts`
+- **Upstream overrides:**
+  - `apps/web/src/components/Sidebar.tsx`: 33 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
+  - `apps/web/src/components/Sidebar.logic.ts`: 3 exact edits. Working threads lead the thread list and stay stuck to its top while the rest scrolls.
+  - `apps/web/src/components/Sidebar.drag.ts`: 5 exact edits. Working threads lead the thread list and stay stuck to its top while the rest scrolls.
+  - `apps/mobile/src/features/threads/threadListV2.ts`: 2 exact edits. Working threads lead the thread list and stay stuck to its top while the rest scrolls.
+  - `apps/mobile/src/features/threads/threadListV2.test.ts`: 2 exact edits. Working threads lead the thread list and stay stuck to its top while the rest scrolls.
+  - `apps/mobile/src/features/threads/use-thread-list-v2-shelf-preferences.ts`: 2 exact edits. Working threads lead the thread list and stay stuck to its top while the rest scrolls.
+  - `apps/mobile/src/features/home/HomeScreen.tsx`: 14 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
+  - `apps/web/src/index.css`: 7 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
+- **Keywords the audit matches:** working, running threads, sticky, pinned to top, sidebar order
 
 ## Tooling (not features)
 

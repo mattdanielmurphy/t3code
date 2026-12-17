@@ -1519,6 +1519,66 @@
         {
           "before": "        <SidebarGroup className=\"flex-1\" role=\"presentation\">\n          {isSearchingThreads ? (",
           "after": "        <SidebarGroup className=\"flex-1\" role=\"presentation\">\n          {!isSearchingThreads ? <DotThreadSidebarItem /> : null}\n          {isSearchingThreads ? ("
+        },
+        {
+          "before": "import { useLocalStorage } from \"../hooks/useLocalStorage\";\nimport { useNowMinute } from \"../hooks/useNowMinute\";\n",
+          "after": "import { useLocalStorage } from \"../hooks/useLocalStorage\";\nimport { observeResize } from \"~/lib/observeResize\";\nimport { useNowMinute } from \"../hooks/useNowMinute\";\n"
+        },
+        {
+          "before": "  );\n  const [workingShelfExpanded, setWorkingShelfExpanded] = useLocalStorage(\n    WORKING_SHELF_EXPANDED_KEY,\n    false,\n    Schema.Boolean,\n",
+          "after": "  );\n  // Open by default: the stuck shelf exists to keep running rows in view.\n  const [workingShelfExpanded, setWorkingShelfExpanded] = useLocalStorage(\n    WORKING_SHELF_EXPANDED_KEY,\n    true,\n    Schema.Boolean,\n"
+        },
+        {
+          "before": "  const orderedThreads = [\n    ...pinnedThreads,\n",
+          "after": "  const orderedThreads = [\n    ...visibleWorkingThreads,\n    ...pinnedThreads,\n"
+        },
+        {
+          "before": "      : projectFolders.flatMap((folder) => folder.threads)),\n    ...visibleWorkingThreads,\n    ...visibleSnoozedThreads,\n",
+          "after": "      : projectFolders.flatMap((folder) => folder.threads)),\n    ...visibleSnoozedThreads,\n"
+        },
+        {
+          "before": "\n  // Folder rows only drag out to the composer; folders own their order, so nothing drops in the list.\n",
+          "after": "\n  const attachWorkingShelf = (node: HTMLLIElement) => {\n    const list = node.parentElement;\n    if (list === null) return;\n    const stop = observeResize(node, () =>\n      list.style.setProperty(\"--sidebar-working-shelf-height\", `${node.offsetHeight}px`),\n    );\n    return () => {\n      stop();\n      list.style.removeProperty(\"--sidebar-working-shelf-height\");\n    };\n  };\n\n  // Folder rows only drag out to the composer; folders own their order, so nothing drops in the list.\n"
+        },
+        {
+          "before": "    }\n    const items: SidebarListItem[] = [{ kind: \"marker\", marker: \"pinned-header\" }];\n    const pinnedRows = rowsOf(pinnedThreads, \"pinned\");\n",
+          "after": "    }\n    const items: SidebarListItem[] = [];\n    // Working rows lead the list and stay stuck to its top while the rest scrolls.\n    if (workingThreads.length > 0) {\n      items.push({ kind: \"marker\", marker: \"working-header\" });\n      items.push(...rowsOf(visibleWorkingThreads, \"working\"));\n    }\n    items.push({ kind: \"marker\", marker: \"pinned-header\" });\n    const pinnedRows = rowsOf(pinnedThreads, \"pinned\");\n"
+        },
+        {
+          "before": "    items.push(...activeRows);\n    if (workingThreads.length > 0) {\n      items.push({ kind: \"marker\", marker: \"working-header\" });\n      items.push(...rowsOf(visibleWorkingThreads, \"working\"));\n    }\n    if (snoozedThreads.length > 0) {\n",
+          "after": "    items.push(...activeRows);\n    if (snoozedThreads.length > 0) {\n"
+        },
+        {
+          "before": "                    \"relative flex flex-col gap-px\",\n                    sidebarListItems.length > 0 && \"flex-1\",\n",
+          "after": "                    \"relative flex flex-col gap-px\",\n                    // Revealed rows stop below the stuck Working shelf instead of under it.\n                    \"*:scroll-mt-(--sidebar-working-shelf-height)\",\n                    sidebarListItems.length > 0 && \"flex-1\",\n"
+        },
+        {
+          "before": "                    ];\n                    for (const item of sidebarListItems) {\n",
+          "after": "                    ];\n                    const workingShelf: ReactNode[] = [];\n                    for (const item of sidebarListItems) {\n"
+        },
+        {
+          "before": "                        if (projectFolders !== null && item.section === \"active\") continue;\n                        items.push(renderThreadRow(threadByKey.get(item.key)!, item.section));\n                        continue;\n",
+          "after": "                        if (projectFolders !== null && item.section === \"active\") continue;\n                        (item.section === \"working\" ? workingShelf : items).push(\n                          renderThreadRow(threadByKey.get(item.key)!, item.section),\n                        );\n                        continue;\n"
+        },
+        {
+          "before": "                        case \"working-header\":\n                          items.push(\n                            <SidebarSectionHeader\n",
+          "after": "                        case \"working-header\":\n                          workingShelf.push(\n                            <SidebarSectionHeader\n"
+        },
+        {
+          "before": "                              marker=\"working-header\"\n                              className=\"mt-auto\"\n                              label={gt(\"Working\", { $context: \"sidebar section\" })}\n",
+          "after": "                              marker=\"working-header\"\n                              label={gt(\"Working\", { $context: \"sidebar section\" })}\n"
+        },
+        {
+          "before": "                              marker=\"snoozed-header\"\n                              className={cn(workingThreads.length === 0 && \"mt-auto\")}\n                              label={gt(\"Snoozed\", { $context: \"sidebar section\" })}\n",
+          "after": "                              marker=\"snoozed-header\"\n                              className=\"mt-auto\"\n                              label={gt(\"Snoozed\", { $context: \"sidebar section\" })}\n"
+        },
+        {
+          "before": "                              marker=\"settled-header\"\n                              className={cn(\n                                workingThreads.length + snoozedThreads.length === 0 && \"mt-auto\",\n                              )}\n                              label={gt(\"Settled\", { $context: \"sidebar section\" })}\n",
+          "after": "                              marker=\"settled-header\"\n                              className={cn(snoozedThreads.length === 0 && \"mt-auto\")}\n                              label={gt(\"Settled\", { $context: \"sidebar section\" })}\n"
+        },
+        {
+          "before": "                      }\n                    }\n",
+          "after": "                      }\n                    }\n                    if (workingShelf.length > 0) {\n                      // Below unsent drafts, matching the numbered jump order.\n                      items.splice(\n                        1,\n                        0,\n                        <li\n                          key=\"working-shelf\"\n                          ref={attachWorkingShelf}\n                          data-sidebar-working-shelf=\"\"\n                          className=\"sticky top-0 z-10 -mx-0.5 max-h-[45vh] list-none overflow-y-auto overscroll-contain border-b border-sidebar-border bg-sidebar px-0.5 pb-1\"\n                        >\n                          <ul role=\"presentation\" className=\"flex flex-col gap-px\">\n                            {workingShelf}\n                          </ul>\n                        </li>,\n                      );\n                    }\n"
         }
       ]
     },
@@ -2505,6 +2565,38 @@
         {
           "before": "ListEmptyComponent={v2ListEmpty}",
           "after": "ListEmptyComponent={macNotice ? null : v2ListEmpty}"
+        },
+        {
+          "before": "import { THREAD_LIST_ROW_LAYOUT } from \"../threads/threadListAnimations\";\nimport {\n",
+          "after": "import { THREAD_LIST_ROW_LAYOUT } from \"../threads/threadListAnimations\";\nimport {\n  isWorkingShelfBlock,\n  stickWorkingShelf,\n  visibleRowKeys,\n  workingShelfBlocksAreEqual,\n  type WorkingShelfBlock,\n} from \"../../slub/workingShelf\";\n\ntype HomeListItem = ThreadListV2ListItem | WorkingShelfBlock<ThreadListV2ListItem>;\nimport {\n"
+        },
+        {
+          "before": "  useState,\n  type ComponentProps,\n} from \"react\";\n",
+          "after": "  useState,\n  Fragment,\n  type ComponentProps,\n  type ReactNode,\n} from \"react\";\n"
+        },
+        {
+          "before": "  const swipeRowActivation = createSwipeRowActivation();\n  const activateVisibleRows = (rows: ReadonlyArray<ThreadListV2ListItem>) => {\n    const state = listRef.current?.getState();\n    if (state === undefined || !(state.end >= 0)) return;\n    swipeRowActivation.activate(\n      rows.slice(Math.max(0, state.start - 2), state.end + 3).map((row) => row.key),\n    );\n  };\n",
+          "after": "  const swipeRowActivation = createSwipeRowActivation();\n  const activateVisibleRows = (rows: ReadonlyArray<HomeListItem>) => {\n    const state = listRef.current?.getState();\n    if (state === undefined || !(state.end >= 0)) return;\n    swipeRowActivation.activate(visibleRowKeys(rows, Math.max(0, state.start - 2), state.end + 3));\n  };\n"
+        },
+        {
+          "before": "  useThreadJumpShortcuts(threadListV2Items, selectThread, props.onSelectPendingTask);\n  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the list's visible range after commit to enable swipe gestures on those rows\n  useEffect(() => {\n    if (swipeEnabled) activateVisibleRows(threadListV2Items);\n  }, [activateVisibleRows, swipeEnabled, threadListV2Items]);\n\n  const renderV2Item = ({ item }: { readonly item: ThreadListV2ListItem }) => {\n    if (item.type === \"v2-pending\") {\n",
+          "after": "  useThreadJumpShortcuts(threadListV2Items, selectThread, props.onSelectPendingTask);\n  // Working rows share one cell so the whole shelf stays stuck below the bar.\n  const listData = stickWorkingShelf(threadListV2Items, threadListV2Layout);\n  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- reads the list's visible range after commit to enable swipe gestures on those rows\n  useEffect(() => {\n    if (swipeEnabled) activateVisibleRows(listData.data);\n  }, [activateVisibleRows, swipeEnabled, listData.data]);\n\n  const renderV2Item = ({ item }: { readonly item: HomeListItem }): ReactNode => {\n    if (isWorkingShelfBlock(item)) {\n      return (\n        <View className={Platform.OS === \"android\" ? \"bg-header\" : contentBackground}>\n          {renderV2Item({ item: item.shelf })}\n          {item.rows.map((row) => (\n            <Fragment key={row.key}>{renderV2Item({ item: row })}</Fragment>\n          ))}\n        </View>\n      );\n    }\n    if (item.type === \"v2-pending\") {\n"
+        },
+        {
+          "before": "  };\n  const v2KeyExtractor = (item: ThreadListV2ListItem) => item.key;\n\n",
+          "after": "  };\n  const v2KeyExtractor = (item: HomeListItem) => item.key;\n  const v2ItemsAreEqual = (previous: HomeListItem, item: HomeListItem) =>\n    isWorkingShelfBlock(previous) || isWorkingShelfBlock(item)\n      ? isWorkingShelfBlock(previous) &&\n        isWorkingShelfBlock(item) &&\n        workingShelfBlocksAreEqual(previous, item, threadListV2ListItemsAreEqual)\n      : threadListV2ListItemsAreEqual(previous, item);\n\n"
+        },
+        {
+          "before": "                  settleLaunchSplashHomeRows();\n                  activateVisibleRows(threadListV2Items);\n                }}\n",
+          "after": "                  settleLaunchSplashHomeRows();\n                  activateVisibleRows(listData.data);\n                }}\n"
+        },
+        {
+          "before": "                renderScrollComponent={Platform.OS === \"ios\" ? renderHomeScrollView : undefined}\n                data={threadListV2Items}\n                renderItem={renderV2Item}\n",
+          "after": "                renderScrollComponent={Platform.OS === \"ios\" ? renderHomeScrollView : undefined}\n                data={listData.data}\n                renderItem={renderV2Item}\n"
+        },
+        {
+          "before": "                getItemType={(item) => item.type}\n                itemsAreEqual={threadListV2ListItemsAreEqual}\n                estimatedItemSize={ESTIMATED_THREAD_LIST_V2_ROW_HEIGHT}\n",
+          "after": "                getItemType={(item) => item.type}\n                itemsAreEqual={v2ItemsAreEqual}\n                stickyHeaderIndices={listData.stickyHeaderIndices}\n                // Pin under the bar: the list's content starts below its top inset.\n                stickyHeaderConfig={{ offset: Platform.OS === \"ios\" ? contentTopInset : 0 }}\n                estimatedItemSize={ESTIMATED_THREAD_LIST_V2_ROW_HEIGHT}\n"
         }
       ]
     },
@@ -5795,6 +5887,10 @@
         {
           "before": "@import \"tailwindcss\";",
           "after": "@import \"tailwindcss\";\n@source \"../../slub/ConversationHelp.tsx\";"
+        },
+        {
+          "before": "sm:max-h-none sm:max-w-2xl\");",
+          "after": "sm:max-h-none sm:max-w-2xl *:scroll-mt-(--sidebar-working-shelf-height) max-h-[45vh] overscroll-contain -mx-0.5 px-0.5 sticky top-0 z-10 bg-sidebar\");"
         }
       ]
     },
@@ -8115,6 +8211,97 @@
         {
           "before": "  const variables = usesDefaultPalette\n    ? defaults[appearance]\n    : getMobileThemeVariables(themeId, appearance);",
           "after": "  const variables = themeId === \"material-you\"\n    ? defaults[appearance]\n    : getMobileThemeVariables(themeId, appearance);"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/Sidebar.logic.ts",
+      "blob": "0771ea2e33d5d12fede4b834b9ca54cf6ead1dd9",
+      "reason": "Working threads lead the thread list and stay stuck to its top while the rest scrolls",
+      "edits": [
+        {
+          "before": "    if (item.kind !== \"marker\") continue;\n    if (item.marker === \"pinned-divider\") section = \"active\";\n    else if (item.marker === \"working-header\") section = \"working\";\n",
+          "after": "    if (item.kind !== \"marker\") continue;\n    if (item.marker === \"pinned-header\") section = \"pinned\";\n    else if (item.marker === \"pinned-divider\") section = \"active\";\n    else if (item.marker === \"working-header\") section = \"working\";\n"
+        },
+        {
+          "before": "    if (item.kind === \"marker\") {\n      if (item.marker === \"pinned-divider\") currentSection = \"active\";\n      else if (\n        item.marker === \"working-header\" ||\n        item.marker === \"snoozed-header\" ||\n        item.marker === \"settled-header\"\n      )\n        break;\n    } else if (currentSection === \"pinned\") pinnedOrder.push(item.key);\n    else activeOrder.push(item.key);\n  }\n",
+          "after": "    if (item.kind === \"marker\") {\n      // The Working shelf sits above Pinned; its rows belong to neither order.\n      if (item.marker === \"working-header\") currentSection = \"working\";\n      else if (item.marker === \"pinned-header\") currentSection = \"pinned\";\n      else if (item.marker === \"pinned-divider\") currentSection = \"active\";\n      else if (item.marker === \"snoozed-header\" || item.marker === \"settled-header\") break;\n    } else if (currentSection === \"pinned\") pinnedOrder.push(item.key);\n    else if (currentSection === \"active\") activeOrder.push(item.key);\n  }\n"
+        },
+        {
+          "before": "  const viewport = list.closest('[data-slot=\"scroll-area-viewport\"]')?.getBoundingClientRect();\n  const visibleY = viewport ? Math.min(Math.max(y, viewport.top), viewport.bottom - 1) : y;\n  let key: string | null = null;\n  for (const row of list.querySelectorAll<HTMLElement>(\"li[data-thread-item]\")) {\n    if (key !== null && row.getBoundingClientRect().top > visibleY) break;\n    key = row.dataset.threadItem ?? null;\n  }\n  return key;\n}\n",
+          "after": "  const viewport = list.closest('[data-slot=\"scroll-area-viewport\"]')?.getBoundingClientRect();\n  let visibleY = viewport ? Math.min(Math.max(y, viewport.top), viewport.bottom - 1) : y;\n  const rowAt = (rows: Iterable<HTMLElement>) => {\n    let key: string | null = null;\n    for (const row of rows) {\n      if (key !== null && row.getBoundingClientRect().top > visibleY) break;\n      key = row.dataset.threadItem ?? null;\n    }\n    return key;\n  };\n  // The stuck Working shelf covers the rows scrolled beneath it.\n  const shelf = list.querySelector<HTMLElement>(\"[data-sidebar-working-shelf]\");\n  const shelfBottom = shelf?.getBoundingClientRect().bottom;\n  if (shelf && shelfBottom !== undefined) {\n    if (visibleY < shelfBottom) {\n      const key = rowAt(shelf.querySelectorAll<HTMLElement>(\"li[data-thread-item]\"));\n      if (key !== null) return key;\n    }\n    visibleY = Math.max(visibleY, shelfBottom);\n  }\n  return rowAt(\n    [...list.querySelectorAll<HTMLElement>(\"li[data-thread-item]\")].filter(\n      (row) => !shelf?.contains(row),\n    ),\n  );\n}\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/Sidebar.drag.ts",
+      "blob": "76f2c9bf3a3ec8ad6c0167baafe812aad4d80368",
+      "reason": "Working threads lead the thread list and stay stuck to its top while the rest scrolls",
+      "edits": [
+        {
+          "before": "    item.marker === \"settled-header\");\n\n",
+          "after": "    item.marker === \"settled-header\");\n// Snoozed and Settled anchor to the list's bottom; Working sits stuck above Pinned.\nconst isBottomShelfHeader = (item: SidebarListItem | undefined) =>\n  item?.kind === \"marker\" && (item.marker === \"snoozed-header\" || item.marker === \"settled-header\");\nconst isWorkingShelfItem = (item: SidebarListItem) =>\n  item.kind === \"marker\" ? item.marker === \"working-header\" : item.section === \"working\";\n\n"
+        },
+        {
+          "before": "        else if (pointer.y > previousY && pointer.y >= boundary.top) boundarySection = \"active\";\n        const nextHeader = ([\"working-header\", \"snoozed-header\", \"settled-header\"] as const)\n          .map((marker) =>\n",
+          "after": "        else if (pointer.y > previousY && pointer.y >= boundary.top) boundarySection = \"active\";\n        const nextHeader = ([\"snoozed-header\", \"settled-header\"] as const)\n          .map((marker) =>\n"
+        },
+        {
+          "before": "    section(\"active\");\n    if (items.some((item) => item.kind === \"marker\" && item.marker === \"working-header\")) {\n      marker(\"working-header\");\n      projected.push(...groups.working);\n    }\n    if (\n",
+          "after": "    section(\"active\");\n    if (\n"
+        },
+        {
+          "before": "    });\n    const firstShelf = items.findIndex(isShelfHeader);\n    const shelfRect = rects[firstShelf];\n",
+          "after": "    });\n    // The stuck Working shelf keeps its place; everything else lays out below it.\n    const startTop =\n      rects[indices.get(sidebarMarkerId(\"pinned-header\")) ?? 0]?.top ?? rects[0].top;\n    const firstShelf = items.findIndex(isBottomShelfHeader);\n    const shelfRect = rects[firstShelf];\n"
+        },
+        {
+          "before": "            0,\n            lastRect.bottom - rects[0].top - heights.reduce((sum, height) => sum + height + 1, -1),\n          )\n        : 0;\n    const result = items.map(() => hidden);\n    let top = rects[0].top;\n    for (const [projectedIndex, item] of projected.entries()) {\n      if (isShelfHeader(item)) {\n        top += shelfSpace;\n",
+          "after": "            0,\n            lastRect.bottom - startTop - heights.reduce((sum, height) => sum + height + 1, -1),\n          )\n        : 0;\n    const result = items.map((item) => (isWorkingShelfItem(item) ? stationary : hidden));\n    let top = startTop;\n    for (const [projectedIndex, item] of projected.entries()) {\n      if (isBottomShelfHeader(item)) {\n        top += shelfSpace;\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/threadListV2.ts",
+      "blob": "b8029d3b0b1896f24a0a545c9fcffbebb8c7df55",
+      "reason": "Working threads lead the thread list and stay stuck to its top while the rest scrolls",
+      "edits": [
+        {
+          "before": "  const activeEnd = workingShelfHeaderIndex ?? workingEnd;\n  const result: ThreadListV2ListItem[] = [...pendingItems, ...threadItems.slice(0, activeEnd)];\n  const shelfDisabled = input.shelfPreferencesLoading === true;\n  if (workingShelfHeaderIndex !== null && workingCount > 0) {\n",
+          "after": "  const activeEnd = workingShelfHeaderIndex ?? workingEnd;\n  const result: ThreadListV2ListItem[] = [];\n  const shelfDisabled = input.shelfPreferencesLoading === true;\n  // Working leads the list so its rows can stay stuck to the top while the rest scrolls.\n  if (workingShelfHeaderIndex !== null && workingCount > 0) {\n"
+        },
+        {
+          "before": "  }\n  if (snoozedShelfHeaderIndex !== null && snoozedCount > 0) {\n",
+          "after": "  }\n  result.push(...pendingItems, ...threadItems.slice(0, activeEnd));\n  if (snoozedShelfHeaderIndex !== null && snoozedCount > 0) {\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/threadListV2.test.ts",
+      "blob": "a73ed4d57b936907ad5fba766370a5790ea17c1c",
+      "reason": "Working threads lead the thread list and stay stuck to its top while the rest scrolls",
+      "edits": [
+        {
+          "before": "\n  it(\"places the shelf after queued tasks and before snoozed and settled threads\", () => {\n    const layout = buildThreadListV2Items({\n",
+          "after": "\n  it(\"places the shelf first, above queued tasks, snoozed and settled threads\", () => {\n    const layout = buildThreadListV2Items({\n"
+        },
+        {
+          "before": "    ).toEqual([\n      \"queued\",\n      \"active\",\n      \"v2-working-shelf\",\n      \"working\",\n      \"v2-snoozed-shelf\",\n",
+          "after": "    ).toEqual([\n      \"v2-working-shelf\",\n      \"working\",\n      \"queued\",\n      \"active\",\n      \"v2-snoozed-shelf\",\n"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/use-thread-list-v2-shelf-preferences.ts",
+      "blob": "13ba59cce2cffa41cf2218523375a898ef943f04",
+      "reason": "Working threads lead the thread list and stay stuck to its top while the rest scrolls",
+      "edits": [
+        {
+          "before": "  const workingShelfEnabled = loaded && preferencesResult.value.workingShelfEnabled !== false;\n  const workingShelfExpanded =\n    loaded && preferencesResult.value.threadListWorkingShelfExpanded === true;\n\n",
+          "after": "  const workingShelfEnabled = loaded && preferencesResult.value.workingShelfEnabled !== false;\n  // Open unless closed: the stuck shelf exists to keep running rows in view.\n  const workingShelfExpanded =\n    loaded && preferencesResult.value.threadListWorkingShelfExpanded !== false;\n\n"
+        },
+        {
+          "before": "      transform: (current) => ({\n        threadListWorkingShelfExpanded: current.threadListWorkingShelfExpanded !== true,\n      }),\n",
+          "after": "      transform: (current) => ({\n        threadListWorkingShelfExpanded: current.threadListWorkingShelfExpanded === false,\n      }),\n"
         }
       ]
     }
