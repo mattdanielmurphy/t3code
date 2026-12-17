@@ -56,7 +56,7 @@ Local word and phrase predictions use English context and recent human prompts i
   - `apps/web/src/components/chat/ChatComposer.tsx`: 42 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 9 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
-  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 16 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 22 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/native/T3ComposerEditor.types.ts`: 4 exact edits. Pass the project tag environment to the iOS composer for project icons and display names.
   - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 35 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
@@ -1316,7 +1316,7 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
   - `apps/web/src/components/chat/useComposerSend.ts`: 21 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
   - `apps/mobile/src/features/threads/use-composer-command-menu.ts`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/threads/ComposerCommandPopover.tsx`: 10 exact edits. iPhone project tags reuse the composer command picker and native editing.
-  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 16 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 22 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/components/ComposerEditor.tsx`: 5 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/native/T3ComposerEditor.types.ts`: 4 exact edits. Pass the project tag environment to the iOS composer for project icons and display names.
@@ -1693,7 +1693,7 @@ Deepgram Live is an opt-in voice destination for web, desktop, and mobile. It sh
   - `apps/mobile/src/features/voice-input/voiceInputSession.ts`: 9 exact edits. Durable voice recording recovery without losing audio.
   - `apps/mobile/src/features/voice-input/useVoiceInputController.ts`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
   - `apps/mobile/src/features/voice-input/ComposerDictationControl.tsx`: 2 exact edits. Stream opt-in Deepgram dictation from Slub Code.
-  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 16 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 22 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/issues/IssueCommentComposer.tsx`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
   - `apps/mobile/src/features/settings/components/ScheduledTaskPromptField.tsx`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
 - **Upstream code it imports:**
@@ -1719,7 +1719,7 @@ The workspace Compose action opens a draft with the keyboard ready. On a connect
 - **Upstream overrides:**
   - `apps/mobile/src/features/layout/AdaptiveWorkspaceLayout.tsx`: 7 exact edits. Open a projectless draft directly from the shared Compose action.
   - `apps/mobile/src/features/settings/ThreadSettingsSections.tsx`: 1 exact edit. The optional last-project preference matches the projectless Compose default.
-  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 16 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 22 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/threads/thread-list-v2-items.tsx`: 26 exact edits. Give iPhone threads and drafts spacious cards with larger titles and 48-point project icons.
 - **Keywords the audit matches:** new thread, compose, no project, keyboard, thread list
 

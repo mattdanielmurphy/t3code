@@ -7150,7 +7150,7 @@
         },
         {
           "before": "  const handleBlur = () => {\n    setIsFocused(false);",
-          "after": "  const handleBlur = () => {\n    composerMenu.dismissProjectTagMenu();\n    setIsFocused(false);"
+          "after": "  const handleBlur = () => {\n    composerMenu.dismissProjectTagMenu();\n    setEnterHold(null);\n    setIsFocused(false);"
         },
         {
           "before": "                  onOpenAttachment={openDraftDocument}",
@@ -7158,7 +7158,7 @@
         },
         {
           "before": "                  onSubmit={(alternate) =>\n                    void handleSend(\n                      alternate && sendPresentation.alternate !== null\n                        ? sendPresentation.alternate\n                        : undefined,\n                    )\n                  }",
-          "after": "                  onSubmit={(alternate) => {\n                    if (!alternate && composerMenu.trigger?.kind === \"project\" && composerMenu.items[0]) {\n                      composerMenu.onSelect(composerMenu.items[0]);\n                      return;\n                    }\n                    void handleSend(\n                      alternate && sendPresentation.alternate !== null\n                        ? sendPresentation.alternate\n                        : undefined,\n                    );\n                  }}"
+          "after": "                  onSubmit={(alternate) => {\n                    if (!alternate && composerMenu.trigger?.kind === \"project\" && composerMenu.items[0]) {\n                      composerMenu.onSelect(composerMenu.items[0]);\n                      return;\n                    }\n                    void handleSend(\n                      alternate && sendPresentation.alternate !== null\n                        ? sendPresentation.alternate\n                        : undefined,\n                      Platform.OS === \"ios\" && !alternate,\n                    );\n                  }}"
         },
         {
           "before": "  readonly onNativePasteImages: (uris: ReadonlyArray<string>) => Promise<boolean>;",
@@ -7174,7 +7174,7 @@
         },
         {
           "before": "export interface ThreadComposerProps {",
-          "after": "import { inlinePrediction, predictionHistory } from \"../../slub/inlinePrediction\";\n\nexport interface ThreadComposerProps {\n  readonly predictionEntries?: readonly import(\"../../lib/threadActivity\").ThreadFeedEntry[];"
+          "after": "import { inlinePrediction, predictionHistory, unfinishedCompletion } from \"../../slub/inlinePrediction\";\n\nexport interface ThreadComposerProps {\n  readonly predictionEntries?: readonly import(\"../../lib/threadActivity\").ThreadFeedEntry[];"
         },
         {
           "before": "    text: draftMessage,\n    attachments: draftAttachments,",
@@ -7183,6 +7183,30 @@
         {
           "before": "                  value={draftMessage}",
           "after": "                  value={draftMessage}\n                  {...(Platform.OS === \"ios\" ? {\n                    predictionScope: composerDraftKey,\n                    prediction: !isFocused || isSubmissionLocked || props.hidden || composerMenu.trigger || isVoiceInputPresented\n                      ? null\n                      : inlinePrediction(draftMessage, freshContext ? \"\" : predictionHistory(props.predictionEntries ?? [])),\n                  } : {})}"
+        },
+        {
+          "before": "  const [isFocused, setIsFocused] = useState(false);",
+          "after": "  const [isFocused, setIsFocused] = useState(false);\n  const [enterHold, setEnterHold] = useState<{ scope: string; text: string } | null>(null);"
+        },
+        {
+          "before": "  const handleSend = async (followUp?: ActiveTurnComposerAction) => {",
+          "after": "  const handleSend = async (followUp?: ActiveTurnComposerAction, keyboard = false) => {"
+        },
+        {
+          "before": "    if (nativeImageSubmit.deferSend(followUp)) return;",
+          "after": "    if (keyboard) {\n      // A hardware Return can overtake the last native text change.\n      await inputRef.current?.flushPendingInput();\n      const { text } = getComposerDraftSnapshot(composerDraftKey);\n      if ((enterHold?.scope !== composerDraftKey || enterHold.text !== text) && unfinishedCompletion(text)) {\n        setEnterHold({ scope: composerDraftKey, text });\n        return;\n      }\n    }\n    setEnterHold(null);\n    if (nativeImageSubmit.deferSend(followUp)) return;"
+        },
+        {
+          "before": "    await inputRef.current?.flushPendingInput();\n    const draftAtSend",
+          "after": "    if (!keyboard) await inputRef.current?.flushPendingInput();\n    const draftAtSend"
+        },
+        {
+          "before": "          <ComposerDictationError",
+          "after": "          {enterHold?.scope === composerDraftKey && enterHold.text === draftMessage ? (\n            <Text accessibilityRole=\"alert\" className=\"px-4 py-1 text-xs text-foreground-muted\">\n              {gt(\"Held back: looked unfinished. Enter again to send.\")}\n            </Text>\n          ) : null}\n          <ComposerDictationError"
+        },
+        {
+          "before": "                    if (!isSubmissionLocked) props.onChangeDraftMessage(text);",
+          "after": "                    setEnterHold(null);\n                    if (!isSubmissionLocked) props.onChangeDraftMessage(text);"
         }
       ]
     },
