@@ -770,3 +770,31 @@ Matt (dictated on iPhone): "markdown bolding and italics need to hide their aste
 Matt: "stalk Texas speech = stock text to speech; bad dictation".
 
 **Take:** a one-off Whisper mishearing of an uncommon phrase said fast. Cheap fix: add "text to speech" to the dictation custom words with the alias "Texas speech", so the phrase is in Whisper's vocabulary hint and the alias is rewritten. "Stalk" for "stock" can't be aliased safely because it is a real word. Not worth a code change unless mishearings of ordinary phrases keep showing up; then the better tool is a short "recent corrections" list fed into the prompt.
+
+## 2026-12-17 · Progress messages fade once they're old news; coming back shows one catch-up
+
+**Matt (verbatim):**
+
+> see the screen recording. I came back to to the thread (and I very often come to thread this way), and I see a huge amount of like "interstitial" messages with lots of detail I don't really want typically, and basically it's a lot of work for me to keep scrolling up to find the stuff I _actually_ want to know about...
+> But the thing is, when I'm waiting on _one_ thread and it's open in view, I _want_ those interstitial messages; but I feel like, they should basically be ephemeral. And it's like, I should see a summary that is like... 'rolling' isn't the word, but it comes to mind; basically if you've done jobs 2/15, the summary of those 2 tasks should be more detailed than they are when all 15/15 jobs have been done and are all being described in one summary; does that make sense?
+
+Evidence: `~/projects/ui-recorder/recordings/2026-12-17_00-18-34/` (the SpaceTime thread "never lose a Matt-Tyler call": many "Worked for …" blocks, delegate result cards and full reports with Tested / Not covered / Details / Read aloud; the question form covers the lower third).
+
+**Take:** strong, and the right problem. The pile has two causes: every finished delegate wakes the agent, which writes a full stand-alone report (our own reply rules make each one complete), and the message list shows every report at full size forever. Fix the list, not the reports: a stand-alone report is still right when it's the only thing you read.
+
+- **The existing summary doesn't cover this.** "What we did so far" (`threadSummaryServer.ts`) is one flat summary of the whole thread, written for agents and opened from a menu dialog. Reuse its model call and storage; this needs a separate catch-up for the stretch since your last message, shown inline.
+- **"Rolling" = a fixed length budget shared by the finished jobs,** so 2 done get a few lines each and 15 done get one line each, grouped. The newest job and anything that failed or needs you keep the most detail. It's the same shape as the SpaceTime call notes (spacetime-server d221772: last lines verbatim, last 5–10 min detailed, earlier condensed), so reuse that prompt pattern.
+- **Prior art:** GitHub's "N hidden items" timeline fold, Gmail folding read messages in a conversation, Slack's catch-up. Nothing to install; it's an overlay on the message list.
+- **Risk:** a summary that drops a failure or an open question. Rule: questions, approvals and failures never fold, and every folded message is one tap away. Cost: one cheap-model call per new message in the stretch (debounced), only when the stretch has 3+ agent messages.
+- **Separate, small:** the question form covers about a third of the thread on a laptop screen; it should shrink to a one-line bar while you scroll up.
+- **Size:** medium. Web fold and catch-up card first; the summary job is small because the summary server exists; iPhone after.
+
+**Proposed logic (sent to Matt for 👍, nothing built):**
+
+1. A **stretch** is everything the agent posted since your last message: replies, progress notes, delegate result cards, work logs.
+2. **Watching live:** each message shows in full as it arrives. When a newer one lands, the older ones shrink to one line each (headline + time), tap to open.
+3. **Coming back** with unseen messages: the stretch folds into one catch-up card where you land, above the questions ("Since your message: 7 updates"), with a "Show all 7" row that opens the originals in place.
+4. **Rolling detail** as above; the card updates as each job finishes.
+5. **Never folded:** your messages, open questions and approvals, failures.
+
+Open X/Y decisions: fold while watching (as soon as a newer one lands, or only after you leave); the newest reply (stays full under the card, or is folded into it); catch-up scope (since your last message, or since you last opened the thread). Layout wireframes come after.
