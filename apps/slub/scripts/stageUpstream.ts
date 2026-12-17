@@ -65,11 +65,16 @@ export function stageUpstream(
     );
     NodeFS.writeFileSync(
       composerTests,
-      presentationTests + "\n" + NodeFS.readFileSync(composerTests, "utf8"),
+      presentationTests +
+        "\n" +
+        NodeFS.readFileSync(NodePath.join(slub, "tests/composerPrediction.swift.fixture"), "utf8") +
+        "\n" +
+        NodeFS.readFileSync(composerTests, "utf8"),
     );
     for (const file of [
       "ComposerFormatting.swift",
       "ComposerLayout.swift",
+      "ComposerPrediction.swift",
       "ComposerProjectFields.swift",
     ]) {
       NodeFS.copyFileSync(

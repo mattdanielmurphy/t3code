@@ -17,6 +17,32 @@
       "keywords": ["delegation", "elapsed time", "check-in", "deadline"]
     },
     {
+      "id": "inline-prediction",
+      "name": "Inline sentence completion",
+      "summary": "A local predictor matches the end of a draft against recent user messages in this thread and common phrases. Tab or a tap inserts the faint suffix, Escape dismisses it, and sending ignores it. No provider sees the draft for predictions.",
+      "area": "Web, desktop and native iOS message composers",
+      "files": [
+        "inlinePrediction.ts",
+        "InlinePredictionExtension.ts",
+        "overrides/inlinePrediction.css"
+      ],
+      "alsoTouches": [
+        "apps/slub/mobile/ComposerPrediction.swift",
+        "apps/slub/tests/composerPrediction.swift.fixture"
+      ],
+      "upstream": [
+        "apps/web/src/components/chat/ChatComposer.tsx",
+        "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
+        "apps/mobile/src/features/threads/ThreadDetailScreen.tsx",
+        "apps/mobile/src/features/threads/ThreadComposer.tsx",
+        "apps/mobile/src/native/T3ComposerEditor.types.ts",
+        "apps/mobile/src/native/T3ComposerEditor.ios.tsx",
+        "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift",
+        "apps/mobile/modules/t3-composer-editor/tests/run-ios.sh"
+      ],
+      "keywords": ["inline completion", "predictive text", "ghost text", "autocomplete"]
+    },
+    {
       "id": "ios-inline-prompt-formatting",
       "name": "Inline formatting in the iOS composer",
       "summary": "The iOS composer renders bold, italic and underlined prompt text in place. Delimiters have zero width until the caret or selection touches the span. The saved text and source offsets stay intact.",

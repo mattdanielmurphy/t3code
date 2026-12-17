@@ -104,6 +104,15 @@ it("keeps the launcher's draft and sends to the same Auto intake as an in-app ne
     );
     const editor = page.getByTestId("composer-editor");
     await expect.element(editor).toHaveFocus();
+    // Escape closes the desktop launcher only once its inline prediction is gone.
+    await userEvent.keyboard("Please let me kn");
+    expect(editor.element().querySelector("[data-slub-prediction]")).not.toBeNull();
+    await userEvent.keyboard("{Escape}");
+    expect(editor.element().querySelector("[data-slub-prediction]")).toBeNull();
+    await expect.element(editor).toHaveFocus();
+    await userEvent.keyboard("o{Tab}");
+    expect(editor.element().textContent).toBe("Please let me know when it's done.");
+    await userEvent.keyboard("{Meta>}a{/Meta}{Backspace}");
     // No click before typing. The first character and newline go into the real editor.
     await userEvent.keyboard("First line{Shift>}{Enter}{/Shift}Second line");
     expect((editor.element() as HTMLElement).innerText).toMatch(/First line\n+Second line/);
@@ -228,4 +237,4 @@ it("keeps the launcher's draft and sends to the same Auto intake as an in-app ne
     localStorage.removeItem(draftStorageKey);
     vi.unstubAllGlobals();
   }
-}, 20_000);
+}, 60_000);

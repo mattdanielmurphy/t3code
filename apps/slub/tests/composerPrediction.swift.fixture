@@ -1,0 +1,66 @@
+do {
+  let view = makeEditor("Can you take a l")
+  let editor = view.editor
+  func controlled(_ suffix: String?, scope: String = "a", revision: Int? = nil) -> String {
+    let data = document(view.text, revision: revision ?? (view.onComposerChange.payloads.last?["eventCount"] as? Int ?? 0), isNativeEcho: true)
+    var payload = try! JSONSerialization.jsonObject(with: Data(data.utf8)) as! [String: Any]
+    payload["predictionScope"] = scope
+    payload["prediction"] = suffix
+    return String(decoding: try! JSONSerialization.data(withJSONObject: payload), as: UTF8.self)
+  }
+  func preview() -> SlubComposerPrediction? {
+    editor.subviews.compactMap { $0 as? SlubComposerPrediction }.first
+  }
+  view.layoutIfNeeded()
+  view.setControlledDocumentJson(controlled(nil))
+  editor.selectedRange = NSRange(location: editor.textStorage.length, length: 0)
+  editor.insertText("o")
+  let stale = controlled("ok at this?")
+  view.setControlledDocumentJson(stale)
+  guard let hint = preview(), !hint.isHidden else { fatalError("Missing inline prediction") }
+  check(hint.currentTitle == "ok at this?", "Wrong prediction")
+  check(hint.frame.minX >= editor.caretRect(for: editor.endOfDocument).maxX, "Prediction overlaps the draft")
+  check(view.text == "Can you take a lo", "Prediction leaked into the message")
+  check(view.onComposerChange.payloads.count == 1, "Ghost text emitted an edit")
+  editor.insertText("o")
+  view.setControlledDocumentJson(stale)
+  hint.sendActions(for: .touchUpInside)
+  check(view.text == "Can you take a loo" && preview() == nil, "Stale prediction survived typing")
+  view.setControlledDocumentJson(controlled("k at this?"))
+  guard let next = preview() else { fatalError("Missing replacement prediction") }
+  next.sendActions(for: .touchUpInside)
+  check(view.text == "Can you take a look at this?", "Touch did not insert the visible suffix (\(next.currentTitle ?? "nil")) into \(view.text), hidden: \(next.isHidden), attached: \(next.superview != nil)")
+  check(view.onComposerChange.payloads.count == 3, "Touch must emit one ordinary edit")
+  check(preview() == nil, "Accepted prediction still visible")
+  editor.insertText("a")
+  view.setControlledDocumentJson(controlled("bc def"))
+  view.setControlledDocumentJson(controlled(nil, scope: "b"))
+  check(preview() == nil, "Thread switch did not clear prediction")
+  editor.insertText("b")
+  view.setControlledDocumentJson(controlled("c def", scope: "b"))
+  editor.selectedRange = NSRange(location: 0, length: 0)
+  check(preview() == nil, "Moving the caret did not clear prediction")
+  print("Composer prediction checks passed")
+}
+
+do {
+  let view = makeEditor("Please ")
+  view.frame.size.width = 156
+  view.layoutIfNeeded()
+  let editor = view.editor
+  editor.selectedRange = NSRange(location: editor.textStorage.length, length: 0)
+  let hint = SlubComposerPrediction("let me know when you're done.", in: editor, color: .placeholderText)
+  guard let text = hint.currentTitle, !text.isEmpty else { fatalError("No hint in the space available") }
+  check(hint.frame.maxX <= editor.bounds.maxX, "Hint runs out of bounds")
+  check(text != "let me know when you're done.", "Narrow layout should fit whole words")
+  let point = CGPoint(x: hint.frame.midX, y: hint.frame.midY)
+  check(editor.hitTest(point, with: nil) === hint, "Prediction cannot receive a tap")
+  hint.sendActions(for: .touchUpInside)
+  check(view.text == "Please " + text, "Narrow layout accepted invisible words")
+  let composing = SlubComposerPrediction(" later", in: editor, color: .placeholderText)
+  editor.setMarkedText("a", selectedRange: NSRange(location: 1, length: 0))
+  let before = view.text
+  composing.sendActions(for: .touchUpInside)
+  check(editor.markedTextRange != nil && view.text == before, "A tap replaced marked text")
+  print("Composer narrow touch and marked text checks passed")
+}

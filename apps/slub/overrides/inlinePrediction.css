@@ -1,0 +1,18 @@
+.composer-tiptap [data-slub-prediction] {
+  cursor: pointer;
+  user-select: none;
+  color: var(--muted-foreground);
+  opacity: 0.75;
+}
+
+.composer-tiptap [data-slub-prediction]::before {
+  content: attr(data-slub-prediction);
+}
+
+@media (pointer: fine) {
+  .composer-tiptap [data-slub-prediction]::after {
+    content: "⇥";
+    margin-inline-start: 0.4em;
+    font-size: 0.85em;
+  }
+}

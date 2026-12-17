@@ -14,11 +14,17 @@ import {
 } from "../scripts/features";
 import { indexOverrides } from "../scripts/overlay";
 import composerFocus from "../composerSurfaceFocus.ts?raw";
+import predictionExtension from "../InlinePredictionExtension.ts?raw";
 import projectFields from "../mobile/projectFieldPresentation.ts?raw";
 
 // Only the staged composers import these helpers. Check the actual names inserted by the overlay.
 it.each([
   ["apps/web/src/components/chat/ChatComposer.tsx", "composerSurfaceFocus", composerFocus],
+  [
+    "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
+    "InlinePredictionExtension",
+    predictionExtension,
+  ],
   ["apps/mobile/src/native/T3ComposerEditor.ios.tsx", "projectFieldPresentation", projectFields],
 ])("resolves the staged composer helper exports in %s", (path, module, source) => {
   const entry = overrides.find((override) => override.upstream === path);

@@ -52,6 +52,10 @@
         {
           "before": "  readonly onPasteImages?: (uris: ReadonlyArray<string>) => void;",
           "after": "  readonly onPasteImages?: (\n    uris: ReadonlyArray<string>,\n    insertion?: import(\"../state/use-composer-drafts\").ComposerDraftInsertion,\n  ) => void;"
+        },
+        {
+          "before": "export interface ComposerEditorProps {",
+          "after": "export interface ComposerEditorProps {\n  readonly predictionScope?: string;\n  readonly prediction?: string | null;"
         }
       ]
     },
@@ -226,6 +230,10 @@
         {
           "before": "      onComposerPasteImages={(event) => onPasteImages?.(event.nativeEvent.uris)}",
           "after": "      onComposerPasteImages={(event) => {\n        const paste = event.nativeEvent;\n        if (paste.resetGeneration !== readResetGeneration()) return;\n        // Never replay the old text. The draft rebases this insertion over edits made while loading.\n        onPasteImages?.(paste.uris, { text: paste.value, ...paste.selection });\n      }}"
+        },
+        {
+          "before": "    isNativeEcho,\n    resetGeneration,",
+          "after": "    isNativeEcho,\n    predictionScope: props.predictionScope,\n    prediction: isNativeEcho ? props.prediction : null,\n    resetGeneration,"
         }
       ]
     },
@@ -3397,6 +3405,14 @@
         {
           "before": "  const handleInterruptPrimaryAction = () => {\n    void onInterrupt();\n  };",
           "after": "  const handleInterruptPrimaryAction = (onConfirmed: () => void) => {\n    onInterrupt(onConfirmed);\n  };"
+        },
+        {
+          "before": "import { promptSuggestionToAccept, usePromptSuggestion }",
+          "after": "import { predictionHistory } from \"../../../../slub/inlinePrediction\";\nimport { promptSuggestionToAccept, usePromptSuggestion }"
+        },
+        {
+          "before": "                    suggestionListId={composerSuggestionListId}",
+          "after": "                    predictionHistory={\n                      composerMenuOpen || activePendingProgress || isComposerApprovalState || speechInput.freezesEditor\n                        ? undefined\n                        : () => freshSessionArmed ? \"\" : predictionHistory(promptHistoryEntries)\n                    }\n                    suggestionListId={composerSuggestionListId}"
         }
       ]
     },
@@ -5535,6 +5551,26 @@
         {
           "before": "      saveCitationDraft(editor, previousSnapshot.value);\n      editor.commands.setContent",
           "after": "      saveCitationDraft(editor, previousSnapshot.value);\n      if (!pendingCitation) setOpenCitation(null);\n      editor.commands.setContent"
+        },
+        {
+          "before": "import { ProjectTagExtension }",
+          "after": "import { predictionExtension, predictionKey } from \"../../../slub/InlinePredictionExtension\";\nimport { ProjectTagExtension }"
+        },
+        {
+          "before": "  suggestionListId?: string | undefined;",
+          "after": "  predictionHistory?: (() => string) | undefined;\n  suggestionListId?: string | undefined;"
+        },
+        {
+          "before": "  const readCallbacks = useStableCallback(() => ({",
+          "after": "  const readCallbacks = useStableCallback(() => ({\n    predictionHistory: props.predictionHistory,"
+        },
+        {
+          "before": "ProjectTagExtension.configure({",
+          "after": "predictionExtension(() => readCallbacks().predictionHistory?.()), ProjectTagExtension.configure({"
+        },
+        {
+          "before": "handler(event.key, event) || dispatchLauncherEditorEscape(event);",
+          "after": "handler(event.key, event) || predictionKey(view, event) || dispatchLauncherEditorEscape(event);"
         }
       ]
     },
@@ -6889,6 +6925,10 @@
         {
           "before": "      setStatusRequests={setStatusRequests}\n    />",
           "after": "      setStatusRequests={setStatusRequests}\n    />\n    </ThreadColors>"
+        },
+        {
+          "before": "                        isDraft={Boolean(props.draftMode)}",
+          "after": "                        predictionEntries={selectedThreadFeed}\n                        isDraft={Boolean(props.draftMode)}"
         }
       ]
     },
@@ -7008,6 +7048,18 @@
         {
           "before": "void nativeImageSubmit.pasteImages(uris).finally(",
           "after": "void nativeImageSubmit.pasteImages(uris, insertion).finally("
+        },
+        {
+          "before": "export interface ThreadComposerProps {",
+          "after": "import { inlinePrediction, predictionHistory } from \"../../slub/inlinePrediction\";\n\nexport interface ThreadComposerProps {\n  readonly predictionEntries?: readonly import(\"../../lib/threadActivity\").ThreadFeedEntry[];"
+        },
+        {
+          "before": "    text: draftMessage,\n    attachments: draftAttachments,",
+          "after": "    text: draftMessage,\n    freshContext,\n    attachments: draftAttachments,"
+        },
+        {
+          "before": "                  value={draftMessage}",
+          "after": "                  value={draftMessage}\n                  {...(Platform.OS === \"ios\" ? {\n                    predictionScope: composerDraftKey,\n                    prediction: !isFocused || isSubmissionLocked || props.hidden || composerMenu.trigger || isVoiceInputPresented\n                      ? null\n                      : inlinePrediction(draftMessage, freshContext ? \"\" : predictionHistory(props.predictionEntries ?? [])),\n                  } : {})}"
         }
       ]
     },
@@ -7313,6 +7365,50 @@
         {
           "before": "    textView.onPasteImages = { [weak self] urls in\n      self?.onComposerPasteImages([\"uris\": urls])\n    }",
           "after": "    textView.prepareImagePaste = { [weak self] in\n      guard let self else { return nil }\n      let selection = self.sourceSelection()\n      let value = self.textView.serializedText()\n      let generation = self.resetGeneration\n      return { [weak self] urls in\n        guard let self, self.resetGeneration == generation else { return }\n        self.onComposerPasteImages([\n          \"uris\": urls,\n          \"value\": value,\n          \"selection\": [\"start\": selection.start, \"end\": selection.end],\n          \"resetGeneration\": generation,\n        ])\n      }\n    }"
+        },
+        {
+          "before": "  let isNativeEcho: Bool",
+          "after": "  let isNativeEcho: Bool\n  let predictionScope: String?\n  let prediction: String?"
+        },
+        {
+          "before": "  var enterBehavior: ComposerEnterBehavior = .send",
+          "after": "  var prediction: SlubComposerPrediction? {\n    didSet { oldValue?.removeFromSuperview() }\n  }\n\n  override func layoutSubviews() {\n    super.layoutSubviews()\n    prediction?.position()\n  }\n\n  @objc private func acceptPrediction() { prediction?.accept() }\n  @objc private func dismissPrediction() { prediction = nil }\n\n  var enterBehavior: ComposerEnterBehavior = .send"
+        },
+        {
+          "before": "    guard !isReadOnly, markedTextRange == nil else { return commands }",
+          "after": "    guard !isReadOnly, markedTextRange == nil else { return commands }\n    if prediction?.isHidden == false {\n      for (input, action) in [(\"\\t\", #selector(acceptPrediction)), (UIKeyCommand.inputEscape, #selector(dismissPrediction))] {\n        let key = UIKeyCommand(input: input, modifierFlags: [], action: action)\n        key.wantsPriorityOverSystemBehavior = true\n        commands.append(key)\n      }\n    }"
+        },
+        {
+          "before": "  private var hasControlledDocument = false",
+          "after": "  private var predictionScope: String?\n  private var predictionRevision: Int?\n  private var hasControlledDocument = false"
+        },
+        {
+          "before": "    hasControlledDocument = true",
+          "after": "    textView.prediction = nil\n    if predictionScope != document.predictionScope || isReset || !document.isNativeEcho {\n      predictionRevision = nil\n    }\n    if #available(iOS 17.0, macCatalyst 17.0, *), predictionScope != document.predictionScope {\n      textView.inlinePredictionType = document.predictionScope == nil ? .default : .no\n    }\n    predictionScope = document.predictionScope\n    hasControlledDocument = true"
+        },
+        {
+          "before": "    if tokensMatchCurrentValue() {\n      tokensNeedRebuild = false",
+          "after": "    if predictionScope != nil, predictionRevision == nativeEventCount,\n       let suffix = document.prediction, textView.markedTextRange == nil,\n       !isReadOnly, textView.isEditable, value.utf16.count + suffix.utf16.count <= textView.maxInputChars {\n      textView.prediction = SlubComposerPrediction(suffix, in: textView, color: placeholderLabel.textColor)\n    }\n    if tokensMatchCurrentValue() {\n      tokensNeedRebuild = false"
+        },
+        {
+          "before": "    value = textView.serializedText()\n    revealSelectionAfterLayout()",
+          "after": "    textView.prediction = nil\n    let previousLength = value.utf16.count\n    value = textView.serializedText()\n    predictionRevision = value.utf16.count == previousLength + 1 && textView.markedTextRange == nil ? nativeEventCount + 1 : nil\n    revealSelectionAfterLayout()"
+        },
+        {
+          "before": "    emitSelection()\n  }",
+          "after": "    self.textView.prediction = nil\n    predictionRevision = nil\n    emitSelection()\n  }"
+        },
+        {
+          "before": "    onComposerBlur()",
+          "after": "    self.textView.prediction = nil\n    predictionRevision = nil\n    onComposerBlur()"
+        },
+        {
+          "before": "    textView.isEditable = editable",
+          "after": "    textView.prediction = nil\n    predictionRevision = nil\n    textView.isEditable = editable"
+        },
+        {
+          "before": "    textView.isReadOnly = readOnly",
+          "after": "    textView.prediction = nil\n    predictionRevision = nil\n    textView.isReadOnly = readOnly"
         }
       ]
     },
@@ -7332,6 +7428,10 @@
         {
           "before": "enum T3ComposerClipboard {",
           "after": "// Shadow UIKit in the standalone test executable. The multiline paste fixture\n// must never read or replace the host clipboard, even if a later assertion fails.\nprivate final class UIPasteboard {\n  static let general = UIPasteboard()\n  var items: [[String: Any]] = []\n  var numberOfItems: Int { items.count }\n  var strings: [String]? { items.compactMap { $0[UTType.utf8PlainText.identifier] as? String } }\n  let hasImages = false\n  let itemProviders: [NSItemProvider] = []\n  let images: [UIImage]? = nil\n}\nenum T3ComposerClipboard {"
+        },
+        {
+          "before": "for name in [\"ComposerFormatting\",",
+          "after": "for name in [\"ComposerFormatting\", \"ComposerPrediction\","
         }
       ]
     },
