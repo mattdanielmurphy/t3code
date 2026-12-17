@@ -55,7 +55,7 @@ it("picks family icons for Claude and ChatGPT models only", () => {
   expect(modelFamilyIcon("claudeAgent", "claude-fable-5-2")).not.toBeNull();
   expect(modelFamilyIcon("claudeAgent", { name: "Claude Sonnet 5.5" })).not.toBeNull();
   expect(modelFamilyIcon("claudeAgent", "claude-haiku-5-5")).not.toBeNull();
-  for (const slug of ["gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-luna"])
+  for (const slug of ["gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6-luna"])
     expect(modelFamilyIcon("codex", slug)).not.toBeNull();
   expect(modelFamilyIcon("codex", "gpt-6.1-console")).toBeNull();
   expect(modelFamilyIcon("opencode", "gpt-6-luna")).toBeNull();
