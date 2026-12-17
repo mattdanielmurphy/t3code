@@ -74,6 +74,7 @@ export function stageUpstream(
     for (const file of [
       "ComposerFormatting.swift",
       "ComposerLayout.swift",
+      "ComposerPairs.swift",
       "ComposerPrediction.swift",
       "ComposerProjectFields.swift",
     ]) {

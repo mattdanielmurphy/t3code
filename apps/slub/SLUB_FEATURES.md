@@ -6,7 +6,21 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 71 features covering 298 upstream overrides.
+Pinned to T3 v0.1.13: 72 features covering 298 upstream overrides.
+
+## Automatic quote and bracket pairs
+
+Typing an opening quote, backtick or bracket in a message puts the cursor between the pair. Typing its closing mark moves past it. Backspace removes an empty pair.
+
+- **ID:** `composer-pairs`
+- **Overlaps upstream:** Desktop, web and iOS composers
+- **Slub files:** `composerPairs.ts`
+- **Upstream overrides:**
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 35 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
+  - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 4 exact edits. Compile Slub presentation and layout in the native composer test harness.
+- **Also touches:** `apps/slub/mobile/ComposerPairs.swift`, `apps/slub/tests/composerFormatting.swift.fixture`, `apps/slub/tests/composerPairs.browser.slub.tsx` (outside overrides.json)
+- **Keywords the audit matches:** brackets, quotes, backticks, auto-pairing
 
 ## Delegated task check-ins and deadlines
 
@@ -39,12 +53,12 @@ A local predictor matches the end of a draft against recent user messages in thi
 - **Slub files:** `inlinePrediction.ts`, `InlinePredictionExtension.ts`, `overrides/inlinePrediction.css`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ChatComposer.tsx`: 42 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
-  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 20 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 9 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 16 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/native/T3ComposerEditor.types.ts`: 4 exact edits. Pass the project tag environment to the iOS composer for project icons and display names.
   - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
-  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 33 exact edits. Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 35 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
   - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 4 exact edits. Compile Slub presentation and layout in the native composer test harness.
 - **Also touches:** `apps/slub/mobile/ComposerPrediction.swift`, `apps/slub/tests/composerPrediction.swift.fixture` (outside overrides.json)
 - **Keywords the audit matches:** inline completion, predictive text, ghost text, autocomplete
@@ -56,7 +70,7 @@ The iOS composer renders bold, italic and underlined prompt text in place. Delim
 - **ID:** `ios-inline-prompt-formatting`
 - **Overlaps upstream:** Native iOS text editor
 - **Upstream overrides:**
-  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 33 exact edits. Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 35 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
   - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 4 exact edits. Compile Slub presentation and layout in the native composer test harness.
   - `apps/mobile/modules/t3-composer-editor/tests/ios/main.swift`: 7 exact edits. Keep the native composer test image provider on the PNG fallback path when UIKit also advertises HEIC.
 - **Also touches:** `apps/slub/mobile/ComposerFormatting.swift`, `apps/slub/mobile/ComposerLayout.swift`, `apps/slub/tests/composerFormatting.swift.fixture` (outside overrides.json)
@@ -815,7 +829,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
   - `apps/web/src/components/ChatView.tsx`: 27 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 42 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 13 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
-  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 20 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerControl.tsx`: `ComposerControl`, `ComposerControlIcon`
@@ -1273,7 +1287,7 @@ Selected assistant text offers a light Comment affordance. Clicking it or typing
   - `apps/web/src/components/chat/composerFocusRedirect.ts`: 1 exact edit. Give the selected text comment priority over the chat’s type-to-focus shortcut..
   - `apps/web/src/components/chat/DesignRoundCard.tsx`: 1 exact edit. Fold the thread composer while a Design Studio option comment is open..
   - `apps/web/src/components/chat/ChatComposer.tsx`: 42 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send..
-  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 20 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/index.css`: 6 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan..
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerSurface.tsx`: `ComposerSurface`
@@ -1296,7 +1310,7 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
 - **Overlaps upstream:** Composer editor, composer send path, new-thread bootstrap
 - **Slub files:** `ProjectTagExtension.tsx`, `projectTagDocument.ts`, `projectTags.ts`, `useProjectTagSend.ts`, `projectTagEditing.ts`, `mobile/projectTagOutbox.ts`, `mobile/projectFieldPresentation.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 20 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/composer-rich-text-doc.ts`: 3 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer.
   - `apps/web/src/components/chat/useComposerSend.ts`: 21 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
   - `apps/mobile/src/features/threads/use-composer-command-menu.ts`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
@@ -1305,7 +1319,7 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
   - `apps/mobile/src/components/ComposerEditor.tsx`: 5 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/native/T3ComposerEditor.types.ts`: 4 exact edits. Pass the project tag environment to the iOS composer for project icons and display names.
-  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 33 exact edits. Hide inline Markdown delimiters away from the selection and give iPhone project blocks their own fields.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 35 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
   - `apps/mobile/src/state/thread-outbox.ts`: 1 exact edit. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
   - `apps/mobile/src/state/thread-outbox-manager.ts`: 2 exact edits. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
   - `apps/mobile/src/state/thread-outbox-storage.ts`: 6 exact edits. Persist all parts of an iPhone project-tag send before publishing eligible outbox entries.
@@ -1719,7 +1733,7 @@ The macOS Palette opens the real Slub Code draft composer with ⌥Space. The edi
   - `apps/desktop/src/app/DesktopClerk.ts`: 9 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
   - `apps/desktop/src/preload.ts`: 2 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
   - `apps/desktop/src/window/DesktopWindow.ts`: 12 exact edits. Present the current Slub renderer as the Palette composer without persisting temporary launcher bounds; keep the Mac host in the menu bar.
-  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 20 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/routes/__root.tsx`: 9 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
 - **Upstream code it imports:**
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`

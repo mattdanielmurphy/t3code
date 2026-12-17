@@ -382,3 +382,95 @@ do {
   finished.signal()
 }
 print("Composer wrap beside hidden marker checks passed")
+
+for (open, close) in [("(", ")"), ("[", "]"), ("{", "}"), ("\"", "\""), ("'", "'"), ("`", "`")] {
+  let view = makeEditor("")
+  let editor = view.editor
+  editor.insertText(open)
+  check(view.text == open + close && editor.selectedRange == NSRange(location: 1, length: 0),
+        "Expected a single \(open)\(close) with the caret inside, got \(view.text) at \(editor.selectedRange)")
+  editor.deleteBackward()
+  check(view.text.isEmpty, "Backspace left half of \(open)\(close)")
+  editor.insertText(open)
+  editor.insertText("a")
+  editor.insertText(close)
+  check(view.text == open + "a" + close && editor.selectedRange.location == 3, "Duplicated \(close)")
+}
+
+do {
+  // The harness runs synchronously. Start from an existing draft so UIKit doesn't group
+  // the insertion and deletion in the same event's undo group.
+  let view = makeEditor("hi ()")
+  let editor = view.editor
+  editor.selectedRange = NSRange(location: 4, length: 0)
+  editor.deleteBackward()
+  check(view.text == "hi ", "Backspace removed more than the empty pair")
+  editor.undoManager?.undo()
+  check(view.text == "hi ()", "Undo did not restore the empty pair")
+  editor.undoManager?.redo()
+  check(view.text == "hi ", "Redo did not remove the empty pair")
+}
+
+do {
+  let view = makeEditor("say 🐢 hi")
+  let editor = view.editor
+  editor.selectedRange = NSRange(location: 4, length: 2)
+  editor.insertText("\"")
+  check(view.text == "say \"🐢\" hi" && editor.selectedRange == NSRange(location: 5, length: 2),
+        "Wrapping lost the selected text")
+  editor.undoManager?.undo()
+  check(view.text == "say 🐢 hi", "Undo should remove both quotes")
+  editor.undoManager?.redo()
+  check(view.text == "say \"🐢\" hi", "Redo should restore both quotes")
+}
+
+do {
+  let view = makeEditor("")
+  let editor = view.editor
+  for character in "don't say dogs' names or 6\" yet " { editor.insertText(String(character)) }
+  check(view.text == "don't say dogs' names or 6\" yet ", "Paired a literal quote after a word")
+  editor.insertText("()")
+  editor.selectedRange.location -= 1
+  editor.insertText("ok")
+  check(view.text.hasSuffix("(ok)"), "Paired Slub Keyboard's own pair again")
+  editor.insertText("dictated (")
+  check(view.text.hasSuffix("(okdictated ()"), "Rewrote a multi-character insert")
+  replace(view, "dictated", with: "[")
+  check(view.text.hasSuffix("(ok[ ()"), "Paired a replacement")
+}
+
+do {
+  let view = makeEditor("")
+  let editor = view.editor
+  editor.setMarkedText("a", selectedRange: NSRange(location: 1, length: 0))
+  check(editor.markedTextRange != nil, "Missing IME mark")
+  editor.insertText("(")
+  check(view.text == "(", "Paired a composition commit")
+}
+
+do {
+  final class DictatedBracket: UIDictationPhrase {
+    override var text: String { "[" }
+  }
+  let view = makeEditor("")
+  view.editor.insertDictationResult([DictatedBracket()])
+  check(view.text == "[", "Paired a dictated bracket")
+  view.editor.insertText("(")
+  check(view.text == "[()", "Ordinary typing stayed in dictation mode")
+}
+
+do {
+  let view = makeEditor("hi @README.md ", tokensJson: mention("README.md", at: 3))
+  let editor = view.editor
+  editor.selectedRange = NSRange(location: editor.textStorage.length, length: 0)
+  editor.insertText("[")
+  let expected = "hi @README.md []"
+  check(view.text == expected && view.chip(at: 3) != nil, "Pair damaged a mention")
+  check(view.onComposerChange.payloads.last?["value"] as? String == expected, "Pair missing from draft")
+  let selection = view.onComposerSelectionChange.payloads.last?["selection"] as? [String: Int]
+  check(selection?["start"] == expected.utf16.count - 1, "Wrong paired source position after chip")
+  editor.undoManager?.undo()
+  check(view.text == "hi @README.md ", "Undo should remove both brackets")
+}
+
+print("Composer pair, selection, keyboard, IME and undo checks passed")

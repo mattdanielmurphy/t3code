@@ -5,7 +5,7 @@ import * as NodePath from "node:path";
 import * as NodeFS from "node:fs";
 
 import { repo, slub } from "./paths.ts";
-import type { Override } from "./overlay.ts";
+import { applyEdits, type Override } from "./overlay.ts";
 
 export function newestStable(tags: string[]) {
   return tags
@@ -21,12 +21,12 @@ export function newestStable(tags: string[]) {
 /** Overrides whose upstream file differs from the blob this fork was audited against. */
 export function changedOverrides(
   entries: readonly Override[],
-  blobAt: (upstream: string) => string,
+  blobAt: (upstream: string) => string | null,
 ) {
   return entries.filter((entry) => blobAt(entry.upstream) !== entry.blob);
 }
 
-/** Loud files carry the Groq provider; a silent upstream change there would break dictation. */
+/** Dictation, mobile and relay overrides require an explicit source review. */
 export function reviewReport(changed: readonly Override[]) {
   if (changed.length === 0) return "All override bases match the stable tag.";
   const loud = changed.filter((entry) => entry.loud);
@@ -35,7 +35,7 @@ export function reviewReport(changed: readonly Override[]) {
   const banner = loud.length
     ? [
         "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
-        "!!! UPSTREAM CHANGED FILES THAT CARRY THE SLUB GROQ DICTATION PROVIDER !!!",
+        "!!! MANUAL REVIEW: GROQ DICTATION PROVIDER, MOBILE AND RELAY OVERRIDES !!!",
         "!!! Re-audit these edits by hand; do not accept them blindly.           !!!",
         "!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!",
         list(loud),
@@ -43,64 +43,228 @@ export function reviewReport(changed: readonly Override[]) {
       ].join("\n")
     : "";
   const rest = changed.filter((entry) => !entry.loud);
-  return `${banner}Review changed overrides:\n${list(rest.length ? rest : loud)}`;
+  return `${banner}Review changed overrides:\n${list(rest)}`;
 }
 
-function run(command: string, args: string[], cwd = repo, capture = false) {
-  const result = NodeChildProcess.spawnSync(command, args, {
-    cwd,
+function git(...args: string[]) {
+  return NodeChildProcess.execFileSync("git", args, {
+    cwd: repo,
     encoding: "utf8",
-    stdio: capture ? "pipe" : "inherit",
+    maxBuffer: 32 * 1024 * 1024,
+  }).trim();
+}
+
+export function stableTags(advertised: string) {
+  const tags = new Map<string, string>();
+  for (const line of advertised.split("\n")) {
+    const match = /^([0-9a-f]{40})\s+refs\/tags\/(v\d+\.\d+\.\d+)$/.exec(line);
+    if (match) tags.set(match[2]!, match[1]!);
+  }
+  return tags;
+}
+
+/** Never resolve a release through the fork's local tag namespace. */
+export function resolveStable(pin: string, requested?: string, read = git) {
+  const url = read("remote", "get-url", "upstream");
+  if (
+    !/^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)pingdotgg\/t3code(?:\.git)?$/i.test(
+      url,
+    )
+  )
+    throw new Error("Expected upstream to be pingdotgg/t3code on GitHub");
+  const tags = stableTags(read("ls-remote", "--tags", "--refs", "upstream", "v*"));
+  const target = requested ?? newestStable([...tags.keys()]);
+  if (!target || !tags.has(pin) || !tags.has(target) || newestStable([pin, target]) !== target)
+    throw new Error("Expected a stable upstream pin and a stable release at or after it");
+  const ref = (tag: string) => `refs/slub/upstream/${tag}`;
+  const selected = [...new Set([pin, target])];
+  read(
+    "fetch",
+    "--no-tags",
+    "--no-write-fetch-head",
+    "--refmap=",
+    "upstream",
+    ...selected.map((tag) => `refs/tags/${tag}:${ref(tag)}`),
+  );
+  for (const tag of selected) {
+    if (read("rev-parse", ref(tag)) !== tags.get(tag))
+      throw new Error(`Upstream moved ${tag} during the check`);
+  }
+  const from = read("rev-parse", ref(pin) + "^{commit}");
+  const to = read("rev-parse", ref(target) + "^{commit}");
+  const head = read("rev-parse", "HEAD");
+  if (read("merge-base", from, head) !== from || read("merge-base", from, to) !== from)
+    throw new Error("The pinned upstream commit must be an ancestor of both HEAD and the release");
+  if (pin !== target && read("merge-base", to, head) === to)
+    throw new Error(
+      "The release is already in HEAD but the pin is stale. Inspect the previous merge.",
+    );
+  return { pin, target, from, to, head, tags };
+}
+
+export function mergePreview(to: string) {
+  const result = NodeChildProcess.spawnSync(
+    "git",
+    ["-c", "merge.renameLimit=5000", "merge-tree", "--write-tree", "--name-only", "HEAD", to],
+    { cwd: repo, encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
+  );
+  if (result.status !== 0 && result.status !== 1)
+    throw new Error(result.stderr || "Merge preview failed");
+  const [tree, ...conflicts] = result.stdout.split("\n\n")[0]!.trim().split("\n");
+  if (!tree || !/^[a-f0-9]{40}$/.test(tree)) throw new Error("Invalid git merge preview");
+  return { tree, conflicts };
+}
+
+export function blobs(rev: string) {
+  return new Map(
+    git("ls-tree", "-r", rev)
+      .split("\n")
+      .map((line) => {
+        const [metadata, path] = line.split("\t");
+        return [path!, metadata!.split(" ")[2]!] as const;
+      }),
+  );
+}
+
+export function checkCandidate(args: string[], to: string, head: string, read = git) {
+  const accept = args[0] === "--accept-overrides";
+  if (args.length !== 2 || (!accept && args[0] !== "--apply") || args[1] !== to)
+    throw new Error(
+      "Specify --apply or --accept-overrides followed by the full reviewed release commit",
+    );
+  if (
+    !read("branch", "--show-current").startsWith("upgrade/") ||
+    read("rev-parse", "--git-dir") === read("rev-parse", "--git-common-dir")
+  )
+    throw new Error("Use a linked upgrade/ worktree, never the live branch");
+  const report = NodePath.resolve(repo, read("rev-parse", "--git-path", "slub-upgrade.md"));
+  if (
+    !NodeFS.existsSync(report) ||
+    !NodeFS.readFileSync(report, "utf8").includes(auditIdentity(head, to))
+  )
+    throw new Error(
+      "Run and review the overlap audit in this worktree for this HEAD and target first",
+    );
+  if (!accept && (read("status", "--porcelain") || head !== read("rev-parse", "origin/slub")))
+    throw new Error("Start in a clean candidate at origin/slub");
+  if (
+    accept &&
+    (read("rev-parse", "MERGE_HEAD") !== to ||
+      read("ls-files", "-u") ||
+      read("diff", "--name-only"))
+  )
+    throw new Error("Resolve and stage all candidate changes before accepting overrides");
+  return accept;
+}
+
+export function reviewedManifest(
+  manifest: { baseTag: string; overrides: Override[] },
+  target: string,
+  read: (path: string) => { source: string; blob: string },
+) {
+  const overrides = manifest.overrides.map((entry) => {
+    const { source, blob } = read(entry.upstream);
+    applyEdits(source, entry);
+    if (entry.replacement) NodeFS.accessSync(NodePath.resolve(slub, entry.replacement));
+    return { ...entry, blob };
   });
-  if (result.status !== 0)
-    throw new Error(`${command} ${args.join(" ")} failed; inspect the checkout before continuing`);
-  return result.stdout?.trim() ?? "";
+  return { ...manifest, baseTag: target, overrides };
+}
+
+function verifyCandidate() {
+  NodeChildProcess.execFileSync("vp", ["i"], { cwd: repo, stdio: "inherit" });
+  for (const task of ["features", "typecheck", "test", "build", "smoke"]) {
+    // The updater tests build real worktrees and launch subprocesses under background QoS.
+    const options = task === "test" ? ["--testTimeout=60000"] : [];
+    NodeChildProcess.execFileSync("bun", ["run", task, ...options], {
+      cwd: slub,
+      stdio: "inherit",
+    });
+  }
 }
 
 function main() {
-  const apply = process.argv.includes("--apply");
-  if (apply && run("git", ["status", "--porcelain"], repo, true))
-    throw new Error("Commit or stash local work before upgrading");
-  if (apply && run("git", ["branch", "--show-current"], repo, true) !== "slub")
-    throw new Error("Switch to slub before applying an upgrade");
-  run("git", ["fetch", "upstream", "--tags"]);
-  const latest = newestStable(run("git", ["tag", "--list"], repo, true).split("\n"));
-  if (!latest) throw new Error("No stable upstream tag found");
+  const args = process.argv.slice(2);
   const manifestPath = NodePath.resolve(slub, "overrides.json");
   const manifest: { baseTag: string; overrides: Override[] } = JSON.parse(
     NodeFS.readFileSync(manifestPath, "utf8"),
   );
-  console.log(`Pinned: ${manifest.baseTag}; newest stable: ${latest}`);
-  if (apply) run("git", ["merge", "--no-edit", latest]);
-  const blobAt = (upstream: string) =>
-    run("git", ["rev-parse", `${latest}:${upstream}`], repo, true);
-  const changed = changedOverrides(manifest.overrides, blobAt);
-  console.log(reviewReport(changed));
-  const accepted = apply && process.argv.includes("--accept-overrides");
-  if (changed.some((entry) => entry.loud) && !accepted) process.exitCode = 1;
-  if (!apply) {
-    console.log("Apply the weekly upgrade with: bun apps/slub/scripts/upgrade.ts --apply");
+  // A failed verification can leave a new pin in the candidate. Only the
+  // committed pin determines whether the next weekly run is up to date.
+  const committed = JSON.parse(git("show", "HEAD:apps/slub/overrides.json")) as { baseTag: string };
+  const { pin, target, to, head } = resolveStable(committed.baseTag);
+  console.log(`Pinned: ${pin}; newest stable: ${target} (${to})`);
+  if (manifest.baseTag !== pin)
+    throw new Error(
+      "Uncommitted candidate pin. Finish its verification before starting another upgrade.",
+    );
+  if (pin === target) {
+    console.log("Current. Verified the upstream pin in HEAD.");
     return;
   }
-  if (changed.length && !process.argv.includes("--accept-overrides")) {
-    console.log(
-      "Override bases remain unchanged until you review them; use --accept-overrides after auditing the source diffs.",
+  const { tree, conflicts } = mergePreview(to);
+  const merged = blobs(tree);
+  const changed = changedOverrides(manifest.overrides, (path) => merged.get(path) ?? null);
+  console.log(reviewReport(changed));
+  console.log(`${conflicts.length} Git conflicts, ${changed.length} override bases to review`);
+  const report = NodePath.resolve(repo, git("rev-parse", "--git-path", "slub-upgrade.md"));
+  if (args.length === 0) {
+    const audit = NodeChildProcess.spawnSync(
+      "bun",
+      ["apps/slub/scripts/audit.ts", "--target", target, "--no-ai", "--out", report],
+      { cwd: repo, stdio: "inherit" },
     );
-    process.exitCode = 1;
-  } else {
-    for (const entry of manifest.overrides) entry.blob = blobAt(entry.upstream);
-    manifest.baseTag = latest;
-    NodeFS.writeFileSync(manifestPath, JSON.stringify(manifest, null, 2) + "\n");
-    const packagePath = NodePath.resolve(slub, "package.json");
-    const pkg = JSON.parse(NodeFS.readFileSync(packagePath, "utf8"));
-    pkg.version = latest.slice(1);
-    NodeFS.writeFileSync(packagePath, JSON.stringify(pkg, null, 2) + "\n");
+    if (audit.status !== 0 && audit.status !== 2) throw new Error("Overlap audit failed");
+    console.log(`Review ${report} and duplicate features before starting the candidate merge.`);
+    if (changed.length || conflicts.length || audit.status === 2) process.exitCode = 2;
+    return;
   }
-  run("vp", ["i"]);
-  run("bun", ["scripts/typecheck.ts"], slub);
-  run("vp", ["test", "run"], slub);
-  run("bun", ["scripts/build.ts"], slub);
-  console.log("Inspect and commit the audited upgrade, then push slub to origin.");
+  const accept = checkCandidate(args, to, head);
+  if (!accept) {
+    const release = JSON.parse(
+      NodeChildProcess.execFileSync(
+        "gh",
+        [
+          "release",
+          "view",
+          target,
+          "--repo",
+          "pingdotgg/t3code",
+          "--json",
+          "tagName,isDraft,isPrerelease",
+        ],
+        { cwd: repo, encoding: "utf8" },
+      ),
+    );
+    if (release.tagName !== target || release.isDraft !== false || release.isPrerelease !== false)
+      throw new Error("A published stable upstream release is required");
+    const result = NodeChildProcess.spawnSync(
+      "git",
+      ["-c", "merge.renameLimit=5000", "merge", "--no-ff", "--no-commit", to],
+      { cwd: repo, stdio: "inherit" },
+    );
+    if (result.status !== 0)
+      throw new Error(
+        "Candidate merge stopped. Inspect git status and resolve conflicts before accepting overrides.",
+      );
+    console.log("Merge staged only. Review all changes before accepting overrides.");
+    return;
+  }
+  const staged = blobs(git("write-tree"));
+  const reviewed = reviewedManifest(manifest, target, (path) => {
+    const blob = staged.get(path);
+    if (!blob) throw new Error(`Missing override source: ${path}`);
+    return { source: NodeFS.readFileSync(NodePath.join(repo, path), "utf8"), blob };
+  });
+  NodeFS.writeFileSync(manifestPath, JSON.stringify(reviewed, null, 2) + "\n");
+  verifyCandidate();
+  console.log(
+    "Candidate checks passed. Review the staged merge and verify affected features before integrating.",
+  );
+}
+
+export function auditIdentity(head: string, to: string) {
+  return `Merge preview for candidate \`${head}\` against upstream \`${to}\`.`;
 }
 
 if (import.meta.url === NodeURL.pathToFileURL(NodePath.resolve(process.argv[1] ?? "")).href) main();
