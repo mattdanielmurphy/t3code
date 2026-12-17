@@ -392,6 +392,47 @@ it.effect("returns an HTML render reference that Codex and Claude tool rows both
     expect(JSON.stringify((yield* callRound([step, step])).content)).toContain(
       "Step keys must be unique",
     );
+    // A step drawn on an earlier step's choice carries a version for that step's Y.
+    const onY = { ...option, title: "Spacing on Y" };
+    const dependent = {
+      ...step,
+      key: "spacing",
+      question: "Which spacing?",
+      builtOn: { key: "layout", ifY: { X: onY, Y: onY } },
+    };
+    const readRound = (result: { readonly content: unknown }) =>
+      htmlRenderFromToolItem({ toolName: "mcp__t3-code__design_round", output: result.content })
+        ?.designRound;
+    const builtRound = readRound(yield* callRound([step, dependent]));
+    const built = builtRound?.steps[1];
+    expect(built?.builtOn?.key).toBe("layout");
+    expect(built?.builtOn?.ifY.X.title).toBe("Spacing on Y");
+    expect(
+      new Set([
+        built?.X.page.attachmentId,
+        built?.Y.page.attachmentId,
+        built?.builtOn?.ifY.X.page.attachmentId,
+        built?.builtOn?.ifY.Y.page.attachmentId,
+      ]).size,
+    ).toBe(4);
+    // Plain steps keep their revision ids; a redrawn Y version makes the built-on step new.
+    expect(builtRound?.steps[0]?.revision).toBe(round?.steps[0]?.revision);
+    const redrawn = readRound(
+      yield* callRound([
+        step,
+        { ...dependent, builtOn: { key: "layout", ifY: { X: onY, Y: option } } },
+      ]),
+    );
+    expect(redrawn?.steps[1]?.revision).not.toBe(built?.revision);
+    for (const steps of [
+      [dependent, step],
+      [{ ...dependent, builtOn: { ...dependent.builtOn, key: "spacing" } }],
+      [step, { ...dependent, builtOn: { ...dependent.builtOn, key: "missing" } }],
+    ]) {
+      expect(JSON.stringify((yield* callRound(steps)).content)).toContain(
+        "must be the key of an earlier step",
+      );
+    }
     expect(
       JSON.stringify(
         (yield* callRound([{ ...step, X: { ...option, html: "/t3-missing-dir/layout.html" } }]))

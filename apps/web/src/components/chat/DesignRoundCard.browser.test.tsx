@@ -9,9 +9,13 @@ vi.mock(import("~/assets/longLivedAssetUrls"), () => ({
   useLongLivedAssetUrl: (_environmentId: EnvironmentId | null, resource: AssetResource) => ({
     _tag: "Success",
     url:
-      resource._tag === "attachment" && resource.attachmentId === "responsive-mockup"
-        ? responsiveMockup
-        : "about:blank",
+      resource._tag !== "attachment"
+        ? "about:blank"
+        : resource.attachmentId === "responsive-mockup"
+          ? responsiveMockup
+          : resource.attachmentId.startsWith("page:")
+            ? `data:text/html,${encodeURIComponent(`<p>${resource.attachmentId}</p>`)}`
+            : "about:blank",
     expiresAt: Number.MAX_SAFE_INTEGER,
   }),
 }));
@@ -85,7 +89,9 @@ it("keeps picks and comments local until Send, then sends only changes", async (
   expect(onSend).toHaveBeenCalledOnce();
   expect(onSend.mock.calls[0]?.[0]).toContain("## Answers");
   expect(onSend.mock.calls[0]?.[0]).toContain("Color · Color: Y");
-  expect(onSend.mock.calls[0]?.[0]).toContain("Color · Color: Comment on Y: Use a warmer color");
+  expect(onSend.mock.calls[0]?.[0]).toContain(
+    "Color · Color: Comment on Y · Second: Use a warmer color",
+  );
   await expect
     .element(screen.getByRole("button", { name: "Send changes" }))
     .not.toBeInTheDocument();
@@ -259,4 +265,95 @@ it("keeps both, neither and uncertain choices local until Send", async () => {
   expect(onSend.mock.calls[0]?.[0]).toContain("Layout · Layout: Like both");
   expect(onSend.mock.calls[0]?.[0]).toContain("Color · Color: Like neither");
   expect(onSend.mock.calls[0]?.[0]).toContain("Spacing · Spacing: Not sure");
+});
+
+it("draws the next step on the option picked in the step it is built on", async () => {
+  localStorage.clear();
+  const onSend = vi.fn(async (_text: string) => {});
+  const option = (title: string, page: string) => ({
+    title,
+    description: `Preview ${title}`,
+    page: { attachmentId: `page:${page}`, title, height: 200 },
+  });
+  // The real round: later steps showed the headword, drawn before anything was picked.
+  const design: DesignRound = {
+    title: "Built on",
+    steps: [
+      {
+        key: "parts",
+        revision: "initial",
+        question: "How are the word parts drawn?",
+        X: option("Stems", "stems"),
+        Y: option("Brackets", "brackets"),
+      },
+      {
+        key: "hint",
+        revision: "initial",
+        question: "Which words look clickable?",
+        X: option("Clean", "clean-on-stems"),
+        Y: option("Dotted", "dotted-on-stems"),
+        builtOn: {
+          key: "parts",
+          ifY: {
+            X: option("Clean", "clean-on-brackets"),
+            Y: option("Dotted", "dotted-on-brackets"),
+          },
+        },
+      },
+    ],
+  };
+  await using screen = await render(
+    <div style={{ width: 1200 }}>
+      <DesignRoundCard round={design} environmentId={EnvironmentId.make("test")} onSend={onSend} />
+    </div>,
+  );
+  const shownPages = () =>
+    Array.from(
+      document.querySelectorAll("iframe"),
+      (frame) => decodeURIComponent(frame.getAttribute("src") ?? "").match(/page:[\w-]+/)?.[0],
+    );
+
+  await userEvent.click(screen.getByRole("button", { name: "Pick X", exact: true }));
+  await expect
+    .poll(shownPages)
+    .toEqual(["page:stems", "page:brackets", "page:clean-on-stems", "page:dotted-on-stems"]);
+
+  await userEvent.click(screen.getByRole("button", { name: "Pick Y", exact: true }).first());
+  await expect
+    .poll(shownPages)
+    .toEqual(["page:stems", "page:brackets", "page:clean-on-brackets", "page:dotted-on-brackets"]);
+  await expect.element(screen.getByText("Drawn with your step 1 pick: Brackets")).toBeVisible();
+
+  // Back to X: the next step must not keep the drawings it showed for Y.
+  await userEvent.click(screen.getByRole("button", { name: "Pick X", exact: true }).first());
+  await expect
+    .poll(shownPages)
+    .toEqual(["page:stems", "page:brackets", "page:clean-on-stems", "page:dotted-on-stems"]);
+  await expect.element(screen.getByText("Drawn with your step 1 pick: Stems")).toBeVisible();
+
+  await userEvent.click(screen.getByRole("button", { name: "Pick Y", exact: true }).last());
+  await userEvent.click(screen.getByRole("button", { name: "Send answers" }));
+  expect(onSend).toHaveBeenCalledOnce();
+  const sent = onSend.mock.calls[0]?.[0] ?? "";
+  expect(sent).toContain("- parts · How are the word parts drawn?: X · Stems\n");
+  expect(sent).toContain(
+    "- hint · Which words look clickable?: Y · Dotted (drawn on parts: X · Stems)",
+  );
+
+  // "Like both" keeps the drawings made on X and says so.
+  await userEvent.click(screen.getByRole("button", { name: "Like both", exact: true }).first());
+  await expect
+    .poll(shownPages)
+    .toEqual(["page:stems", "page:brackets", "page:clean-on-stems", "page:dotted-on-stems"]);
+  await expect.element(screen.getByText("Drawn with step 1's X: Stems")).toBeVisible();
+
+  // Changing the earlier pick resends the step drawn on it.
+  await userEvent.click(screen.getByRole("button", { name: "Pick Y", exact: true }).first());
+  await userEvent.click(screen.getByRole("button", { name: "Send changes" }));
+  expect(onSend).toHaveBeenCalledTimes(2);
+  const changes = onSend.mock.calls[1]?.[0] ?? "";
+  expect(changes).toContain("- parts · How are the word parts drawn?: Y · Brackets\n");
+  expect(changes).toContain(
+    "- hint · Which words look clickable?: Y · Dotted (drawn on parts: Y · Brackets)",
+  );
 });

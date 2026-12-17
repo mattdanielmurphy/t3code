@@ -145,6 +145,9 @@ export function threadHtmlRenderAttachmentIds(
       ? render.designRound.steps.flatMap((step) => [
           step.X.page.attachmentId,
           step.Y.page.attachmentId,
+          ...(step.builtOn
+            ? [step.builtOn.ifY.X.page.attachmentId, step.builtOn.ifY.Y.page.attachmentId]
+            : []),
         ])
       : attachmentId
         ? [attachmentId]

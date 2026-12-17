@@ -115,7 +115,7 @@ const HtmlRenderTool = Tool.make(HTML_RENDER_TOOL_NAME, {
 
 const DesignRoundTool = Tool.make("design_round", {
   description:
-    "Show an inline X/Y visual design round in this thread. Each option's html is a complete self-contained HTML document or an absolute .html path (paths require full access). Use stable step keys and the same title when revising a round. Picks, comments and other feedback return together in one message when the user presses Send; later changes arrive as one more message. Keep working while the user chooses.",
+    "Show an inline X/Y visual design round in this thread. Each option's html is a complete self-contained HTML document or an absolute .html path (paths require full access). Use stable step keys and the same title when revising a round. Every step is drawn before the user picks anything: a step whose pages show an earlier step's choice needs builtOn, with its options drawn on both of that step's options; otherwise draw each step to stand alone. Picks, comments and other feedback return together in one message when the user presses Send; later changes arrive as one more message. Keep working while the user chooses.",
   parameters: DesignRoundInput,
   success: Schema.Struct({
     htmlRender: Schema.Struct({

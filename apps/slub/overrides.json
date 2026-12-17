@@ -7934,7 +7934,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/DesignRoundCard.tsx",
-      "blob": "c8a5282e1f45949d956a05cbab6e11d97279f04e",
+      "blob": "118ac7b2b890074c796c5402d99ec4b1d4477a90",
       "reason": "Fold the thread composer while a Design Studio option comment is open.",
       "edits": [
         {

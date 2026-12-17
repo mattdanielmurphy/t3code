@@ -7,6 +7,19 @@ const OptionInput = Schema.Struct({
   description: Text,
   html: Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(512_000)),
 });
+// Every step is drawn before the user picks anything, so a step that shows an earlier step's
+// choice carries a version for each of that step's options; the card shows the one that was picked.
+const BuiltOnInput = Schema.Struct({
+  key: Key.annotate({
+    description: "Key of the earlier step whose choice this step's pages show.",
+  }),
+  ifY: Schema.Struct({ X: OptionInput, Y: OptionInput }).annotate({
+    description: "This step's same X and Y, drawn on the earlier step's Y.",
+  }),
+}).annotate({
+  description:
+    "Required when this step's pages show an earlier step's choice. X and Y are then drawn on that step's X.",
+});
 export const DesignRoundInput = Schema.Struct({
   title: Text,
   steps: Schema.Array(
@@ -16,6 +29,7 @@ export const DesignRoundInput = Schema.Struct({
       why: Schema.optional(Text),
       X: OptionInput,
       Y: OptionInput,
+      builtOn: Schema.optional(BuiltOnInput),
     }),
   ).check(Schema.isMinLength(1), Schema.isMaxLength(12)),
 });
@@ -34,6 +48,9 @@ export const DesignRoundStep = Schema.Struct({
   why: Schema.optional(Text),
   X: Option,
   Y: Option,
+  builtOn: Schema.optional(
+    Schema.Struct({ key: Key, ifY: Schema.Struct({ X: Option, Y: Option }) }),
+  ),
 });
 export const DesignRound = Schema.Struct({
   title: Text,

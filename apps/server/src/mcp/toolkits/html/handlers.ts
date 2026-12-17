@@ -61,6 +61,17 @@ const handlers = {
           message: "Step keys must be unique.",
         });
       }
+      const misplaced = input.steps.find(
+        (step, index) =>
+          step.builtOn &&
+          !input.steps.slice(0, index).some((earlier) => earlier.key === step.builtOn!.key),
+      );
+      if (misplaced) {
+        return yield* new OrchestratorMcpFailure({
+          code: "invalid_request",
+          message: `Step "${misplaced.key}" is built on "${misplaced.builtOn!.key}", which must be the key of an earlier step in this round.`,
+        });
+      }
       const renderer = yield* HtmlRender.HtmlRender;
       const publish = Effect.fn("DesignRound.publishOption")(function* (
         option: (typeof input.steps)[number]["X"],
@@ -73,6 +84,11 @@ const handlers = {
           .pipe(Effect.mapError(toFailure));
         return { title: option.title, description: option.description, page };
       });
+      const optionText = (option: (typeof input.steps)[number]["X"]) => [
+        option.title,
+        option.description,
+        option.html,
+      ];
       const steps = yield* Effect.forEach(input.steps, (step) =>
         Effect.gen(function* () {
           return {
@@ -82,12 +98,15 @@ const handlers = {
                 [
                   step.question,
                   step.why ?? "",
-                  step.X.title,
-                  step.X.description,
-                  step.X.html,
-                  step.Y.title,
-                  step.Y.description,
-                  step.Y.html,
+                  ...optionText(step.X),
+                  ...optionText(step.Y),
+                  ...(step.builtOn
+                    ? [
+                        step.builtOn.key,
+                        ...optionText(step.builtOn.ifY.X),
+                        ...optionText(step.builtOn.ifY.Y),
+                      ]
+                    : []),
                 ].join("\0"),
               )
               .digest("hex")
@@ -96,6 +115,17 @@ const handlers = {
             ...(step.why ? { why: step.why } : {}),
             X: yield* publish(step.X),
             Y: yield* publish(step.Y),
+            ...(step.builtOn
+              ? {
+                  builtOn: {
+                    key: step.builtOn.key,
+                    ifY: {
+                      X: yield* publish(step.builtOn.ifY.X),
+                      Y: yield* publish(step.builtOn.ifY.Y),
+                    },
+                  },
+                }
+              : {}),
           };
         }),
       );

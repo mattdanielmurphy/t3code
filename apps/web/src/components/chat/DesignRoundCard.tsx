@@ -55,6 +55,42 @@ const stepId = (step: Step) => `${step.key}:${step.revision}`;
 
 type Step = DesignRound["steps"][number];
 type Box = { x: number; y: number; width: number; height: number };
+type Answers = Readonly<Record<string, Choice>>;
+
+/**
+ * Every step is drawn before anything is picked. A step built on an earlier step carries a
+ * version drawn on each of that step's options, so the one shown matches the earlier pick.
+ * "Like both", "Like neither" and "Not sure" keep the version drawn on X.
+ */
+function shownOptions(
+  step: Step,
+  steps: readonly Step[],
+  answers: Answers,
+  seen: ReadonlySet<Step> = new Set(),
+): {
+  X: Step["X"];
+  Y: Step["Y"];
+  basis: { step: Step; on: "X" | "Y"; title: string; followsPick: boolean } | null;
+} {
+  if (!step.builtOn) return { X: step.X, Y: step.Y, basis: null };
+  const { key, ifY } = step.builtOn;
+  const candidates = steps.filter((entry) => entry !== step && entry.key === key);
+  const base = candidates.find((entry) => answers[stepId(entry)]) ?? candidates[0];
+  const answer = base ? answers[stepId(base)] : undefined;
+  const on = answer === "Y" ? "Y" : "X";
+  const pair = on === "Y" ? ifY : step;
+  // Revised rounds keep older steps, so guard against a loop across revisions.
+  if (!base || seen.has(base)) return { X: pair.X, Y: pair.Y, basis: null };
+  const baseShown = shownOptions(base, steps, answers, new Set([...seen, step]));
+  return {
+    X: pair.X,
+    Y: pair.Y,
+    basis: { step: base, on, title: baseShown[on].title, followsPick: answer === on },
+  };
+}
+
+const pickedText = (choice: Choice, options: ReturnType<typeof shownOptions>) =>
+  choice === "X" || choice === "Y" ? `${choice} · ${options[choice].title}` : choice;
 
 export function DesignRoundCard(props: {
   round: DesignRound;
@@ -93,6 +129,7 @@ export function DesignRoundCard(props: {
   const [error, setError] = useState(false);
   const [sending, setSending] = useState(false);
   const active = round.steps.find((step) => !answers[stepId(step)]);
+  const visible = round.steps.filter((step) => answers[stepId(step)] || step === active);
   const disabled = !props.onSend || sending;
   const send = async (text: string) => {
     if (!props.onSend) return false;
@@ -108,20 +145,31 @@ export function DesignRoundCard(props: {
   };
   const notes = saved.notes ?? [];
   const done = round.steps.every((entry) => answers[stepId(entry)]);
-  const changed = round.steps.filter(
-    (entry) => saved.sent?.[stepId(entry)] !== answers[stepId(entry)],
-  );
+  const moved = (entry: Step) => saved.sent?.[stepId(entry)] !== answers[stepId(entry)];
+  // A built-on step whose earlier pick changed now shows other drawings, so it goes out again too.
+  const changed = round.steps.filter((entry) => {
+    const basis = shownOptions(entry, round.steps, answers).basis;
+    return moved(entry) || (basis !== null && moved(basis.step));
+  });
   const pending = done && (notes.length > 0 || changed.length > 0);
   // Picks, comments and marks stay local; one message goes out per Send so the agent runs once.
   const pick = (step: Step, choice: Choice) =>
     setSaved({ ...saved, answers: { ...answers, [stepId(step)]: choice } });
   const note = (step: Step, text: string) =>
     setSaved({ ...saved, notes: [...notes, `${step.key} · ${step.question}: ${text}`] });
+  // Name the option as well as its letter, and the earlier pick a built-on step was drawn on.
+  const answerLine = (entry: Step) => {
+    const options = shownOptions(entry, round.steps, answers);
+    const answer = answers[stepId(entry)];
+    const picked = answer ? pickedText(answer, options) : "";
+    const basis = options.basis
+      ? ` (drawn on ${options.basis.step.key}: ${options.basis.on} · ${options.basis.title})`
+      : "";
+    return `- ${entry.key} · ${entry.question}: ${picked}${basis}`;
+  };
   const submit = async () => {
     const steps = saved.submitted ? changed : round.steps;
-    const summary = steps
-      .map((entry) => `- ${entry.key} · ${entry.question}: ${answers[stepId(entry)]}`)
-      .join("\n");
+    const summary = steps.map(answerLine).join("\n");
     const heading = saved.submitted ? "Changed answers" : "Answers";
     const text = [
       `## ${heading}\n\nDesign round: ${props.round.title}`,
@@ -144,61 +192,75 @@ export function DesignRoundCard(props: {
       className="@container/design-round space-y-3 text-card-foreground"
     >
       <h3 className="text-sm font-medium">{props.round.title}</h3>
-      {round.steps
-        .filter((step) => answers[stepId(step)] || step === active)
-        .map((step, index) => {
-          const answer = answers[stepId(step)];
-          return (
-            <div
-              key={stepId(step)}
-              className="space-y-2 rounded-lg border border-border bg-card p-3"
-            >
-              <p className="flex items-center gap-1.5 text-sm">
-                {answer ? <CheckIcon className="size-4 shrink-0 text-primary" /> : null}
-                {gt("Step {number} · {question}", { number: index + 1, question: step.question })}
+      {visible.map((step, index) => {
+        const answer = answers[stepId(step)];
+        const options = shownOptions(step, round.steps, answers);
+        const basis = options.basis;
+        const baseNumber = basis ? visible.indexOf(basis.step) + 1 : 0;
+        return (
+          <div key={stepId(step)} className="space-y-2 rounded-lg border border-border bg-card p-3">
+            <p className="flex items-center gap-1.5 text-sm">
+              {answer ? <CheckIcon className="size-4 shrink-0 text-primary" /> : null}
+              {gt("Step {number} · {question}", { number: index + 1, question: step.question })}
+            </p>
+            {step.why ? <p className="text-xs text-muted-foreground">{step.why}</p> : null}
+            {basis && baseNumber > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                {basis.followsPick
+                  ? gt("Drawn with your step {number} pick: {option}", {
+                      number: baseNumber,
+                      option: basis.title,
+                    })
+                  : gt("Drawn with step {number}'s X: {option}", {
+                      number: baseNumber,
+                      option: basis.title,
+                    })}
               </p>
-              {step.why ? <p className="text-xs text-muted-foreground">{step.why}</p> : null}
-              <div className="grid grid-cols-1 items-start gap-3 @[62rem]/design-round:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-                {(["X", "Y"] as const).map((label) => (
-                  <DesignOption
-                    key={label}
-                    option={step[label]}
-                    label={label}
-                    picked={answer === label}
-                    environmentId={props.environmentId}
-                    threadRef={props.threadRef}
-                    disabled={disabled}
-                    onPick={() => pick(step, label)}
-                    onComment={(text) => note(step, `Comment on ${label}: ${text}`)}
-                    onHate={() => note(step, `I hate ${label}`)}
-                    className={label === "X" ? "order-1" : "order-2 @[62rem]/design-round:order-3"}
-                  />
+            ) : null}
+            <div className="grid grid-cols-1 items-start gap-3 @[62rem]/design-round:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+              {(["X", "Y"] as const).map((label) => (
+                <DesignOption
+                  // A different drawing is a different option: its iframe, zoom and marks start fresh.
+                  key={`${label}:${options[label].page.attachmentId}`}
+                  option={options[label]}
+                  label={label}
+                  picked={answer === label}
+                  environmentId={props.environmentId}
+                  threadRef={props.threadRef}
+                  disabled={disabled}
+                  onPick={() => pick(step, label)}
+                  onComment={(text) =>
+                    note(step, `Comment on ${pickedText(label, options)}: ${text}`)
+                  }
+                  onHate={() => note(step, `I hate ${pickedText(label, options)}`)}
+                  className={label === "X" ? "order-1" : "order-2 @[62rem]/design-round:order-3"}
+                />
+              ))}
+              <div className="order-3 flex items-center justify-center gap-2 self-stretch border-t border-border pt-2 @[62rem]/design-round:order-2 @[62rem]/design-round:flex-col @[62rem]/design-round:justify-start @[62rem]/design-round:border-x @[62rem]/design-round:border-t-0 @[62rem]/design-round:px-1.5 @[62rem]/design-round:pt-10">
+                {middle.map(([choice, Icon, title]) => (
+                  <Tooltip key={choice}>
+                    <TooltipTrigger
+                      render={
+                        <Button
+                          aria-label={title}
+                          aria-pressed={answer === choice}
+                          size="icon"
+                          variant={answer === choice ? "default" : "ghost"}
+                          disabled={disabled}
+                          onClick={() => pick(step, choice)}
+                        />
+                      }
+                    >
+                      <Icon className="size-5" />
+                    </TooltipTrigger>
+                    <TooltipPopup side="right">{title}</TooltipPopup>
+                  </Tooltip>
                 ))}
-                <div className="order-3 flex items-center justify-center gap-2 self-stretch border-t border-border pt-2 @[62rem]/design-round:order-2 @[62rem]/design-round:flex-col @[62rem]/design-round:justify-start @[62rem]/design-round:border-x @[62rem]/design-round:border-t-0 @[62rem]/design-round:px-1.5 @[62rem]/design-round:pt-10">
-                  {middle.map(([choice, Icon, title]) => (
-                    <Tooltip key={choice}>
-                      <TooltipTrigger
-                        render={
-                          <Button
-                            aria-label={title}
-                            aria-pressed={answer === choice}
-                            size="icon"
-                            variant={answer === choice ? "default" : "ghost"}
-                            disabled={disabled}
-                            onClick={() => pick(step, choice)}
-                          />
-                        }
-                      >
-                        <Icon className="size-5" />
-                      </TooltipTrigger>
-                      <TooltipPopup side="right">{title}</TooltipPopup>
-                    </Tooltip>
-                  ))}
-                </div>
               </div>
             </div>
-          );
-        })}
+          </div>
+        );
+      })}
       {pending || notes.length > 0 ? (
         <div className="flex items-center gap-2">
           {pending ? (
