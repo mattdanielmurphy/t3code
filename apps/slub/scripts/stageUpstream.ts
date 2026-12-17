@@ -70,6 +70,7 @@ export function stageUpstream(
     for (const file of [
       "ComposerFormatting.swift",
       "ComposerLayout.swift",
+      "ComposerPairs.swift",
       "ComposerProjectFields.swift",
     ]) {
       NodeFS.copyFileSync(

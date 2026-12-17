@@ -105,8 +105,10 @@ it("keeps the launcher's draft and sends to the same Auto intake as an in-app ne
     const editor = page.getByTestId("composer-editor");
     await expect.element(editor).toHaveFocus();
     // No click before typing. The first character and newline go into the real editor.
-    await userEvent.keyboard("First line{Shift>}{Enter}{/Shift}Second line");
-    expect((editor.element() as HTMLElement).innerText).toMatch(/First line\n+Second line/);
+    await userEvent.keyboard('"');
+    expect(editor.element().textContent).toBe('""');
+    await userEvent.keyboard('First line"{Shift>}{Enter}{/Shift}Second line');
+    expect((editor.element() as HTMLElement).innerText).toMatch(/"First line"\n+Second line/);
     await expect.element(page.getByRole("button", { name: "Attach files" })).toBeVisible();
     await expect.element(page.getByRole("button", { name: "Save as draft" })).toBeVisible();
 
@@ -199,6 +201,7 @@ it("keeps the launcher's draft and sends to the same Auto intake as an in-app ne
     await userEvent.keyboard("{Enter}");
     await vi.waitFor(() => expect(launches).toHaveLength(1), { timeout: 8_000 });
     expect(launches[0]).toMatchObject({ projectId: scratch.id });
+    expect(launches[0]?.initialMessage?.text).toContain('"First line"');
     expect(launches[0]?.initialMessage?.text).toContain("Second line pasted");
     expect(launches[0]?.initialMessage?.text).not.toContain("Auto intake agent");
     expect(launches[0]?.initialMessage?.context).toMatchObject({ slubAutoIntake: true });
@@ -217,7 +220,7 @@ it("keeps the launcher's draft and sends to the same Auto intake as an in-app ne
     await userEvent.click(page.getByRole("option", { name: /^No project/ }));
     await expect.element(page.getByRole("button", { name: "Send with Auto" })).toBeVisible();
     await userEvent.click(editor);
-    await userEvent.keyboard("First line{Shift>}{Enter}{/Shift}Second line pasted{Enter}");
+    await userEvent.keyboard('"First line"{Shift>}{Enter}{/Shift}Second line pasted{Enter}');
     await vi.waitFor(() => expect(launches).toHaveLength(2), { timeout: 8_000 });
     expect(launches[1]).toMatchObject({
       projectId: scratch.id,

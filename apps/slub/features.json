@@ -2,6 +2,24 @@
   "$comment": "Every Slub feature. scripts/features.ts renders SLUB_FEATURES.md from this file, overrides.json and the overlay source imports; tests/features.test.ts fails when an override or overlay source file belongs to no feature.",
   "features": [
     {
+      "id": "composer-pairs",
+      "name": "Automatic quote and bracket pairs",
+      "summary": "Typing an opening quote, backtick or bracket in a message puts the cursor between the pair. Typing its closing mark moves past it. Backspace removes an empty pair.",
+      "area": "Desktop, web and iOS composers",
+      "files": ["composerPairs.ts"],
+      "alsoTouches": [
+        "apps/slub/mobile/ComposerPairs.swift",
+        "apps/slub/tests/composerFormatting.swift.fixture",
+        "apps/slub/tests/composerPairs.browser.slub.tsx"
+      ],
+      "upstream": [
+        "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
+        "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift",
+        "apps/mobile/modules/t3-composer-editor/tests/run-ios.sh"
+      ],
+      "keywords": ["brackets", "quotes", "backticks", "auto-pairing"]
+    },
+    {
       "id": "delegated-task-elapsed",
       "name": "Delegated task check-ins and deadlines",
       "summary": "A local delegation can wake its parent for a progress review or stop at a requested elapsed time. Automatic continuations share the original clock.",
