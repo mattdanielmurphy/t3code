@@ -9,6 +9,7 @@ import {
   type VoiceRecordingStore,
   type RecordingSegment,
 } from "../voiceRecordingStore";
+import type { LiveTranscription, StartLiveTranscription } from "../appleSpeechLive";
 
 export type PreparedPcmTranscription = PreparedVoiceTranscription & {
   readonly streaming?: VoiceStreamingSession & { readonly feed: (pcm: Float32Array) => void };
@@ -30,6 +31,8 @@ export function createSegmentedTranscription(input: {
   readonly recordingId?: string;
   readonly store?: VoiceRecordingStore;
   readonly onText?: ((text: SpeechStreamText) => void) | undefined;
+  /** A word-by-word preview for destinations that only transcribe finished segments. */
+  readonly live?: StartLiveTranscription | undefined;
   readonly onWarning: () => void;
   readonly onLimit: () => void;
   readonly onError: (error: unknown) => void;
@@ -49,14 +52,33 @@ export function createSegmentedTranscription(input: {
   let streamFailed = false;
   let outstanding = 0;
   let warned = false;
+  // Once live words arrive they own the preview; finished segments only reach the saved recording.
+  let liveShown = false;
   const publish = () => {
     const transcript = segments
       .map((segment) => segment.text ?? "")
       .filter(Boolean)
       .join(" ");
     if (id) store.update(id, { segments, transcript });
-    input.onText?.({ committed: transcript, tentative: "" });
+    if (!liveShown) input.onText?.({ committed: transcript, tentative: "" });
   };
+  const endLive = () => {
+    live?.cancel();
+    live = null;
+    if (liveShown) {
+      liveShown = false;
+      publish();
+    }
+  };
+  let live: LiveTranscription | null =
+    input.live?.({
+      onText: (text) => {
+        liveShown = true;
+        input.onText?.(text);
+      },
+      onFail: endLive,
+    }) ?? null;
+  input.options.signal.addEventListener("abort", () => live?.cancel(), { once: true });
   const ready = input
     .prepare(
       () => !stopped && !input.options.signal.aborted,
@@ -71,7 +93,10 @@ export function createSegmentedTranscription(input: {
     )
     .then((value) => {
       prepared = value;
-      if (value.streaming) for (const chunk of chunks) value.streaming.feed(chunk);
+      if (value.streaming) {
+        endLive();
+        for (const chunk of chunks) value.streaming.feed(chunk);
+      }
       return value;
     })
     .catch((error: unknown) => {
@@ -163,6 +188,11 @@ export function createSegmentedTranscription(input: {
       if (stopped || input.options.signal.aborted) return;
       chunks.push(pcm);
       if (id) store.append(id, pcm);
+      try {
+        live?.feed(pcm);
+      } catch {
+        endLive();
+      }
       if (prepared?.streaming) {
         try {
           prepared.streaming.feed(pcm);
@@ -188,6 +218,7 @@ export function createSegmentedTranscription(input: {
       if (finishing) return finishing;
       finishing = (async () => {
         stopped = true;
+        live?.close();
         await ready;
         if (id) store.update(id, { status: "transcribing" });
         if (prepared?.streaming && !streamFailed && options.signal === input.options.signal) {
@@ -230,6 +261,9 @@ export function createSegmentedTranscription(input: {
         return await finishing;
       } finally {
         finishing = undefined;
+        // The next recording must not receive this one's late preview words.
+        live?.cancel();
+        live = null;
       }
     },
   };

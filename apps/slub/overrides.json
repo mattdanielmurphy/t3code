@@ -1055,13 +1055,28 @@
       ]
     },
     {
+      "upstream": "native/apple-speech/AppleSpeech.swift",
+      "blob": "25dce03560c57d9682357a8c3eb10e13ae718318",
+      "reason": "Apple live dictation: a stream command for word-by-word preview (applied to a staged copy at build time)",
+      "edits": [
+        {
+          "before": "      default:\n        fail(.usage, \"Unknown command.\")",
+          "after": "      case (\"stream\", 2):\n        // Live dictation: 16 kHz mono Float32 PCM on stdin, one {\"committed\",\"tentative\"} line per result.\n        try await AppleSpeechEngine.stream(arguments[1])\n      default:\n        fail(.usage, \"Unknown command.\")"
+        }
+      ]
+    },
+    {
       "upstream": "native/apple-speech/AppleSpeechEngine.swift",
       "blob": "cf140384a40308ff2f87a8363a2c01c086671a21",
-      "reason": "Apple speech keeps profanity: no etiquette replacements (applied to a staged copy at build time)",
+      "reason": "Apple speech keeps profanity: no etiquette replacements (applied to a staged copy at build time); adds a live stream mode (16 kHz PCM on stdin, committed/tentative JSON lines out)",
       "edits": [
         {
           "before": "transcriptionOptions: preset.transcriptionOptions,",
           "after": "transcriptionOptions: preset.transcriptionOptions.subtracting([.etiquetteReplacements]),"
+        },
+        {
+          "before": "  static func transcribe(_ identifier: String, file: URL) async throws -> String {",
+          "after": "  /// Live words while you talk: reads 16 kHz mono Float32 PCM from stdin until it closes and prints\n  /// one JSON line per result, {\"committed\": finished text, \"tentative\": the newest guess after it}.\n  static func stream(_ identifier: String) async throws {\n    let resolved = try await prepare(identifier)\n    let transcriber = SpeechTranscriber(\n      locale: Locale(identifier: resolved),\n      transcriptionOptions: [],\n      reportingOptions: [.volatileResults, .fastResults],\n      attributeOptions: []\n    )\n    guard\n      let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]),\n      let source = AVAudioFormat(\n        commonFormat: .pcmFormatFloat32, sampleRate: 16_000, channels: 1, interleaved: false),\n      let converter = AVAudioConverter(from: source, to: format)\n    else { throw Failure.unavailable }\n    let analyzer = SpeechAnalyzer(modules: [transcriber])\n    let (input, builder) = AsyncStream<AnalyzerInput>.makeStream()\n    let printer = Task {\n      var finished: [String] = []\n      for try await result in transcriber.results {\n        let text = String(result.text.characters).trimmingCharacters(in: .whitespacesAndNewlines)\n        if result.isFinal, !text.isEmpty { finished.append(text) }\n        let committed = finished.joined(separator: \" \")\n        let tentative = result.isFinal || text.isEmpty ? \"\" : (committed.isEmpty ? text : \" \" + text)\n        try writeLine([\"committed\": committed, \"tentative\": tentative])\n      }\n    }\n    try await analyzer.start(inputSequence: input)\n    var pending = Data()\n    for await data in standardInputChunks() {\n      pending.append(data)\n      let usable = pending.count - pending.count % MemoryLayout<Float>.size\n      guard usable > 0 else { continue }\n      let frames = AVAudioFrameCount(usable / MemoryLayout<Float>.size)\n      guard let buffer = AVAudioPCMBuffer(pcmFormat: source, frameCapacity: frames),\n        let channel = buffer.floatChannelData?[0]\n      else { throw Failure.unavailable }\n      buffer.frameLength = frames\n      pending.copyBytes(\n        to: UnsafeMutableRawBufferPointer(start: channel, count: usable),\n        from: pending.startIndex..<(pending.startIndex + usable))\n      pending = pending.subdata(in: (pending.startIndex + usable)..<pending.endIndex)\n      builder.yield(AnalyzerInput(buffer: try convert(buffer, with: converter, to: format)))\n    }\n    builder.finish()\n    try await analyzer.finalizeAndFinishThroughEndOfInput()\n    try await printer.value\n  }\n\n  private static func convert(\n    _ buffer: AVAudioPCMBuffer, with converter: AVAudioConverter, to format: AVAudioFormat\n  ) throws -> AVAudioPCMBuffer {\n    if buffer.format == format { return buffer }\n    let ratio = format.sampleRate / buffer.format.sampleRate\n    let capacity = AVAudioFrameCount((Double(buffer.frameLength) * ratio).rounded(.up)) + 1\n    guard let output = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else {\n      throw Failure.unavailable\n    }\n    var supplied = false\n    var failure: NSError?\n    // .noDataNow (not .endOfStream) keeps the converter's state for the next chunk.\n    let status = converter.convert(to: output, error: &failure) { _, state in\n      if supplied {\n        state.pointee = .noDataNow\n        return nil\n      }\n      supplied = true\n      state.pointee = .haveData\n      return buffer\n    }\n    if status == .error { throw failure ?? Failure.unavailable }\n    return output\n  }\n\n  private static func standardInputChunks() -> AsyncStream<Data> {\n    AsyncStream { continuation in\n      Thread.detachNewThread {\n        while case let data = FileHandle.standardInput.availableData, !data.isEmpty {\n          continuation.yield(data)\n        }\n        continuation.finish()\n      }\n    }\n  }\n\n  private static func writeLine(_ value: [String: String]) throws {\n    var line = try JSONSerialization.data(withJSONObject: value)\n    line.append(0x0A)\n    FileHandle.standardOutput.write(line)\n  }\n\n  static func transcribe(_ identifier: String, file: URL) async throws -> String {"
         }
       ]
     },
@@ -6441,7 +6456,7 @@
     {
       "upstream": "apps/desktop/src/main.ts",
       "blob": "8c32805a94463363b84f93291ad14e4581f0b036",
-      "reason": "Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh",
+      "reason": "Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26)",
       "edits": [
         {
           "before": "import * as Electron from \"electron\";",
@@ -6450,13 +6465,17 @@
         {
           "before": "import * as Electron from \"electron\";",
           "after": "import * as Electron from \"electron\";\nimport { localSentence } from \"../../slub/localSentence\";\nconst sentences = localSentence(Electron.app.getAppPath());\nElectron.app.once(\"will-quit\", sentences.stop);\nElectron.ipcMain.handle(\"slub:sentence\", (event, text: unknown, spelling?: boolean) => {\n  const frame = event.senderFrame;\n  if (!frame || event.sender.mainFrame !== frame || !/^t3code:\\/\\/(?:app|alpha)\\//.test(frame.url)) return \"\";\n  return spelling ? sentences.correct(text) : sentences.complete(text);\n});"
+        },
+        {
+          "before": "import * as Electron from \"electron\";\n",
+          "after": "import * as Electron from \"electron\";\nimport { appleSpeechLiveHelper, registerAppleSpeechLive } from \"../../slub/appleSpeechLiveMain\";\n\nregisterAppleSpeechLive(Electron.ipcMain, () => appleSpeechLiveHelper(Electron.app.getAppPath()));\n"
         }
       ]
     },
     {
       "upstream": "apps/desktop/src/preload.ts",
       "blob": "ab472baabe623f8da2eb9637e291092b4aceba32",
-      "reason": "Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh",
+      "reason": "Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26)",
       "edits": [
         {
           "before": "contextBridge.exposeInMainWorld(\"desktopBridge\", {",
@@ -6469,6 +6488,10 @@
         {
           "before": "contextBridge.exposeInMainWorld(\"desktopBridge\", {",
           "after": "if (process.platform === \"darwin\") {\n  contextBridge.exposeInMainWorld(\"slubSentence\", {\n    complete: (text: string) => ipcRenderer.invoke(\"slub:sentence\", text),\n    correct: (word: string) => ipcRenderer.invoke(\"slub:sentence\", word, true),\n  });\n}\n\ncontextBridge.exposeInMainWorld(\"desktopBridge\", {"
+        },
+        {
+          "before": "contextBridge.exposeInMainWorld(\"desktopBridge\", {",
+          "after": "contextBridge.exposeInMainWorld(\"slubAppleSpeechLive\", {\n  start: (locale: string) => ipcRenderer.invoke(\"slub:apple-speech-live-start\", locale),\n  feed: (id: number, pcm: Float32Array) => ipcRenderer.send(\"slub:apple-speech-live-feed\", id, pcm),\n  end: (id: number) => ipcRenderer.send(\"slub:apple-speech-live-end\", id),\n  stop: (id: number) => ipcRenderer.send(\"slub:apple-speech-live-stop\", id),\n  onText: (receive: (id: unknown, text: unknown) => void) => {\n    const listener = (_event: unknown, id: unknown, text: unknown) => receive(id, text);\n    ipcRenderer.on(\"slub:apple-speech-live-text\", listener);\n    return () => ipcRenderer.removeListener(\"slub:apple-speech-live-text\", listener);\n  },\n  onDone: (receive: (id: unknown, ok: unknown) => void) => {\n    const listener = (_event: unknown, id: unknown, ok: unknown) => receive(id, ok);\n    ipcRenderer.on(\"slub:apple-speech-live-done\", listener);\n    return () => ipcRenderer.removeListener(\"slub:apple-speech-live-done\", listener);\n  },\n});\n\ncontextBridge.exposeInMainWorld(\"desktopBridge\", {"
         }
       ]
     },

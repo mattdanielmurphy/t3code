@@ -156,3 +156,97 @@ it("ignores late results from an aborted operation before retrying its saved seg
   );
   expect(onText).not.toHaveBeenCalledWith(expect.objectContaining({ committed: "stale words" }));
 });
+
+function fakeLive() {
+  const live = { feed: vi.fn(), close: vi.fn(), cancel: vi.fn() };
+  let preview: Parameters<
+    NonNullable<Parameters<typeof createSegmentedTranscription>[0]["live"]>
+  >[0];
+  return {
+    live,
+    start: (input: typeof preview) => {
+      preview = input;
+      return live;
+    },
+    get preview() {
+      return preview;
+    },
+  };
+}
+
+it("lets live words own the preview while batch segments transcribe quietly", async () => {
+  const fake = fakeLive();
+  const onText = vi.fn();
+  const transcription = createSegmentedTranscription({
+    options: { signal: new AbortController().signal },
+    prepare: async () => ({ locale: "en", transcribe: async () => "batch words" }),
+    live: fake.start,
+    onText,
+    onWarning: vi.fn(),
+    onLimit: vi.fn(),
+    onError: vi.fn(),
+  });
+  const loud = new Float32Array(16_000 * 29.8).fill(0.25);
+  transcription.feed(loud);
+  expect(fake.live.feed).toHaveBeenCalledWith(loud);
+  fake.preview.onText({ committed: "live", tentative: " wor" });
+  transcription.feed(new Float32Array(16_000 * 0.4));
+  const finished = transcription.finish();
+  expect(fake.live.close).toHaveBeenCalledOnce();
+  await expect(finished).resolves.toBe("batch words batch words");
+  expect(onText.mock.calls).toEqual([[{ committed: "live", tentative: " wor" }]]);
+  expect(fake.live.cancel).toHaveBeenCalled();
+});
+
+it("hands the preview back to batch text when live words fail", async () => {
+  const fake = fakeLive();
+  const onText = vi.fn();
+  const transcription = createSegmentedTranscription({
+    options: { signal: new AbortController().signal },
+    prepare: async () => ({ locale: "en", transcribe: async () => "batch words" }),
+    live: fake.start,
+    onText,
+    onWarning: vi.fn(),
+    onLimit: vi.fn(),
+    onError: vi.fn(),
+  });
+  transcription.feed(new Float32Array(16_000).fill(0.25));
+  fake.preview.onText({ committed: "live", tentative: "" });
+  fake.preview.onFail();
+  expect(onText).toHaveBeenLastCalledWith({ committed: "", tentative: "" });
+  transcription.feed(new Float32Array(16_000).fill(0.25));
+  expect(fake.live.feed).toHaveBeenCalledOnce();
+  await expect(transcription.finish()).resolves.toBe("batch words");
+  expect(onText).toHaveBeenLastCalledWith({ committed: "batch words", tentative: "" });
+});
+
+it("drops the live preview for destinations that stream their own words or are cancelled", async () => {
+  const streamingLive = fakeLive();
+  const streaming = createSegmentedTranscription({
+    options: { signal: new AbortController().signal },
+    prepare: async () => ({
+      locale: "en",
+      transcribe: async () => "",
+      streaming: { feed: vi.fn(), finish: async () => "streamed" },
+    }),
+    live: streamingLive.start,
+    onWarning: vi.fn(),
+    onLimit: vi.fn(),
+    onError: vi.fn(),
+  });
+  await expect(streaming.finish()).resolves.toBe("streamed");
+  expect(streamingLive.live.cancel).toHaveBeenCalled();
+
+  const abortedLive = fakeLive();
+  const controller = new AbortController();
+  createSegmentedTranscription({
+    options: { signal: controller.signal },
+    prepare: async () => ({ locale: "en", transcribe: async () => "" }),
+    live: abortedLive.start,
+    onWarning: vi.fn(),
+    onLimit: vi.fn(),
+    onError: vi.fn(),
+  });
+  controller.abort();
+  expect(abortedLive.live.cancel).toHaveBeenCalledOnce();
+});

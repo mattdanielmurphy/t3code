@@ -308,6 +308,21 @@
       ]
     },
     {
+      "id": "apple-live-dictation",
+      "name": "Live dictation preview on macOS",
+      "summary": "On macOS 26 desktop, Apple's on-device recognizer streams words into the live transcription box while you speak, beside the 30-second segments; the final text still comes from the chosen destination, and the segment preview comes back if the live helper fails.",
+      "area": "Desktop voice input, Electron main/preload and the Apple Speech helper",
+      "files": ["appleSpeechLive.ts", "appleSpeechLiveContract.ts", "appleSpeechLiveMain.ts"],
+      "upstream": [
+        "native/apple-speech/AppleSpeech.swift",
+        "native/apple-speech/AppleSpeechEngine.swift",
+        "apps/desktop/src/main.ts",
+        "apps/desktop/src/preload.ts",
+        "apps/web/src/speech/voiceInputSession.ts"
+      ],
+      "keywords": ["live dictation", "streaming dictation", "word by word", "SpeechAnalyzer"]
+    },
+    {
       "id": "dictation-shortcut",
       "name": "Cmd-D dictation shortcut",
       "summary": "Cmd-D starts or finishes dictation and Cmd-Shift-D toggles the diff (upstream has them the other way round); terminal shortcuts are untouched.",

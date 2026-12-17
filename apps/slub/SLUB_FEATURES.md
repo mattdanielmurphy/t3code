@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 76 features covering 308 upstream overrides.
+Pinned to T3 v0.1.13: 77 features covering 309 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -52,8 +52,8 @@ Typing offers sentence continuations from recent human prompts in the open threa
 - **Overlaps upstream:** Web, desktop and native iOS message composers
 - **Slub files:** `inlinePrediction.ts`, `localSentence.ts`, `sentenceCompletion.ts`, `assets/composerSentence.py`, `scripts/installSentenceModel.sh`, `predictionTable.ts`, `scripts/predictionTable.py`, `InlinePredictionExtension.ts`, `overrides/inlinePrediction.css`
 - **Upstream overrides:**
-  - `apps/desktop/src/main.ts`: 2 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
-  - `apps/desktop/src/preload.ts`: 3 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
+  - `apps/desktop/src/main.ts`: 3 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).
+  - `apps/desktop/src/preload.ts`: 4 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).
   - `apps/web/src/components/chat/useComposerEnterGuard.ts`: 3 exact edits. Use the same unfinished-word check for inline predictions and plain Enter, even if the preview was dismissed.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
@@ -360,6 +360,24 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
   - `packages/shared/src/speech.ts`: `cloudSpeechLanguages`, `effectiveSpeechLanguage`, `resolveSpeechVocabulary`
 - **Keywords the audit matches:** long dictation, long recording, transcription, five-minute, recording limit, voice input, dictation
 
+## Live dictation preview on macOS
+
+On macOS 26 desktop, Apple's on-device recognizer streams words into the live transcription box while you speak, beside the 30-second segments; the final text still comes from the chosen destination, and the segment preview comes back if the live helper fails.
+
+- **ID:** `apple-live-dictation`
+- **Overlaps upstream:** Desktop voice input, Electron main/preload and the Apple Speech helper
+- **Slub files:** `appleSpeechLive.ts`, `appleSpeechLiveContract.ts`, `appleSpeechLiveMain.ts`
+- **Upstream overrides:**
+  - `native/apple-speech/AppleSpeech.swift`: 1 exact edit. Apple live dictation: a stream command for word-by-word preview (applied to a staged copy at build time).
+  - `native/apple-speech/AppleSpeechEngine.swift`: 2 exact edits. Apple speech keeps profanity: no etiquette replacements (applied to a staged copy at build time); adds a live stream mode (16 kHz PCM on stdin, committed/tentative JSON lines out).
+  - `apps/desktop/src/main.ts`: 3 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).
+  - `apps/desktop/src/preload.ts`: 4 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).
+  - `apps/web/src/speech/voiceInputSession.ts`: replaced by `overrides/voiceInputSession.ts`. Bounded background transcription without a five-minute capture stop.
+- **Upstream code it imports:**
+  - `apps/web/src/speech/appleSpeech.ts`: `readAppleSpeechLocales`, `resolveAppleSpeechLocale`
+  - `packages/contracts/src/index.ts`: `SpeechStreamText`
+- **Keywords the audit matches:** live dictation, streaming dictation, word by word, SpeechAnalyzer
+
 ## Cmd-D dictation shortcut
 
 Cmd-D starts or finishes dictation and Cmd-Shift-D toggles the diff (upstream has them the other way round); terminal shortcuts are untouched.
@@ -446,7 +464,7 @@ The dictation cleanup prompts, Apple Speech and the Groq and OpenRouter Whisper 
 - **Upstream overrides:**
   - `packages/contracts/src/speech.ts`: 9 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
   - `apps/server/src/textGeneration/TranscriptionPostProcessing.ts`: 1 exact edit. Dictation cleanup keeps profanity verbatim.
-  - `native/apple-speech/AppleSpeechEngine.swift`: 1 exact edit. Apple speech keeps profanity: no etiquette replacements (applied to a staged copy at build time).
+  - `native/apple-speech/AppleSpeechEngine.swift`: 2 exact edits. Apple speech keeps profanity: no etiquette replacements (applied to a staged copy at build time); adds a live stream mode (16 kHz PCM on stdin, committed/tentative JSON lines out).
   - `apps/server/src/speech/CloudSpeech.ts`: 15 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
 - **Keywords the audit matches:** profanity, censor, transcription cleanup, etiquette, whisper prompt
 
@@ -1605,8 +1623,8 @@ The macOS desktop moves quota and active-thread context meters to the local Bott
 - **Overlaps upstream:** Desktop preload and chat usage strip
 - **Slub files:** `bottomBarPresence.ts`, `useBottomBarPresence.ts`
 - **Upstream overrides:**
-  - `apps/desktop/src/main.ts`: 2 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
-  - `apps/desktop/src/preload.ts`: 3 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
+  - `apps/desktop/src/main.ts`: 3 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).
+  - `apps/desktop/src/preload.ts`: 4 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).
   - `apps/web/src/components/chat/UsageStrip.tsx`: 3 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
   - `apps/web/src/components/chat/ThreadDetailsPanel.tsx`: 4 exact edits. Use the local Bottom Bar for quota and active thread context when it is available.
 - **Keywords the audit matches:** quota, Bottom Bar, usage strip
@@ -1798,7 +1816,7 @@ The macOS Palette opens the real Slub Code draft composer with ⌥Space. The edi
 - **Slub files:** `launcherComposerContract.ts`, `launcherComposerWindow.ts`, `useLauncherComposer.ts`
 - **Upstream overrides:**
   - `apps/desktop/src/app/DesktopClerk.ts`: 9 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
-  - `apps/desktop/src/preload.ts`: 3 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh.
+  - `apps/desktop/src/preload.ts`: 4 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).
   - `apps/desktop/src/window/DesktopWindow.ts`: 12 exact edits. Present the current Slub renderer as the Palette composer without persisting temporary launcher bounds; keep the Mac host in the menu bar.
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/routes/__root.tsx`: 9 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.

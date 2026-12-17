@@ -35,6 +35,7 @@ import {
   createBrowserVoiceInputPlatform,
 } from "./browserVoiceInput";
 import { runEnvironmentSpeech } from "../../web/src/speech/runEnvironmentSpeech";
+import { appleLiveLocale, startAppleLive, type StartLiveTranscription } from "../appleSpeechLive";
 import { bindAudioGrant, readCleanupGrant } from "../../web/src/speech/voiceConsent";
 import { msg } from "gt-react";
 import { m } from "../../web/src/i18n/messages";
@@ -201,6 +202,17 @@ export class VoiceInputSession {
         });
       },
       onDurationLimit: () => void this.controller.stop(),
+      onText: (preview: SpeechStreamText) => {
+        if (!this.disposed) this.publishActivity({ ...this.activity, preview });
+      },
+      live: (live: Parameters<StartLiveTranscription>[0]) =>
+        startAppleLive({
+          ...live,
+          locale: appleLiveLocale(
+            this.target?.readContext().clientSettings.speechLanguage ??
+              DEFAULT_CLIENT_SETTINGS.speechLanguage,
+          ),
+        }),
       onError: (message: string, code?: VoiceInputErrorCode) => {
         if (!this.disposed) void this.controller.interruptRecording(message, null, code);
       },
@@ -211,9 +223,6 @@ export class VoiceInputSession {
           prepared: key.prepared,
           cloudProvider: key.cloudProvider,
           cloudModel: key.cloudModel,
-          onText: (preview) => {
-            if (!this.disposed) this.publishActivity({ ...this.activity, preview });
-          },
         })
       : createAppleSpeechVoiceInputPlatform(platformInput);
     const postProcess: NonNullable<VoiceInputControllerDependencies["postProcess"]> = (

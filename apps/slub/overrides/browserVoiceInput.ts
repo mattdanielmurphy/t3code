@@ -22,6 +22,7 @@ import * as Schema from "effect/Schema";
 
 import { readAppleSpeechLocales, resolveAppleSpeechLocale } from "../../web/src/speech/appleSpeech";
 import { createBrowserPcmCapture } from "./browserPcmCapture";
+import type { StartLiveTranscription } from "../appleSpeechLive";
 import type { PreparedPcmTranscription } from "./segmentedTranscription";
 import { runEnvironmentSpeech } from "../../web/src/speech/runEnvironmentSpeech";
 import { msg } from "gt-react";
@@ -51,6 +52,7 @@ export function createBrowserVoiceInputPlatform(input: {
   readonly onDurationLimit: () => void;
   readonly onDurationWarning?: () => void;
   readonly onText: (text: SpeechStreamText) => void;
+  readonly live?: StartLiveTranscription | undefined;
   readonly onError: (message: string, code?: VoiceInputErrorCode) => void;
 }) {
   // Groq's quota is shared by every chunk of a recording, so tell the user once per recording.
@@ -227,6 +229,8 @@ export function createAppleSpeechVoiceInputPlatform(input: {
   readonly onLevel: (level: number) => void;
   readonly onDurationLimit: () => void;
   readonly onDurationWarning?: () => void;
+  readonly onText?: ((text: SpeechStreamText) => void) | undefined;
+  readonly live?: StartLiveTranscription | undefined;
   readonly onError: (message: string, code?: VoiceInputErrorCode) => void;
 }) {
   return createBrowserPcmCapture(input, (options) =>

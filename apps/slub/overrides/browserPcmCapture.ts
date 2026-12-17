@@ -14,6 +14,7 @@ import {
 import { requestMicrophone } from "../../web/src/speech/requestMicrophone";
 import workletUrl from "./pcmWorklet.ts?worker&url";
 import { voiceRecordings, type VoiceRecording } from "../voiceRecordingStore";
+import type { StartLiveTranscription } from "../appleSpeechLive";
 import { msg } from "gt-react";
 import { m } from "../../web/src/i18n/messages";
 
@@ -27,6 +28,7 @@ export function createBrowserPcmCapture(
     readonly onDurationLimit: () => void;
     readonly onDurationWarning?: () => void;
     readonly onText?: ((text: SpeechStreamText) => void) | undefined;
+    readonly live?: StartLiveTranscription | undefined;
     readonly onError: (message: string, code?: VoiceInputErrorCode) => void;
   },
   prepare: (
@@ -229,6 +231,7 @@ export function createBrowserPcmCapture(
               },
             ),
           onText: input.onText,
+          live: input.live,
           onWarning: () => input.onDurationWarning?.(),
           onLimit: input.onDurationLimit,
           onError: (cause) => {
