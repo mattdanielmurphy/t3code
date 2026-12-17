@@ -1736,11 +1736,14 @@ First run explains what needs an account and which threads are imported. Search 
   - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 12 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
 - **Upstream code it imports:**
   - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/collapsible.tsx`: `Collapsible`, `CollapsiblePanel`, `CollapsibleTrigger`
   - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogClose`, `DialogDescription`, `DialogFooter`, `DialogHeader`, `DialogPanel`, `DialogPopup`, `DialogTitle`
   - `apps/web/src/components/ui/input.tsx`: `Input`
+  - `apps/web/src/components/ui/kbd.tsx`: `Kbd`
   - `apps/web/src/components/ui/textarea.tsx`: `Textarea`
   - `apps/web/src/composerDraftStore.ts`: `useComposerDraftStore`, `DraftId`
   - `apps/web/src/hooks/useHandleNewThread.ts`: `useNewThreadHandler`
+  - `apps/web/src/hooks/useMediaQuery.ts`: `useMediaQuery`
   - `apps/web/src/hooks/useScratchProject.ts`: `useScratchProject`
   - `apps/web/src/keybindings.ts`: `shortcutLabelForCommand`
   - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
