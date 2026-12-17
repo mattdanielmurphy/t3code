@@ -180,7 +180,8 @@ describe("guided pairing from a linked thread", () => {
     const dialog = page.getByRole("dialog", { name: "Use MacBook Pro from this Mac" });
     await expect.element(dialog.getByText(/MacBook Pro \(your other Mac\)/)).toBeVisible();
     await expect.element(dialog.getByText("Standard", { exact: true })).toBeVisible();
-    await expect.element(dialog.getByText(/with Full access/)).toBeVisible();
+    // A Full-access hint here read as "pick Full" right under "Select Standard"; keep it out.
+    await expect.element(dialog.getByText(/with Full access/)).not.toBeInTheDocument();
     await expect.element(remoteCard()).not.toBeInTheDocument();
     await expect.element(dialog.getByRole("textbox", { name: "Host" })).not.toBeInTheDocument();
 
@@ -220,13 +221,12 @@ describe("guided pairing from a linked thread", () => {
     });
   });
 
-  it("shows connection details on request and omits the Full access hint for other reasons", async () => {
+  it("shows connection details on request", async () => {
     using _bridge = setup();
     await using _screen = await render(
       <Owner prefill={{ ...otherMac, reason: "client_access" }} />,
     );
     const dialog = page.getByRole("dialog");
-    await expect.element(dialog.getByText(/with Full access/)).not.toBeInTheDocument();
     await userEvent.click(dialog.getByRole("button", { name: "Connection details" }));
     await expect.element(dialog.getByRole("textbox", { name: "Host" })).toHaveValue(otherMac.host);
     await expect.element(remoteCard()).toBeVisible();

@@ -776,11 +776,6 @@ export function AddEnvironmentDialog({
             </Button>
           </form>
         ) : null}
-        {target.reason === "link_access" ? (
-          <p className="text-xs text-muted-foreground">
-            <T>Link with Full access to pair automatically next time.</T>
-          </p>
-        ) : null}
         {renderConnectionDetails()}
         {savedBackendMode === "ssh" ? renderSshFields() : null}
       </div>
