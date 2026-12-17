@@ -1,4 +1,4 @@
-- Slub Code is a fork of T3 Code; fork-specific changes live in `apps/slub` and upstream patches are applied by `apps/slub/overrides.json`.
+- Slub Code combines direct fork edits with the apps/slub overlay. Follow the weekly stable upgrade procedure in apps/slub/README.md and resume any candidate recorded in apps/slub/audits/weekly.md. The T3 pin in apps/slub/overrides.json is independent of Slub’s version.
 - Speechify Reader read-aloud plays in the device's signed-in webview. Desktop uses the Browser panel, mobile uses a local WebView, and the server browser stream carries video only.
 - The Hootie route keeps the real ChatGPT Dot guest in the desktop app shell across thread navigation. It shares the local ChatGPT Voice profile for sign-in, so the transcript and forms stay in ChatGPT.
 - The iOS composer stages the desktop project-tag planner. A routed send publishes its outbox entries together after a directory rename commits their files, and delivery retries each entry through the usual mobile outbox.

@@ -1,5 +1,7 @@
 import { expect, it } from "vite-plus/test";
 import {
+  blockedOverrides,
+  verifyOriginPin,
   changedOverrides,
   newestStable,
   reviewReport,
@@ -131,4 +133,46 @@ it("records merged input hashes only after every exact edit applies, leaving Slu
     overrides: [{ ...original.overrides[0], blob: "merged" }],
   });
   expect(original.overrides[0]!.blob).toBe("old");
+});
+
+it("reports all blocked inputs in a partially resolved merge without changing any hashes", () => {
+  const input = { blob: "old", reason: "review", upstream: "valid.ts" };
+  const entries = [
+    {
+      ...input,
+      edits: [
+        { before: "before", after: "next" },
+        { before: "next", after: "done" },
+      ],
+    },
+    { ...input, upstream: "gone.ts" },
+    { ...input, upstream: "duplicate.ts", edits: [{ before: "a", after: "b" }] },
+    { ...input, upstream: "missing.ts", replacement: "lost.ts" },
+  ];
+  const blocked = blockedOverrides(
+    entries,
+    (path) => {
+      if (path === "gone.ts") throw new Error("missing");
+      return path === "duplicate.ts" ? "aa" : "before";
+    },
+    () => false,
+  );
+  expect(blocked.map((entry) => entry.upstream)).toEqual(["gone.ts", "duplicate.ts", "missing.ts"]);
+  expect(entries.every((entry) => entry.blob === "old")).toBe(true);
+});
+
+it("only reports current when the fetched origin tip, pin and release ancestry agree", () => {
+  const remote = (tip: string, pin: string, base: string) => (command: string) => {
+    if (command === "ls-remote") return "tip\trefs/heads/slub";
+    if (command === "rev-parse") return tip;
+    if (command === "show") return JSON.stringify({ baseTag: pin });
+    if (command === "merge-base") return base;
+    throw new Error(command);
+  };
+  const verify = (tip: string, pin: string, base: string) =>
+    verifyOriginPin("v1.2.3", "release", remote(tip, pin, base));
+  expect(() => verify("tip", "v1.2.3", "release")).not.toThrow();
+  expect(() => verify("local", "v1.2.3", "release")).toThrow(/Fetch/);
+  expect(() => verify("tip", "v1.2.2", "release")).toThrow(/pin/);
+  expect(() => verify("tip", "v1.2.3", "older")).toThrow(/ancestry/);
 });

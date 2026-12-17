@@ -157,6 +157,57 @@ export function checkCandidate(args: string[], to: string, head: string, read = 
   return accept;
 }
 
+/** Check the actual merge as often as needed, without accepting any file or changing the pin. */
+export function blockedOverrides(
+  entries: readonly Override[],
+  source: (path: string) => string,
+  hasReplacement: (path: string) => boolean,
+) {
+  return entries.filter((entry) => {
+    try {
+      const input = source(entry.upstream);
+      applyEdits(input, entry);
+      return entry.replacement !== undefined && !hasReplacement(entry.replacement);
+    } catch {
+      return true;
+    }
+  });
+}
+
+function checkMerge(entries: readonly Override[]) {
+  if (!git("branch", "--show-current").startsWith("upgrade/"))
+    throw new Error("Run --check-merge in the existing upgrade/ candidate");
+  const target = git("rev-parse", "--verify", "MERGE_HEAD");
+  const conflicts = git("diff", "--name-only", "--diff-filter=U").split("\n").filter(Boolean);
+  const blocked = blockedOverrides(
+    entries,
+    (path) => NodeFS.readFileSync(NodePath.resolve(repo, path), "utf8"),
+    (path) => NodeFS.existsSync(NodePath.resolve(slub, path)),
+  );
+  console.log(`Pending merge ${target}. ${conflicts.length} unresolved Git paths.`);
+  for (const path of conflicts) console.log(`  Git: ${path}`);
+  console.log(`${blocked.length} of ${entries.length} overrides missing a file or an exact match.`);
+  for (const entry of blocked) console.log(`  Override: ${entry.upstream}`);
+  console.log(
+    "No hashes accepted. Source review, typecheck, tests, build and smoke are still required.",
+  );
+  if (conflicts.length || blocked.length) process.exitCode = 2;
+}
+
+/** A local pin alone cannot certify a successful weekly run. */
+export function verifyOriginPin(pin: string, release: string, read = git) {
+  const remote = read("ls-remote", "--exit-code", "--heads", "origin", "refs/heads/slub").split(
+    /\s+/,
+  )[0];
+  if (!remote || read("rev-parse", "origin/slub") !== remote)
+    throw new Error("Fetch origin/slub and recheck the latest remote branch");
+  const manifest = JSON.parse(read("show", remote + ":apps/slub/overrides.json")) as {
+    baseTag: string;
+  };
+  if (manifest.baseTag !== pin || read("merge-base", release, remote) !== release)
+    throw new Error("The origin/slub pin and ancestry do not confirm the local upgrade");
+}
+
 export function reviewedManifest(
   manifest: { baseTag: string; overrides: Override[] },
   target: string,
@@ -189,6 +240,7 @@ function main() {
   const manifest: { baseTag: string; overrides: Override[] } = JSON.parse(
     NodeFS.readFileSync(manifestPath, "utf8"),
   );
+  if (args.length === 1 && args[0] === "--check-merge") return checkMerge(manifest.overrides);
   // A failed verification can leave a new pin in the candidate. Only the
   // committed pin determines whether the next weekly run is up to date.
   const committed = JSON.parse(git("show", "HEAD:apps/slub/overrides.json")) as { baseTag: string };
@@ -199,7 +251,8 @@ function main() {
       "Uncommitted candidate pin. Finish its verification before starting another upgrade.",
     );
   if (pin === target) {
-    console.log("Current. Verified the upstream pin in HEAD.");
+    verifyOriginPin(pin, to);
+    console.log("Current. Verified the upstream pin and ancestry in HEAD and origin/slub.");
     return;
   }
   const { tree, conflicts } = mergePreview(to);

@@ -253,7 +253,11 @@ and the existing Weekly stable upgrade entry in the local ai-os request ledger.
    checkout. Inspect active threads, the log, `git status -sb`, `git worktree list`
    and `git branch --list 'upgrade/*'`. Coordinate with the owner of an active
    candidate. Resume unfinished work in its existing worktree. Never reset,
-   clean, stash or interrupt another session.
+   clean, stash or interrupt another session. If the candidate has a pending
+   merge, run `bun apps/slub/scripts/upgrade.ts --check-merge` there. It lists
+   unresolved paths and overrides that still fail against the working files.
+   Exit 2 means work remains. Check the live pin and latest stable release
+   separately. Do not start a second merge or silently change the target.
 2. Verify the live branch is `slub` and fetch `git fetch --no-tags origin slub`.
    Compare live and origin commits and pins. Run `bun apps/slub/scripts/upgrade.ts`
    from the root. It verifies the remote pin and release ancestry, using only
@@ -271,7 +275,9 @@ and the existing Weekly stable upgrade entry in the local ai-os request ledger.
 4. Set `release` to the full upstream commit printed by that audit. Run
    `bun apps/slub/scripts/upgrade.ts --apply "$release"` in the candidate.
    This starts a merge without committing or updating the pin. Resolve and
-   stage conflicts and port broken overrides. Preserve Slub behavior and data.
+   stage conflicts and port broken overrides. Repeat `--check-merge` as needed.
+   This check leaves the pin and hashes untouched. A clean list only verifies
+   file presence and exact matches. Preserve Slub behavior and data.
    Inspect replacements and exact edits against the actual merged inputs.
    Link the owner's ignored relay settings as in `scripts/self-update.sh`
    without printing or copying secrets.
@@ -329,7 +335,9 @@ The conflict checks are plain git. Only the duplicate (and "same behaviour, diff
 direction") judgement asks Claude (`claude -p`, Sonnet, no tools), from the commit list,
 release notes and the commits that touch each feature. The report is saved in
 `audits/<date>-<pin>-to-<target>.md`; the command exits 2 for Git conflicts, duplicates or
-must-fix changes. The upgrade command runs the Git checks without an AI call. It never moves the pin, merges, or edits source.
+must-fix changes. With no arguments, the upgrade command runs the Git checks
+without an AI call. Only `--apply` starts a merge. Only `--accept-overrides`
+updates the candidate pin and hashes.
 [First report](audits/2026-11-28-v0.1.13-to-v0.1.14-nightly.20261128.5413.md).
 
 ## Override inventory
