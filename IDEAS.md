@@ -109,3 +109,11 @@ On point 4: cheap and high value, since the speech engine already knows which se
 On point 5: strong, and it answers the interruption risk above, since most of the time the slow layer will agree and say nothing. The hard part is deciding "basically the same conclusion": have the slow layer compare its answer against the fast layer's spoken text and output only a diff (correction, addition, or nothing). Shared latest context means one shared transcript plus attachments list that both layers read on every turn, not copies.
 
 Size: medium (v1 on existing pieces) / large (polished turn-taking)
+
+## Mail: only the important stuff, with help writing but not ghostwriting (2026-12-16)
+
+Matt, after missing an email from his dad for six hours: > I _hate_ dealing with email, and so I want you to do it for me. If I can't trust you'll get me the important stuff then I can't use you. ... maybe I need a simplified email interface? (where I see ONLY the important stuff, where I can compose with _help_ from AI but not in a way that writes _for_ me. Although I'd be also interested in just training AI on my "voice" so it can write in my style convincingly for the many occasions I'll _not_ be taking the time to write myself. Maybe we build it as a feature in Slub Code?
+
+Honest take: good fit, as long as it stays a view and not a mail client. The hard and trust-critical part is the sorter that decides what's important (real people, family, school, money), and that belongs on the always-on VPS next to the existing mail relay, not inside Slub Code. Build that first. Slub Code then becomes the place the important mail lands: one "Mail" inbox showing only sorter-approved messages, with the composer reusing the no-ghostwriting skills that already exist (`_assemble-without-ghostwriting`, `_critique-without-ghostwriting`) for help mode, and a separate, clearly labelled "write it for me" mode that uses a voice profile built from your sent mail. Voice training is cheap and works well with a few dozen of your real sent emails as examples; the risk is agents sending in your voice without you seeing it, so it should always draft and wait for one tap. Rejected: building a full IMAP client in Slub Code (huge, and Apple Mail already does the long tail).
+
+Size: small (alert), medium (Slub Code mail view), small (voice profile)
