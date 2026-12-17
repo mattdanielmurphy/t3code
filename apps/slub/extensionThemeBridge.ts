@@ -3,9 +3,9 @@ const THEME_VARIABLE = /^--(app-theme-|font-(sans|mono))/;
 
 /**
  * What this build handles inside the panel. "settings": the toolbar has the panel's settings gear.
- * "page": the app attaches the Chrome tab being viewed.
+ * "live-tab": the app handles current-tab state and browser tools.
  */
-export const EXTENSION_CAPABILITIES = ["settings", "page"] as const;
+export const EXTENSION_CAPABILITIES = ["settings", "live-tab"] as const;
 
 export type ExtensionThemeMessage = {
   source: "slub-code-theme";

@@ -39,6 +39,8 @@ import { appleLiveLocale, startAppleLive, type StartLiveTranscription } from "..
 import { bindAudioGrant, readCleanupGrant } from "../../web/src/speech/voiceConsent";
 import { msg } from "gt-react";
 import { m } from "../../web/src/i18n/messages";
+import { postToExtension } from "../extensionFrame";
+import { extensionMicNeedsPermission, onExtensionMicReady } from "../extensionPage";
 
 const isEnvironmentInternalError = Schema.is(EnvironmentInternalError);
 
@@ -115,6 +117,7 @@ function cleanupContext({ text, selection }: DraftInput): DraftInput {
 export class VoiceInputSession {
   readonly key: SessionKey;
   private readonly controller: VoiceInputController;
+  private readonly stopWatchingExtensionMic: () => void;
   private target: VoiceInputTarget | null = null;
   private pendingSubmission: {
     readonly ownerKey: string;
@@ -257,7 +260,10 @@ export class VoiceInputSession {
       retryFailedRecording: true,
       recorder: platform.recorder,
       getTranscriber: () => platform.transcriber,
-      requestPermission: async () => ({ granted: true, canAskAgain: true }),
+      requestPermission: async () => ({
+        granted: !extensionMicNeedsPermission(),
+        canAskAgain: true,
+      }),
       configureRecording: async () => undefined,
       releaseRecording: async () => platform.cancelRecording(),
       deleteRecording: platform.deleteRecording,
@@ -304,6 +310,7 @@ export class VoiceInputSession {
           this.publishActivity(SILENT_ACTIVITY);
         if (state.phase === "error") {
           this.pendingSubmission = null;
+          if (state.errorCode === "microphone-blocked") postToExtension({ type: "mic-blocked" });
           return;
         }
         if (state.phase === "idle" && this.pendingSubmission !== null) {
@@ -312,6 +319,11 @@ export class VoiceInputSession {
           if (pending.text !== undefined) pending.submit(pending.text);
         }
       },
+    });
+    this.stopWatchingExtensionMic = onExtensionMicReady(() => {
+      if (this.state.phase === "error" && this.state.errorCode === "microphone-blocked") {
+        this.cancel();
+      }
     });
   }
 
@@ -408,6 +420,7 @@ export class VoiceInputSession {
 
   dispose(): void {
     this.disposed = true;
+    this.stopWatchingExtensionMic();
     this.pendingSubmission = null;
     this.controller.dispose();
     this.listeners.clear();

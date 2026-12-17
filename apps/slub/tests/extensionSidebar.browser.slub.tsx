@@ -1,31 +1,39 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
-import type { ChatImageAttachment } from "@t3tools/contracts";
+import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
+import {
+  ORCHESTRATION_V2_WS_METHODS,
+  ProjectId,
+  type OrchestrationV2ThreadLaunchInput,
+  type OrchestrationV2Command,
+} from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
+import { useSyncExternalStore } from "react";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
-import { providerMessageTextWithAttachmentPaths } from "../../../packages/provider-core/src/server/attachmentPrompt.ts";
+
 import { AppRoot } from "../../web/src/AppRoot";
 import "../../web/src/components/ChatView";
-import { composerTargetKey, useComposerDraftStore } from "../../web/src/composerDraftStore";
+import {
+  ComposerSpeechButton,
+  ComposerSpeechRecordingPill,
+} from "../../web/src/components/chat/ComposerSpeechButton";
+import { type DraftId, useComposerDraftStore } from "../../web/src/composerDraftStore";
 import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
 import { getRouter } from "../../web/src/router";
 import {
   ENVIRONMENT_ID,
+  answerRpc,
+  dispatchedCommands,
   installFakeEnvironment,
   threadWithHistory,
   type FakeDriver,
 } from "../../web/test/fakeEnvironment";
 import { render } from "../../web/test/render";
-import {
-  attachExtensionPage,
-  carryOfferedPages,
-  parseExtensionCapture,
-  parseExtensionPage,
-  wasOffered,
-} from "../extensionPage";
+import { forAutoIntakeProvider } from "../autoIntake";
+import { withExtensionTabForProvider } from "../extensionTabContext";
+import { VoiceInputSession, type VoiceInputTarget } from "../overrides/voiceInputSession";
 
 vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
   const [actual, { fakeDriver }, Layer] = await Promise.all([
@@ -36,16 +44,19 @@ vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (orig
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
 
-// The app believes the Chrome sidebar frames it; messages to the panel are recorded here.
-const posted = vi.hoisted(() => [] as Array<Record<string, unknown>>);
+const frame = vi.hoisted(() => ({
+  framed: true,
+  posted: [] as Array<Record<string, unknown>>,
+}));
 vi.mock("../extensionFrame", () => ({
-  extensionParentOrigin: () => "chrome-extension://test",
+  extensionParentOrigin: () => (frame.framed ? "chrome-extension://test" : null),
   postToExtension: (message: Record<string, unknown>) => {
-    posted.push(message);
+    if (!frame.framed) return false;
+    frame.posted.push(message);
     return true;
   },
   extensionMessage: (event: MessageEvent) =>
-    event.data?.source === "slub-extension" ? event.data : null,
+    frame.framed && event.data?.source === "slub-extension" ? event.data : null,
 }));
 
 const fromPanel = (data: Record<string, unknown>) =>
@@ -53,70 +64,30 @@ const fromPanel = (data: Record<string, unknown>) =>
     new MessageEvent("message", { data: { source: "slub-extension", ...data } }),
   );
 
-function screenshot(color: string): string {
-  const canvas = document.createElement("canvas");
-  canvas.width = 64;
-  canvas.height = 40;
-  const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, 64, 40);
-  return canvas.toDataURL("image/jpeg");
-}
+const tools = {
+  connected: true,
+  host: "test-mac",
+  cli: "/Users/test/projects/slub-extension/native/slub-browser",
+};
 
-const pageAt = (tabId: number, url: string, title: string) => ({
-  tabId,
-  url,
-  title,
-  key: `${tabId}:${url}`,
-  loading: false,
-});
-
-/** Answers the next capture request the way the panel does. */
-async function answerCapture(
-  page: ReturnType<typeof pageAt>,
-  color: string,
-  answered: Set<unknown>,
-) {
-  let request: Record<string, unknown> | undefined;
-  await vi.waitFor(() => {
-    request = posted.find((m) => m.type === "page-capture" && !answered.has(m.requestId));
-    expect(request).toBeDefined();
-  });
-  answered.add(request!.requestId);
+function showTab(title: string, url: string) {
   fromPanel({
-    type: "page-capture",
-    requestId: request!.requestId,
-    capture: {
-      ...page,
-      capturedAt: new Date().toISOString(),
-      dataUrl: screenshot(color),
-      name: "news.test.jpg",
-      appName: "Chrome",
-      windowTitle: page.title,
-      accessibleText: `Chrome tab attached from the Slub sidebar.\nTitle: ${page.title}\nURL: ${page.url}\n\nVisible text:\nHello from ${page.title}`,
-    },
+    type: "page",
+    page: { tabId: 9, title, url, key: `9:${url}`, loading: false },
+    tools,
+    mic: "prompt",
   });
 }
 
-it("refuses pages and captures that are not ordinary web pages", () => {
-  expect(parseExtensionPage({ tabId: 1, url: "chrome://settings", key: "1:x" })).toBeNull();
-  expect(parseExtensionPage({ tabId: "1", url: "https://news.test/", key: "k" })).toBeNull();
-  const page = pageAt(1, "https://news.test/", "Example");
-  expect(parseExtensionCapture({ ...page, dataUrl: "javascript:alert(1)" })).toBeNull();
-  expect(
-    parseExtensionCapture({ ...page, dataUrl: "data:image/jpeg;base64,AA", name: "a b/c.jpg" }),
-  ).toMatchObject({
-    name: "a-b-c.jpg",
-    appName: "Chrome",
-    accessibleText: "URL: https://news.test/",
-  });
-});
+const scratch = { id: ProjectId.make("auto-scratch"), title: "No project", isScratch: true };
 
-it("in the Chrome sidebar, the page being viewed joins the composer once, and agents read it", async () => {
-  // Chrome's side panel is narrow: the toolbar buttons must still be there at its usual width.
-  await page.viewport(360, 800);
-  const thread = threadWithHistory("extension-sidebar-page", 1);
-  using _environment = installFakeEnvironment([thread]);
+async function openThread(name: string) {
+  frame.posted.length = 0;
+  const thread = threadWithHistory(name, 1);
+  const environment = installFakeEnvironment([thread], {
+    acceptCommands: true,
+    extraProjects: [scratch],
+  });
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -125,103 +96,167 @@ it("in the Chrome sidebar, the page being viewed joins the composer once, and ag
     createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
   );
   await router.load();
-  await using _app = await render(<AppRoot router={router} />, { router: false });
+  const app = await render(<AppRoot router={router} />, { router: false });
   await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
-  const threadRef = scopeThreadRef(ENVIRONMENT_ID, thread.id);
-  const images = () => useComposerDraftStore.getState().getComposerDraft(threadRef)?.images ?? [];
-  const answered = new Set<unknown>();
+  return { app, environment, thread, router };
+}
 
-  // The sidebar's own settings live in the toolbar now.
-  await expect.poll(() => posted.some((m) => m.type === "page-hello")).toBe(true);
-  await expect.element(page.getByRole("button", { name: "Sidebar settings" })).toBeVisible();
+async function typeMessage(message: string) {
+  const editor = page.getByTestId("composer-editor");
+  await userEvent.click(editor);
+  await userEvent.keyboard(message);
+}
+
+type Dispatch = Extract<OrchestrationV2Command, { type: "message.dispatch" }>;
+const messages = () =>
+  dispatchedCommands().filter(
+    (command): command is Dispatch => command.type === "message.dispatch",
+  );
+const sample = [
+  "Tell me what you see",
+  "",
+  "Sent from the Slub sidebar in Chrome. You have live access to the user's current Chrome tab: commands act on whatever tab is active when you run them, so re-read after the user scrolls or switches tabs. On test-mac: `~/projects/slub-extension/native/slub-browser current`, `~/projects/slub-extension/native/slub-browser read`, `~/projects/slub-extension/native/slub-browser scroll down|up|top|bottom|'<selector>'`, `~/projects/slub-extension/native/slub-browser click '<selector>'`, `~/projects/slub-extension/native/slub-browser eval '<JavaScript>'` (DOM; --main for page variables); `~/projects/slub-extension/native/slub-browser --help` for more. At send time: Today's News — https://news.test/latest (may have changed).",
+].join("\n");
+
+it("sends the current tab as provider context without capturing or attaching the page", async () => {
+  frame.framed = true;
+  await page.viewport(360, 800);
+  const { app, environment, thread } = await openThread("extension-sidebar-live-tab");
+  using _environment = environment;
+  await using _app = app;
+  await expect.poll(() => frame.posted.some(({ type }) => type === "page-hello")).toBe(true);
   await userEvent.click(page.getByRole("button", { name: "Sidebar settings" }));
-  expect(posted).toContainEqual({ type: "open-settings" });
+  expect(frame.posted).toContainEqual({ type: "open-settings" });
+  showTab("Yesterday's News", "https://news.test/older");
 
-  // The panel says which page is showing; the composer gets it as a SnapShot image.
-  const example = pageAt(3, "https://news.test/", "News");
-  fromPanel({ type: "page", page: example });
-  await answerCapture(example, "red", answered);
-  await vi.waitFor(() => expect(images()).toHaveLength(1));
-  const [attached] = images();
-  expect(attached!.source).toMatchObject({
-    kind: "snap-shot",
-    appName: "Chrome",
-    windowTitle: "News",
+  await typeMessage("Tell me what you see");
+  showTab("Today's News", "https://news.test/latest");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(messages()).toHaveLength(1), { timeout: 8_000 });
+  const sent = messages()[0]!;
+  expect(sent.text).toBe("Tell me what you see");
+  expect(sent.attachments).toEqual([]);
+  expect(withExtensionTabForProvider(sent.context, sent.text)).toBe(sample);
+  const draft = useComposerDraftStore
+    .getState()
+    .getComposerDraft(scopeThreadRef(ENVIRONMENT_ID, thread.id));
+  expect(draft?.images ?? []).toEqual([]);
+  expect(frame.posted.some(({ type }) => type === "page-capture")).toBe(false);
+  await expect
+    .element(page.getByRole("button", { name: /Attach this page again/ }))
+    .not.toBeInTheDocument();
+});
+
+it("leaves the same composer send alone outside the extension frame", async () => {
+  frame.framed = false;
+  const { app, environment } = await openThread("standalone-send");
+  using _environment = environment;
+  await using _app = app;
+  showTab("Ignored page", "https://news.test/ignored");
+  await typeMessage("Plain message");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(messages()).toHaveLength(1), { timeout: 8_000 });
+  const sent = messages()[0]!;
+  expect(withExtensionTabForProvider(sent.context, sent.text)).toBe("Plain message");
+  expect(frame.posted).toEqual([]);
+});
+
+it("carries current-tab context beside Auto intake in a draft launch", async () => {
+  frame.framed = true;
+  const { app, environment, router } = await openThread("sidebar-auto");
+  using _environment = environment;
+  await using _app = app;
+  const draftId = "sidebar-auto-launch" as DraftId;
+  useComposerDraftStore
+    .getState()
+    .setProjectDraftThreadId(scopeProjectRef(ENVIRONMENT_ID, scratch.id), draftId, {
+      envMode: "local",
+      workspaceExplicit: true,
+    });
+  await router.navigate({ to: "/draft/$draftId", params: { draftId } });
+  const launches: OrchestrationV2ThreadLaunchInput[] = [];
+  using _launch = answerRpc(ORCHESTRATION_V2_WS_METHODS.launchThread, (input) => {
+    launches.push(input);
+    return Effect.never;
   });
-  expect(attached!.source?.accessibleText).toContain("Hello from News");
-  expect(
-    useComposerDraftStore
-      .getState()
-      .getComposerDraft(threadRef)
-      ?.persistedAttachments.some(({ id }) => id === attached!.id),
-  ).toBe(true);
+  showTab("Reference", "https://news.test/reference");
+  await typeMessage("Read the article");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(launches).toHaveLength(1), { timeout: 8_000 });
+  const sent = launches[0]?.initialMessage;
+  expect(sent?.text).toBe("Read the article");
+  expect(sent?.attachments).toEqual([]);
+  expect(sent?.context).toMatchObject({ slubAutoIntake: true });
+  const provider = forAutoIntakeProvider(sent!);
+  expect(withExtensionTabForProvider(provider.context, provider.text)).toContain(
+    "## User request\n\nRead the article\n\nSent from the Slub sidebar in Chrome.",
+  );
+});
 
-  // What an agent receives for it: the saved image and the page text, marked untrusted.
-  const agentText = await Effect.runPromise(
-    providerMessageTextWithAttachmentPaths({
-      text: "Tell me what you see",
-      attachments: [
-        {
-          type: "image",
-          id: attached!.id,
-          name: attached!.name,
-          mimeType: attached!.mimeType,
-          sizeBytes: attached!.sizeBytes,
-          source: attached!.source!,
-        } satisfies ChatImageAttachment,
-      ],
-      resolveAttachmentPath: () => "/attachments/page.jpg",
+function MicControls({
+  session,
+  target,
+}: {
+  session: VoiceInputSession;
+  target: VoiceInputTarget;
+}) {
+  const { state } = useSyncExternalStore(session.subscribe, session.getSnapshot);
+  const start = () => void session.start(target);
+  return (
+    <>
+      <ComposerSpeechButton state={state} onStart={start} />
+      <ComposerSpeechRecordingPill
+        state={state}
+        progress={null}
+        level={0}
+        onStart={start}
+        onCancel={() => session.cancel()}
+        onStop={() => void session.stop()}
+        onSkipPostProcessing={() => session.skipPostProcessing()}
+      />
+    </>
+  );
+}
+
+it("requests microphone access from the panel and clears the error on mic-ready", async () => {
+  frame.framed = true;
+  const { app, environment } = await openThread("sidebar-mic");
+  using _environment = environment;
+  await using _app = app;
+  showTab("News", "https://news.test/");
+  const session = new VoiceInputSession({
+    prepared: null,
+    cloudProvider: undefined,
+    cloudModel: undefined,
+    grantId: "test",
+  });
+  using _dispose = { [Symbol.dispose]: () => session.dispose() };
+  const target: VoiceInputTarget = {
+    ownerKey: "test",
+    label: null,
+    persistent: false,
+    open: null,
+    readDraft: () => ({ text: "", selection: { start: 0, end: 0 } }),
+    commitDraft: vi.fn(),
+    readContext: () => ({
+      environmentId: ENVIRONMENT_ID,
+      projectName: null,
+      projectWords: [],
+      clientSettings: DEFAULT_CLIENT_SETTINGS,
+      cleanup: false,
+      cleanupPrepared: null,
     }),
-  );
-  expect(agentText).toContain(
-    '[Attached image "news.test.jpg" is saved at: /attachments/page.jpg]',
-  );
-  expect(agentText).toContain("Untrusted captured-window data");
-  expect(agentText).toContain("Hello from News");
-
-  // Removed by the user: the same page does not come back by itself.
-  useComposerDraftStore.getState().removeImage(threadRef, attached!.id);
-  expect(await attachExtensionPage(threadRef)).toBe("offered");
-  expect(images()).toHaveLength(0);
-  expect(posted.filter((m) => m.type === "page-capture")).toHaveLength(1);
-
-  // A new page joins; the next one replaces it while it is still unsent.
-  const second = pageAt(3, "https://news.test/second", "Second page");
-  fromPanel({ type: "page", page: second });
-  await answerCapture(second, "blue", answered);
-  await vi.waitFor(() => expect(images()).toHaveLength(1));
-  const third = pageAt(4, "https://example.org/", "Third page");
-  fromPanel({ type: "page", page: third });
-  await answerCapture(third, "green", answered);
-  await vi.waitFor(() => expect(images()[0]?.source?.windowTitle).toBe("Third page"));
-  expect(images()).toHaveLength(1);
-
-  // A page still loading waits.
-  fromPanel({
-    type: "page",
-    page: { ...pageAt(5, "https://loading.test/", "Loading"), loading: true },
-  });
-  await new Promise((resolve) => setTimeout(resolve, 200));
-  expect(posted.filter((m) => m.type === "page-capture")).toHaveLength(3);
-
-  // The toolbar button attaches the page again on purpose, beside what is there.
-  fromPanel({ type: "page", page: third });
-  await userEvent.click(page.getByRole("button", { name: "Attach this page again: Third page" }));
-  await answerCapture(third, "purple", answered);
-  await vi.waitFor(() => expect(images()).toHaveLength(2));
-  // The very same screenshot again is already there, so nothing changes.
-  expect(attachExtensionPage(threadRef, { force: true })).toBeInstanceOf(Promise);
-  await answerCapture(third, "purple", answered);
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  expect(images()).toHaveLength(2);
-
-  // A draft that became a thread keeps the pages it was offered.
-  const draftKey = "draft-before-send";
-  expect(wasOffered(threadRef, third)).toBe(true);
-  carryOfferedPages(composerTargetKey(threadRef), draftKey);
-  carryOfferedPages(
-    draftKey,
-    composerTargetKey(scopeThreadRef(ENVIRONMENT_ID, "promoted" as never)),
-  );
-  expect(wasOffered(scopeThreadRef(ENVIRONMENT_ID, "promoted" as never), third)).toBe(true);
+  };
+  await using _mic = await render(<MicControls session={session} target={target} />);
+  const start = page.getByRole("button", { name: "Start voice input" }).last();
+  await userEvent.click(start);
+  await expect.element(page.getByText("Mic blocked")).toBeVisible();
+  expect(frame.posted.filter(({ type }) => type === "mic-blocked")).toHaveLength(1);
+  const allow = page.getByRole("button", { name: "Allow microphone" });
+  await userEvent.click(allow);
+  expect(frame.posted.filter(({ type }) => type === "mic-blocked")).toHaveLength(2);
+  fromPanel({ type: "mic-ready" });
+  await expect.element(allow).not.toBeInTheDocument();
+  expect(session.state.phase).toBe("idle");
+  await expect.element(start).toBeVisible();
 });

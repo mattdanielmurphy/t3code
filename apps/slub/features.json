@@ -362,21 +362,29 @@
     },
     {
       "id": "extension-theme-bridge",
-      "name": "Chrome sidebar: workspace, theme, page attach and settings",
-      "summary": "When the app is framed by the Slub browser extension's side panel, it posts its current palette (the app theme and font variables, plus light or dark) to the panel whenever they change, so the panel's settings match the app live. The server allows only browser-extension pages to frame the app. The framed client uses a fresh RPC ticket to connect to its own workspace because Chrome omits the session cookie from the socket handshake. The page beside the sidebar joins the composer by itself, once per page and composer, as a removable SnapShot image: a screenshot plus title, address, selection and visible text, which agents read as untrusted window data. In the sidebar the toolbar gains a button that attaches the page again and the sidebar settings gear, so the panel needs no header of its own.",
+      "name": "Chrome sidebar: workspace, theme, live tab tools and settings",
+      "summary": "The framed app shares its palette with Chrome and uses a fresh RPC ticket for its workspace socket. Each sidebar send includes the current tab and browser tool connection in the provider copy. Tools resolve the active tab when called. The composer creates no page attachments. The toolbar opens sidebar settings, and blocked dictation hands off microphone permission to Chrome and clears its error after the grant.",
       "area": "Slub browser extension",
       "files": [
         "extensionThemeBridge.ts",
         "extensionSocket.ts",
         "extensionFrame.ts",
         "extensionPage.ts",
-        "ExtensionSidebar.tsx"
+        "extensionTabContext.ts",
+        "ExtensionSidebar.tsx",
+        "overrides/voiceInputSession.ts"
       ],
       "upstream": [
         "packages/client-runtime/src/connection/resolver.ts",
-        "apps/web/src/components/chat/PanelLayoutControls.tsx"
+        "packages/client-runtime/src/state/threadCommands.ts",
+        "packages/contracts/src/composerContext.ts",
+        "apps/server/src/orchestration-v2/ProviderTurnStartService.ts",
+        "apps/server/src/orchestration-v2/ProviderTurnControlService.ts",
+        "apps/web/src/components/chat/PanelLayoutControls.tsx",
+        "apps/web/src/components/chat/VoiceInputErrorPill.tsx",
+        "apps/web/src/state/threads.ts"
       ],
-      "keywords": ["side panel", "sidebar", "extension", "iframe", "theme"]
+      "keywords": ["side panel", "sidebar", "extension", "iframe", "theme", "active tab"]
     },
     {
       "id": "first-run-dictation",

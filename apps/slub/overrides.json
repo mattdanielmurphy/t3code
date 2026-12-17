@@ -3287,6 +3287,14 @@
         {
           "before": "    unsettle: createEnvironmentCommand(runtime, {\n      label: \"environment-data:commands:thread:unsettle\",\n",
           "after": "    settleWithSettlement: createEnvironmentCommand(runtime, {\n      label: \"environment-data:commands:thread:settle-with-settlement\",\n      execute: settleThread,\n      scheduler,\n      concurrency,\n    }),\n    unsettle: createEnvironmentCommand(runtime, {\n      label: \"environment-data:commands:thread:unsettle\",\n"
+        },
+        {
+          "before": "  shellStatusAtom: (environmentId: EnvironmentId) => Atom.Atom<EnvironmentShellStatus>,",
+          "after": "  shellStatusAtom: (environmentId: EnvironmentId) => Atom.Atom<EnvironmentShellStatus>,\n  prepareStartTurn?: (input: Parameters<typeof startThreadTurn>[0]) => Parameters<typeof startThreadTurn>[0],"
+        },
+        {
+          "before": "      execute: startThreadTurn,",
+          "after": "      execute: (input: Parameters<typeof startThreadTurn>[0]) =>\n        startThreadTurn(prepareStartTurn?.(input) ?? input),"
         }
       ]
     },
@@ -5172,6 +5180,18 @@
         {
           "before": "import { msg, useGT, useMessages }",
           "after": "import { VOICE_RECORDING_ERROR_LABELS } from \"../../../../slub/voiceRecordingCopy\";\nimport { msg, useGT, useMessages }"
+        },
+        {
+          "before": "import { msg, useGT, useMessages }",
+          "after": "import { extensionParentOrigin, postToExtension } from \"../../../../slub/extensionFrame\";\nimport { msg, useGT, useMessages }"
+        },
+        {
+          "before": "  const action = openSettings",
+          "after": "  const extensionMicBlocked =\n    props.errorCode === \"microphone-blocked\" && extensionParentOrigin() !== null;\n  const action = extensionMicBlocked\n    ? { label: gt(\"Allow microphone\"), text: gt(\"Allow microphone\") }\n    : openSettings"
+        },
+        {
+          "before": "            if (openSettings) {",
+          "after": "            if (extensionMicBlocked) {\n              postToExtension({ type: \"mic-blocked\" });\n            } else if (openSettings) {"
         }
       ]
     },
@@ -8261,13 +8281,43 @@
       ]
     },
     {
+      "upstream": "apps/web/src/state/threads.ts",
+      "blob": "d0f210b6ffcb12c803827c2ea7a6168ad42d1672",
+      "reason": "Capture the active Chrome tab when a framed web turn is sent.",
+      "edits": [
+        {
+          "before": "import { environmentShell } from \"./shell\";",
+          "after": "import { environmentShell } from \"./shell\";\nimport { prepareExtensionTurn } from \"../../../slub/extensionPage\";"
+        },
+        {
+          "before": "  threadFamilies.snapshotAtom,\n  environmentShell.statusAtom,\n);",
+          "after": "  threadFamilies.snapshotAtom,\n  environmentShell.statusAtom,\n  prepareExtensionTurn,\n);"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/server/src/orchestration-v2/ProviderTurnControlService.ts",
+      "blob": "644a4b286f9c6ec166dae648895b45f930483b44",
+      "reason": "Give steering messages the same provider-only Chrome sidebar context.",
+      "edits": [
+        {
+          "before": "import { projectComposerContextForProvider }",
+          "after": "import { withExtensionTabForProvider } from \"../../../slub/extensionTabContext.ts\";\nimport { projectComposerContextForProvider }"
+        },
+        {
+          "before": "                  projectComposerContextForProvider({\n                    text: message.text,\n                    records: message.context?.records ?? [],\n                  }),",
+          "after": "                  withExtensionTabForProvider(\n                    message.context,\n                    projectComposerContextForProvider({\n                      text: message.text,\n                      records: message.context?.records ?? [],\n                    }),\n                  ),"
+        }
+      ]
+    },
+    {
       "upstream": "packages/contracts/src/composerContext.ts",
       "blob": "a079d665e6a151bf6013b20a67adc9651a2c59a7",
       "reason": "Keep the Auto destination separate from the text and attachments people send.",
       "edits": [
         {
           "before": "  guest: Schema.optional(GuestMessageAttribution),",
-          "after": "  guest: Schema.optional(GuestMessageAttribution),\n  slubAutoIntake: Schema.optionalKey(Schema.Literal(true)),"
+          "after": "  guest: Schema.optional(GuestMessageAttribution),\n  slubAutoIntake: Schema.optionalKey(Schema.Literal(true)),\n  slubExtensionTab: Schema.optionalKey(BoundedString(8192)),"
         }
       ]
     },
@@ -8278,11 +8328,15 @@
       "edits": [
         {
           "before": "import { projectComposerContextForProvider }",
-          "after": "import { forAutoIntakeProvider } from \"../../../slub/autoIntake.ts\";\nimport { projectComposerContextForProvider }"
+          "after": "import { forAutoIntakeProvider } from \"../../../slub/autoIntake.ts\";\nimport { withExtensionTabForProvider } from \"../../../slub/extensionTabContext.ts\";\nimport { projectComposerContextForProvider }"
         },
         {
           "before": "      const providerMessage = unsentResumeMessage ?? message;",
           "after": "      const providerMessage = forAutoIntakeProvider(unsentResumeMessage ?? message);"
+        },
+        {
+          "before": "      const messageText = withMessageSenderNote(\n        providerMessage,\n        projectComposerContextForProvider({\n          text: providerMessage.text,\n          records: providerMessage.context?.records ?? [],\n        }),\n      );",
+          "after": "      const projectedText = projectComposerContextForProvider({\n        text: providerMessage.text,\n        records: providerMessage.context?.records ?? [],\n      });\n      const messageText = withMessageSenderNote(\n        providerMessage,\n        isProviderCommand(providerMessage)\n          ? projectedText\n          : withExtensionTabForProvider(providerMessage.context, projectedText),\n      );"
         }
       ]
     },

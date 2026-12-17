@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 77 features covering 309 upstream overrides.
+Pinned to T3 v0.1.13: 77 features covering 311 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -334,7 +334,7 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
   - `packages/client-runtime/src/voice-input/controller.ts`: 21 exact edits. Durable voice recording recovery and final dictation spelling.
   - `packages/client-runtime/src/voice-input/transcription.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
   - `packages/client-runtime/src/voice-input/environment.ts`: 3 exact edits. Durable voice recording recovery without losing audio.
-  - `apps/web/src/components/chat/VoiceInputErrorPill.tsx`: 9 exact edits. Durable voice recording recovery without losing audio.
+  - `apps/web/src/components/chat/VoiceInputErrorPill.tsx`: 12 exact edits. Durable voice recording recovery without losing audio.
   - `apps/web/src/components/chat/ComposerSpeechButton.tsx`: 3 exact edits. Durable voice recording recovery without losing audio.
   - `apps/web/src/speech/useEnvironmentSpeechInput.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
   - `apps/web/src/speech/useTextFieldSpeech.tsx`: 1 exact edit. Durable voice recording recovery without losing audio.
@@ -412,27 +412,36 @@ On destination failure, reuses saved audio with a configured Groq key, a configu
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
 - **Keywords the audit matches:** groq, rate limit, rate-limit, openrouter whisper
 
-## Chrome sidebar: workspace, theme, page attach and settings
+## Chrome sidebar: workspace, theme, live tab tools and settings
 
-When the app is framed by the Slub browser extension's side panel, it posts its current palette (the app theme and font variables, plus light or dark) to the panel whenever they change, so the panel's settings match the app live. The server allows only browser-extension pages to frame the app. The framed client uses a fresh RPC ticket to connect to its own workspace because Chrome omits the session cookie from the socket handshake. The page beside the sidebar joins the composer by itself, once per page and composer, as a removable SnapShot image: a screenshot plus title, address, selection and visible text, which agents read as untrusted window data. In the sidebar the toolbar gains a button that attaches the page again and the sidebar settings gear, so the panel needs no header of its own.
+The framed app shares its palette with Chrome and uses a fresh RPC ticket for its workspace socket. Each sidebar send includes the current tab and browser tool connection in the provider copy. Tools resolve the active tab when called. The composer creates no page attachments. The toolbar opens sidebar settings, and blocked dictation hands off microphone permission to Chrome and clears its error after the grant.
 
 - **ID:** `extension-theme-bridge`
 - **Overlaps upstream:** Slub browser extension
-- **Slub files:** `extensionThemeBridge.ts`, `extensionSocket.ts`, `extensionFrame.ts`, `extensionPage.ts`, `ExtensionSidebar.tsx`
+- **Slub files:** `extensionThemeBridge.ts`, `extensionSocket.ts`, `extensionFrame.ts`, `extensionPage.ts`, `extensionTabContext.ts`, `ExtensionSidebar.tsx`, `overrides/voiceInputSession.ts`
 - **Upstream overrides:**
   - `packages/client-runtime/src/connection/resolver.ts`: 2 exact edits. Authorize the Chrome sidebar's primary workspace socket with a fresh same-origin RPC ticket. Hand review on every upgrade.
+  - `packages/client-runtime/src/state/threadCommands.ts`: 3 exact edits. Settlements: settle a thread with a note and outcome.
+  - `packages/contracts/src/composerContext.ts`: 1 exact edit. Keep the Auto destination separate from the text and attachments people send..
+  - `apps/server/src/orchestration-v2/ProviderTurnStartService.ts`: 3 exact edits. Expand Auto routing instructions only on the provider copy, before size and slash command checks..
+  - `apps/server/src/orchestration-v2/ProviderTurnControlService.ts`: 2 exact edits. Give steering messages the same provider-only Chrome sidebar context..
   - `apps/web/src/components/chat/PanelLayoutControls.tsx`: 6 exact edits. Toolbar Feedback button and the toolbar icon picker; thread details hidden by default; in the Chrome sidebar, attach-page and sidebar-settings buttons..
+  - `apps/web/src/components/chat/VoiceInputErrorPill.tsx`: 12 exact edits. Durable voice recording recovery without losing audio.
+  - `apps/web/src/state/threads.ts`: 2 exact edits. Capture the active Chrome tab when a framed web turn is sent..
 - **Upstream code it imports:**
-  - `apps/web/src/components/chat/composerAttachmentFiles.ts`: `readComposerImageBytes`
   - `apps/web/src/components/ui/button.tsx`: `Button`
   - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
-  - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
-  - `apps/web/src/composerDraftStore.ts`: `ComposerImageAttachment`, `ComposerThreadTarget`, `PersistedComposerImageAttachment`, `composerTargetKey`, `useComposerDraftStore`
-  - `apps/web/src/lib/utils.ts`: `randomUUID`
-  - `apps/web/src/threadRoutes.ts`: `resolveThreadRouteTarget`
+  - `apps/web/src/components/ui/toast.tsx`: `toastManager`
+  - `apps/web/src/i18n/messages.ts`: `m`
+  - `apps/web/src/speech/browserMicrophones.ts`: `chooseRecordingMicrophone`
+  - `apps/web/src/speech/runEnvironmentSpeech.ts`: `runEnvironmentSpeech`
+  - `apps/web/src/speech/voiceConsent.ts`: `bindAudioGrant`, `readCleanupGrant`
+  - `packages/client-runtime/src/connection/index.ts`: `PreparedConnection`
   - `packages/client-runtime/src/connection/model.ts`: `ConnectionBlockedError`, `ConnectionTransientError`
-  - `packages/contracts/src/index.ts`: `AuthWebSocketTicketResult`, `PROVIDER_SEND_TURN_MAX_ATTACHMENTS`, `PROVIDER_SEND_TURN_MAX_IMAGE_BYTES`, `SNAP_SHOT_ACCESSIBLE_TEXT_MAX_CHARS`, `SnapShotSource`
-- **Keywords the audit matches:** side panel, sidebar, extension, iframe, theme
+  - `packages/client-runtime/src/voice-input/index.ts`: `postProcessEnvironmentTranscript`, `VoiceInputController`, `voiceInputBlocksSubmission`, `VoiceDraftSnapshot`, `VoiceInputControllerDependencies`, `VoiceInputErrorCode`, `VoiceInputState`
+  - `packages/contracts/src/index.ts`: `AuthWebSocketTicketResult`, `OrchestrationMessageContext`, `CloudSpeechModelId`, `CloudSpeechProvider`, `ClientSettings`, `EnvironmentId`, `EnvironmentSpeechStatus`, `SpeechCustomWords`, `SpeechPostProcessingOptions`, `SpeechStreamText`, `SpeechTranscriptionOptions`, `CLOUD_SPEECH_LABELS`, `DEFAULT_CLIENT_SETTINGS`, `EnvironmentInternalError`
+  - `packages/shared/src/speech.ts`: `resolveSpeechVocabulary`
+- **Keywords the audit matches:** side panel, sidebar, extension, iframe, theme, active tab
 
 ## Dictation works on first launch
 
@@ -811,7 +820,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `apps/server/src/mcp/toolkits/thread/tools.ts`: 9 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
   - `packages/client-runtime/src/operations/commands.ts`: 3 exact edits. Settlements: settle a thread with a note and outcome.
-  - `packages/client-runtime/src/state/threadCommands.ts`: 1 exact edit. Settlements: settle a thread with a note and outcome.
+  - `packages/client-runtime/src/state/threadCommands.ts`: 3 exact edits. Settlements: settle a thread with a note and outcome.
   - `packages/client-runtime/src/state/models.ts`: 2 exact edits. Settlements: carry a thread's saved settlements to the clients.
   - `apps/web/src/components/chat/ThreadStatusLine.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 7 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
@@ -1266,7 +1275,7 @@ New threads can start without a project. Auto routes work after Send. Its instru
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 11 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project; optional elapsed check-ins and deadlines for delegated work.
   - `packages/contracts/src/composerContext.ts`: 1 exact edit. Keep the Auto destination separate from the text and attachments people send..
-  - `apps/server/src/orchestration-v2/ProviderTurnStartService.ts`: 2 exact edits. Expand Auto routing instructions only on the provider copy, before size and slash command checks..
+  - `apps/server/src/orchestration-v2/ProviderTurnStartService.ts`: 3 exact edits. Expand Auto routing instructions only on the provider copy, before size and slash command checks..
   - `packages/client-runtime/src/userMessage.ts`: 2 exact edits. Unwrap legacy Auto messages in shared conversation surfaces, including the phone..
   - `apps/web/src/session-logic.ts`: 2 exact edits. Use the original user text for edits, copies and timeline actions in older Auto threads..
 - **Upstream code it imports:**
