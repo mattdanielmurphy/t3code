@@ -63,13 +63,23 @@ final class SlubComposerPrediction: UIButton {
                    width: min(available, max(44, width + 2)), height: height)
   }
 
-  func accept() {
+  var onRemainder: ((String) -> Void)?
+
+  func accept(wordOnly: Bool = false) {
     guard let editor, superview === editor, !isHidden, editor.isEditable,
           editor.markedTextRange == nil, editor.textStorage.length == end,
           editor.selectedRange == NSRange(location: end, length: 0),
           let text = currentTitle else { return }
     removeFromSuperview()
-    editor.insertText(text)
+    let word = text.prefix(while: { $0.isWhitespace })
+    let throughWord = word.count + text.dropFirst(word.count).prefix(while: { !$0.isWhitespace }).count
+    let rest = wordOnly ? String(text.dropFirst(throughWord).drop(while: { $0.isWhitespace })) : ""
+    let accepted = String(text.dropLast(rest.count))
+    let before = editor.textStorage.length
+    editor.insertText(accepted)
+    if !rest.isEmpty, editor.textStorage.length == before + accepted.utf16.count {
+      onRemainder?(rest)
+    }
   }
 }
 
@@ -96,13 +106,14 @@ final class SlubSentenceRequest {
     guard sentence.hasPrefix(text) else { return nil }
     let suffix = String(sentence.dropFirst(text.count))
     let words = suffix.split(separator: " ")
-    guard words.count >= 2, suffix.count >= 7, suffix.count <= 120,
+    guard words.count >= 2, suffix.count >= 7, suffix.count <= 220,
           !suffix.contains(where: { $0.isNewline || "/@#<>{}`".contains($0) }) else { return nil }
     return suffix
   }
 
   func retained(_ text: String, fallback: String?) -> String? {
-    if text.hasPrefix(latest), let rest = Self.remaining(completion, after: text) {
+    if !latest.isEmpty, text.hasPrefix(latest), completion.hasPrefix(text), completion != text {
+      let rest = String(completion.dropFirst(text.count))
       latest = text
       return rest
     }
@@ -130,9 +141,9 @@ final class SlubSentenceRequest {
       if !text.hasSuffix(" ") { try? await Task.sleep(for: .milliseconds(100)) }
       guard !Task.isCancelled else { return }
       let session = LanguageModelSession(instructions: """
-        Continue an unfinished message as inline autocomplete. Supply only the missing end of this sentence, in the writer's voice, about four to ten words. Never answer the message or repeat the input.
+        Continue an unfinished message as inline autocomplete. Supply only the missing end of this sentence, in the writer's voice, through the final punctuation, including any clauses after a comma. Never answer the message or repeat the input.
         """)
-      let response = try? await session.respond(to: prompt, options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 22))
+      let response = try? await session.respond(to: prompt, options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 48))
       guard !Task.isCancelled, let self else { return }
       task = nil
       if let result = response?.content.trimmingCharacters(in: .whitespacesAndNewlines), !result.isEmpty,

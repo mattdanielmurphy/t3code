@@ -119,6 +119,11 @@ export function predictionHistory(entries: readonly Entry[]) {
   return history;
 }
 
+export function sentWord(value: string, history: string) {
+  const word = /(?:^|\s)([a-z]{3,24})\.?$/i.exec(value)?.[1]?.toLowerCase();
+  return word && new RegExp("\\b" + word + "\\b", "i").test(history) ? word : undefined;
+}
+
 const ranked = new Map<string, string[]>();
 const known = new Set<string>();
 const next = new Map<string, string>();
@@ -246,9 +251,9 @@ function phraseSuffix(parts: string[], history: string) {
       const fromHistory = at < history.length;
       const start = at === 0 || source[at - 1] === "\n";
       if (!fromHistory && (!start || (i > 0 && count < 4))) continue;
-      const rest = source.slice(at + prefix.length, at + prefix.length + 80);
-      const suffix = rest.match(/^(?: ?[\p{L}’'-]{1,22}(?=[ .?!,;:\n]|$)){1,14}[.?!]?/u)?.[0];
-      if (!suffix || /[:/]/.test(rest[suffix.length] ?? "")) continue;
+      const rest = source.slice(at + prefix.length, at + prefix.length + 221);
+      const suffix = rest.match(/^(?: ?[\p{L}’'-]{1,22},?(?=[ .?!;:\n]|$)){1,48}[.?!]?/u)?.[0];
+      if (!suffix || suffix.length > 220 || /[:/]/.test(rest[suffix.length] ?? "")) continue;
       if (count === 1) continue;
       const words = prefix.trimEnd().split(" ").length;
       if (words < 2) continue;

@@ -13,8 +13,33 @@ export function localSentence(app: string, home = NodeOS.homedir()) {
   const root = NodePath.join(home, ".slub/sentence-completion");
   const profile = NodePath.resolve(process.env.T3CODE_HOME || NodePath.join(home, ".slub"));
   const python = NodePath.join(root, "runtime/bin/python");
-  const model = NodePath.join(root, "model");
+  const larger = NodePath.join(root, "model-1.7b");
+  const model = NodeFS.existsSync(NodePath.join(larger, "model.safetensors"))
+    ? larger
+    : NodePath.join(root, "model");
   const helper = NodePath.join(app, "composerSentence.py");
+  const inference = lineWorker(
+    home,
+    python,
+    ["-I", helper, model, profile],
+    [helper, NodePath.join(model, "model.safetensors")],
+  );
+  const spelling = lineWorker(home, NodePath.join(app, "ComposerSpelling"), [], []);
+  return {
+    complete: inference.complete,
+    correct(word: unknown) {
+      return typeof word === "string" && /^(?:[a-z]{3,24})?$/.test(word)
+        ? spelling.complete(word)
+        : Promise.resolve("");
+    },
+    stop() {
+      spelling.stop();
+      inference.stop();
+    },
+  };
+}
+
+function lineWorker(home: string, executable: string, args: string[], files: string[]) {
   let active: Request | undefined;
   let waiting: Request | undefined;
   let current: ReturnType<typeof start> | undefined;
@@ -36,7 +61,7 @@ export function localSentence(app: string, home = NodeOS.homedir()) {
     current?.stdin.write(JSON.stringify(request.text) + "\n");
   }
   function start() {
-    const worker = NodeChildProcess.spawn(python, ["-I", helper, model, profile], {
+    const worker = NodeChildProcess.spawn(executable, args, {
       env: {
         HOME: home,
         PATH: "/usr/bin:/bin",
@@ -76,11 +101,7 @@ export function localSentence(app: string, home = NodeOS.homedir()) {
       if (typeof text !== "string" || text.length > 320 || /[\r\n]/.test(text))
         return Promise.resolve("");
       if (!current) {
-        if (
-          ![python, helper, NodePath.join(model, "model.safetensors")].every((file) =>
-            NodeFS.existsSync(file),
-          )
-        )
+        if (![executable, ...files].every((file) => NodeFS.existsSync(file)))
           return Promise.resolve("");
         current = start();
       } else if (!text) return Promise.resolve("");

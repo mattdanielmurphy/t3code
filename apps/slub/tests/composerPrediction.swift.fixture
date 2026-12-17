@@ -28,9 +28,14 @@ do {
   check(view.text == "Can you take a loo" && preview() == nil, "Stale prediction survived typing")
   view.setControlledDocumentJson(controlled("k at this?"))
   guard let next = preview() else { fatalError("Missing replacement prediction") }
-  next.sendActions(for: .touchUpInside)
+  next.accept(wordOnly: true)
+  check(view.text == "Can you take a look ", "Tab accepted too much")
+  check(preview()?.currentTitle == "at this?", "Tab lost the rest")
+  view.setControlledDocumentJson(controlled(nil))
+  check(preview()?.currentTitle == "at this?", "Native echo lost remaining words")
+  preview()?.sendActions(for: .touchUpInside)
   check(view.text == "Can you take a look at this?", "Touch did not insert the visible suffix (\(next.currentTitle ?? "nil")) into \(view.text), hidden: \(next.isHidden), attached: \(next.superview != nil)")
-  check(view.onComposerChange.payloads.count == 3, "Touch must emit one ordinary edit")
+  check(view.onComposerChange.payloads.count == 4, "Touch must emit one ordinary edit")
   check(preview() == nil, "Accepted prediction still visible")
   editor.insertText("a")
   view.setControlledDocumentJson(controlled("bc def"))
@@ -90,6 +95,24 @@ do {
   print("Composer prose, emphasis, code and final-word checks passed")
 }
 
+do {
+  for (draft, expected) in [("This is REALLY", "This is *really*"), ("This is REALLY.", "This is *really*."),
+                            ("i dont", "I don't"), ("An absoltute", "An absolute"), ("hello", "Hello")] {
+    let view = makeEditor("")
+    let editor = view.editor as! SlubPairingTextView
+    editor.resetProse(true)
+    for key in draft { editor.insertText(String(key)) }
+    if draft.hasSuffix(".") { check(view.text == expected, "Period left the word unfinished") }
+    check(view.readState()["value"] as? String == expected, "Wrong send value for \(draft): \(view.text)")
+  }
+  let view = makeEditor("")
+  let editor = view.editor as! SlubPairingTextView
+  editor.resetProse(true)
+  for key in "This is REALLY\ngood, RIGHT? it WORKS, yes. WORD.txt" { editor.insertText(String(key)) }
+  check(view.text == "This is *really*\nGood, *right*? It *works*, yes. WORD.txt", "Return or filename: \(view.text)")
+  print("Composer send, Return, punctuation and filename checks passed")
+}
+
 check(SlubSentenceRequest.remaining("Please make this work on my phone.", after: "Please make this wo") == "rk on my phone.", "Lost a matching in-flight completion")
 check(SlubSentenceRequest.remaining("Please make this work on my phone.", after: "Please make it") == nil, "Accepted a stale sentence")
 check(SlubSentenceRequest.remaining("Please make this work.", after: "Please make this wo") == nil, "Offered a single word ending")
@@ -117,4 +140,27 @@ do {
   check(view.editor.textStorage.length == 1 && view.text == source, "Image-only draft lost its reference")
   guard let chip = view.chip(at: 0) else { fatalError("Missing image pill") }
   check(chip.bounds.width > 0 && chip.bounds.width < 112, "Image pill still shows the filename or size")
+}
+
+do {
+  let view = makeEditor("An ")
+  let editor = view.editor
+  (editor as! SlubPairingTextView).resetProse(true)
+  editor.selectedRange = NSRange(location: editor.textStorage.length, length: 0)
+  for key in "absoltute " { editor.insertText(String(key)) }
+  check(view.text == "An absolute ", "Missing iOS spelling correction: \(view.text)")
+  editor.deleteBackward()
+  check(view.text == "An absoltute", "Did not revert the typo")
+  for key in " absoltute " { editor.insertText(String(key)) }
+  check(view.text == "An absoltute absoltute ", "Ignored a rejected correction")
+  editor.deleteBackward()
+  check(view.text == "An absoltute absoltute", "Reverted twice")
+  for key in " teh thsi becuase thigns" { editor.insertText(String(key)) }
+  editor.insertText(" ")
+  check(view.text.hasSuffix(" the this because things "), "Wrong iOS guesses: \(view.text)")
+  (editor as! SlubPairingTextView).literalWord = "thigns"
+  for key in "thigns " { editor.insertText(String(key)) }
+  check(view.text.hasSuffix("thigns "), "Changed the user's own word")
+  for key in "API Slub fucking fooBar foo_bar \u{60}becuase\u{60} " { editor.insertText(String(key)) }
+  check(view.text.hasSuffix("API Slub fucking fooBar foo_bar \u{60}becuase\u{60} "), "Changed protected words")
 }

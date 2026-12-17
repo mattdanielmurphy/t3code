@@ -39,6 +39,12 @@ await NodeFSP.copyFile(
   NodePath.resolve(app, "composerSentence.py"),
 );
 await NodeFSP.writeFile(NodePath.resolve(app, "composerVocabulary.txt"), vocabulary);
+NodeChildProcess.execFileSync("swiftc", [
+  NodePath.resolve(slub, "assets/ComposerSpelling.swift"),
+  "-O",
+  "-o",
+  NodePath.resolve(app, "ComposerSpelling"),
+]);
 const client = NodePath.resolve(app, "apps/server/dist/client");
 for (const [name, license] of [
   ["@echogarden/flite-wasi", "COPYING"],

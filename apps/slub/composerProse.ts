@@ -10,6 +10,12 @@ const protectedWords = new Set(
     .toLowerCase()
     .split(" "),
 );
+export const literalWords = new Set([
+  ...protectedWords,
+  ..."fuck fucking fucked fucker fuckers shit shitty bullshit damn goddamn bitch asshole crap hell piss pissed dick ass sucks slub cotypist".split(
+    " ",
+  ),
+]);
 export const emphasisWords = new Set(
   [
     ...vocabulary.split(" "),
@@ -54,7 +60,7 @@ export function insideCode(prefix: string) {
   return width !== 0;
 }
 
-export function proseEdit(line: string) {
+export function proseWord(line: string) {
   const match = /(?:^|[\s("“])([A-Za-z]+(?:['’][A-Za-z]+)?)$/u.exec(line);
   const word = match?.[1];
   if (
@@ -65,13 +71,32 @@ export function proseEdit(line: string) {
     insideCode(line)
   )
     return null;
+  return word;
+}
+
+export function spellingWord(line: string) {
+  const word = proseWord(line);
+  if (!word || !/^[A-Za-z][a-z]{2,23}$/.test(word)) return null;
+  const lower = word.toLowerCase();
+  if (literalWords.has(lower) || contractions.has(lower) || lower === "lets") return null;
+  if (word !== lower && !sentenceStart(line.slice(0, -word.length))) return null;
+  return lower;
+}
+
+function sentenceStart(prefix: string) {
+  return /(?:^|[.!?]["'’”)]*)[\s("“]*$/.test(prefix);
+}
+
+export function proseEdit(line: string, spelling?: string) {
+  const word = proseWord(line);
+  if (!word) return null;
   const lower = word.toLowerCase();
   const emphasis = word === word.toUpperCase() && emphasisWords.has(lower.replaceAll("’", "'"));
   if (!emphasis && !/^[a-z][a-z'’]*$|^[A-Z][a-z'’]+$/.test(word)) return null;
   const prefix = line.slice(0, -word.length);
-  const start = /(?:^|[.!?]["'’”)]*)[\s("“]*$/.test(prefix);
+  const start = sentenceStart(prefix);
   if (lower === "lets" && !start && !emphasis) return null;
-  let text = contractions.get(lower) ?? (emphasis ? lower : word);
+  let text = contractions.get(lower) ?? (emphasis ? lower : spelling || word);
   if (start || (!emphasis && /^[A-Z]/.test(word)) || /^i(?:['’](?:m|d|ve|ll))?$/i.test(text)) {
     text = text[0]!.toUpperCase() + text.slice(1);
   }

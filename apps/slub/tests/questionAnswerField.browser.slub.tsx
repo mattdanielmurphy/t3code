@@ -200,6 +200,9 @@ it("offers the composer's inline prediction and typing fixes in the answer", asy
   expect(prediction()?.dataset.slubPrediction).toBe(" at this?");
   expect(answerText()).toBe("Can you take a look");
   await userEvent.keyboard("{Tab}");
+  expect(answerText()).toBe("Can you take a look at ");
+  expect(prediction()?.dataset.slubPrediction).toBe("this?");
+  await userEvent.keyboard("{Tab}");
   expect(answerText()).toBe("Can you take a look at this?");
   expect(prediction()).toBeNull();
   await expect.element(answer).toHaveFocus();

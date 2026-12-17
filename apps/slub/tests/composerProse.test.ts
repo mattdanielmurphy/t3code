@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { insideCode, proseEdit } from "../composerProse";
+import { insideCode, proseEdit, spellingWord } from "../composerProse";
 
 it("uses sentence case and missing apostrophes for ordinary prose", () => {
   for (const [line, expected] of [
@@ -16,6 +16,23 @@ it("uses sentence case and missing apostrophes for ordinary prose", () => {
     ["I wouldnt", "wouldn't"],
   ] as const)
     expect(proseEdit(line)?.text, line).toBe(expected);
+});
+
+it("limits spelling to ordinary typed words", () => {
+  expect(spellingWord("An absoltute")).toBe("absoltute");
+  expect(proseEdit("absoltute", "absolute")?.text).toBe("Absolute");
+  for (const line of [
+    "git checkout absoltute",
+    "/send absoltute",
+    "An `absoltute",
+    "Try FooBar",
+    "API",
+    "He said fucking",
+    "use foo_bar",
+    "Test Slub",
+  ]) {
+    expect(spellingWord(line), line).toBeNull();
+  }
 });
 
 it("italicizes ordinary words but leaves initialisms, code and ambiguous forms intact", () => {

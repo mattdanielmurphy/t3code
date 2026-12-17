@@ -20,8 +20,33 @@ class SlubPairingTextView: UITextView {
   private static let sentence = try! NSRegularExpression(pattern: #"(?:^|[.!?]["'’”)]*)[\s("“]*$"#)
   private var proseEnabled = false
   private var typedEnd: Int?
+  private static let checker = UITextChecker()
+  private static var rejected = Set<String>()
+  private var correction: (start: Int, original: String, inserted: String)?
+  var literalWord: String?
+
+  private func spelling(_ word: String) -> String? {
+    guard (3...24).contains(word.count), word.allSatisfy({ $0.isASCII && $0.isLetter }),
+          !literalWords.contains(word[...]),
+          word != literalWord, !UITextChecker.hasLearnedWord(word) else { return nil }
+    let range = NSRange(location: 0, length: word.utf16.count)
+    guard Self.checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0, wrap: false, language: "en_US") == range,
+          let guess = Self.checker.guesses(forWordRange: range, in: word, language: "en_US")?.first,
+          guess.allSatisfy({ $0.isASCII && $0.isLowercase }) else { return nil }
+    // UIKit supplies ranked guesses without a confidence score. Limit them to
+    // one insertion, deletion, substitution or adjacent transposition.
+    let common = word.commonPrefix(with: guess).count
+    let a = word.dropFirst(common)
+    let b = guess.dropFirst(common)
+    if a.dropFirst() == b || b.dropFirst() == a || a.dropFirst() == b.dropFirst() ||
+       (a.prefix(2).elementsEqual(b.prefix(2).reversed()) && a.dropFirst(2) == b.dropFirst(2)) {
+      return guess
+    }
+    return nil
+  }
 
   func resetProse(_ enabled: Bool) {
+    correction = nil
     proseEnabled = enabled
     typedEnd = nil
   }
@@ -41,19 +66,23 @@ class SlubPairingTextView: UITextView {
     let word = source.substring(with: range)
     let lower = word.lowercased()
     let normalized = lower.replacingOccurrences(of: "’", with: "'")
+    guard !Self.rejected.contains(lower) else { return false }
     let emphasis = word == word.uppercased() && emphasisWords.contains(normalized[...])
     guard emphasis || (word.dropFirst() == lower.dropFirst() && (word.count > 1 || word == lower)) else { return false }
     let prefix = NSRange(location: line.location, length: range.location - line.location)
     let start = Self.sentence.firstMatch(in: source as String, range: prefix) != nil
     if lower == "lets" && !start && !emphasis { return false }
-    var replacement = contractions[lower] ?? (emphasis ? lower : word)
+    let corrected = !emphasis && (word == lower || start) && contractions[lower] == nil ? spelling(lower) : nil
+    var replacement = contractions[lower] ?? corrected ?? (emphasis ? lower : word)
     if start || (!emphasis && word.first?.isUppercase == true) || ["i", "i'm", "i'd", "i'll", "i've"].contains(normalized) {
       replacement = replacement.prefix(1).uppercased() + replacement.dropFirst()
     }
     guard emphasis || replacement != word else { return false }
     typedEnd = nil
     selectedRange = NSRange(location: range.location, length: end - range.location)
-    super.insertText((emphasis ? "*\(replacement)*" : replacement) + period + boundary)
+    let inserted = (emphasis ? "*\(replacement)*" : replacement) + period + boundary
+    super.insertText(inserted)
+    correction = (range.location, word + period, inserted)
     return true
   }
 
@@ -67,8 +96,18 @@ class SlubPairingTextView: UITextView {
 
   // Slub Keyboard sends both delimiters in a single insertText, then moves the caret itself.
   override func insertText(_ text: String) {
+    let last = correction
+    correction = nil
     let direct = proseEnabled && canPair && selectedRange.length == 0 && text.utf16.count == 1
-    if direct && " ,!?;:\n".contains(text) && finishWord(text) { return }
+    // A letter after a period makes this a file name or domain.
+    if direct, let last, last.inserted.hasSuffix("."), text.range(of: "^[A-Za-z0-9_-]$", options: .regularExpression) != nil,
+       selectedRange.location == textStorage.length, textStorage.length == last.start + last.inserted.utf16.count,
+       textStorage.string.hasSuffix(last.inserted) {
+      selectedRange = NSRange(location: last.start, length: textStorage.length - last.start)
+      super.insertText(last.original + "." + text)
+      return
+    }
+    if direct && " .,!?;:\n".contains(text) && finishWord(text) { return }
     let continuesWord = text.first?.isLetter == true || (text == "." && typedEnd == selectedRange.location)
     typedEnd = direct && continuesWord ? selectedRange.location + 1 : nil
     guard text.utf16.count == 1, Self.pairs[text] != nil || Self.closers.contains(text), canPair else {
@@ -116,6 +155,15 @@ class SlubPairingTextView: UITextView {
   override func deleteBackward() {
     typedEnd = nil
     let offset = selectedRange.location
+    let last = correction
+    correction = nil
+    if let last, canPair, selectedRange.length == 0, offset == textStorage.length,
+       offset == last.start + last.inserted.utf16.count, textStorage.string.hasSuffix(last.inserted) {
+      Self.rejected.insert(last.original.trimmingCharacters(in: .punctuationCharacters).lowercased())
+      selectedRange = NSRange(location: last.start, length: offset - last.start)
+      super.insertText(last.original)
+      return
+    }
     guard canPair, selectedRange.length == 0, offset > 0, offset < textStorage.length else {
       super.deleteBackward()
       return

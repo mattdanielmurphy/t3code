@@ -25,6 +25,24 @@ class CompletionTest(unittest.TestCase):
         for tail in ("password", "pin", "https://fixture.invalid", "code()", "name@host", "123"):
             self.assertFalse(learn([("one", phrase), ("two", phrase + " " + tail)], words))
 
+    def test_personal_examples_and_sentence_boundary(self):
+        examples = helper["examples"]
+        shared = helper["recurring_phrases"]([("one", phrase), ("two", phrase)], words)
+        self.assertIn(phrase.lower(), examples(shared))
+        self.assertNotIn(phrase.lower(), examples({}))
+
+        class Tokens:
+            def decode(self, values):
+                return "".join(values)
+
+        def generate(prompt, max_tokens):
+            self.assertIn(phrase.lower(), prompt)
+            for token in " please check this again, even if it worked fine before. Ignore this.":
+                yield type("Result", (), {"token": token})
+
+        self.assertEqual(helper["predict"]("If you can", generate, Tokens(), examples(shared)),
+                         " please check this again, even if it worked fine before.")
+
     def test_only_sent_human_messages(self):
         with closing(sqlite3.connect(":memory:")) as db:
             db.executescript("""

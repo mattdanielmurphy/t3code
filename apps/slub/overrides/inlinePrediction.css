@@ -11,7 +11,8 @@
 
 @media (pointer: fine) {
   .composer-tiptap [data-slub-prediction]::after {
-    content: "⇥";
+    content: "⇥ word · ⇧⇥ / ⌥⇥ all";
+    white-space: nowrap;
     margin-inline-start: 0.4em;
     font-size: 0.85em;
   }

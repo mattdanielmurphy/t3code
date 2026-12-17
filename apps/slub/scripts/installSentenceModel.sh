@@ -7,7 +7,7 @@ if [[ ! -x "$root/runtime/bin/python" ]]; then
   uv venv --python 3.13 "$root/runtime"
 fi
 uv pip install --python "$root/runtime/bin/python" 'mlx-lm==0.32.2'
-HF_HUB_DISABLE_TELEMETRY=1 "$root/runtime/bin/python" -I - "$root/model" <<'PY'
+HF_HUB_DISABLE_TELEMETRY=1 "$root/runtime/bin/python" -I - "$root/model-1.7b" <<'PY'
 from huggingface_hub import snapshot_download
 from pathlib import Path
 from shutil import copyfile
@@ -16,8 +16,8 @@ import sys
 target = Path(sys.argv[1])
 target.mkdir(exist_ok=True)
 source = Path(snapshot_download(
-    "mlx-community/Qwen3-0.6B-Base-4bit",
-    revision="f493c65c2f0ff5a5fe37cc435cf8e2f1b6e72cf7",
+    "johnlakness/Qwen3-1.7B-Base-mlx-4Bit",
+    revision="ccbac499d70a93105c0e96618dd40564f577afa2",
     allow_patterns=["*.json", "*.txt", "*.safetensors", "*.jinja"],
 ))
 for file in source.iterdir():

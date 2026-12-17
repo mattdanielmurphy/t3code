@@ -1,5 +1,10 @@
 import { expect, it } from "vite-plus/test";
-import { inlinePrediction, predictionHistory, unfinishedCompletion } from "../inlinePrediction";
+import {
+  inlinePrediction,
+  predictionHistory,
+  sentWord,
+  unfinishedCompletion,
+} from "../inlinePrediction";
 
 it("finishes sentences from the caret, including after a partial word", () => {
   expect(inlinePrediction("Can you take a lo")).toBe("ok at this?");
@@ -104,4 +109,11 @@ it("finishes a new sentence from an earlier human message, including the punctua
   const history = "Could you make the sidebar stick to the top when I scroll?";
   const draft = "Could you make the sidebar st";
   expect(inlinePrediction(draft, history)).toBe("ick to the top when I scroll?");
+  const longer =
+    "Could you make the sidebar stay open while I type, even when I move the cursor to the other side of the screen and back again?";
+  expect(inlinePrediction("Could you make the sidebar stay", longer)).toBe(
+    longer.slice("Could you make the sidebar stay".length),
+  );
+  expect(sentWord("The Slubbit.", "I use Slubbit")).toBe("slubbit");
+  expect(sentWord("An absoltute", "absolute")).toBeUndefined();
 });

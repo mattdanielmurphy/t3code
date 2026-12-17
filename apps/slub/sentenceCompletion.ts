@@ -13,7 +13,10 @@ type OnDeviceModel = {
 
 declare global {
   interface Window {
-    slubSentence?: { complete(text: string): Promise<string> };
+    slubSentence?: {
+      correct?(word: string): Promise<string>;
+      complete(text: string): Promise<string>;
+    };
   }
 }
 
@@ -28,7 +31,7 @@ export function sentencePrompt(value: string) {
 
 export function remainingSentence(prompt: string, completion: string, typed: string) {
   const suffix = completion.split(/[\r\n]/, 1)[0]!.trimEnd();
-  if (!suffix || suffix.length > 124 || /[/\\@#<>{}`]|https?:|\w{25}/i.test(suffix)) return null;
+  if (!suffix || suffix.length > 220 || /[/\\@#<>{}`]|https?:|\w{25}/i.test(suffix)) return null;
   const full = prompt + suffix;
   if (!typed.startsWith(prompt) || !full.toLowerCase().startsWith(typed.toLowerCase())) return null;
   const rest = full.slice(typed.length);
@@ -45,7 +48,7 @@ async function browserCompletion(text: string, model: OnDeviceModel) {
         {
           role: "user",
           content:
-            "Complete my unfinished message in my voice. Finish the current sentence in 4 to 10 words. Do not answer it or start another sentence.",
+            "Complete my unfinished message in my voice. Finish the entire current sentence, including any clauses after a comma. Do not answer it or start another sentence.",
         },
         { role: "assistant", content: text, prefix: true },
       ],

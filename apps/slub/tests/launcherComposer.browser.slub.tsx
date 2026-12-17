@@ -111,6 +111,8 @@ it("keeps the launcher's draft and sends to the same Auto intake as an in-app ne
     expect(editor.element().querySelector("[data-slub-prediction]")).toBeNull();
     await expect.element(editor).toHaveFocus();
     await userEvent.keyboard("o{Tab}");
+    expect(editor.element().textContent).toBe("Please let me know ");
+    await userEvent.keyboard("{Shift>}{Tab}{/Shift}");
     expect(editor.element().textContent).toBe("Please let me know when it's done.");
     await userEvent.keyboard("{Meta>}a{/Meta}{Backspace}");
     // No click before typing. The first character and newline go into the real editor.

@@ -108,7 +108,7 @@
         },
         {
           "before": "export interface ComposerEditorProps {",
-          "after": "export interface ComposerEditorProps {\n  readonly predictionScope?: string;\n  readonly prediction?: string | null;"
+          "after": "export interface ComposerEditorProps {\n  readonly predictionScope?: string;\n  readonly literalWord?: string | undefined;\n  readonly prediction?: string | null;"
         }
       ]
     },
@@ -286,7 +286,7 @@
         },
         {
           "before": "    isNativeEcho,\n    resetGeneration,",
-          "after": "    isNativeEcho,\n    predictionScope: props.predictionScope,\n    prediction: isNativeEcho ? props.prediction : null,\n    resetGeneration,"
+          "after": "    isNativeEcho,\n    predictionScope: props.predictionScope,\n    literalWord: props.literalWord,\n    prediction: isNativeEcho ? props.prediction : null,\n    resetGeneration,"
         },
         {
           "before": "          label:\n            token.type === \"skill\"",
@@ -5813,7 +5813,7 @@
         },
         {
           "before": "handler(event.key, event) || dispatchLauncherEditorEscape(event);",
-          "after": "handler(event.key, event) || predictionKey(view, event) || dispatchLauncherEditorEscape(event);"
+          "after": "predictionKey(view, event) || handler(event.key, event) || dispatchLauncherEditorEscape(event);"
         }
       ]
     },
@@ -6449,7 +6449,7 @@
         },
         {
           "before": "import * as Electron from \"electron\";",
-          "after": "import * as Electron from \"electron\";\nimport { localSentence } from \"../../slub/localSentence\";\nconst sentences = localSentence(Electron.app.getAppPath());\nElectron.app.once(\"will-quit\", sentences.stop);\nElectron.ipcMain.handle(\"slub:sentence\", (event, text: unknown) => {\n  const frame = event.senderFrame;\n  if (!frame || event.sender.mainFrame !== frame || !/^t3code:\\/\\/(?:app|alpha)\\//.test(frame.url)) return \"\";\n  return sentences.complete(text);\n});"
+          "after": "import * as Electron from \"electron\";\nimport { localSentence } from \"../../slub/localSentence\";\nconst sentences = localSentence(Electron.app.getAppPath());\nElectron.app.once(\"will-quit\", sentences.stop);\nElectron.ipcMain.handle(\"slub:sentence\", (event, text: unknown, spelling?: boolean) => {\n  const frame = event.senderFrame;\n  if (!frame || event.sender.mainFrame !== frame || !/^t3code:\\/\\/(?:app|alpha)\\//.test(frame.url)) return \"\";\n  return spelling ? sentences.correct(text) : sentences.complete(text);\n});"
         }
       ]
     },
@@ -6468,7 +6468,7 @@
         },
         {
           "before": "contextBridge.exposeInMainWorld(\"desktopBridge\", {",
-          "after": "if (process.platform === \"darwin\") {\n  contextBridge.exposeInMainWorld(\"slubSentence\", {\n    complete: (text: string) => ipcRenderer.invoke(\"slub:sentence\", text),\n  });\n}\n\ncontextBridge.exposeInMainWorld(\"desktopBridge\", {"
+          "after": "if (process.platform === \"darwin\") {\n  contextBridge.exposeInMainWorld(\"slubSentence\", {\n    complete: (text: string) => ipcRenderer.invoke(\"slub:sentence\", text),\n    correct: (word: string) => ipcRenderer.invoke(\"slub:sentence\", word, true),\n  });\n}\n\ncontextBridge.exposeInMainWorld(\"desktopBridge\", {"
         }
       ]
     },
@@ -7322,7 +7322,7 @@
         },
         {
           "before": "export interface ThreadComposerProps {",
-          "after": "import { inlinePrediction, predictionHistory, unfinishedCompletion } from \"../../slub/inlinePrediction\";\n\nexport interface ThreadComposerProps {\n  readonly predictionEntries?: readonly import(\"../../lib/threadActivity\").ThreadFeedEntry[];"
+          "after": "import { inlinePrediction, predictionHistory, sentWord, unfinishedCompletion } from \"../../slub/inlinePrediction\";\n\nexport interface ThreadComposerProps {\n  readonly predictionEntries?: readonly import(\"../../lib/threadActivity\").ThreadFeedEntry[];"
         },
         {
           "before": "    text: draftMessage,\n    attachments: draftAttachments,",
@@ -7330,7 +7330,7 @@
         },
         {
           "before": "                  value={draftMessage}",
-          "after": "                  value={draftMessage}\n                  {...(Platform.OS === \"ios\" ? {\n                    predictionScope: composerDraftKey,\n                    prediction: !isFocused || isSubmissionLocked || props.hidden || composerMenu.trigger || isVoiceInputPresented\n                      ? null\n                      : inlinePrediction(draftMessage, freshContext ? \"\" : predictionHistory(props.predictionEntries ?? [])),\n                  } : {})}"
+          "after": "                  value={draftMessage}\n                  {...(Platform.OS === \"ios\" ? {\n                    predictionScope: composerDraftKey,\n                    literalWord: freshContext ? undefined : sentWord(draftMessage, predictionHistory(props.predictionEntries ?? [])),\n                    prediction: !isFocused || isSubmissionLocked || props.hidden || composerMenu.trigger || isVoiceInputPresented\n                      ? null\n                      : inlinePrediction(draftMessage, freshContext ? \"\" : predictionHistory(props.predictionEntries ?? [])),\n                  } : {})}"
         },
         {
           "before": "  const [isFocused, setIsFocused] = useState(false);",
@@ -7671,15 +7671,15 @@
         },
         {
           "before": "  let isNativeEcho: Bool",
-          "after": "  let isNativeEcho: Bool\n  let predictionScope: String?\n  let prediction: String?"
+          "after": "  let isNativeEcho: Bool\n  let literalWord: String?\n  let predictionScope: String?\n  let prediction: String?"
         },
         {
           "before": "  var enterBehavior: ComposerEnterBehavior = .send",
-          "after": "  var onDismissPrediction: (() -> Void)?\n  var prediction: SlubComposerPrediction? {\n    didSet { oldValue?.removeFromSuperview() }\n  }\n\n  override func layoutSubviews() {\n    super.layoutSubviews()\n    prediction?.position()\n  }\n\n  @objc private func acceptPrediction() { prediction?.accept() }\n  @objc private func dismissPrediction() { prediction = nil; onDismissPrediction?() }\n\n  var enterBehavior: ComposerEnterBehavior = .send"
+          "after": "  var onDismissPrediction: (() -> Void)?\n  var prediction: SlubComposerPrediction? {\n    didSet { oldValue?.removeFromSuperview() }\n  }\n\n  override func layoutSubviews() {\n    super.layoutSubviews()\n    prediction?.position()\n  }\n\n  @objc private func acceptPrediction() { prediction?.accept() }\n  @objc func acceptPredictionWord() { prediction?.accept(wordOnly: true) }\n  @objc private func dismissPrediction() { prediction = nil; onDismissPrediction?() }\n\n  var enterBehavior: ComposerEnterBehavior = .send"
         },
         {
           "before": "    guard !isReadOnly, markedTextRange == nil else { return commands }",
-          "after": "    guard !isReadOnly, markedTextRange == nil else { return commands }\n    if prediction?.isHidden == false {\n      for (input, action) in [(\"\\t\", #selector(acceptPrediction)), (UIKeyCommand.inputEscape, #selector(dismissPrediction))] {\n        let key = UIKeyCommand(input: input, modifierFlags: [], action: action)\n        key.wantsPriorityOverSystemBehavior = true\n        commands.append(key)\n      }\n    }"
+          "after": "    guard !isReadOnly, markedTextRange == nil else { return commands }\n    if prediction?.isHidden == false {\n      for (input, flags, action) in [(\"\\t\", UIKeyModifierFlags(), #selector(acceptPredictionWord)), (\"\\t\", .shift, #selector(acceptPrediction)), (\"\\t\", .alternate, #selector(acceptPrediction)), (UIKeyCommand.inputEscape, UIKeyModifierFlags(), #selector(dismissPrediction))] {\n        let key = UIKeyCommand(input: input, modifierFlags: flags, action: action)\n        key.wantsPriorityOverSystemBehavior = true\n        commands.append(key)\n      }\n    }"
         },
         {
           "before": "  private var hasControlledDocument = false",
@@ -7687,7 +7687,7 @@
         },
         {
           "before": "    hasControlledDocument = true",
-          "after": "    textView.prediction = nil\n    if predictionScope != document.predictionScope || isReset || !document.isNativeEcho {\n      predictionRevision = nil\n      textView.onDismissPrediction = { [weak self] in self?.predictionRevision = nil }\n      textView.resetProse(document.predictionScope != nil)\n    }\n    if #available(iOS 17.0, macCatalyst 17.0, *), predictionScope != document.predictionScope {\n      textView.inlinePredictionType = document.predictionScope == nil ? .default : .no\n    }\n    predictionScope = document.predictionScope\n    hasControlledDocument = true"
+          "after": "    textView.prediction = nil\n    if predictionScope != document.predictionScope || isReset || !document.isNativeEcho {\n      predictionRevision = nil\n      textView.onDismissPrediction = { [weak self] in self?.predictionRevision = nil }\n      textView.resetProse(document.predictionScope != nil)\n    }\n    if #available(iOS 17.0, macCatalyst 17.0, *), predictionScope != document.predictionScope {\n      textView.inlinePredictionType = document.predictionScope == nil ? .default : .no\n    }\n    textView.literalWord = document.literalWord\n    predictionScope = document.predictionScope\n    hasControlledDocument = true"
         },
         {
           "before": "    if tokensMatchCurrentValue() {\n      tokensNeedRebuild = false",
@@ -7714,12 +7714,16 @@
           "after": "    textView.prediction = nil\n    predictionRevision = nil\n    textView.isReadOnly = readOnly"
         },
         {
+          "before": "    textView.onSubmit = { [weak self] alternate in",
+          "after": "    textView.onSubmit = { [weak self] alternate in\n      self?.textView.finishWord(\"\")"
+        },
+        {
           "before": "  func readState() -> [String: Any] {\n    let selection = sourceSelection()",
           "after": "  func readState() -> [String: Any] {\n    textView.finishWord(\"\")\n    let selection = sourceSelection()"
         },
         {
           "before": "  private func emitTextChange() {",
-          "after": "  private func showSentence(_ suffix: String) {\n    guard predictionRevision == nativeEventCount, !isReadOnly, textView.isEditable,\n          textView.markedTextRange == nil, value.utf16.count + suffix.utf16.count <= textView.maxInputChars else { return }\n    textView.prediction = SlubComposerPrediction(suffix, in: textView, color: placeholderLabel.textColor)\n    emitContentSizeIfNeeded()\n  }\n\n  private func emitTextChange() {"
+          "after": "  private func showSentence(_ suffix: String) {\n    guard predictionRevision == nativeEventCount, !isReadOnly, textView.isEditable,\n          textView.markedTextRange == nil, value.utf16.count + suffix.utf16.count <= textView.maxInputChars else { return }\n    textView.prediction = SlubComposerPrediction(suffix, in: textView, color: placeholderLabel.textColor)\n    textView.prediction?.onRemainder = { [weak self] rest in\n      guard let self else { return }\n      self.predictionRevision = self.nativeEventCount\n      self.sentenceRequest.cancel()\n      _ = self.sentenceRequest.retained(self.value, fallback: rest)\n      self.showSentence(rest)\n    }\n    emitContentSizeIfNeeded()\n  }\n\n  private func emitTextChange() {"
         },
         {
           "before": "    let measuredHeight = min(lineHeight * 4, fittedHeight)",

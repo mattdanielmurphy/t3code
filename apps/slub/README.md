@@ -210,17 +210,21 @@ The status and Trash folders are placed beside that data directory. The optional
 
 ## Sentence completion
 
-Tab or a tap inserts the suggestion. Escape dismisses it. The composer uses the
+Tab accepts the next word, including trailing punctuation and space. Shift-Tab,
+Option-Tab or a tap takes the whole suggestion. Escape dismisses it. Mac and
+iPhone check spelling locally as you finish each word. Backspace immediately
+restores your spelling and skips that correction for the session. A letter
+after a period restores the original file name. The composer uses the
 open thread and can also run a local model. On Apple silicon, run
 `bash apps/slub/scripts/installSentenceModel.sh` once to download the runtime and
-model. After setup, completion works offline.
+[1.7B model](https://huggingface.co/johnlakness/Qwen3-1.7B-Base-mlx-4Bit). After setup, completion works offline. Existing 0.6B installations work until upgraded.
 
 To let this Mac reuse common phrasing, create an empty file named
 `~/.slub/sentence-completion/learn-from-sent`. Move it to the Trash to turn
 learning off and clear the in-memory matches on the next request. This is off
 by default. The desktop helper uses read-only access to the local Slub history.
 It checks up to 5,000 recent user messages, keeps only common English phrases
-seen in at least two projects, and refreshes after ten minutes of use. It
+seen in at least two projects, and refreshes after ten minutes of use. Those phrases also provide examples to the local model. It
 doesn't train the model, save an extra copy of messages or sync a profile.
 
 ## Dictation and shortcuts

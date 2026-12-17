@@ -7,11 +7,10 @@ import time
 from contextlib import closing
 from pathlib import Path
 
-prefix = """A list of short messages I wrote to the developer of the Mac and iPhone app. One natural sentence per line.
-- I was wondering why it takes so long to load.
-- Could you show me how that would look?
-- That's exactly what I meant, thanks.
-- I just tried it and it worked perfectly.
+prefix = """My messages to a developer, one complete sentence per line:
+- I want to be able to see what you're doing without having to open a second window.
+- Is there a way to make this work the same way on my phone as it does on my Mac?
+- I just tried it again and I still have to click twice before anything happens.
 - """
 
 
@@ -93,14 +92,26 @@ class PersonalPhrases:
         return learned_start(prompt, self.phrases) if prompt else ""
 
 
-def predict(prompt, generate, tokenizer):
+def examples(phrases):
+    # These are often fragments. Separate them from the longer sentence
+    # examples so the model doesn't learn to stop after a few words.
+    lines = []
+    for phrase in sorted(phrases, key=lambda p: -len(p.split())):
+        if any(phrase in line for line in lines):
+            continue
+        lines.append(phrase)
+        if len(lines) == 6:
+            break
+    personal = "Phrases I often use in my messages:\n- " + "\n- ".join(lines) + "\n\n" if lines else ""
+    return personal + prefix
+
+
+def predict(prompt, generate, tokenizer, context):
     tokens = []
-    for result in generate(prompt=prefix + prompt, max_tokens=19):
+    for result in generate(prompt=context + prompt, max_tokens=48):
         tokens.append(result.token)
         suffix = tokenizer.decode(tokens)
         end = re.search(r"[.!?](?=\s|$)|[\r\n]", suffix)
-        if suffix.endswith(",") and len(suffix.split()) >= 4:
-            return suffix[:-1]
         if end:
             return suffix[:end.end()].rstrip()
     return ""
@@ -113,12 +124,17 @@ def main(model_path, profile):
     personal = PersonalPhrases(profile / "sentence-completion", Path(__file__).with_name("composerVocabulary.txt"))
     model, tokenizer = load(model_path)
     generate = partial(stream_generate, model, tokenizer)
+    context = prefix
+    refreshed = None
     for line in sys.stdin:
         try:
             prompt = json.loads(line)
             completion = personal.start(prompt)
+            if refreshed != personal.refresh_at:
+                context = examples(personal.phrases)
+                refreshed = personal.refresh_at
             if prompt and not completion.endswith((".", "!", "?")):
-                completion += predict(prompt + completion, generate, tokenizer)
+                completion += predict(prompt + completion, generate, tokenizer, context)
         except Exception:
             completion = ""
         print(json.dumps(completion), flush=True)

@@ -92,11 +92,18 @@ it("dismisses, accepts with Tab, and undoes the suffix separately", async () => 
   expect(prediction()).toBeNull();
   await userEvent.keyboard("o");
   expect(prediction()?.dataset.slubPrediction).toBe("k at this?");
+  expect(prediction()?.getAttribute("aria-keyshortcuts")).toBe("Tab Shift+Tab Alt+Tab");
+  await userEvent.keyboard("{Tab}");
+  expect(editor.element().textContent).toBe("Can you take a look ");
+  expect(prediction()?.dataset.slubPrediction).toBe("at this?");
+  await userEvent.keyboard("{Tab}");
+  expect(editor.element().textContent).toBe("Can you take a look at ");
+  expect(prediction()?.dataset.slubPrediction).toBe("this?");
   await userEvent.keyboard("{Tab}");
   expect(editor.element().textContent).toBe("Can you take a look at this?");
   expect(prediction()).toBeNull();
   await userEvent.keyboard("{Meta>}z{/Meta}");
-  expect(editor.element().textContent).toBe("Can you take a loo");
+  expect(editor.element().textContent).toBe("Can you take a look at ");
 });
 
 it("drops stale hints on movement and accepts the visible suffix by touch", async () => {
@@ -179,6 +186,89 @@ it("corrects typed prose, keeps technical words literal and sends Markdown empha
     .toBe("I'm sure I don't need the API. That's *really* good! `dont NEED` and I can't");
 });
 
+it("reverts a finished spelling once and remembers the rejection", async () => {
+  const correct = vi.fn(async (word: string) => (word === "absoltute" ? "absolute" : ""));
+  vi.stubGlobal("slubSentence", { complete: async () => "", correct });
+  try {
+    const { app, environment } = await openIdleThread("spelling");
+    await using _app = app;
+    using _environment = environment;
+    await userEvent.click(editor);
+    await userEvent.keyboard("An absoltute ");
+    await expect.poll(() => editor.element().textContent).toBe("An absolute ");
+    await userEvent.keyboard("{Backspace}");
+    expect(editor.element().textContent).toBe("An absoltute");
+    await userEvent.keyboard(" absoltute ");
+    expect(editor.element().textContent).toBe("An absoltute absoltute ");
+    await userEvent.keyboard("{Backspace}");
+    expect(editor.element().textContent).toBe("An absoltute absoltute");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it.each([
+  ["plain", "{Enter}", ""],
+  ["command", "{Meta>}{Enter}{/Meta}", ""],
+  ["control", "{Control>}{Enter}{/Control}", ""],
+  ["period", "{Enter}", "."],
+  ["button", "click", ""],
+  ["period-button", "click", "."],
+])("finishes the last word before sending via %s", async (name, keys, period) => {
+  const { app, environment } = await openIdleThread("final-" + name);
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard("thats REALLY" + period);
+  if (period) expect(editor.element().textContent).not.toContain("REALLY");
+  if (keys === "click") {
+    await userEvent.click(
+      editor.element().closest("form")!.querySelector<HTMLButtonElement>('button[type="submit"]')!,
+    );
+  } else await userEvent.keyboard(keys);
+  await expect
+    .poll(() => sentMessages()[0]?.text, { timeout: 15000 })
+    .toBe("That's *really*" + period);
+});
+
+it("finishes emphasis before a hard break, punctuation and final submission", async () => {
+  const { app, environment } = await openIdleThread("final-break");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard(
+    "This is REALLY{Shift>}{Enter}{/Shift}good, RIGHT? i dont. This is GOOD.{Shift>}{Enter}{/Shift}it WORKS, yes{Enter}",
+  );
+  await expect
+    .poll(() => sentMessages()[0]?.text)
+    .toBe("This is *really*\nGood, *right*? I don't. This is *good*.\nIt *works*, yes");
+});
+
+it("finishes a last typo when Enter overtakes the system correction", async () => {
+  const pending = Promise.withResolvers<string>();
+  vi.stubGlobal("slubSentence", {
+    complete: async () => "",
+    correct: (word: string) => (word === "thigns" ? pending.promise : Promise.resolve("")),
+  });
+  try {
+    const { app, environment } = await openIdleThread("spelling-final");
+    await using _app = app;
+    using _environment = environment;
+    await userEvent.click(editor);
+    await userEvent.keyboard("i need those thigns");
+    editor
+      .element()
+      .dispatchEvent(
+        new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }),
+      );
+    pending.resolve("things");
+    await expect.poll(() => sentMessages()[0]?.text).toBe("I need those things");
+    expect(sentMessages()).toHaveLength(1);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("undoes only the typed correction and allows the original spelling", async () => {
   const { app, environment } = await openIdleThread("prediction-undo-prose");
   await using _app = app;
@@ -197,7 +287,9 @@ it("leaves file names and commands alone and finishes a word on click", async ()
   await using _app = app;
   using _environment = environment;
   await userEvent.click(editor);
-  await userEvent.keyboard("git status{Shift>}{Enter}{/Shift}foo.ts is REALLY good. wasnt");
+  await userEvent.keyboard(
+    "git status{Shift>}{Enter}{/Shift}foo.ts WORD.txt is REALLY good. wasnt",
+  );
   const button = editor
     .element()
     .closest("form")!
@@ -205,7 +297,7 @@ it("leaves file names and commands alone and finishes a word on click", async ()
   await userEvent.click(button);
   await expect
     .poll(() => sentMessages()[0]?.text)
-    .toBe("git status\nfoo.ts is *really* good. Wasn't");
+    .toBe("git status\nfoo.ts WORD.txt is *really* good. Wasn't");
 });
 
 it("keeps a local sentence ahead of typing and ignores results after dismissal", async () => {
@@ -229,7 +321,7 @@ it("keeps a local sentence ahead of typing and ignores results after dismissal",
     await expect
       .poll(() => prediction()?.dataset.slubPrediction)
       .toBe(" the second display, keep it centered.");
-    await userEvent.keyboard(" the{Tab}");
+    await userEvent.keyboard(" the{Shift>}{Tab}{/Shift}");
     expect(editor.element().textContent).toBe(
       "When the window moves to the second display, keep it centered.",
     );
@@ -260,6 +352,6 @@ it("keeps the same sentence as a fast typist crosses the space after 'I want to'
   }
   const typed = editor.element().textContent;
   expect(typed).toMatch(/I want to be $/);
-  await userEvent.keyboard("{Tab}");
+  await userEvent.keyboard("{Alt>}{Tab}{/Alt}");
   expect(editor.element().textContent).toBe(typed + suffix!.slice(4));
 });
