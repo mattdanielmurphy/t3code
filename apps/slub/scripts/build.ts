@@ -33,6 +33,10 @@ await NodeFSP.cp(
   NodePath.resolve(app, "apps/desktop/resources/icon.png"),
 );
 
+await NodeFSP.copyFile(
+  NodePath.resolve(slub, "assets/composerSentence.py"),
+  NodePath.resolve(app, "composerSentence.py"),
+);
 const client = NodePath.resolve(app, "apps/server/dist/client");
 for (const [name, license] of [
   ["@echogarden/flite-wasi", "COPYING"],

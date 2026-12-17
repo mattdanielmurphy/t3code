@@ -52,7 +52,8 @@ do {
   let hint = SlubComposerPrediction("let me know when you're done.", in: editor, color: .placeholderText)
   guard let text = hint.currentTitle, !text.isEmpty else { fatalError("No hint in the space available") }
   check(hint.frame.maxX <= editor.bounds.maxX, "Hint runs out of bounds")
-  check(text != "let me know when you're done.", "Narrow layout should fit whole words")
+  check(text == "let me know when you're done." && hint.extraHeight > 0, "Narrow layout lost the sentence")
+  check(hint.frame.minY >= editor.caretRect(for: editor.endOfDocument).maxY, "Wrapped hint overlaps typing")
   let point = CGPoint(x: hint.frame.midX, y: hint.frame.midY)
   check(editor.hitTest(point, with: nil) === hint, "Prediction cannot receive a tap")
   hint.sendActions(for: .touchUpInside)
@@ -64,3 +65,31 @@ do {
   check(editor.markedTextRange != nil && view.text == before, "A tap replaced marked text")
   print("Composer narrow touch and marked text checks passed")
 }
+
+do {
+  let view = makeEditor("")
+  let editor = view.editor
+  var payload = try! JSONSerialization.jsonObject(with: Data(document("", revision: 0).utf8)) as! [String: Any]
+  payload["predictionScope"] = "typing"
+  view.setControlledDocumentJson(String(decoding: try! JSONSerialization.data(withJSONObject: payload), as: UTF8.self))
+  for key in "im sure i dont need the API. thats REALLY good! `dont NEED` and i cant" {
+    editor.insertText(String(key))
+  }
+  let expected = "I'm sure I don't need the API. That's *really* good! `dont NEED` and I can't"
+  check(view.readState()["value"] as? String == expected, "Wrong typed prose: \(view.text)")
+  check(editor.selectedRange.location == expected.utf16.count, "Lost caret after last-word correction")
+  let span = (expected as NSString).range(of: "really")
+  let face = editor.textStorage.attribute(.font, at: span.location, effectiveRange: nil) as? UIFont
+  check(face?.fontDescriptor.symbolicTraits.contains(.traitItalic) == true, "Expected visible emphasis")
+  editor.insertText(" ")
+  editor.insertText("DONT")
+  editor.insertText(" ")
+  check(view.text.hasSuffix(" DONT "), "Rewrote a replacement")
+  for key in "\ngit status\nfoo.ts is REALLY good. wasnt" { editor.insertText(String(key)) }
+  check((view.readState()["value"] as? String)?.hasSuffix("\ngit status\nfoo.ts is *really* good. Wasn't") == true, "Changed a command or filename: \(view.text)")
+  print("Composer prose, emphasis, code and final-word checks passed")
+}
+
+check(SlubSentenceRequest.remaining("Please make this work on my phone.", after: "Please make this wo") == "rk on my phone.", "Lost a matching in-flight completion")
+check(SlubSentenceRequest.remaining("Please make this work on my phone.", after: "Please make it") == nil, "Accepted a stale sentence")
+check(SlubSentenceRequest.remaining("Please make this work.", after: "Please make this wo") == nil, "Offered a single word ending")

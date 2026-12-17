@@ -3,6 +3,7 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeCrypto from "node:crypto";
 import * as NodeChildProcess from "node:child_process";
+import { contractions, emphasisWords } from "../composerProse.ts";
 import manifest from "../overrides.json" with { type: "json" };
 import { applyEdits, type Override } from "./overlay.ts";
 import { repo, slub } from "./paths.ts";
@@ -83,6 +84,15 @@ export function stageUpstream(
         NodePath.join(target, "modules/t3-composer-editor/ios", file),
       );
     }
+    // Use the same English vocabulary without crossing the native bridge on each keystroke.
+    NodeFS.appendFileSync(
+      NodePath.join(target, "modules/t3-composer-editor/ios/ComposerPairs.swift"),
+      `
+private let emphasisWords = Set("${[...emphasisWords].join(" ")}".split(separator: " "))
+` +
+        `private let contractions = Dictionary(uniqueKeysWithValues: "${[...contractions.values()].join(" ")}".split(separator: " ").map { ($0.lowercased().replacingOccurrences(of: "'", with: ""), String($0)) })
+`,
+    );
     NodeFS.copyFileSync(
       NodePath.join(slub, "mobile/mobileLiveAudio.ts.template"),
       NodePath.join(target, "src/features/voice-input/mobileLiveAudio.ts"),

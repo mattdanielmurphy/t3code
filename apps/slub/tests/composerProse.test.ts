@@ -1,0 +1,78 @@
+import { expect, it } from "vite-plus/test";
+import { insideCode, proseEdit } from "../composerProse";
+
+it("uses sentence case and missing apostrophes for ordinary prose", () => {
+  for (const [line, expected] of [
+    ["im", "I'm"],
+    ["i", "I"],
+    ["So i", "I"],
+    ["So i’ll", "I’ll"],
+    ["You arent", "aren't"],
+    ["hello! thats", "That's"],
+    ["here. dont", "Don't"],
+    ["what? ive", "I've"],
+    ["We cant", "can't"],
+    ["im sure youre", "you're"],
+    ["I wouldnt", "wouldn't"],
+  ] as const)
+    expect(proseEdit(line)?.text, line).toBe(expected);
+});
+
+it("italicizes ordinary words but leaves initialisms, code and ambiguous forms intact", () => {
+  expect(proseEdit("REALLY")).toEqual({ length: 6, text: "Really", emphasis: true });
+  expect(proseEdit("I DON’T")?.emphasis).toBe(true);
+  expect(proseEdit("This IS")?.emphasis).toBe(true);
+  expect(proseEdit("This is SUPER")?.text).toBe("super");
+  for (const token of [
+    "API",
+    "UI",
+    "SDK",
+    "AI",
+    "SQL",
+    "NASA",
+    "XML",
+    "AWS",
+    "URL",
+    "GPT",
+    "VPS",
+    "XYZABC",
+    "ASCII",
+    "ID",
+    "HTML",
+    "HTTP",
+    "CSS",
+    "JSON",
+    "CLI",
+    "MCP",
+    "CPU",
+    "USB",
+    "IOS",
+    "were",
+    "well",
+    "shell",
+    "lets",
+    "its",
+    "ill",
+    "id",
+  ]) {
+    expect(proseEdit("Here " + token), token).toBeNull();
+  }
+  for (const line of [
+    "@dont",
+    "foo_bar",
+    "/run dont",
+    "git checkout REALLY",
+    "iPhone",
+    "fixture.invalid",
+    "fooBar",
+    "A `code REALLY",
+    "I *NEED",
+    "a.ts",
+    "https://example.io/dont",
+  ]) {
+    expect(proseEdit(line), line).toBeNull();
+  }
+  expect(insideCode("escaped \\`")).toBe(false);
+  expect(insideCode("here ``with `")).toBe(true);
+  expect(insideCode("here ``with ``` this``")).toBe(false);
+});

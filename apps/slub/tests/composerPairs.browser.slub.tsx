@@ -11,17 +11,20 @@ import { act, render } from "../../web/test/render";
 function Composer({ initial = "" }) {
   const [draft, setDraft] = useState({ value: initial, cursor: initial.length });
   return (
-    <ComposerPromptEditorTiptap
-      editorRef={useRef<ComposerPromptEditorHandle>(null)}
-      {...draft}
-      richTextEnabled
-      contextRecords={new Map()}
-      skills={[]}
-      disabled={false}
-      placeholder=""
-      onChange={(value, cursor) => setDraft({ value, cursor })}
-      onPaste={() => {}}
-    />
+    <>
+      <output>{draft.value}</output>
+      <ComposerPromptEditorTiptap
+        editorRef={useRef<ComposerPromptEditorHandle>(null)}
+        {...draft}
+        richTextEnabled
+        contextRecords={new Map()}
+        skills={[]}
+        disabled={false}
+        placeholder=""
+        onChange={(value, cursor) => setDraft({ value, cursor })}
+        onPaste={() => {}}
+      />
+    </>
   );
 }
 
@@ -104,4 +107,18 @@ it("leaves paste, dictation, IME and replacement edits to the editor", async () 
   });
   await userEvent.keyboard("don't say dogs' names or 6\" yet");
   expect(editor.getText()).toBe("don't say dogs' names or 6\" yet");
+});
+
+it("types literal quotes and brackets inside backticks and resumes pairing outside", async () => {
+  await using screen = await render(<Composer />);
+  const editor = editorIn(screen.container);
+  await userEvent.click(editor.view.dom);
+  let expected = "";
+  for (const text of ["`'`", ' `"`', " `(`", " `what's '`"]) {
+    await userEvent.keyboard(text);
+    expected += text;
+    expect(screen.container.querySelector("output")?.textContent).toBe(expected);
+  }
+  await userEvent.keyboard(" (");
+  expect(editor.getText()).toContain("()");
 });

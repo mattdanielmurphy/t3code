@@ -474,3 +474,16 @@ do {
 }
 
 print("Composer pair, selection, keyboard, IME and undo checks passed")
+
+do {
+  let view = makeEditor("")
+  let editor = view.editor
+  for text in ["`'`", " `\"`", " `(`", " `what's '`"] {
+    let expected = view.text + text
+    for key in text { editor.insertText(String(key)) }
+    check(view.text == expected && editor.selectedRange.location == expected.utf16.count, "Extra punctuation in code: \(view.text)")
+  }
+  editor.insertText(" ")
+  editor.insertText("(")
+  check(view.text.hasSuffix(" ()"), "Pairing did not resume after inline code")
+}

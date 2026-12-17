@@ -37,7 +37,7 @@ it("leaves empty drafts, menu triggers, commands and identifiers alone", () => {
 
 it("does not turn a weak one-word match into an unrelated sentence", () => {
   expect(inlinePrediction("My desktop ")).toBeNull();
-  expect(inlinePrediction("Try another rehear", "Next rehearsal starts tomorrow.")).toBe("sal");
+  expect(inlinePrediction("Try another rehear", "Next rehearsal starts tomorrow.")).toBeNull();
 });
 
 it("shares contraction evidence with Enter, including straight and curly apostrophes", () => {
@@ -56,7 +56,7 @@ it("shares contraction evidence with Enter, including straight and curly apostro
     ["I'", "m"],
     ["It doesn", "'t"],
   ] as const) {
-    expect(inlinePrediction(draft), draft).toBe(ending);
+    expect(inlinePrediction(draft), draft).toBeNull();
     expect(unfinishedCompletion(draft + " "), draft).toBe(true);
     expect(unfinishedCompletion(draft + ending), draft).toBe(false);
   }
@@ -88,46 +88,20 @@ it("holds a cut-off word without holding finished words, options, commands, or i
     expect(unfinishedCompletion(draft), draft).toBe(false);
 });
 
-it("offers useful prefixes before five letters and follows context outside the starter phrases", () => {
-  expect(inlinePrediction("We could open a new th")).toBe("read");
-  expect(inlinePrediction("Look in the midd")).toBe("le of");
-  expect(inlinePrediction("Please check the keyb")).toBe("oard");
-  expect(inlinePrediction("That is faster compared ")).toBe("to");
-  expect(inlinePrediction("It's quiet in the ")).not.toBe("meantime");
-  expect(inlinePrediction("We should test the keyboard")).toBeNull();
-  expect(inlinePrediction("Try the foobar again, then type foob")).toBe("ar");
+it("never asks a fast typist to accept a lone word ending", () => {
+  for (const value of [
+    "Please check the keyb",
+    "That is faster compared ",
+    "We could open a new th",
+    "Look in the midd",
+    "We should test the keyboard",
+    "Try the foobar again, then type foob",
+  ])
+    expect(inlinePrediction(value), value).toBeNull();
 });
 
-it("offers early completions that match real continuations outside the starter phrases", () => {
-  const prompts = [
-    "Could we make the title a bit smaller without changing anything else",
-    "Every time I click the button it opens another window",
-    "What exactly is going on with that update",
-    "How much longer do you think this will take",
-    "She said she would be here in a few minutes",
-    "Please put the search box back where it was before",
-    "I should probably get some sleep before tomorrow morning",
-    "Can you look through the last couple of messages and see what happened",
-    "You mentioned earlier that there was a better way to do this",
-    "We might have to look into that later",
-    "I tried it again on my phone and nothing changed",
-    "This keeps coming back even after I turn it off",
-    "I have been waiting for the results all afternoon",
-    "It takes forever to open the project when there are lots of files",
-    "Is there anything I can do about the sound quality",
-  ];
-  let positions = 0;
-  let offered = 0;
-  let exact = 0;
-  for (const message of prompts) {
-    for (let i = 1; i < message.length; i++) {
-      positions++;
-      const suffix = inlinePrediction(message.slice(0, i));
-      if (!suffix) continue;
-      offered++;
-      if (message.startsWith(suffix, i)) exact++;
-    }
-  }
-  expect(offered / positions).toBeGreaterThan(0.35);
-  expect(exact / offered).toBeGreaterThan(0.6);
+it("finishes a new sentence from an earlier human message, including the punctuation", () => {
+  const history = "Could you make the sidebar stick to the top when I scroll?";
+  const draft = "Could you make the sidebar st";
+  expect(inlinePrediction(draft, history)).toBe("ick to the top when I scroll?");
 });

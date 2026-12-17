@@ -135,7 +135,7 @@ it("uses the open thread's wording and drops it when the composer switches threa
   expect(prediction()).toBeNull();
 });
 
-it("holds an interrupted contraction, lets Tab finish it, and sends only the edited message", async () => {
+it("holds an interrupted contraction without needing a two-character suggestion", async () => {
   const { app, environment } = await openIdleThread("prediction-guard");
   await using _app = app;
   using _environment = environment;
@@ -143,12 +143,12 @@ it("holds an interrupted contraction, lets Tab finish it, and sends only the edi
     "It's really bad compared to Cotypist. Not nearly enough completions; too slow, and the completions aren";
   await userEvent.click(editor);
   await userEvent.keyboard(draft);
-  expect(prediction()?.dataset.slubPrediction).toBe("'t");
+  expect(prediction()).toBeNull();
   await userEvent.keyboard("{Enter}");
   await expect.element(page.getByText(/Held back: looked unfinished/)).toBeVisible();
   expect(editor.element().textContent).toBe(draft);
   expect(sentMessages()).toHaveLength(0);
-  await userEvent.keyboard("{Tab} great{Enter}");
+  await userEvent.keyboard("t great{Enter}");
   await expect.poll(() => sentMessages()[0]?.text).toBe(draft + "'t great");
   expect(sentMessages()).toHaveLength(1);
 });
@@ -164,4 +164,84 @@ it("still protects a dismissed suggestion and honors a second deliberate Enter",
   expect(editor.element().textContent).toBe("Those weren");
   await userEvent.keyboard("{Enter}");
   await expect.poll(() => sentMessages()[0]?.text).toBe("Those weren");
+});
+
+it("corrects typed prose, keeps technical words literal and sends Markdown emphasis", async () => {
+  const { app, environment } = await openIdleThread("prediction-prose");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard("im sure i dont need the API. thats REALLY good! ");
+  expect(editor.element().textContent).toContain("I'm sure I don't need the API. That's");
+  await userEvent.keyboard("`dont NEED` and i cant{Enter}");
+  await expect
+    .poll(() => sentMessages()[0]?.text)
+    .toBe("I'm sure I don't need the API. That's *really* good! `dont NEED` and I can't");
+});
+
+it("undoes only the typed correction and allows the original spelling", async () => {
+  const { app, environment } = await openIdleThread("prediction-undo-prose");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard("dont ");
+  expect(editor.element().textContent).toBe("Don't ");
+  await userEvent.keyboard("{Meta>}z{/Meta}");
+  expect(editor.element().textContent).toBe("dont");
+  await userEvent.keyboard(" ");
+  expect(editor.element().textContent).toBe("dont ");
+});
+
+it("leaves file names and commands alone and finishes a word on click", async () => {
+  const { app, environment } = await openIdleThread("prediction-prose-click");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard("git status{Shift>}{Enter}{/Shift}foo.ts is REALLY good. wasnt");
+  const button = editor
+    .element()
+    .closest("form")!
+    .querySelector<HTMLButtonElement>('button[type="submit"]')!;
+  await userEvent.click(button);
+  await expect
+    .poll(() => sentMessages()[0]?.text)
+    .toBe("git status\nfoo.ts is *really* good. Wasn't");
+});
+
+it("keeps a local sentence ahead of typing and ignores results after dismissal", async () => {
+  const model = Promise.withResolvers<string>();
+  const next = Promise.withResolvers<string>();
+  const firstPrompt = "When the window moves";
+  const complete = vi.fn(async (text: string) => {
+    if (text === firstPrompt) return model.promise;
+    if (text === "Please check the audio") return next.promise;
+    return "";
+  });
+  vi.stubGlobal("slubSentence", { complete });
+  try {
+    const { app, environment } = await openIdleThread("sentence-model");
+    await using _app = app;
+    using _environment = environment;
+    await userEvent.click(editor);
+    await userEvent.keyboard(firstPrompt + " to");
+    await expect.poll(() => complete.mock.calls.some(([text]) => text === firstPrompt)).toBe(true);
+    model.resolve(" to the second display, keep it centered.");
+    await expect
+      .poll(() => prediction()?.dataset.slubPrediction)
+      .toBe(" the second display, keep it centered.");
+    await userEvent.keyboard(" the{Tab}");
+    expect(editor.element().textContent).toBe(
+      "When the window moves to the second display, keep it centered.",
+    );
+    await userEvent.keyboard("{Meta>}a{/Meta}{Backspace}Please check the audio ");
+    await expect
+      .poll(() => complete.mock.calls.some(([text]) => text === "Please check the audio"))
+      .toBe(true);
+    await userEvent.keyboard("{Escape}");
+    next.resolve(" before we start recording.");
+    await next.promise;
+    expect(prediction()).toBeNull();
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });

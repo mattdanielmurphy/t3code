@@ -1,3 +1,4 @@
+import { insideCode } from "./composerProse";
 import { closeHistory } from "@tiptap/pm/history";
 import { TextSelection } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
@@ -39,6 +40,15 @@ export function handleComposerPair(view: EditorView, event: InputEvent): boolean
   const { parent, parentOffset: pos } = $from;
   const left = parent.textBetween(Math.max(0, pos - 2), pos, "", "\uFFFC");
   const after = parent.textBetween(pos, Math.min(parent.content.size, pos + 1), "", "\uFFFC");
+  // A typed closing tick still steps past the one we inserted. Everything
+  // between the ticks belongs to the example, including unmatched quotes.
+  if (
+    !(after === "`" && (key === "`" || (backspace && left.endsWith("`")))) &&
+    (parent.type.spec.code ||
+      $from.marks().some((mark) => mark.type.spec.code) ||
+      insideCode(parent.textBetween(0, pos, "\n", "\n")))
+  )
+    return false;
   const tr = view.state.tr;
   if (backspace) {
     if (pairs.get(left.slice(-1)) !== after || left.startsWith("\\") || !after) return false;

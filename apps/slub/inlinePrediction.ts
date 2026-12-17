@@ -1,7 +1,6 @@
 import { continuations, vocabulary } from "./predictionTable";
 
-// A small cold-start vocabulary. The longest matching sequence wins, even when
-// it starts in the middle of a previous prompt or ends in a partial word.
+// Immediate sentence matches also work on clients without an on-device model.
 const starters = [
   "Can you take a look at this?",
   "Can you please check if this works?",
@@ -14,7 +13,7 @@ const starters = [
   "Can you check if this is still happening?",
   "Can you give me an example?",
   "Can you look into this for me?",
-  "Can you change this so that",
+  "Can you change this so that it works on mobile too?",
   "Can you walk me through it?",
   "Can you try that again?",
   "Can you find out what's going on?",
@@ -45,11 +44,11 @@ const starters = [
   "I think we should do this differently.",
   "I need you to look into this.",
   "I need some help with this.",
-  "I have a question about",
+  "I have a question about how this works.",
   "I was thinking about this.",
   "I just wanted to make sure",
   "I want this to work on iOS too.",
-  "I don't want to have to",
+  "I don't want to have to do this every time.",
   "Is there anything else I need to do?",
   "How long would it take to do this?",
   "How can we make this work?",
@@ -82,24 +81,6 @@ const starters = [
   "Is there a way to do this automatically?",
   "Is it possible to do that?",
   "Why is this happening?",
-  "When you're done with that",
-  "as soon as possible",
-  "at the same time",
-  "in the meantime",
-  "in the first place",
-  "on my iPhone",
-  "on the other hand",
-  "on desktop and iOS",
-  "the same way as before",
-  "the rest of the app",
-  "the latest version",
-  "the current thread",
-  "the next time I open the app",
-  "without having to do it manually",
-  "and let me know when you're done.",
-  "and make sure everything still works.",
-  "and see if that fixes it.",
-  "and tell me what you find.",
 ].join("\n");
 
 type Entry =
@@ -138,99 +119,6 @@ export function predictionHistory(entries: readonly Entry[]) {
   return history;
 }
 
-const collocations = [
-  "as long as",
-  "according to",
-  "as well as",
-  "be able to",
-  "a little bit",
-  "a lot of",
-  "as soon as possible",
-  "in order to",
-  "in the middle of",
-  "at the end of",
-  "at the same time",
-  "on top of",
-  "one of the",
-  "a couple of",
-  "the other day",
-  "the difference between",
-  "in front of",
-  "in addition to",
-  "for some reason",
-  "for example",
-  "get rid of",
-  "take a look at",
-  "let me know",
-  "make sure",
-  "what I mean",
-  "look forward to",
-  "looking forward to",
-  "looking for",
-  "used to",
-  "going to",
-  "have to",
-  "want to",
-  "would like to",
-  "need to",
-  "supposed to",
-  "figure out",
-  "find out",
-  "seems like",
-  "looks like",
-  "sounds like",
-  "rather than",
-  "instead of",
-  "compared to",
-  "in terms of",
-  "a new thread",
-  "a new message",
-  "the same thing",
-  "the same way",
-  "the latest version",
-  "the previous version",
-  "the current thread",
-  "the other side",
-  "the first time",
-  "every time",
-  "on my phone",
-  "on the screen",
-  "send a message",
-  "run the tests",
-  "pull request",
-  "keyboard shortcut",
-  "the default settings",
-  "the problem is",
-  "not sure",
-  "I don't",
-  "I think",
-  "I would",
-  "you can",
-  "you should",
-  "we should",
-  "would have",
-  "should have",
-  "could have",
-  "should be",
-  "would be",
-  "could be",
-  "should have been",
-  "would have been",
-  "could have been",
-  "there is",
-  "there are",
-  "it would be",
-  "it should be",
-  "that would be",
-  "do you think",
-  "do you know",
-  "are you sure",
-  "what about",
-  "I have no idea",
-  "I was wondering",
-  "can you please",
-];
-
 const ranked = new Map<string, string[]>();
 const known = new Set<string>();
 const next = new Map<string, string>();
@@ -254,13 +142,6 @@ for (const row of continuations.split("\n")) {
 
 const fold = (text: string) => text.toLowerCase().replaceAll("’", "'");
 const phrases = fold(starters);
-const byFirst = new Map<string, string[]>();
-for (const phrase of collocations) {
-  const first = fold(phrase.split(" ")[0]!);
-  const bucket = byFirst.get(first) ?? [];
-  bucket.push(phrase);
-  byFirst.set(first, bucket);
-}
 const negatives = new Set([
   "aren",
   "isn",
@@ -366,22 +247,12 @@ function phraseSuffix(parts: string[], history: string) {
       const start = at === 0 || source[at - 1] === "\n";
       if (!fromHistory && (!start || (i > 0 && count < 4))) continue;
       const rest = source.slice(at + prefix.length, at + prefix.length + 80);
-      const suffix = rest.match(/^(?: ?[\p{L}’'-]{1,22}(?=[ .?!,;:\n]|$)){1,8}[.?!]?/u)?.[0];
+      const suffix = rest.match(/^(?: ?[\p{L}’'-]{1,22}(?=[ .?!,;:\n]|$)){1,14}[.?!]?/u)?.[0];
       if (!suffix || /[:/]/.test(rest[suffix.length] ?? "")) continue;
-      if (count === 1) {
-        if (!fromHistory || !/^\p{L}/u.test(suffix)) continue;
-        return suffix.split(/[ .?!]/)[0];
-      }
+      if (count === 1) continue;
       const words = prefix.trimEnd().split(" ").length;
       if (words < 2) continue;
-      if (
-        !fromHistory &&
-        (words < 3 || (words === 3 && (!parts.at(-1) || !/^\p{L}/u.test(suffix))))
-      ) {
-        const short = suffix.match(/^ ?[\p{L}’'-]+/u)?.[0];
-        if (!short) continue;
-        return short;
-      }
+      if (!fromHistory && words < 3) continue;
       return suffix;
     }
   }
@@ -389,48 +260,10 @@ function phraseSuffix(parts: string[], history: string) {
 }
 
 export function inlinePrediction(value: string, history = ""): string | null {
-  const line = value.slice(-200).split("\n").at(-1) ?? "";
+  const line = value.slice(-300).split("\n").at(-1) ?? "";
   const parts = proseTail(line);
-  if (!parts) return null;
-  const word = fold(parts.at(-1) ?? "");
-  const ending = contraction(word, parts.at(-2));
-  if (ending) return ending;
-  if (line.length < 2 || (parts.length === 1 && common.has(word))) return null;
-  const matched = phraseSuffix(parts, history);
-  if (matched) return matched;
-  for (let n = Math.min(parts.length, 4); n >= 2; n--) {
-    const first = fold(parts.at(-n)!);
-    const choices = byFirst.get(first);
-    if (!choices || (n === 2 && !word && (first.length < 4 || choices.length > 1))) continue;
-    const prefix = fold(parts.slice(-n).join(" "));
-    const matches = choices.filter((phrase) => fold(phrase).startsWith(prefix));
-    if (matches.length !== 1) continue;
-    const suffix = matches[0]!.slice(prefix.length);
-    if (suffix && (!common.has(word) || suffix.startsWith(" "))) return suffix;
-  }
-  if (
-    word &&
-    (common.has(word) ||
-      (word.length >= 4 &&
-        known.has(word) &&
-        !technical.some((w) => w.startsWith(word) && w.length > word.length + 2)))
-  )
-    return null;
-  if (word.length >= 3) {
-    const repeated = line
-      .slice(0, -word.length)
-      .match(/\p{L}+/gu)
-      ?.reverse()
-      .find((w) => w.length > word.length && fold(w).startsWith(word));
-    if (repeated) return repeated.slice(word.length);
-  }
-  const candidate = wordCandidate(word, parts);
-  if (!candidate || candidate.length <= word.length) return null;
-  const suffix = candidate.slice(word.length);
-  const pair = fold((parts.at(-2) ?? "") + " " + candidate);
-  const after = next.get(pair) ?? next.get(fold(candidate));
-  if (after && Number.parseInt(after, 10) >= (next.has(pair) ? 40 : 65)) {
-    return suffix + " " + after.split(" ")[1];
-  }
+  if (!parts || parts.length < 2) return null;
+  const suffix = phraseSuffix(parts, history);
+  if (!suffix || suffix.trim().length < 7 || !/\p{L}.*\s+\p{L}/u.test(suffix)) return null;
   return suffix;
 }
