@@ -89,7 +89,12 @@ export function predictionExtension(history: () => string | undefined) {
         )
           return false;
         const line =
-          $from.parent.textBetween(0, $from.parentOffset, "\n", "\n").split("\n").at(-1) ?? "";
+          $from.parent
+            .textBetween(0, $from.parentOffset, "\n", (node) =>
+              node.type.name === "hardBreak" ? "\n" : " ",
+            )
+            .split("\n")
+            .at(-1) ?? "";
         const period = line.endsWith(".") ? "." : "";
         const edit = proseEdit(period ? line.slice(0, -1) : line);
         if (!edit) return false;

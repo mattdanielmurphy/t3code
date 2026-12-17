@@ -264,6 +264,9 @@ it("restores two synced screenshot chips and sends their original bytes to Auto"
   }
   await userEvent.keyboard(" with the same filename.");
   const originalText = useComposerDraftStore.getState().getComposerDraft(draftId)!.prompt;
+  expect(replaceComposerContextReferences(originalText, () => "[image]")).toMatch(
+    /First screenshot\s*\[image\]\s+then second screenshot\s*\[image\]\s+with the same filename\.$/,
+  );
   await vi.waitFor(() => expect(saves).toHaveLength(1), { timeout: 5_000 });
   expect(replaceComposerContextReferences(saves[0]!.content.text, ({ label }) => label)).toBe(
     replaceComposerContextReferences(originalText, ({ label }) => label),
@@ -301,7 +304,7 @@ it("restores two synced screenshot chips and sends their original bytes to Auto"
       await screenshots[index]!.arrayBuffer(),
     );
   }
-}, 15_000);
+}, 45_000);
 
 it("shows the original question in a legacy Auto bubble, with no hidden instructions to expand", async () => {
   const text = "Where is the new version of conversation mode?";

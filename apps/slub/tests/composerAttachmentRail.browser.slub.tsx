@@ -29,6 +29,32 @@ vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (orig
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
 
+// The upload queue outlives each render. Unanswered uploads in the layout cases
+// would occupy all its slots before the image-only send case starts.
+function acceptUploads(): Disposable {
+  let nextId = 0;
+  const mint = answerRpc(WS_METHODS.attachmentsCreateUploadUrl, () =>
+    Effect.succeed({ attachmentId: `upload-${++nextId}`, relativeUrl: "/upload", expiresAt: 0 }),
+  );
+  const verify = answerRpc(WS_METHODS.assetsCreateUrl, () =>
+    Effect.succeed({ relativeUrl: "/upload-1", expiresAt: 0 }),
+  );
+  const status = vi.spyOn(XMLHttpRequest.prototype, "status", "get").mockReturnValue(200);
+  const upload = vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(function (
+    this: XMLHttpRequest,
+  ) {
+    queueMicrotask(() => this.dispatchEvent(new ProgressEvent("load")));
+  });
+  return {
+    [Symbol.dispose]() {
+      upload.mockRestore();
+      status.mockRestore();
+      verify[Symbol.dispose]();
+      mint[Symbol.dispose]();
+    },
+  };
+}
+
 async function pngFile(name: string): Promise<File> {
   const canvas = document.createElement("canvas");
   canvas.width = 40;
@@ -64,6 +90,7 @@ function expectFlush() {
 it.each([1, 5])("the attachment rail matches the composer box with %i image(s)", async (count) => {
   const thread = threadWithHistory(`attach-rail-${count}`, 1);
   using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  using _uploads = acceptUploads();
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -132,18 +159,7 @@ it.each([1, 5])("the attachment rail matches the composer box with %i image(s)",
 it("pastes into an empty draft as an image pill with the full name and size on hover", async () => {
   const thread = threadWithHistory("empty-attachment", 1);
   using _environment = installFakeEnvironment([thread], { acceptCommands: true });
-  using _mint = answerRpc(WS_METHODS.attachmentsCreateUploadUrl, () =>
-    Effect.succeed({ attachmentId: "upload-1", relativeUrl: "/upload", expiresAt: 0 }),
-  );
-  using _verify = answerRpc(WS_METHODS.assetsCreateUrl, () =>
-    Effect.succeed({ relativeUrl: "/upload-1", expiresAt: 0 }),
-  );
-  using _status = vi.spyOn(XMLHttpRequest.prototype, "status", "get").mockReturnValue(200);
-  using _upload = vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(function (
-    this: XMLHttpRequest,
-  ) {
-    queueMicrotask(() => this.dispatchEvent(new ProgressEvent("load")));
-  });
+  using _uploads = acceptUploads();
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
