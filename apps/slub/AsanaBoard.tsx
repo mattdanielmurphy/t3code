@@ -6,12 +6,13 @@ import {
   type ScopedThreadRef,
   type ThreadId,
 } from "@t3tools/contracts";
-import { ChevronDownIcon, KanbanSquareIcon } from "lucide-react";
+import { ChevronDownIcon, KanbanSquareIcon, Link2Icon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { canOpenLinksInApp } from "../web/src/browser/browserLinkTarget";
 import { openUrlInPreview, type OpenPreviewMutation } from "../web/src/browser/openFileInPreview";
 import { SettingsRow } from "../web/src/components/settings/settingsLayout";
 import { Button } from "../web/src/components/ui/button";
+import { SharedTooltipTrigger } from "../web/src/components/ui/shared-tooltip";
 import {
   Dialog,
   DialogClose,
@@ -255,17 +256,23 @@ export function AsanaThreadControls({
   const { boardUrl, link, connected } = state.result;
   if (!connected || (boardUrl === null && link === null)) {
     return (
-      <Button
-        size="xs"
-        variant="outline"
-        type="button"
-        aria-label="Set up Asana"
-        className="shrink-0"
-        onClick={() => openAsanaSetup(threadRef, projectId)}
+      <SharedTooltipTrigger
+        label="Set up Asana"
+        side="bottom"
+        render={
+          <Button
+            size="xs"
+            variant="outline"
+            type="button"
+            aria-label="Set up Asana"
+            className="shrink-0 @max-[720px]/thread-header:w-6 @max-[720px]/thread-header:px-0"
+            onClick={() => openAsanaSetup(threadRef, projectId)}
+          />
+        }
       >
         <KanbanSquareIcon />
-        Asana
-      </Button>
+        <span className="@max-[720px]/thread-header:hidden">Asana</span>
+      </SharedTooltipTrigger>
     );
   }
   const openLinkDialog = () => openLinkAsanaCard(threadRef, projectId);
@@ -281,40 +288,68 @@ export function AsanaThreadControls({
   return (
     <div className="flex shrink-0 items-center gap-1">
       {boardUrl === null ? null : (
-        <Button
-          size="xs"
-          variant="outline"
-          type="button"
-          aria-label="Open the Asana board"
-          onClick={() => void openAsanaUrl(threadRef, boardUrl)}
+        <SharedTooltipTrigger
+          label="Open the Asana board"
+          side="bottom"
+          render={
+            <Button
+              size="xs"
+              variant="outline"
+              type="button"
+              aria-label="Open the Asana board"
+              className="@max-[720px]/thread-header:w-6 @max-[720px]/thread-header:px-0"
+              onClick={() => void openAsanaUrl(threadRef, boardUrl)}
+            />
+          }
         >
           <KanbanSquareIcon />
-          Board
-        </Button>
+          <span className="@max-[720px]/thread-header:hidden">Board</span>
+        </SharedTooltipTrigger>
       )}
       {link === null ? (
         boardUrl === null ? null : (
-          <Button size="xs" variant="ghost-muted" type="button" onClick={openLinkDialog}>
-            Link card
-          </Button>
-        )
-      ) : (
-        <Menu>
-          <MenuTrigger
+          <SharedTooltipTrigger
+            label="Link card"
+            side="bottom"
             render={
               <Button
                 size="xs"
                 variant="ghost-muted"
                 type="button"
-                disabled={busy}
-                aria-label={`Asana card: ${link.name}`}
-                className="max-w-48"
+                aria-label="Link card"
+                className="@max-[720px]/thread-header:w-6 @max-[720px]/thread-header:px-0"
+                onClick={openLinkDialog}
               />
             }
           >
-            <span className="truncate">{link.name}</span>
-            <ChevronDownIcon />
-          </MenuTrigger>
+            <Link2Icon className="hidden @max-[720px]/thread-header:block" />
+            <span className="@max-[720px]/thread-header:hidden">Link card</span>
+          </SharedTooltipTrigger>
+        )
+      ) : (
+        <Menu>
+          <SharedTooltipTrigger
+            label={`Asana card: ${link.name}`}
+            side="bottom"
+            render={
+              <MenuTrigger
+                render={
+                  <Button
+                    size="xs"
+                    variant="ghost-muted"
+                    type="button"
+                    disabled={busy}
+                    aria-label={`Asana card: ${link.name}`}
+                    className="max-w-48 @max-[720px]/thread-header:w-6 @max-[720px]/thread-header:px-0"
+                  />
+                }
+              />
+            }
+          >
+            <Link2Icon className="hidden @max-[720px]/thread-header:block" />
+            <span className="truncate @max-[720px]/thread-header:hidden">{link.name}</span>
+            <ChevronDownIcon className="@max-[720px]/thread-header:hidden" />
+          </SharedTooltipTrigger>
           <MenuPopup align="end">
             <MenuItem onClick={() => void openAsanaUrl(threadRef, link.url)}>Open card</MenuItem>
             <MenuItem onClick={openLinkDialog}>Change card</MenuItem>

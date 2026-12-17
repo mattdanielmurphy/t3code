@@ -129,7 +129,7 @@ An action below the latest completed reply settles the thread using the same act
 - **ID:** `settle-after-reply`
 - **Overlaps upstream:** Web and desktop conversation
 - **Upstream overrides:**
-  - `apps/web/src/components/ChatView.tsx`: 27 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
+  - `apps/web/src/components/ChatView.tsx`: 30 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
 - **Keywords the audit matches:** settle after reply, conversation footer
 
 ## Visible agent installation
@@ -206,7 +206,7 @@ Start a call on an existing thread with this Mac’s local speech model. Pauses 
 - **Overlaps upstream:** Desktop chat header and local speech
 - **Slub files:** `ThreadVoiceButton.tsx`, `threadVoice.ts`, `threadVoiceAudio.ts`, `threadVoiceReply.ts`, `threadVoice.worker.ts`, `threadVoiceSynthesis.ts`, `overrides/pcmWorklet.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/ChatView.tsx`: 27 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
+  - `apps/web/src/components/ChatView.tsx`: 30 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
   - `apps/web/src/speech/pcmWorklet.ts`: replaced by `overrides/pcmWorklet.ts`. Bounded background transcription without a five-minute capture stop.
 - **Upstream code it imports:**
   - `apps/web/src/components/ui/button.tsx`: `Button`
@@ -425,7 +425,7 @@ The framed app shares its palette with Chrome and uses a fresh RPC ticket for it
   - `packages/contracts/src/composerContext.ts`: 1 exact edit. Keep the Auto destination separate from the text and attachments people send..
   - `apps/server/src/orchestration-v2/ProviderTurnStartService.ts`: 3 exact edits. Expand Auto routing instructions only on the provider copy, before size and slash command checks..
   - `apps/server/src/orchestration-v2/ProviderTurnControlService.ts`: 2 exact edits. Give steering messages the same provider-only Chrome sidebar context..
-  - `apps/web/src/components/chat/PanelLayoutControls.tsx`: 6 exact edits. Toolbar Feedback button and the toolbar icon picker; thread details hidden by default; in the Chrome sidebar, attach-page and sidebar-settings buttons..
+  - `apps/web/src/components/chat/PanelLayoutControls.tsx`: 8 exact edits. Toolbar Feedback button and icon picker; thread details hidden by default; Chrome sidebar settings; reserve space for the header’s actual toolbar controls..
   - `apps/web/src/components/chat/VoiceInputErrorPill.tsx`: 12 exact edits. Durable voice recording recovery without losing audio.
   - `apps/web/src/state/threads.ts`: 2 exact edits. Capture the active Chrome tab when a framed web turn is sent..
 - **Upstream code it imports:**
@@ -491,7 +491,7 @@ Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (
   - `apps/web/src/components/chat/TimelineToolActivityIcon.tsx`: 2 exact edits. Show the standard tool icon in built-in tool rows.
   - `apps/web/src/components/chat/V2LifecycleRow.tsx`: 2 exact edits. Use the same chat icon in both created-thread layouts.
   - `packages/shared/src/themePalettes.ts`: 2 exact edits. Neutral Slub theme for the shell and projectless conversations.
-  - `apps/web/src/components/ChatView.tsx`: 27 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
+  - `apps/web/src/components/ChatView.tsx`: 30 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
   - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 9 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `apps/mobile/src/features/settings/appearance/AppearancePreferencesProvider.tsx`: 1 exact edit. Scope native and Uniwind project colors to the conversation only.
   - `apps/mobile/src/lib/mobileThemeVariables.ts`: 1 exact edit. Use the Slub overlay for the default palette even when generated upstream defaults are present.
@@ -879,7 +879,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
 - **Overlaps upstream:** Web composer footer, Send button and editor
 - **Slub files:** `ComposerFinishPill.tsx`, `ComposerAttachmentRail.tsx`, `composerSurfaceFocus.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/ChatView.tsx`: 27 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
+  - `apps/web/src/components/ChatView.tsx`: 30 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 14 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
@@ -903,7 +903,7 @@ Stop asks for confirmation on mobile, desktop and web. A second tap on Send cann
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 14 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/chat/ComposerFooterControls.tsx`: 1 exact edit. Require explicit confirmation before stopping a thread.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
-  - `apps/web/src/components/ChatView.tsx`: 27 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
+  - `apps/web/src/components/ChatView.tsx`: 30 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 7 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/ThreadRelationshipsControl.tsx`: 2 exact edits. Require explicit confirmation before stopping a thread.
   - `apps/web/src/components/chat/ComposerPrimaryActions.browser.test.tsx`: 2 exact edits. Exercise the Stop button's pending states after confirming the interrupt.
@@ -1140,7 +1140,7 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
   - `apps/web/src/hooks/useThreadActionMenu.ts`: 3 exact edits. The Summary menu item opens the summary dialog; and the Asana board, card, link and setup items.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
   - `packages/shared/src/t3McpToolPresentation.ts`: 3 exact edits. The Asana card tool has a name in the activity feed.
-  - `apps/web/src/components/chat/ChatHeader.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
+  - `apps/web/src/components/chat/ChatHeader.tsx`: 6 exact edits. Asana: board button and card chip, Settings rows, link routing.
   - `apps/web/src/components/settings/ProjectSettingsPanel.tsx`: 2 exact edits. Asana: board button and card chip, Settings rows, link routing.
   - `apps/web/src/components/desktop/DesktopWebLinkCoordinator.tsx`: 3 exact edits. Asana: board button and card chip, Settings rows, link routing.
   - `apps/web/src/browser/ElectronBrowserHost.tsx`: 4 exact edits. Asana: board button and card chip, Settings rows, link routing. Route Slub links from the local Dot guest without associating it with a thread..
@@ -1159,6 +1159,7 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
   - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogClose`, `DialogDescription`, `DialogFooter`, `DialogHeader`, `DialogPanel`, `DialogPopup`, `DialogTitle`
   - `apps/web/src/components/ui/input.tsx`: `Input`
   - `apps/web/src/components/ui/menu.tsx`: `Menu`, `MenuItem`, `MenuPopup`, `MenuSeparator`, `MenuTrigger`
+  - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
   - `apps/web/src/components/ui/sidebar.tsx`: `SidebarMenu`, `SidebarMenuButton`, `SidebarMenuItem`
   - `apps/web/src/components/ui/switch.tsx`: `Switch`
   - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
@@ -1179,13 +1180,13 @@ Connect Asana with a personal access token (kept as a server secret) and give a 
 
 ## Feedback button and toolbar icon picker
 
-A Feedback button in the window's top-right toolbar opens a small box: type an idea or bug, paste or drop a screenshot, press Enter, and it becomes a card on the Asana feedback board (the board of the project named Slub Code unless Settings names another), with the app version and a link back to the thread it came from. Settings → Appearance → Toolbar (or right-clicking the toolbar on desktop) picks which toolbar icons show; thread details starts hidden.
+A Feedback button in the window's top-right toolbar opens a small box: type an idea or bug, paste or drop a screenshot, press Enter, and it becomes a card on the Asana feedback board (the board of the project named Slub Code unless Settings names another), with the app version and a link back to the thread it came from. Settings → Appearance → Toolbar (or right-clicking the toolbar on desktop) picks which toolbar icons show; thread details starts hidden. In a narrow thread header the Asana controls collapse to icons and the title elides beside the toolbar.
 
 - **ID:** `toolbar-feedback`
 - **Overlaps upstream:** Window toolbar, Settings, Asana service
 - **Slub files:** `SlubFeedback.tsx`, `toolbarItems.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/PanelLayoutControls.tsx`: 6 exact edits. Toolbar Feedback button and the toolbar icon picker; thread details hidden by default; in the Chrome sidebar, attach-page and sidebar-settings buttons..
+  - `apps/web/src/components/chat/PanelLayoutControls.tsx`: 8 exact edits. Toolbar Feedback button and icon picker; thread details hidden by default; Chrome sidebar settings; reserve space for the header’s actual toolbar controls..
   - `apps/web/src/components/settings/AppearanceSettingsPanel.tsx`: 2 exact edits. Slub toolbar icon picker row in Appearance..
   - `apps/web/src/components/settings/settingsSearch.ts`: 2 exact edits. Settings search finds the Slub toolbar icon picker..
   - `packages/contracts/src/settings.ts`: 19 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
@@ -1318,7 +1319,7 @@ Stable region IDs and accessible labels identify the composer, question cards, m
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ComposerQuestions.tsx`: 15 exact edits. Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it; answer fields type like the thread composer (predictions, typing fixes, dictation, pasted pictures) and grow with the text.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
-  - `apps/web/src/components/ChatView.tsx`: 27 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
+  - `apps/web/src/components/ChatView.tsx`: 30 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
   - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/components/sidebar/SidebarFolderDrop.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
   - `apps/web/src/components/preview/PreviewPanelShell.tsx`: 3 exact edits. Stable semantic hooks for accessibility and the feedback picker.
@@ -1453,7 +1454,7 @@ Hover over inline code in a chat sentence or focus its controls to reveal Run an
 - **Slub files:** `InlineCode.tsx`, `snippetCommand.ts`, `ChatCommandResult.tsx`, `chatCommandOutput.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/ChatMarkdown.tsx`: 11 exact edits. Inline code copy and runnable commands; preserve code selections and project tag triggers.
-  - `apps/web/src/components/ChatView.tsx`: 27 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
+  - `apps/web/src/components/ChatView.tsx`: 30 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
   - `apps/web/src/components/ThreadTerminalDrawer.tsx`: 2 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/components/chat/MarkdownCodeBlock.tsx`: 5 exact edits. Run explicitly fenced Python and JavaScript in the existing user-invoked terminal surface..
   - `apps/web/src/components/chat/useChatTerminalActions.ts`: 8 exact edits. Show and return results of terminal runs started from chat.
@@ -1492,7 +1493,7 @@ The floating selection toolbar puts Comment first, adds Side agent with a citati
 - **Upstream overrides:**
   - `apps/web/src/components/chat/AssistantSelectionToolbar.tsx`: 27 exact edits. Selection toolbar destinations reuse side chats and project sending.
   - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
-  - `apps/web/src/components/ChatView.tsx`: 27 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
+  - `apps/web/src/components/ChatView.tsx`: 30 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
   - `apps/web/src/commandPaletteBus.ts`: 2 exact edits. Selection toolbar destinations reuse side chats and project sending.
   - `apps/web/src/components/CommandPalette.logic.ts`: 7 exact edits. Selection toolbar destinations reuse side chats and project sending; exact project searches list that project’s threads newest first.
   - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
@@ -1890,7 +1891,7 @@ A message sent to an idle thread waits about a second and a half before its turn
 - **Slub files:** `typingHold.ts`, `typingHoldComposer.ts`, `TypingHoldBanner.tsx`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/useComposerSend.ts`: 22 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
-  - `apps/web/src/components/ChatView.tsx`: 27 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
+  - `apps/web/src/components/ChatView.tsx`: 30 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerBannerStack.tsx`: `ComposerBannerStackItem`
   - `apps/web/src/components/ui/button.tsx`: `Button`

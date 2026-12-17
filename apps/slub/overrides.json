@@ -4866,6 +4866,22 @@
         {
           "before": "      {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}\n",
           "after": "      {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}\n      {isServerThread && activeProject ? (\n        <AsanaThreadControls threadRef={activeThreadRef} projectId={activeProject.id} />\n      ) : null}\n"
+        },
+        {
+          "before": "  rightPanelOpen: boolean;",
+          "after": "  rightPanelOpen: boolean;\n  floatingControls?: boolean;"
+        },
+        {
+          "before": "  rightPanelOpen,\n",
+          "after": "  rightPanelOpen,\n  floatingControls,\n"
+        },
+        {
+          "before": "        rightPanelOpen ? \"pr-10\" : \"pr-24\",",
+          "after": "        rightPanelOpen ? \"pr-10\" : floatingControls ? \"pr-40\" : undefined,"
+        },
+        {
+          "before": "                <MiddleTruncate\n                  data-slot=\"workspace-breadcrumb-text\"",
+          "after": "                <MiddleTruncate\n                  className=\"@max-[480px]/thread-header:hidden\"\n                  data-slot=\"workspace-breadcrumb-text\""
         }
       ]
     },
@@ -5754,6 +5770,18 @@
         {
           "before": "              data-chat-composer-overlay=\"true\"\n",
           "after": "              data-chat-composer-overlay=\"true\"\n              style={threadStyle}\n"
+        },
+        {
+          "before": "    <WorkspaceTitlebarControls\n",
+          "after": "    <WorkspaceTitlebarControls\n      inHeader={!rightPanelControlsAtRoot}\n"
+        },
+        {
+          "before": "              \"relative bg-background [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left]",
+          "after": "              \"@container/thread-header relative bg-background [[data-panel-animations=true]_&]:motion-safe:transition-[padding-left]"
+        },
+        {
+          "before": "              rightPanelOpen={inlineRightPanelOwnsTitleBar}\n",
+          "after": "              rightPanelOpen={inlineRightPanelOwnsTitleBar}\n              floatingControls={rightPanelControlsAtRoot}\n"
         }
       ]
     },
@@ -6044,7 +6072,7 @@
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
-          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] pe-20 sm:pe-19 -end-2 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size] md:ml-[var(--workspace-titlebar-content-left)] sm:h-180 sm:max-h-none sm:max-w-2xl\");"
+          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/AsanaBoard.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] pe-20 sm:pe-19 -end-2 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size] md:ml-[var(--workspace-titlebar-content-left)] sm:h-180 sm:max-h-none sm:max-w-2xl\");\n@source inline(\"@container/thread-header @max-[480px]/thread-header:hidden mr-[calc(var(--workspace-controls-right)-var(--workspace-gutter-end)+1px)] wco:mr-px sm:pl-[11px]\");"
         },
         {
           "before": "@source \"../../slub/InlineCode.tsx\";\n",
@@ -6560,7 +6588,7 @@
     {
       "upstream": "apps/web/src/components/chat/PanelLayoutControls.tsx",
       "blob": "85a1b9f4b7cca0edf112722e5a7890625cab4fca",
-      "reason": "Toolbar Feedback button and the toolbar icon picker; thread details hidden by default; in the Chrome sidebar, attach-page and sidebar-settings buttons.",
+      "reason": "Toolbar Feedback button and icon picker; thread details hidden by default; Chrome sidebar settings; reserve space for the header’s actual toolbar controls.",
       "edits": [
         {
           "before": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";\n",
@@ -6585,6 +6613,14 @@
         {
           "before": "      ) : null}\n    </div>\n  );\n});\n\nexport const RightPanelMaximizeControl",
           "after": "      ) : null}\n      {showRightPanelControl ? <ExtensionToolbarButtons /> : null}\n    </div>\n  );\n});\n\nexport const RightPanelMaximizeControl"
+        },
+        {
+          "before": "export function WorkspaceTitlebarControls(props: {\n",
+          "after": "export function WorkspaceTitlebarControls(props: {\n  readonly inHeader?: boolean;\n"
+        },
+        {
+          "before": "\"pointer-events-none fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] z-50 mr-px flex h-[var(--workspace-topbar-height)] items-center gap-1 [-webkit-app-region:no-drag]\",",
+          "after": "\"pointer-events-none z-50 flex h-[var(--workspace-topbar-height)] items-center gap-1 [-webkit-app-region:no-drag]\",\n        props.inHeader\n          ? \"relative order-last shrink-0 mr-[calc(var(--workspace-controls-right)-var(--workspace-gutter-end)+1px)] pl-2 sm:pl-[11px] wco:mr-px\"\n          : \"fixed top-[var(--workspace-controls-top)] right-[var(--workspace-controls-right)] mr-px\","
         }
       ]
     },

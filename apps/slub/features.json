@@ -1088,7 +1088,7 @@
     {
       "id": "toolbar-feedback",
       "name": "Feedback button and toolbar icon picker",
-      "summary": "A Feedback button in the window's top-right toolbar opens a small box: type an idea or bug, paste or drop a screenshot, press Enter, and it becomes a card on the Asana feedback board (the board of the project named Slub Code unless Settings names another), with the app version and a link back to the thread it came from. Settings → Appearance → Toolbar (or right-clicking the toolbar on desktop) picks which toolbar icons show; thread details starts hidden.",
+      "summary": "A Feedback button in the window's top-right toolbar opens a small box: type an idea or bug, paste or drop a screenshot, press Enter, and it becomes a card on the Asana feedback board (the board of the project named Slub Code unless Settings names another), with the app version and a link back to the thread it came from. Settings → Appearance → Toolbar (or right-clicking the toolbar on desktop) picks which toolbar icons show; thread details starts hidden. In a narrow thread header the Asana controls collapse to icons and the title elides beside the toolbar.",
       "area": "Window toolbar, Settings, Asana service",
       "keywords": ["toolbar", "feedback", "PanelLayoutControls", "threadPanel"],
       "files": ["SlubFeedback.tsx", "toolbarItems.ts"],
