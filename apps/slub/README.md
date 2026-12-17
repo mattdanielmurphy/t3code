@@ -249,6 +249,14 @@ runs Mondays at 08:00 Alberta Time (14:00 UTC), starting December 21, 2026.
 Use this one task. Record each attempt in [the upgrade log](audits/weekly.md)
 and the existing Weekly stable upgrade entry in the local ai-os request ledger.
 
+When a new release is available, give Matt a short product update, even if
+installation is blocked. Read the release notes for every intervening stable
+tag. Explain what T3 added, what actually reached the installed app, what
+is only in the candidate and which features Slub already had. For each
+meaningful overlap, describe the effect on the user and recommend what to
+keep. Ask only about choices that need Matt's judgment. Keep test counts and
+technical repair steps in the log. An already-current check stays quiet.
+
 1. Start in `/Users/matt/projects/slub-code`, even if the scheduler supplied another
    checkout. Inspect active threads, the log, `git status -sb`, `git worktree list`
    and `git branch --list 'upgrade/*'`. Coordinate with the owner of an active

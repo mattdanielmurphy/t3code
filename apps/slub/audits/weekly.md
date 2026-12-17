@@ -1,5 +1,57 @@
 # Weekly T3 upgrades
 
+## December 17, 2026 · What changed since v0.1.13
+
+**None of the three newer T3 releases is live in Slub.** The Mac's installed
+web bundle advanced to `3a20c2dc9d`, which includes the weekly upgrade checks.
+Both that build and `origin/slub` at `986f7364f6` still use T3 v0.1.13. The
+0.1.14 on Slub's own package is a separate version number.
+
+### What's waiting in the upgrade
+
+- [T3 v0.1.14](https://github.com/pingdotgg/t3code/releases/tag/v0.1.14)
+  adds handoff of a conversation to another machine, project moves with
+  missing-folder recovery, saved searches, image annotation and controls
+  for which tools and skills each thread can use.
+- [T3 v0.1.15](https://github.com/pingdotgg/t3code/releases/tag/v0.1.15)
+  adds optional read-aloud, bulk actions on iPhone, sending a message and
+  advancing to the next thread with Command-Enter, and easier sign-in and
+  approval of another machine.
+- [T3 v0.1.16](https://github.com/pingdotgg/t3code/releases/tag/v0.1.16)
+  adds beta groups across projects and machines, separate desktop windows
+  per thread, a panel for following subagents, terminal search, quoting lines
+  from a file, and attachments up to 2 GiB locally or over direct Tailscale.
+  It removes the five-minute recording limit, lets you reorder queued messages
+  and adds Escape to stop a running turn when the shortcut is available.
+
+The source for these releases is in the isolated merge. I checked the new
+group dialog, pop-out host, subagent panel, machine handoff dialog and file
+selection toolbar against v0.1.16. Their contents match the release. None
+exists in the installed source revision. This is a source check. The build
+still fails, so these features have not passed an app smoke test.
+
+### Where Slub already does something similar
+
+- **Voice.** Slub already saves audio and retries failed recordings. Keep
+  Groq, recovery and the speaker's wording. Take T3's faster mic preparation
+  and longer recordings. Test an interrupted recording longer than five minutes.
+- **Read-aloud.** Slub already plays Speechify. The desktop candidate selects
+  one reader. On iPhone the current merge can show both controls if T3's reader
+  is enabled. Keep Speechify for existing users and show one playback control.
+- **Moving threads.** Slub already has a project picker, agent moves and Undo.
+  Add T3's drag-and-drop to the same action. Verify one move preserves history,
+  drafts and project routing, and that Undo reverses it.
+- **Keyboard and sidebar.** Slub confirms before stopping work, uses Escape
+  to dismiss a prediction and keeps active threads first. Keep those behaviors.
+  Give dismissal priority over Stop and offer T3's groups and windows as options.
+- **iPhone.** Keep Slub sign-in, private relay, offline queue and app identity.
+  Verify pairing and reconnect with isolated data before enabling new connection
+  behavior. Do not switch the installed app to T3's separate mobile client.
+
+No product decision is required to continue. The outstanding work is to make
+these behaviors coexist and verify them. The December 16 entry below records
+the failed checks and the checkout to resume.
+
 ## December 16, 2026 · v0.1.13 → v0.1.16
 
 **Blocked before integration.** The published stable release [v0.1.16](https://github.com/pingdotgg/t3code/releases/tag/v0.1.16)
