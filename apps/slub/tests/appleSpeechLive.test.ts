@@ -1,6 +1,6 @@
 import type { SpeechStreamText } from "@t3tools/contracts";
 import { expect, it, vi } from "vite-plus/test";
-import { startAppleLive } from "../appleSpeechLive";
+import { previewWithoutFillers, startAppleLive } from "../appleSpeechLive";
 import type { AppleSpeechLiveBridge } from "../appleSpeechLiveContract";
 
 function fakeBridge(started: Promise<number | null>) {
@@ -123,4 +123,43 @@ it("is unavailable without the desktop bridge", () => {
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it("drops fillers from live words without touching real words or spacing", () => {
+  expect(
+    previewWithoutFillers(
+      {
+        committed: "Um, so I bought an umbrella. Uh, then the uhaul broke, hmm.",
+        tentative: " erm uh",
+      },
+      "en-CA",
+    ),
+  ).toEqual({ committed: "So I bought an umbrella. Then the uhaul broke.", tentative: "" });
+  expect(previewWithoutFillers({ committed: "We should", tentative: " um go" }, "en")).toEqual({
+    committed: "We should",
+    tentative: " go",
+  });
+  // Deepgram's tentative words arrive trimmed: they still get their space after the committed ones.
+  expect(previewWithoutFillers({ committed: "Hello there.", tentative: "uh how" }, "en")).toEqual({
+    committed: "Hello there.",
+    tentative: " how",
+  });
+  expect(previewWithoutFillers({ committed: "", tentative: "Um, iPhone first" }, "en")).toEqual({
+    committed: "",
+    tentative: "iPhone first",
+  });
+  expect(
+    previewWithoutFillers({ committed: "First line.\nUm, second", tentative: "" }, "en"),
+  ).toEqual({ committed: "First line.\nSecond", tentative: "" });
+  expect(
+    previewWithoutFillers(
+      { committed: "Uh-huh, mm hmm. The design is, um, too busy. Ummm okay", tentative: "" },
+      "en",
+    ),
+  ).toEqual({ committed: "Uh-huh, mm hmm. The design is, too busy. Okay", tentative: "" });
+  // "um" is Portuguese for "one".
+  expect(previewWithoutFillers({ committed: "Comprei um livro", tentative: "" }, "pt-BR")).toEqual({
+    committed: "Comprei um livro",
+    tentative: "",
+  });
 });

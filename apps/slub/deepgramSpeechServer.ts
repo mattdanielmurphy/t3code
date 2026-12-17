@@ -34,6 +34,8 @@ export function deepgramUrl(options: SpeechTranscriptionOptions, streaming: bool
     language: language === "auto" ? "multi" : language,
     smart_format: "true",
     punctuate: "true",
+    // Deepgram's default, stated: it drops "um" and "uh" itself; the filler list catches the rest.
+    filler_words: "false",
   }).toString();
   if (streaming) {
     destination.protocol = "wss:";

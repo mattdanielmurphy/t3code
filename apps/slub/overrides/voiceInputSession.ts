@@ -35,7 +35,12 @@ import {
   createBrowserVoiceInputPlatform,
 } from "./browserVoiceInput";
 import { runEnvironmentSpeech } from "../../web/src/speech/runEnvironmentSpeech";
-import { appleLiveLocale, startAppleLive, type StartLiveTranscription } from "../appleSpeechLive";
+import {
+  appleLiveLocale,
+  previewWithoutFillers,
+  startAppleLive,
+  type StartLiveTranscription,
+} from "../appleSpeechLive";
 import { bindAudioGrant, readCleanupGrant } from "../../web/src/speech/voiceConsent";
 import { msg } from "gt-react";
 import { m } from "../../web/src/i18n/messages";
@@ -206,7 +211,19 @@ export class VoiceInputSession {
       },
       onDurationLimit: () => void this.controller.stop(),
       onText: (preview: SpeechStreamText) => {
-        if (!this.disposed) this.publishActivity({ ...this.activity, preview });
+        if (this.disposed) return;
+        const settings = this.target?.readContext().clientSettings ?? DEFAULT_CLIENT_SETTINGS;
+        this.publishActivity({
+          ...this.activity,
+          // Every live source (Apple's live words, Deepgram, finished segments) loses its fillers here.
+          preview: settings.speechRemoveFillerWords
+            ? previewWithoutFillers(
+                preview,
+                // "um" is a filler only in English ("one" in Portuguese), so Auto reads the system language.
+                settings.speechLanguage === "auto" ? navigator.language : settings.speechLanguage,
+              )
+            : preview,
+        });
       },
       live: (live: Parameters<StartLiveTranscription>[0]) =>
         startAppleLive({
