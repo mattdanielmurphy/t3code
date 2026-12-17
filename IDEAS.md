@@ -117,3 +117,19 @@ Matt, after missing an email from his dad for six hours: > I _hate_ dealing with
 Honest take: good fit, as long as it stays a view and not a mail client. The hard and trust-critical part is the sorter that decides what's important (real people, family, school, money), and that belongs on the always-on VPS next to the existing mail relay, not inside Slub Code. Build that first. Slub Code then becomes the place the important mail lands: one "Mail" inbox showing only sorter-approved messages, with the composer reusing the no-ghostwriting skills that already exist (`_assemble-without-ghostwriting`, `_critique-without-ghostwriting`) for help mode, and a separate, clearly labelled "write it for me" mode that uses a voice profile built from your sent mail. Voice training is cheap and works well with a few dozen of your real sent emails as examples; the risk is agents sending in your voice without you seeing it, so it should always draft and wait for one tap. Rejected: building a full IMAP client in Slub Code (huge, and Apple Mail already does the long tail).
 
 Size: small (alert), medium (Slub Code mail view), small (voice profile)
+
+## Linked threads: show (and pass through) a waiting approval (2026-12-17)
+
+Matt: > It's been stuck for like 11 hours. Can you tell me what I can do here to fix this? Try to catch stuff like this in the future too.
+
+What happened: "Folio: Look up any word (LookupKit)" on the MacBook Pro sat on "Allow Computer Use to use Simulator?" from 08:10 to about 18:59 UTC. You saw it from the M5 as "Read-only · On MacBook Pro via M5 Pro" with a "MacBook Pro needs a pairing code" banner (`apps/web/src/components/chat/LinkedThreadPane.tsx`). That view can't answer the approval, so nothing could unblock it.
+
+Ideas, smallest first:
+
+1. The read-only linked pane shows a loud "Waiting on your approval: <prompt> · open it on <Mac>" bar whenever the thread's `pendingRequestCount` > 0, instead of only the pairing banner.
+2. Approvals pass through the environment link, so you can approve from any paired Mac or the phone, with the same per-request scope as a local approval.
+3. Bug: a run that ends keeps its unanswered approval as `waiting`. Folio's run completed at 19:02 UTC and the thread still reports `pendingRequestCount: 1` with the Simulator approval item `waiting`. Cancel open runtime requests when their run ends (the stopped test thread cancelled its approval correctly, so it's the completion path).
+
+Honest take: 1 is small and would have saved the 11 hours on its own; do it first. 2 is the real fix but touches auth across the link, so design the scope check before building. 3 is a small, real bug that also confuses any watcher. Meanwhile ai-os `scripts/stuck_threads.py` (launchd, every 5 minutes on the M5) tells Claude Duet about stuck threads on both Macs; Hootie gets them once its bridge is paired.
+
+Size: small (1, 3), medium (2)
