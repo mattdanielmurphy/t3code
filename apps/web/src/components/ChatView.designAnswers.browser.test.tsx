@@ -2,11 +2,13 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import { type DesignRound } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
+import * as Schema from "effect/Schema";
 import { expect, it, vi } from "vite-plus/test";
 import { cdp, page, userEvent } from "vite-plus/test/browser";
 
 import { AppRoot } from "~/AppRoot";
 import "~/components/ChatView";
+import { removeLocalStorageItem, setLocalStorageItem } from "~/hooks/useLocalStorage";
 import { __setClientSettingsForTests } from "~/hooks/useSettings";
 import stylesheet from "~/index.css?inline";
 import { getRouter } from "~/router";
@@ -20,6 +22,7 @@ import {
   type FakeDriver,
 } from "../../test/fakeEnvironment";
 import { render } from "../../test/render";
+import { designRoundStorageKey } from "./chat/designRoundSubmission";
 
 // The socket is the only fake layer.
 vi.mock("../../../../packages/client-runtime/src/connection/driver.ts", async (importOriginal) => {
@@ -77,6 +80,15 @@ it("submits the latest design round through the composer and keeps answers on fa
       roundItem("New options", 2, steps),
     ],
   };
+  // An older round abandoned with an unsent pick, as saved by an earlier session.
+  const abandoned = { title: "Old options", steps: steps.slice(0, 1) };
+  const abandonedKey = designRoundStorageKey(ENVIRONMENT_ID, thread.id, abandoned);
+  setLocalStorageItem(
+    abandonedKey,
+    { source: JSON.stringify(abandoned), round: abandoned, answers: { "Layout:first": "X" } },
+    Schema.Unknown,
+  );
+  using _abandoned = { [Symbol.dispose]: () => removeLocalStorageItem(abandonedKey) };
   let rejectNextSend = false;
   using _environment = installFakeEnvironment([thread], {
     acceptCommands: true,
@@ -114,7 +126,8 @@ it("submits the latest design round through the composer and keeps answers on fa
     await expect.element(send).toBeEnabled();
     await userEvent.keyboard("{Enter}");
   };
-  await userEvent.click(old.getByRole("button", { name: "Pick X", exact: true }));
+  const addOld = old.getByRole("button", { name: "Add to next message", exact: true });
+  await expect.element(addOld).toBeVisible();
   await expect.element(toggle).not.toBeInTheDocument();
 
   await userEvent.click(latest.getByRole("button", { name: "Pick X", exact: true }));
@@ -166,5 +179,17 @@ it("submits the latest design round through the composer and keeps answers on fa
       partial,
       "Try both\n\n## Answers\n\nDesign round: New options\n- Color · Color: X · Clean",
     ]);
+  await expect.element(toggle).not.toBeInTheDocument();
+
+  // The abandoned round goes only when asked for.
+  await userEvent.click(addOld);
+  await expect.element(toggle).toBeChecked();
+  await expect.element(toggle).toHaveAccessibleName("Submit answers");
+  await expect.element(old.getByText("Answers go with your next message.")).toBeVisible();
+  await userEvent.click(editor);
+  await userEvent.keyboard("{Enter}");
+  await expect
+    .poll(() => sentTexts().at(-1), { timeout: 4_000 })
+    .toBe("## Answers\n\nDesign round: Old options\n- Layout · Layout: X · Clean");
   await expect.element(toggle).not.toBeInTheDocument();
 });

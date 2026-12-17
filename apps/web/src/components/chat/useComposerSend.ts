@@ -872,7 +872,6 @@ export function useComposerSend(input: ComposerSendInput) {
     const includedDesignAnswers =
       isServerThread &&
       !isLocalDraftThread &&
-      !activeThread.lineage.sideChat &&
       !directAnnotation &&
       approvalFeedbackTarget === undefined &&
       multipleModelSelections === null &&

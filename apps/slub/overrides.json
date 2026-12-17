@@ -3415,7 +3415,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
-      "blob": "4748402ce17b3e26abe6cb7eeea9d4963487705a",
+      "blob": "b64fd4686eb2757b99d4d742fae223958620d184",
       "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply",
       "edits": [
         {
@@ -4650,7 +4650,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/useComposerSend.ts",
-      "blob": "5b456e3cfadf6b9a1a994735746d39244f9e3a0c",
+      "blob": "83301605361cbcbb0521fb9bab1c47892a27872f",
       "reason": "thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message",
       "edits": [
         {
@@ -8013,7 +8013,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/DesignRoundCard.tsx",
-      "blob": "aea0f8bbfbd1f60f1d5114d0dbdd5f7e61a562f5",
+      "blob": "254dcc2cbbbaeed29edb7343577ffc42d6c94321",
       "reason": "Fold the thread composer while a Design Studio option comment is open.",
       "edits": [
         {

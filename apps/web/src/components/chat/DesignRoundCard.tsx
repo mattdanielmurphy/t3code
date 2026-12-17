@@ -27,11 +27,14 @@ import { HtmlRenderCanvas } from "./HtmlRenderCanvas";
 import { HtmlRenderDialog } from "./HtmlRenderDialog";
 
 import {
+  designRoundScope,
   designRoundStorageKey,
   pickedText,
   shownOptions,
   stepId,
+  touchDesignRound,
   useDesignRound,
+  useServedDesignRound,
   type Choice,
   type Step,
 } from "./designRoundSubmission";
@@ -50,23 +53,32 @@ export function DesignRoundCard(props: {
     props.threadRef?.threadId,
     props.round,
   );
+  const scope = designRoundScope(props.environmentId, props.threadRef?.threadId);
   const { saved, pending, enabled, update } = useDesignRound(storageKey, props.round);
+  // The composer sends one round at a time. Until it has named one, assume it is this one.
+  const servedKey = useServedDesignRound(scope);
+  const served = servedKey === undefined || servedKey === storageKey;
   const { answers, round } = saved;
   const notes = saved.notes ?? [];
   const active = round.steps.find((step) => !answers[stepId(step)]);
   const visible = round.steps.filter((step) => answers[stepId(step)] || step === active);
   const disabled = props.canOperateThread === false;
-  const pick = (step: Step, choice: Choice) =>
+  // A pick or note made now points the composer at this round, even when a newer round exists.
+  const pick = (step: Step, choice: Choice) => {
+    touchDesignRound(scope, storageKey);
     update((current) =>
       current.answers[stepId(step)] === choice
         ? current
         : { ...current, answers: { ...current.answers, [stepId(step)]: choice } },
     );
-  const note = (step: Step, text: string) =>
+  };
+  const note = (step: Step, text: string) => {
+    touchDesignRound(scope, storageKey);
     update((current) => ({
       ...current,
       notes: [...(current.notes ?? []), `${step.key} · ${step.question}: ${text}`],
     }));
+  };
   const middle = [
     ["Not sure", CircleHelpIcon, gt("Not sure")],
     ["Like both", EqualIcon, gt("Like both")],
@@ -147,10 +159,22 @@ export function DesignRoundCard(props: {
           </div>
         );
       })}
-      {pending ? (
+      {pending && served ? (
         <p className="text-xs text-muted-foreground">
           {enabled ? <T>Answers go with your next message.</T> : <T>Submit answers is off.</T>}
         </p>
+      ) : null}
+      {pending && !served ? (
+        // Unsent answers in a round the composer is not sending: an older round, or a second
+        // round with unsent answers. Nothing goes until the user asks for it.
+        <Button
+          size="xs"
+          variant="outline"
+          disabled={disabled}
+          onClick={() => touchDesignRound(scope, storageKey)}
+        >
+          <T>Add to next message</T>
+        </Button>
       ) : null}
       {notes.length > 0 ? (
         <p className="text-xs text-muted-foreground">

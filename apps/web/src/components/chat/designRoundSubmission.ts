@@ -65,11 +65,41 @@ export const pickedText = (choice: Choice, options: ReturnType<typeof shownOptio
 
 type SavedRound = typeof SavedRound.Type;
 
+export const designRoundScope = (environmentId: EnvironmentId, threadId: ThreadId | undefined) =>
+  `t3:design-round:${environmentId}:${threadId ?? "test"}:`;
+
 export const designRoundStorageKey = (
   environmentId: EnvironmentId,
   threadId: ThreadId | undefined,
   round: DesignRound,
-) => `t3:design-round:${environmentId}:${threadId ?? "test"}:${round.title}`;
+) => `${designRoundScope(environmentId, threadId)}${round.title}`;
+
+/**
+ * Per thread: the round last picked in during this session, and the round its composer will
+ * send. The composer sends the picked-in round while that has unsent answers, otherwise the
+ * thread's latest round, so an abandoned older round never rides along with a message.
+ */
+const useRoundRouting = create<{
+  readonly touched: Readonly<Record<string, string>>;
+  readonly served: Readonly<Record<string, string>>;
+}>()(() => ({ touched: {}, served: {} }));
+
+const routeDesignRound = (route: "touched" | "served", scope: string, key: string) =>
+  useRoundRouting.setState((previous) =>
+    previous[route][scope] === key
+      ? previous
+      : { ...previous, [route]: { ...previous[route], [scope]: key } },
+  );
+
+export const touchDesignRound = (scope: string, key: string) =>
+  routeDesignRound("touched", scope, key);
+export const serveDesignRound = (scope: string, key: string) =>
+  routeDesignRound("served", scope, key);
+export const useTouchedDesignRound = (scope: string | null) =>
+  useRoundRouting((state) => (scope === null ? undefined : state.touched[scope]));
+/** Undefined until a composer for the thread has said which round it sends. */
+export const useServedDesignRound = (scope: string) =>
+  useRoundRouting((state) => state.served[scope]);
 
 const emptyRound = (round: DesignRound): SavedRound => ({
   source: JSON.stringify(round),

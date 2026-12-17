@@ -1358,7 +1358,7 @@ The free-text answer under each agent question uses the thread composer's editor
 
 ## Submit Design Studio answers from the composer
 
-Picks and notes from the latest design round enable Submit answers in the thread composer. Partial rounds show progress and can be sent with or without a typed message. A successful dispatch clears the sent notes and keeps picks editable.
+Picks and notes in a design round enable Submit answers in the thread composer. It sends the round picked in most recently, otherwise the thread's latest round. Partial rounds show progress and can be sent with or without a typed message. A successful dispatch clears the sent notes and keeps picks editable. An older round with unsent picks offers Add to next message instead of sending by itself.
 
 - **ID:** `design-studio-composer-answers`
 - **Overlaps upstream:** Design Studio and thread composer

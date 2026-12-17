@@ -239,9 +239,12 @@ import { ComposerFooterPrimaryActions } from "./ComposerFooterControls";
 import { Switch } from "../ui/switch";
 import {
   allowsDesignAnswers,
+  designRoundScope,
   designRoundStorageKey,
   readDesignRoundSubmission,
+  serveDesignRound,
   useDesignRound,
+  useTouchedDesignRound,
   type DesignRoundSubmission,
 } from "./designRoundSubmission";
 import { ComposerPendingUserInputPanel } from "./ComposerPendingUserInputPanel";
@@ -772,28 +775,43 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   }, []);
   const questionPreparations = useQuestionAttachmentPreparation((state) => state.counts);
   const prompt = composerDraft.prompt;
-  const latestDesignEntry = promptHistoryEntries.findLast(
-    (entry) => entry.kind === "html-render" && entry.htmlRender.designRound !== undefined,
-  );
-  const designRound =
-    latestDesignEntry?.kind === "html-render"
-      ? latestDesignEntry.htmlRender.designRound
-      : undefined;
-  const designRoundKey =
-    designRound &&
-    routeKind === "server" &&
-    activeThreadId &&
-    !activeThread?.lineage.sideChat &&
-    !isEditingQueuedMessage &&
-    !activePendingProgress &&
-    !activePendingApproval?.supportsFeedback
-      ? designRoundStorageKey(environmentId, activeThreadId, designRound)
+  const designScope =
+    routeKind === "server" && activeThreadId
+      ? designRoundScope(environmentId, activeThreadId)
       : null;
-  const designAnswers = useDesignRound(
-    designRoundKey,
-    designRoundKey === null ? undefined : designRound,
-  );
-  const pendingDesignAnswers = allowsDesignAnswers(prompt) ? designAnswers.pending : null;
+  const designRounds =
+    designScope === null
+      ? []
+      : promptHistoryEntries.flatMap((entry) =>
+          entry.kind === "html-render" && entry.htmlRender.designRound
+            ? [entry.htmlRender.designRound]
+            : [],
+        );
+  const designKeyOf = (round: (typeof designRounds)[number] | undefined) =>
+    round && activeThreadId ? designRoundStorageKey(environmentId, activeThreadId, round) : null;
+  const latestDesignRound = designRounds.at(-1);
+  const touchedDesignKey = useTouchedDesignRound(designScope);
+  const touchedDesignRound = designRounds.find((round) => designKeyOf(round) === touchedDesignKey);
+  const touchedDesignAnswers = useDesignRound(designKeyOf(touchedDesignRound), touchedDesignRound);
+  const latestDesignAnswers = useDesignRound(designKeyOf(latestDesignRound), latestDesignRound);
+  // A round picked in during this session goes first while it has unsent answers; otherwise the
+  // thread's latest round. Abandoned older rounds never ride along with a message.
+  const sendsTouchedDesignRound = touchedDesignAnswers.pending !== null;
+  const designRound = sendsTouchedDesignRound ? touchedDesignRound : latestDesignRound;
+  const designAnswers = sendsTouchedDesignRound ? touchedDesignAnswers : latestDesignAnswers;
+  const servedDesignKey = designKeyOf(designRound);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- tells the thread's design round cards which round this composer sends
+  useEffect(() => {
+    if (designScope !== null && servedDesignKey !== null) {
+      serveDesignRound(designScope, servedDesignKey);
+    }
+  }, [designScope, servedDesignKey]);
+  const designRoundKey =
+    isEditingQueuedMessage || activePendingProgress || activePendingApproval?.supportsFeedback
+      ? null
+      : servedDesignKey;
+  const pendingDesignAnswers =
+    designRoundKey !== null && allowsDesignAnswers(prompt) ? designAnswers.pending : null;
   const includeDesignAnswers = pendingDesignAnswers !== null && designAnswers.enabled;
   const designAnswersLabel =
     pendingDesignAnswers && pendingDesignAnswers.answered < pendingDesignAnswers.total
