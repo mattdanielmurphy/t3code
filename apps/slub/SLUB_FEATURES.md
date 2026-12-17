@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 73 features covering 304 upstream overrides.
+Pinned to T3 v0.1.13: 74 features covering 307 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -46,7 +46,7 @@ A local delegation can wake its parent for a progress review or stop at a reques
 
 ## Inline sentence completion
 
-Typing offers sentence continuations from recent human prompts in the open thread and a local language model when available. Enter holds unfinished contractions and partial words once. Tab or a tap inserts the faint suffix, Escape dismisses it, and sending ignores it. No provider sees the draft for predictions.
+Typing offers sentence continuations from recent human prompts in the open thread and a local language model when available. On an opted-in Mac, phrases used across projects help the local model. Enter holds unfinished contractions and partial words once. Tab or a tap inserts the faint suffix, Escape dismisses it, and sending ignores it. No provider sees the draft for predictions.
 
 - **ID:** `inline-prediction`
 - **Overlaps upstream:** Web, desktop and native iOS message composers
@@ -820,6 +820,21 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `packages/contracts/src/chatAttachment.ts`: `ChatAttachment`, `PROVIDER_SEND_TURN_MAX_ATTACHMENTS`
   - `packages/contracts/src/index.ts`: `EnvironmentId`, `ThreadId`, `ChatAttachment`
 - **Keywords the audit matches:** settle, note, outcome, settlement, history, worked
+
+## Inline image pills
+
+Pasting a screenshot into an empty message leaves a compact image reference. Hover or focus it on desktop and web for the filename and size. Tap to preview.
+
+- **ID:** `composer-image-pills`
+- **Overlaps upstream:** Web, desktop and iOS composers
+- **Slub files:** `overrides/composerImagePill.css`
+- **Upstream overrides:**
+  - `apps/web/src/components/chat/useComposerAttachmentIntake.ts`: 1 exact edit. Keep the inline reference on an ordinary image paste, including the first paste into an empty draft. Preserve paste-as-text and file picker behavior..
+  - `apps/web/src/components/composerContextPresentation.tsx`: 3 exact edits. Show image details in the existing attachment tooltip while composing..
+  - `apps/web/src/components/contextChipParts.tsx`: 4 exact edits. Keep image references small in the editor while preserving upload errors, preview and accessible metadata..
+  - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 10 exact edits. iPhone project tags reuse the composer command picker and native editing.
+  - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 43 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
+- **Keywords the audit matches:** screenshots, paste, image chips
 
 ## Composer finish pill
 

@@ -1,0 +1,23 @@
+.composer-tiptap [data-slub-image-pill] {
+  gap: 0.36em;
+  padding: 0.14em 0.65em 0.14em 0.24em;
+  border-radius: 999px;
+  font-size: 0.88em;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.composer-tiptap [data-slub-image-pill]:is(:hover, :focus-visible) {
+  background: color-mix(in srgb, currentColor 17%, transparent);
+}
+
+.composer-tiptap [data-slub-image-pill] [data-slot="context-chip-label"] {
+  text-decoration: none;
+  align-self: center;
+}
+
+.composer-tiptap [data-slub-image-pill] img {
+  width: 1.2em;
+  height: 1.2em;
+  border-radius: 50%;
+}

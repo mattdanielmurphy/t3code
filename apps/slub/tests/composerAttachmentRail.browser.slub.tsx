@@ -1,6 +1,8 @@
 import { createMemoryHistory } from "@tanstack/react-router";
+import { WS_METHODS } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
+import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { AppRoot } from "../../web/src/AppRoot";
@@ -10,6 +12,8 @@ import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
 import { getRouter } from "../../web/src/router";
 import {
   ENVIRONMENT_ID,
+  answerRpc,
+  dispatchedCommands,
   installFakeEnvironment,
   threadWithHistory,
   type FakeDriver,
@@ -123,4 +127,55 @@ it.each([1, 5])("the attachment rail matches the composer box with %i image(s)",
   const leftover = document.querySelector<HTMLElement>('[data-slub-composer-attachments="true"]');
   if (leftover) expect(getComputedStyle(leftover).visibility).toBe("hidden");
   await page.screenshot({ path: `../../slub/tmp/rail-${count}-after-send.png` });
+});
+
+it("pastes into an empty draft as an image pill with the full name and size on hover", async () => {
+  const thread = threadWithHistory("empty-attachment", 1);
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  using _mint = answerRpc(WS_METHODS.attachmentsCreateUploadUrl, () =>
+    Effect.succeed({ attachmentId: "upload-1", relativeUrl: "/upload", expiresAt: 0 }),
+  );
+  using _verify = answerRpc(WS_METHODS.assetsCreateUrl, () =>
+    Effect.succeed({ relativeUrl: "/upload-1", expiresAt: 0 }),
+  );
+  using _status = vi.spyOn(XMLHttpRequest.prototype, "status", "get").mockReturnValue(200);
+  using _upload = vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(function (
+    this: XMLHttpRequest,
+  ) {
+    queueMicrotask(() => this.dispatchEvent(new ProgressEvent("load")));
+  });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await page.viewport(1080, 720);
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  const editor = page.getByTestId("composer-editor");
+  await userEvent.click(editor);
+  await pasteImages(1);
+  const pill = editor.getByRole("button", { name: /Image attachment, shot-0.png, / });
+  await expect.element(pill, { timeout: 6000 }).toBeVisible();
+  expect(pill.element().textContent).toBe("Picture");
+  expect(pill.element().getBoundingClientRect().width).toBeLessThan(110);
+  await userEvent.hover(pill);
+  const tooltip = page.getByText("shot-0.png 1 KB", { exact: true });
+  await expect.element(tooltip, { timeout: 6000 }).toBeVisible();
+  await page.screenshot({ path: "../../slub/tmp/image-pill.png" });
+  expect(getComputedStyle(pill.element()).borderRadius).toBe("999px");
+  await userEvent.keyboard("Check this{Enter}");
+  await vi.waitFor(
+    () => {
+      const message = dispatchedCommands().findLast(
+        (command) => command.type === "message.dispatch",
+      );
+      expect(message?.text).toContain("shot-0.png");
+      expect(message?.text).toContain("Check this");
+      expect(message?.attachments).toHaveLength(1);
+    },
+    { timeout: 8000 },
+  );
 });

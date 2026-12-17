@@ -12,6 +12,7 @@ import { app, repo, slub } from "./paths.ts";
 import manifest from "../overrides.json" with { type: "json" };
 import { checkBuiltBranding, renameSourceMapNames } from "./branding.ts";
 import { loadSlubPublicEnvironment } from "./relayEnv.ts";
+import { vocabulary } from "../predictionTable.ts";
 import { slubVersion } from "./releaseIdentity.ts";
 
 loadSlubPublicEnvironment();
@@ -37,6 +38,7 @@ await NodeFSP.copyFile(
   NodePath.resolve(slub, "assets/composerSentence.py"),
   NodePath.resolve(app, "composerSentence.py"),
 );
+await NodeFSP.writeFile(NodePath.resolve(app, "composerVocabulary.txt"), vocabulary);
 const client = NodePath.resolve(app, "apps/server/dist/client");
 for (const [name, license] of [
   ["@echogarden/flite-wasi", "COPYING"],

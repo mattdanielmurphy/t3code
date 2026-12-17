@@ -37,7 +37,7 @@
     {
       "id": "inline-prediction",
       "name": "Inline sentence completion",
-      "summary": "Typing offers sentence continuations from recent human prompts in the open thread and a local language model when available. Enter holds unfinished contractions and partial words once. Tab or a tap inserts the faint suffix, Escape dismisses it, and sending ignores it. No provider sees the draft for predictions.",
+      "summary": "Typing offers sentence continuations from recent human prompts in the open thread and a local language model when available. On an opted-in Mac, phrases used across projects help the local model. Enter holds unfinished contractions and partial words once. Tab or a tap inserts the faint suffix, Escape dismisses it, and sending ignores it. No provider sees the draft for predictions.",
       "area": "Web, desktop and native iOS message composers",
       "files": [
         "inlinePrediction.ts",
@@ -781,6 +781,21 @@
       ],
       "alsoTouches": ["apps/web/src/i18n/translations"],
       "keywords": ["settle", "note", "outcome", "settlement", "history", "worked"]
+    },
+    {
+      "id": "composer-image-pills",
+      "name": "Inline image pills",
+      "summary": "Pasting a screenshot into an empty message leaves a compact image reference. Hover or focus it on desktop and web for the filename and size. Tap to preview.",
+      "area": "Web, desktop and iOS composers",
+      "files": ["overrides/composerImagePill.css"],
+      "upstream": [
+        "apps/web/src/components/chat/useComposerAttachmentIntake.ts",
+        "apps/web/src/components/composerContextPresentation.tsx",
+        "apps/web/src/components/contextChipParts.tsx",
+        "apps/mobile/src/native/T3ComposerEditor.ios.tsx",
+        "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift"
+      ],
+      "keywords": ["screenshots", "paste", "image chips"]
     },
     {
       "id": "composer-finish-pill",

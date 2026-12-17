@@ -2,6 +2,59 @@
   "baseTag": "v0.1.13",
   "overrides": [
     {
+      "upstream": "apps/web/src/components/chat/useComposerAttachmentIntake.ts",
+      "blob": "08b362b866e1af5391f2393b7423d61772e49da7",
+      "reason": "Keep the inline reference on an ordinary image paste, including the first paste into an empty draft. Preserve paste-as-text and file picker behavior.",
+      "edits": [
+        {
+          "before": "      (options?.selection !== undefined ||",
+          "after": "      (options?.skipImageInlineChip === false ||\n        options?.selection !== undefined ||"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/composerContextPresentation.tsx",
+      "blob": "d40883627d5bdb5b4456e9d51bb7337c7ce066e1",
+      "reason": "Show image details in the existing attachment tooltip while composing.",
+      "edits": [
+        {
+          "before": "        <ImageChipButton\n          name={props.record.name}",
+          "after": "        <ImageChipButton\n          compact\n          name={props.record.name}"
+        },
+        {
+          "before": "import { SharedTooltipTrigger } from \"./ui/shared-tooltip\";",
+          "after": "import { SharedTooltipTrigger } from \"./ui/shared-tooltip\";\nimport \"../../../slub/overrides/composerImagePill.css\";"
+        },
+        {
+          "before": "          suffix={suffix}\n          onClick={() => actions.expandImage(props.record.id)}",
+          "after": "          suffix={props.upload?.status === \"failed\" ? suffix : null}\n          onClick={() => actions.expandImage(props.record.id)}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/contextChipParts.tsx",
+      "blob": "ba35b3256f193e5c81ebbb3e0d20e04384e57bac",
+      "reason": "Keep image references small in the editor while preserving upload errors, preview and accessible metadata.",
+      "edits": [
+        {
+          "before": "export function ImageChipButton({\n  name,",
+          "after": "export function ImageChipButton({\n  compact,\n  name,"
+        },
+        {
+          "before": "  name: string;\n  previewUrl: string | undefined;\n  size: string;",
+          "after": "  compact?: boolean;\n  name: string;\n  previewUrl: string | undefined;\n  size: string;"
+        },
+        {
+          "before": "      kind=\"image\"\n      render={<button type=\"button\" disabled={disabled} />}",
+          "after": "      kind=\"image\"\n      data-slub-image-pill={compact || undefined}\n      render={<button type=\"button\" disabled={disabled} />}"
+        },
+        {
+          "before": "          {middleTruncateAttachmentName(name)}\n        </span>\n        <span className=\"shrink-0 text-3xs text-current\">{size}</span>",
+          "after": "          {compact ? gt(\"Picture\") : middleTruncateAttachmentName(name)}\n        </span>\n        {compact ? null : <span className=\"shrink-0 text-3xs text-current\">{size}</span>}"
+        }
+      ]
+    },
+    {
       "upstream": "apps/mobile/modules/t3-composer-editor/tests/ios/main.swift",
       "blob": "83c1920bfd133c7b466619fa3175c9f979e59ec1",
       "reason": "Keep the native composer test image provider on the PNG fallback path when UIKit also advertises HEIC",

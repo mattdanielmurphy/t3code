@@ -11,6 +11,7 @@ type Request = { text: string; resolve: (suffix: string) => void };
 // of keystrokes behind a cold model or keep a transcript in the process.
 export function localSentence(app: string, home = NodeOS.homedir()) {
   const root = NodePath.join(home, ".slub/sentence-completion");
+  const profile = NodePath.resolve(process.env.T3CODE_HOME || NodePath.join(home, ".slub"));
   const python = NodePath.join(root, "runtime/bin/python");
   const model = NodePath.join(root, "model");
   const helper = NodePath.join(app, "composerSentence.py");
@@ -35,7 +36,7 @@ export function localSentence(app: string, home = NodeOS.homedir()) {
     current?.stdin.write(JSON.stringify(request.text) + "\n");
   }
   function start() {
-    const worker = NodeChildProcess.spawn(python, ["-I", helper, model], {
+    const worker = NodeChildProcess.spawn(python, ["-I", helper, model, profile], {
       env: {
         HOME: home,
         PATH: "/usr/bin:/bin",

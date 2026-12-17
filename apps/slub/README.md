@@ -208,6 +208,21 @@ The status and Trash folders are placed beside that data directory. The optional
 
 `defaults.json` holds Slub's own defaults; it is applied over the compiled ones (the snooze presets are the first entry). On the owner's machine (`~/.slub/owner.json` names a checkout that contains `apps/slub/defaults.json`) a changed settings row shows **Make this the default**, which edits `defaults.json`, appends to `DEFAULTS_LOG.md`, commits just those two files and tries to push. Promote the old value again to undo it. Everyone else sees a muted dot on a changed row, "Default: …" on its reset arrow, and **I think this should be the default**, an anonymous vote sent to `feedback/` (see its README; nothing is deployed until you run `bun run feedback:deploy`). The vote carries the key, the value only when it holds no free text, the app version and a random install id; if the backend is unreachable the vote is queued and retried. Server settings changes are appended to `<logsDir>/settings-changes.jsonl`; device settings changes go to a capped list in the browser's local storage (`slub.settingsChanges.v1`). Credentials are never logged, voted on or promoted. Rows are matched by `settingKeys` or by the id table in `settingRowKeys.json`; a row with neither shows the dot only. Web and desktop only, English copy only.
 
+## Sentence completion
+
+Tab or a tap inserts the suggestion. Escape dismisses it. The composer uses the
+open thread and can also run a local model. On Apple silicon, run
+`bash apps/slub/scripts/installSentenceModel.sh` once to download the runtime and
+model. After setup, completion works offline.
+
+To let this Mac reuse common phrasing, create an empty file named
+`~/.slub/sentence-completion/learn-from-sent`. Move it to the Trash to turn
+learning off and clear the in-memory matches on the next request. This is off
+by default. The desktop helper uses read-only access to the local Slub history.
+It checks up to 5,000 recent user messages, keeps only common English phrases
+seen in at least two projects, and refreshes after ten minutes of use. It
+doesn't train the model, save an extra copy of messages or sync a profile.
+
 ## Dictation and shortcuts
 
 - `Cmd-D` starts or finishes dictation. `Cmd-Shift-D` toggles the diff.
