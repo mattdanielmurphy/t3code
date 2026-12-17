@@ -1,9 +1,28 @@
 import { appAtomRegistry } from "../web/src/rpc/atomRegistry";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts";
-import { T, useGT } from "gt-react";
-import { useEffect, useRef, useState } from "react";
+import { T, useGT, Var } from "gt-react";
+import {
+  AudioLinesIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  FolderKeyIcon,
+  FolderOpenIcon,
+  GitForkIcon,
+  ImagePlusIcon,
+  type LucideIcon,
+  MessagesSquareIcon,
+  SearchIcon,
+  SlidersHorizontalIcon,
+  SplitIcon,
+} from "lucide-react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "../web/src/components/ui/button";
+import {
+  Collapsible,
+  CollapsiblePanel,
+  CollapsibleTrigger,
+} from "../web/src/components/ui/collapsible";
 import {
   Dialog,
   DialogClose,
@@ -15,9 +34,11 @@ import {
   DialogTitle,
 } from "../web/src/components/ui/dialog";
 import { Input } from "../web/src/components/ui/input";
+import { Kbd } from "../web/src/components/ui/kbd";
 import { Textarea } from "../web/src/components/ui/textarea";
 import { useComposerDraftStore, type DraftId } from "../web/src/composerDraftStore";
 import { useNewThreadHandler } from "../web/src/hooks/useHandleNewThread";
+import { useMediaQuery } from "../web/src/hooks/useMediaQuery";
 import { useScratchProject } from "../web/src/hooks/useScratchProject";
 import { shortcutLabelForCommand } from "../web/src/keybindings";
 import { usePrimaryEnvironmentId } from "../web/src/state/environments";
@@ -50,7 +71,7 @@ export function ConversationHelpHost() {
         if (!open) setTopic(null);
       }}
     >
-      <DialogPopup>
+      <DialogPopup className={topic === "start" ? "sm:max-w-[44rem]" : undefined}>
         {topic === "claude" ? (
           <ContinueClaude onClose={() => setTopic(null)} />
         ) : (
@@ -79,117 +100,182 @@ export function DraftGuidance({ draftId }: { draftId: DraftId }) {
   );
 }
 
+function GuideSection({
+  icon: Icon,
+  title,
+  children,
+}: {
+  icon: LucideIcon;
+  title: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <Collapsible className="border-t">
+      <CollapsibleTrigger className="group flex min-h-11 w-full items-center gap-3 rounded-md py-2 text-start text-base font-semibold hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-ring">
+        <Icon aria-hidden className="size-5 shrink-0 text-primary" />
+        <span className="flex-1">{title}</span>
+        <ChevronDownIcon
+          aria-hidden
+          className="size-4 shrink-0 text-muted-foreground transition-transform group-data-panel-open:rotate-180 motion-reduce:transition-none"
+        />
+      </CollapsibleTrigger>
+      <CollapsiblePanel animate={false}>
+        <dl className="space-y-2.5 pt-0.5 pb-3 text-sm sm:space-y-1.5 sm:ps-8">{children}</dl>
+      </CollapsiblePanel>
+    </Collapsible>
+  );
+}
+
+function GuideTip({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="sm:grid sm:grid-cols-[7rem_1fr] sm:gap-3">
+      <dt className="font-medium">{label}</dt>
+      <dd className="text-pretty text-foreground/80">{children}</dd>
+    </div>
+  );
+}
+
 function QuickStart({ onContinue }: { onContinue: () => void }) {
   const gt = useGT();
   const bindings = appAtomRegistry.get(primaryServerKeybindingsAtom);
   const search = shortcutLabelForCommand(bindings, "commandPalette.toggle");
   const undo = shortcutLabelForCommand(bindings, "thread.undo");
+  const wide = useMediaQuery("md");
+  const example = (
+    <p className="flex w-fit shrink-0 items-center gap-2.5 rounded-2xl bg-message px-3.5 py-2 text-pretty font-medium text-message-foreground md:max-w-[53%]">
+      <AudioLinesIcon aria-hidden className="size-5 shrink-0" />
+      <T>“Help me plan a recording session.”</T>
+    </p>
+  );
   return (
     <>
-      <DialogHeader>
-        <DialogTitle>
-          <T>Start with one question</T>
-        </DialogTitle>
-        <DialogDescription>
-          <T>
-            Type or dictate something like “Help me plan a recording session.” You can also paste a
-            screenshot beside the words it goes with.
-          </T>
-        </DialogDescription>
+      <DialogHeader className="flex-row items-center justify-between gap-5 pe-12 pt-4">
+        <div className="space-y-1">
+          <DialogTitle className="tracking-tight sm:text-2xl">
+            <T>Start with one question</T>
+          </DialogTitle>
+          <DialogDescription className="text-balance">
+            <T>A thread is a conversation. Type or dictate your first message.</T>
+          </DialogDescription>
+        </div>
+        {wide && example}
       </DialogHeader>
-      <DialogPanel>
-        <div className="space-y-3 text-sm">
-          <p>
-            <T>
-              A thread is a conversation. Pick a project to work in its folder, or choose No project
-              from the Auto menu to stay here. Type # and the first letter of a project to send just
-              that part separately.
-            </T>
-          </p>
-          <p>
-            {search
-              ? gt(
-                  "Use Search ({shortcut}) to find a thread by title or message. Unsent drafts are saved as you go.",
-                  { shortcut: search },
-                )
-              : gt(
-                  "Use Search to find a thread by title or message. Unsent drafts are saved as you go.",
-                )}
-          </p>
-          <details>
-            <summary className="cursor-pointer font-medium">
-              <T>Change direction or finish a thread</T>
-            </summary>
-            <p className="mt-2">
+      <DialogPanel className="space-y-3 pb-1">
+        {!wide && example}
+        <ul className="space-y-2 text-sm text-foreground/80 [&_strong]:font-medium [&_strong]:text-foreground">
+          <li className="flex gap-3">
+            <FolderOpenIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <span>
               <T>
-                Edit from here removes later replies when you resend. Fork from a reply to keep both
-                paths. Settle marks work done and keeps it searchable. You can leave a note without
-                sending it. Archive hides the thread from the active list. Delete removes it.
+                Pick a project to work in its folder. Choose{" "}
+                <strong className="whitespace-nowrap">Auto → No project</strong> to stay here.
               </T>
-            </p>
+            </span>
+          </li>
+          <li className="flex gap-3">
+            <SplitIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <span>
+              <T>
+                Type <Kbd className="text-foreground">#</Kbd> and the first letter of a project to
+                send just that part separately.
+              </T>
+            </span>
+          </li>
+          <li className="flex gap-3">
+            <SearchIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+            <span>
+              <T>
+                <strong>Search</strong>{" "}
+                {search && (
+                  <Kbd className="text-foreground">
+                    <Var>{search}</Var>
+                  </Kbd>
+                )}{" "}
+                finds threads by title or message. Drafts save as you type.
+              </T>
+            </span>
+          </li>
+        </ul>
+        <div>
+          <GuideSection icon={GitForkIcon} title={<T>Change direction or finish a thread</T>}>
+            <GuideTip label={gt("Edit from here")}>
+              <T>Resending your message removes later replies.</T>
+            </GuideTip>
+            <GuideTip label={gt("Fork")}>
+              <T>Start a new thread from a reply to keep both paths.</T>
+            </GuideTip>
+            <GuideTip label={gt("Settle")}>
+              <T>Finish a thread and keep it searchable. You can leave an unsent note.</T>
+            </GuideTip>
             {undo ? (
-              <p className="mt-2">
-                {gt(
-                  "Just settled by mistake? Click outside the editor and press {shortcut} to undo.",
-                  { shortcut: undo },
-                )}
-              </p>
+              <GuideTip label={gt("Undo settle")}>
+                <T>
+                  Click outside the editor, then press{" "}
+                  <Kbd className="text-foreground">
+                    <Var>{undo}</Var>
+                  </Kbd>
+                  .
+                </T>
+              </GuideTip>
             ) : null}
-          </details>
-          <details>
-            <summary className="cursor-pointer font-medium">
-              <T>Choose a model or adjust thinking time</T>
-            </summary>
-            <p className="mt-2">
+            <GuideTip label={gt("Archive")}>
+              <T>Hide the thread from the active list.</T>
+            </GuideTip>
+            <GuideTip label={gt("Delete")}>
+              <T>Remove the thread.</T>
+            </GuideTip>
+          </GuideSection>
+          <GuideSection
+            icon={SlidersHorizontalIcon}
+            title={<T>Choose a model or adjust thinking time</T>}
+          >
+            <GuideTip label={gt("Thinking time")}>
+              <T>Set speed or depth beside the model. Auto adapts to each question.</T>
+            </GuideTip>
+            <GuideTip label={gt("Switch models")}>
+              <T>A new model may get only a summary. Repeat essential details.</T>
+            </GuideTip>
+          </GuideSection>
+          <GuideSection icon={ImagePlusIcon} title={<T>Attach a screenshot or fix a name</T>}>
+            <GuideTip label={gt("Screenshots")}>
               <T>
-                Auto beside the model adjusts thinking time for each question. Change the level for
-                a faster or more thorough reply. Switching models can pass along a summary that
-                leaves out details. Repeat anything essential.
+                Paste each image beside the sentence it explains. On Mac, circle details with Markup
+                in Preview before pasting.
               </T>
-            </p>
-          </details>
-          <details>
-            <summary className="cursor-pointer font-medium">
-              <T>Attach a screenshot or fix a name</T>
-            </summary>
-            <p className="mt-2">
+            </GuideTip>
+            <GuideTip label={gt("Dictation")}>
               <T>
-                Paste each screenshot beside the sentence it explains. To circle a detail on Mac,
-                use Markup in Preview before pasting.
+                Add the name in Settings → Voice → Dictionary. Choose Alias and save the spelling
+                you keep getting. This applies only on this device.
               </T>
-            </p>
-            <p className="mt-2">
+            </GuideTip>
+          </GuideSection>
+          <GuideSection icon={FolderKeyIcon} title={<T>Accounts, files and project rules</T>}>
+            <GuideTip label={gt("Project rules")}>
               <T>
-                For dictation, add a name in Settings → Voice → Dictionary. Choose Alias and save
-                the spelling that keeps coming up instead. This applies on this device.
+                Everyone in a project folder may share instructions. For a one-time preference, say
+                “Just for this conversation.”
               </T>
-            </p>
-          </details>
-          <details>
-            <summary className="cursor-pointer font-medium">
-              <T>Accounts, files and project rules</T>
-            </summary>
-            <p className="mt-2">
+            </GuideTip>
+            <GuideTip label={gt("Review first")}>
+              <T>Ask “What would you change? Leave my files alone for now.”</T>
+            </GuideTip>
+            <GuideTip label={gt("Accounts")}>
               <T>
-                A project may have shared instructions for everyone working in its folder. Say “Just
-                for this conversation” for a one-off preference. If you want to review a plan, ask
-                “What would you change? Leave my files alone for now.”
+                Connect your board in Settings → Asana or your iPhone in Settings → Slub account.
+                Both are optional for chat.
               </T>
-            </p>
-            <p className="mt-2">
-              <T>
-                Manage the board connection in Settings → Asana. Use Settings → Slub account to
-                connect your iPhone. Neither is required to chat.
-              </T>
-            </p>
-          </details>
+            </GuideTip>
+          </GuideSection>
         </div>
       </DialogPanel>
-      <DialogFooter>
-        <Button variant="outline" onClick={onContinue}>
+      <DialogFooter className="flex-row flex-wrap justify-end py-3 max-sm:px-4 max-[22rem]:flex-col-reverse">
+        <Button size="multiline" variant="outline" onClick={onContinue}>
+          <MessagesSquareIcon aria-hidden />
           <T>Continue a Claude chat</T>
         </Button>
         <DialogClose render={<Button />}>
+          <CheckIcon aria-hidden />
           <T>Got it</T>
         </DialogClose>
       </DialogFooter>

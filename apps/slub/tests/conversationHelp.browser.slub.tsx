@@ -24,6 +24,7 @@ import {
   type FakeDriver,
 } from "../../web/test/fakeEnvironment";
 import { render } from "../../web/test/render";
+import { ConversationHelpHost, showConversationHelp } from "../ConversationHelp";
 import { readDraftSendTarget } from "../draftSendTarget";
 
 vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
@@ -138,10 +139,73 @@ it("finds an exported chat in search, opens a reviewable draft and keeps other d
   await page.viewport(1200, 780);
   await userEvent.click(page.getByRole("button", { name: "Quick tips" }));
   await expect.element(page.getByText("Start with one question")).toBeVisible();
-  await userEvent.click(page.getByText("Change direction or finish a thread"));
-  await expect.element(page.getByText(/Fork from a reply to keep/u)).toBeVisible();
-  await userEvent.click(page.getByText("Attach a screenshot or fix a name"));
-  await expect.element(page.getByText(/Choose Alias and save/u)).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Continue a Claude chat" }));
+  await expect.element(page.getByRole("dialog", { name: "Continue a Claude chat" })).toBeVisible();
   await userEvent.keyboard("{Escape}");
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
   await vi.waitFor(() => expect(editor.element().textContent).toContain("Reviewed summary"));
+  expect(launches).toHaveLength(0);
+});
+
+it("keeps every tip independently accessible by keyboard and both actions in view", async () => {
+  await page.viewport(1536, 930);
+  await using _host = await render(<ConversationHelpHost />);
+  showConversationHelp("start");
+  const guide = page.getByRole("dialog", { name: "Start with one question" });
+  await expect.element(guide).toBeVisible();
+  const sections = [
+    "Change direction or finish a thread",
+    "Choose a model or adjust thinking time",
+    "Attach a screenshot or fix a name",
+    "Accounts, files and project rules",
+  ].map((name) => guide.getByRole("button", { name }));
+  for (const section of sections) {
+    await expect.element(section).toHaveAttribute("aria-expanded", "false");
+    await expect.element(section).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    await expect.element(section).toHaveAttribute("aria-expanded", "true");
+    await userEvent.tab();
+  }
+  const continueChat = guide.getByRole("button", { name: "Continue a Claude chat" });
+  const done = guide.getByRole("button", { name: "Got it" });
+  await expect.element(continueChat).toHaveFocus();
+  await userEvent.tab({ shift: true });
+  await userEvent.keyboard(" ");
+  await expect.element(sections[3]!).toHaveAttribute("aria-expanded", "false");
+  await expect.element(guide.getByText(/keep both paths/u)).toBeVisible();
+  await expect.element(guide.getByText(/Repeat essential details/u)).toBeVisible();
+  await expect.element(guide.getByText(/Choose Alias and save/u)).toBeVisible();
+  await userEvent.click(sections[3]!);
+  const lastTip = guide.getByText(/Both are optional for chat/u);
+  await expect.element(lastTip).toBeVisible();
+  const scroll = guide.element().querySelector<HTMLElement>('[data-slot="scroll-area-viewport"]')!;
+  for (const [width, height] of [
+    [1536, 930],
+    [720, 500],
+    [400, 360],
+    [390, 660],
+  ] as const) {
+    await page.viewport(width, height);
+    await vi.waitFor(() => {
+      expect(scroll.scrollWidth).toBeLessThanOrEqual(scroll.clientWidth);
+      expect(scroll.clientHeight).toBeGreaterThan(0);
+      for (const item of [guide, continueChat, done]) {
+        const rect = item.element().getBoundingClientRect();
+        expect(rect.left).toBeGreaterThanOrEqual(0);
+        expect(rect.right).toBeLessThanOrEqual(width);
+        expect(rect.top).toBeGreaterThanOrEqual(0);
+        expect(rect.bottom).toBeLessThanOrEqual(height);
+      }
+    });
+    scroll.scrollTop = scroll.scrollHeight;
+    expect(lastTip.element().getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      scroll.getBoundingClientRect().bottom,
+    );
+  }
+  await userEvent.click(done);
+  await expect.element(guide).not.toBeInTheDocument();
+  showConversationHelp("start");
+  await expect.element(guide).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(guide).not.toBeInTheDocument();
 });
