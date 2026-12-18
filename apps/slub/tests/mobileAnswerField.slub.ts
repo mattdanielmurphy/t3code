@@ -56,7 +56,7 @@ it("scrolls a focused answer into the room between the header and the keyboard",
   expect(answerRevealScroll({ top: 600, bottom: 652 }, { top: 300, bottom: 310 })).toBe(0);
 });
 
-it("puts the composer-backed field inside each question of the staged iPhone card", () => {
+it("puts the composer-backed field inside each question in the thread", () => {
   expect(card).not.toContain("AppTextInput");
   const questions = card.indexOf("props.questions.map(");
   const field = card.indexOf("<ComposerAnswerField");
@@ -67,7 +67,8 @@ it("puts the composer-backed field inside each question of the staged iPhone car
   expect(card).toContain("predictionEntries={props.predictionEntries}");
   expect(card).toContain("feed={props.feed}");
   expect(card).toContain("onSubmit={dictating ? undefined : props.onSend}");
-  expect(card).toContain("disabled={disabled || dictating}");
+  // The card has no Send of its own any more: the composer's Send carries the answers.
+  expect(card).not.toContain("Send answers");
   expect(card).toContain("answerFields.current[question.id]?.cancelDictation()");
   // Every name the override imports from the overlay is one the overlay exports.
   for (const [names, source] of [
@@ -81,9 +82,9 @@ it("puts the composer-backed field inside each question of the staged iPhone car
 
 it("feeds the card the thread's wording and key, and the field the composer's prediction props", () => {
   const screen = auditedSource("apps/mobile/src/features/threads/ThreadDetailScreen.tsx");
-  const cardUse = screen.slice(screen.indexOf("<ThreadQuestionsCard"));
+  const cardUse = screen.slice(screen.indexOf("<ConnectedThreadQuestions"));
   expect(cardUse.slice(0, cardUse.indexOf("/>"))).toContain(
-    "predictionEntries={selectedThreadFeed}\n                        threadKey={selectedThreadKey}",
+    "predictionEntries={selectedThreadFeed}\n        threadKey={selectedThreadKey}",
   );
   // The card scrolls the same list, with the same end cover, that the feed itself is given.
   const feedUse = screen.slice(screen.indexOf("<ThreadFeed"));
@@ -92,7 +93,7 @@ it("feeds the card the thread's wording and key, and the field the composer's pr
     ["contentInsetEndAdjustment", "combinedContentInsetEndAdjustment"],
     ["keyboardOffset", "composerKeyboardOffset"],
   ]) {
-    expect(cardUse.slice(0, cardUse.indexOf("onChange="))).toContain(
+    expect(cardUse.slice(0, cardUse.indexOf("onSend="))).toContain(
       name === value ? `${name},` : `${name}: ${value},`,
     );
     expect(feedUse).toContain(`${name}={${value}}`);
@@ -104,12 +105,13 @@ it("feeds the card the thread's wording and key, and the field the composer's pr
   );
 });
 
-it("keeps the scroll-to-end button off Send answers while the questions card is open", () => {
-  // The feed counts as at its end only at 0 pt, so any scroll short of it put the button on
-  // the centre of Send answers and a first tap only scrolled.
+it("trades the scroll-to-end button for the open-questions pill while questions are open", () => {
+  // Questions sit inside the agent's message now; while any are open, the pill that scrolls to
+  // them stands in for scroll-to-end, so the two never stack.
   const screen = auditedSource("apps/mobile/src/features/threads/ThreadDetailScreen.tsx");
   const shown = screen.slice(screen.indexOf("const showScrollToEndButton ="));
   expect(shown.slice(0, shown.indexOf(";"))).toContain("&& !isAtEnd && !openQuestions.length");
   expect(screen).toContain("showScrollToEnd={showScrollToEndButton}");
-  expect(screen).toContain("openQuestions.length ? (\n                      <ThreadQuestionsCard");
+  expect(screen).toContain("<OpenQuestionsPill count={openQuestions.length}");
+  expect(screen).not.toContain("<ThreadQuestionsCard");
 });

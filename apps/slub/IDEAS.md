@@ -1,5 +1,18 @@
 # Slub Code ideas
 
+## 2026-12-18 · Inline replies on iPhone: what's left
+
+**Idea (builder, from inline replies on iPhone, f030d8b383):** Questions and paragraph reactions now live inside agent messages on iPhone too, and the composer's Send carries them. Still open:
+
+- **Approval and native input cards inside the thread.** `PendingUserInputCard` and `PendingApprovalCard` still sit in the bottom overlay, tied into its animation and keyboard handling.
+- **Typed fields in the feed can sit behind the keyboard** (the feed sets `scrollsChildToFocus={false}`). The Slub build now passes the feed's scroll handles to the question fields, which may cover this; check on a device.
+- **Restore-on-failure is only unit-tested.** Add a device check that drops the connection mid-send and confirms answers and reactions come back.
+- **The "questions open" pill tracks whole message rows**, so a tall message with its questions just off screen counts as visible.
+- **Reactions on folded earlier messages stay pending but hidden** when the fold closes; they still send.
+- **Free-text questions show "Other" as the placeholder**, kept so a Slub overlay edit still matches.
+
+**Take:** The approval and input cards are the one that matters: they're the last thing on iPhone still outside the thread, but also the riskiest (keyboard and animation coupling), and it must never auto-approve. The keyboard check and the folded-reactions chips are small and worth doing together. The pill and placeholder are polish; leave them unless they bother you.
+
 ## 2026-12-17 · iPhone answer polish (4 small fixes)
 
 **Idea (builder, from 9246028346):** Four rough edges found while fixing scrolling and the two-tap Send on the simulator:

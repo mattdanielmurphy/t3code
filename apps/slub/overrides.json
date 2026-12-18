@@ -357,7 +357,7 @@
     },
     {
       "upstream": "apps/mobile/src/state/use-thread-composer-state.ts",
-      "blob": "4c6ca8f6ec20c25784da35ab78deb64b963d051a",
+      "blob": "4b9385d9820f8b0af8ef471e7ee7050665b3b640",
       "reason": "Build project-tag outbox entries alongside the normal iPhone message",
       "edits": [
         {
@@ -369,8 +369,8 @@
           "after": "    const draftText = questionReply?.answersOnly ? \"\" : draft.text.trim();"
         },
         {
-          "before": "    if (text.length === 0 && attachments.length === 0 && questionAnswers.length === 0) {",
-          "after": "    if (draftText.length === 0 && attachments.length === 0 && questionAnswers.length === 0) {"
+          "before": "      text.length === 0 &&\n      attachments.length === 0 &&\n      questionAnswers.length === 0 &&\n      reactions.length === 0\n",
+          "after": "      draftText.length === 0 &&\n      attachments.length === 0 &&\n      questionAnswers.length === 0 &&\n      reactions.length === 0\n"
         },
         {
           "before": "    const serverConfig = selectedEnvironmentRuntime?.serverConfig;\n    const modelUnavailable =",
@@ -4182,7 +4182,7 @@
     },
     {
       "upstream": "apps/mobile/src/features/threads/ThreadFeed.tsx",
-      "blob": "ff61bc0e3c34751b416d3cdae5ba81120e6978a2",
+      "blob": "0f4a0106675b4bba4ec43582adf9a8db4312bc39",
       "reason": "The mobile divider names a session started from a thread summary; thinking-effort: \"auto · level\" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard); use native streaming Markdown only for the unfinished fragment and show compact previews without formatting markers",
       "edits": [
         {
@@ -4265,7 +4265,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/en.json",
-      "blob": "ded01e95b3e1f2eb7aec51d728e2efe2b8ed8902",
+      "blob": "16cf2b377080efa09d6217bdba21d1245a9427c6",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -4288,7 +4288,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/de.json",
-      "blob": "deefd786ebb130641e04c2bbdb2ef848bf0b5da3",
+      "blob": "a13f6e7b9e7ddce0e0e75ce0392318285784a688",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -4311,7 +4311,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/es.json",
-      "blob": "bdcc9222f19e8a2613a2232c33e47780404a0f70",
+      "blob": "e8c96fc4feaebbecb0c9f7efa4dd4d56ba8e1d7c",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -4334,7 +4334,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/fr.json",
-      "blob": "e02af4d932aac9f47a5999c01354c96f5002d251",
+      "blob": "691c96a800fdd225aee36271fca98bb64da8839c",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -4357,7 +4357,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ja.json",
-      "blob": "749dabf70407fa2259bca250e702d951472ca1ea",
+      "blob": "9c1356cc8273272985b4c75d98532f6d57b5746c",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -4380,7 +4380,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ko.json",
-      "blob": "c0ac7c0df27ea7f4cf8a4f3d7ff678a4adb8893f",
+      "blob": "74122395358b09e1ae310dd478d0aaf20689b337",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -4403,7 +4403,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/pt-BR.json",
-      "blob": "2a48b093129d6828916bc78bab283b7b297544f3",
+      "blob": "c751b51ba384eac8fc125d10ae06888192d888d9",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -4426,7 +4426,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/ru.json",
-      "blob": "1d9ffce2802b54d3aeb8019b501db3d2ea9c4d7d",
+      "blob": "68bd2f363e4666bb8e32d4fe3293556ca483b99f",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -4449,7 +4449,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/sv.json",
-      "blob": "5b2d009ea8bc83b021f6a95c55e52fd725f1a00f",
+      "blob": "da8227cf59e048853f06fc868f444827f2a60772",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -4472,7 +4472,7 @@
     },
     {
       "upstream": "apps/mobile/src/i18n/translations/zh.json",
-      "blob": "60cbce6bf080ccd8f60193a976a7c02c30107b2d",
+      "blob": "046271a4280f6f1bb5a9bef56f8e4f82b21d12a8",
       "reason": "chain-rotation divider label; thinking-effort strings",
       "edits": [
         {
@@ -5657,8 +5657,8 @@
           "after": "      <ComposerAnswerField\n        handleRef={answerField}\n        value={answer.text}\n        onChange={(text) => onChange({ ...answer, text, skipped: false })}\n        maxLength={4000}\n        placeholder={gt(\"Other answer\")}\n        ariaLabel={gt(\"Other answer for: {question}\", { question: question.text })}\n        disabled={disabled}\n        environmentId={environmentId}\n        projectId={projectId}\n        ownerKey={JSON.stringify([\"thread-question\", environmentId, question.id])}\n        predictionHistory={predictionHistory}\n        onPasteImages={onPasteImages}\n        menus={answerMenus}\n      />"
         },
         {
-          "before": "  usePublishInlineFieldExtras(inline ? replyKey : undefined, {});\n",
-          "after": "  usePublishInlineFieldExtras(inline ? replyKey : undefined, {\n    predictionHistory,\n    onPasteImages,\n    answerMenus,\n  });\n"
+          "before": "  usePublishInlineFieldExtras(inline ? replyKey : undefined, { onSendAnswer, sendAnswerDisabled });\n",
+          "after": "  usePublishInlineFieldExtras(inline ? replyKey : undefined, {\n    onSendAnswer,\n    sendAnswerDisabled,\n    predictionHistory,\n    onPasteImages,\n    answerMenus,\n  });\n"
         }
       ]
     },
@@ -7328,13 +7328,9 @@
     },
     {
       "upstream": "apps/mobile/src/features/threads/ThreadDetailScreen.tsx",
-      "blob": "2993f2e175bd140fd3ee3dca51130fecb73d559c",
+      "blob": "33ec4c0e9df7aff1eebdcf161afbb8dcbcad90d5",
       "reason": "Allow an agent to clear obsolete reply-form questions on its own thread",
       "edits": [
-        {
-          "before": "    setQuestionDraft({ key: openQuestionsKey, answers: {}, held: false });",
-          "after": "    const openIds = new Set(openQuestions.map((question) => question.id));\n    setQuestionDraft({\n      key: openQuestionsKey,\n      answers: Object.fromEntries(\n        Object.entries(questionDraft.answers).filter(([id]) => openIds.has(id)),\n      ),\n      held: false,\n    });"
-        },
         {
           "before": "import * as Dialog from \"../../components/ui/Dialog\";",
           "after": "import * as Dialog from \"../../components/ui/Dialog\";\nimport { useStableCallback } from \"../../lib/useStableCallback\";"
@@ -7368,8 +7364,8 @@
           "after": "                        predictionEntries={selectedThreadFeed}\n                        isDraft={Boolean(props.draftMode)}"
         },
         {
-          "before": "                        onInputFocusChange={handleOwnedInputFocusChange}\n                        onChange={changeQuestionAnswer}",
-          "after": "                        onInputFocusChange={handleOwnedInputFocusChange}\n                        predictionEntries={selectedThreadFeed}\n                        threadKey={selectedThreadKey}\n                        feed={{\n                          listRef,\n                          contentInsetEndAdjustment: combinedContentInsetEndAdjustment,\n                          keyboardOffset: composerKeyboardOffset,\n                        }}\n                        onChange={changeQuestionAnswer}"
+          "before": "        onInputFocusChange={handleOwnedInputFocusChange}\n        onSend={sendFromThread}",
+          "after": "        onInputFocusChange={handleOwnedInputFocusChange}\n        predictionEntries={selectedThreadFeed}\n        threadKey={selectedThreadKey}\n        feed={{\n          listRef,\n          contentInsetEndAdjustment: combinedContentInsetEndAdjustment,\n          keyboardOffset: composerKeyboardOffset,\n        }}\n        onSend={sendFromThread}"
         },
         {
           "before": "  const showScrollToEndButton = !props.draftMode && contentPresentationKind === \"ready\" && !isAtEnd;",
@@ -7379,7 +7375,7 @@
     },
     {
       "upstream": "apps/mobile/src/features/threads/ThreadQuestionsCard.tsx",
-      "blob": "1b1d68160526f54d8669ee7c4cba465b3bee8097",
+      "blob": "c3c1b3ac718036c8f5a97abd696c8ed7479cfa6d",
       "reason": "iPhone answer fields type like the thread composer (predictions, pairing, typing fixes, Markdown, dictation) and grow with the text",
       "edits": [
         {
@@ -7396,15 +7392,11 @@
         },
         {
           "before": "            <AppTextInput\n              accessibilityLabel={gt(\"Other answer for {question}\", { question: question.text })}\n              placeholder={gt(\"Other\")}\n              value={answer.text}\n              maxLength={4000}\n              multiline\n              editable={!disabled}\n              onFocus={() => {\n                focusedRef.current = true;\n                props.onInputFocusChange?.(true);\n              }}\n              onBlur={() => {\n                focusedRef.current = false;\n                props.onInputFocusChange?.(false);\n              }}\n              onChangeText={(text) => props.onChange({ ...answer, text, skipped: false })}\n            />",
-          "after": "            <ComposerAnswerField\n              handleRef={(handle) => {\n                answerFields.current[question.id] = handle;\n              }}\n              placeholder={gt(\"Other\")}\n              value={answer.text}\n              maxLength={4000}\n              disabled={disabled}\n              ownerKey={answerOwnerKey(props.threadKey, question.id)}\n              dictationLabel={question.text}\n              predictionEntries={props.predictionEntries}\n              feed={props.feed}\n              submitTitle={gt(\"Send answers\")}\n              onSubmit={dictating ? undefined : props.onSend}\n              onFocusChange={(focused) => {\n                focusedRef.current = focused;\n                props.onInputFocusChange?.(focused);\n              }}\n              onChange={(text) => props.onChange({ ...answer, text, skipped: false })}\n            />"
+          "after": "            <ComposerAnswerField\n              handleRef={(handle) => {\n                answerFields.current[question.id] = handle;\n              }}\n              placeholder={gt(\"Other\")}\n              value={answer.text}\n              maxLength={4000}\n              disabled={disabled}\n              ownerKey={answerOwnerKey(props.threadKey, question.id)}\n              dictationLabel={question.text}\n              predictionEntries={props.predictionEntries}\n              feed={props.feed}\n              submitTitle={gt(\"Send\")}\n              onSubmit={dictating ? undefined : props.onSend}\n              onFocusChange={(focused) => {\n                focusedRef.current = focused;\n                props.onInputFocusChange?.(focused);\n              }}\n              onChange={(text) => props.onChange({ ...answer, text, skipped: false })}\n            />"
         },
         {
           "before": "                onPress={() =>\n                  props.onChange(\n                    answer.skipped\n                      ? { ...answer, skipped: false }\n                      : skippedQuestionAnswer(question),\n                  )\n                }",
           "after": "                onPress={() => {\n                  if (!answer.skipped) answerFields.current[question.id]?.cancelDictation();\n                  props.onChange(\n                    answer.skipped\n                      ? { ...answer, skipped: false }\n                      : skippedQuestionAnswer(question),\n                  );\n                }}"
-        },
-        {
-          "before": "        disabled={disabled}\n        loading={props.sending}\n        onPress={props.onSend}",
-          "after": "        disabled={disabled || dictating}\n        loading={props.sending}\n        onPress={props.onSend}"
         }
       ]
     },
