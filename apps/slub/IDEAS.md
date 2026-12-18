@@ -964,3 +964,9 @@ The / command menu in answer fields (queued 2026-12-17, left out on purpose): Ho
 **Take:** Weak; leave it. Those commands act on the composer (open the model picker, start a fresh session, open a side chat), so in an answer they would do nothing or insert a name the agent can't use. Revisit only if you want answers to name them.
 
 **Size:** small
+
+## 2026-12-18 · Copy OpenBot's good ideas and design
+
+**Idea (Matt):** "I feel like we should just copy its good ideas and design" about [OpenBot](https://openbot.run/), a local desktop app that runs Codex, Claude Code, Gemini, Grok and local models as a team.
+
+**Take:** Yes to ideas, no to the look. Features and workflows aren't protected, so copying them is fair, and OpenBot (17.9k stars) is the closest competitor to Slub Code, so its choices are worth studying. Its code is PolyForm Noncommercial, so no code goes into Slub Code. Copying its visual design would make Slub Code look like a clone of a direct competitor and break the "own look" rule. Take its layout and interaction ideas, keep Slub's own visuals. Next step is a read-only feature catalogue like the [Duet one](/Users/matt/projects/ai-os/docs/research/2026-12-18-duet-claude-chatgpt-feature-steal.md): what OpenBot does, which parts Slub Code already has, and the top ideas ranked. Size: small (research only). Nothing built.
