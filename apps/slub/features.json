@@ -1718,6 +1718,26 @@
         "connector link",
         "Copy thread"
       ]
+    },
+    {
+      "id": "shared-text-area",
+      "name": "One shared text area for everything you write",
+      "summary": "Question answers, selection comments and paragraph comments use one Slub text area built on the thread composer's editor, so they type the same way: predictions, spelling and all-caps emphasis, quote and bracket pairs, wrapping a selection, dictation, growing with the text. HUD Kit's text area rules (hud-kit web/textarea, copied into hudkit/) add smart symbols (-> becomes →, <- ←, => ⇒, >= ≥, != ≠, a spaced -- an em dash) in every composer field; Backspace or Undo right after brings back what was typed, and code spans, fences, links, paths and command lines stay literal. Every field's / menu offers local commands that edit the field and send nothing (/code, /quote, /todo, /date, /time, /plain to type literally, /prose to switch back); the answer field keeps the provider's commands after them. Both Comment entry points open the same editor: Enter saves, Cmd/Ctrl+Enter saves and sends, Shift+Enter adds a line, Escape cancels. Only one Comment shows at a time: the paragraph toolbar steps aside while text is selected, and both toolbars share an opaque, non-glass look.",
+      "area": "Answer fields, selection and paragraph comments, composer typing rules",
+      "files": ["TextArea.tsx", "composerTextRules.ts", "ParagraphCommentEditor.tsx"],
+      "alsoTouches": [
+        "apps/slub/hudkit/hudTextArea.ts",
+        "apps/web/src/components/chat/InlineReplies.tsx",
+        "apps/web/src/components/chat/actionToolbar.ts",
+        "apps/slub/tests/sharedTextArea.browser.slub.tsx",
+        "apps/slub/tests/composerTextRules.browser.slub.tsx"
+      ],
+      "upstream": [
+        "apps/web/src/components/chat/InlineCommentField.tsx",
+        "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
+        "apps/web/src/components/chat/AssistantSelectionToolbar.tsx"
+      ],
+      "keywords": ["text area", "comment", "smart symbols", "slash commands", "plain mode"]
     }
   ]
 }

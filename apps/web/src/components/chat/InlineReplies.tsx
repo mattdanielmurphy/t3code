@@ -10,12 +10,21 @@ import type {
 } from "@t3tools/client-runtime/inline-replies";
 import { useGT } from "gt-react";
 import { HelpCircleIcon, MessageSquarePlusIcon, ThumbsDownIcon, XIcon } from "lucide-react";
-import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
-import { hasCommandForKeyDown } from "~/shortcuts/dispatcher";
+import {
+  use,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import { cn } from "~/lib/utils";
 import { observeResize } from "~/lib/observeResize";
 import { Button } from "../ui/button";
-import { Input } from "../ui/input";
+import { MESSAGE_ACTION_TOOLBAR_CLASS } from "./actionToolbar";
+import { InlineCommentField } from "./InlineCommentField";
+import { TimelineRowCtx, type TimelineRowSharedState } from "./timelineRowContext";
 import { QuestionFieldset } from "./ComposerQuestions";
 import {
   paragraphReactionKey,
@@ -170,6 +179,9 @@ export function ParagraphReactions({
     y: number;
   } | null>(null);
   const [commenting, setCommenting] = useState<number | null>(null);
+  const [commentHeight, setCommentHeight] = useState(36);
+  const [selecting, setSelecting] = useState(false);
+  const row = use(TimelineRowCtx) as TimelineRowSharedState | null;
   const draft = useInlineReplyDraft(replyKey);
   const mine = Object.values(draft.reactions).filter(
     (reaction) => reaction.messageId === messageId,
@@ -189,6 +201,7 @@ export function ParagraphReactions({
     if (reactedKey === "") {
       for (const block of root.querySelectorAll<HTMLElement>("[data-paragraph-reacted]")) {
         delete block.dataset.paragraphReacted;
+        block.style.removeProperty("padding-bottom");
       }
       return;
     }
@@ -199,6 +212,9 @@ export function ParagraphReactions({
         if (index === commentingIndex) block.dataset.paragraphReacted = "comment";
         else if (indices.includes(index)) block.dataset.paragraphReacted = "";
         else delete block.dataset.paragraphReacted;
+        // The paragraph being commented on makes exactly as much room as its editor needs.
+        if (index === commentingIndex) block.style.paddingBottom = `${commentHeight + 8}px`;
+        else block.style.removeProperty("padding-bottom");
       }
       setPlacements(
         new Map(
@@ -211,7 +227,28 @@ export function ParagraphReactions({
     };
     // The first callback arrives before paint; marking a paragraph resizes the message again.
     return observeResize(root, measure);
-  }, [reactedKey, commenting]);
+  }, [reactedKey, commenting, commentHeight]);
+
+  // Selected text gets its own toolbar with Comment; this one steps aside so only one shows.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- follows document selectionchange to hide the paragraph toolbar while text inside this message is selected
+  useEffect(() => {
+    const update = () => {
+      const root = rootRef.current;
+      const selection = window.getSelection();
+      setSelecting(
+        Boolean(
+          root &&
+          selection &&
+          !selection.isCollapsed &&
+          selection.rangeCount > 0 &&
+          selection.getRangeAt(0).intersectsNode(root) &&
+          selection.toString().trim(),
+        ),
+      );
+    };
+    document.addEventListener("selectionchange", update);
+    return () => document.removeEventListener("selectionchange", update);
+  }, []);
 
   if (!replyKey) return <>{children}</>;
 
@@ -260,18 +297,17 @@ export function ParagraphReactions({
         "relative",
         // A reacted paragraph makes room under itself for its reaction, like a reply.
         "[&_[data-paragraph-reacted]]:rounded-sm [&_[data-paragraph-reacted]]:bg-primary/6 [&_[data-paragraph-reacted]]:pb-7",
-        "[&_[data-paragraph-reacted=comment]]:pb-10",
       )}
       data-paragraph-reactions
       onPointerMove={onPointerMove}
       onPointerLeave={() => setHovered(null)}
     >
       {children}
-      {hovered && commenting === null ? (
+      {hovered && commenting === null && !selecting ? (
         <div
           role="toolbar"
           aria-label={gt("React to this paragraph")}
-          className="absolute end-0 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-md border bg-popover p-0.5 shadow-xs"
+          className={cn("absolute end-0 z-10 -translate-y-1/2", MESSAGE_ACTION_TOOLBAR_CLASS)}
           style={{ top: hovered.y }}
         >
           <Button
@@ -317,13 +353,28 @@ export function ParagraphReactions({
       {commenting !== null && placements.get(commenting) ? (
         <CommentField
           placement={placements.get(commenting)!}
-          initial={current(commenting)?.kind === "comment" ? current(commenting)!.comment : ""}
-          onDone={(text) => {
-            if (text.trim()) react(commenting, "comment", text);
-            else if (current(commenting)?.kind === "comment") remove(commenting);
-            setCommenting(null);
-          }}
-        />
+          height={commentHeight}
+          onHeightChange={setCommentHeight}
+        >
+          <InlineCommentField
+            initial={current(commenting)?.kind === "comment" ? current(commenting)!.comment : ""}
+            replyKey={replyKey}
+            environmentId={row?.activeThreadEnvironmentId ?? null}
+            projectId={row?.inlineQuestionProjectId ?? null}
+            onSave={(text, options) => {
+              if (text.trim()) react(commenting, "comment", text);
+              else if (current(commenting)?.kind === "comment") remove(commenting);
+              setCommenting(null);
+              // The reaction is in the draft now; ⌘/Ctrl+Enter sends the reply that carries it.
+              if (options?.send) {
+                document
+                  .querySelector<HTMLFormElement>('form[data-chat-composer-form="true"]')
+                  ?.requestSubmit();
+              }
+            }}
+            onCancel={() => setCommenting(null)}
+          />
+        </CommentField>
       ) : null}
     </div>
   );
@@ -373,42 +424,33 @@ function ReactionMarker({
   );
 }
 
+/** Holds the comment editor in the room its paragraph makes under itself, and reports its height. */
 function CommentField({
   placement,
-  initial,
-  onDone,
+  height,
+  onHeightChange,
+  children,
 }: {
   placement: Placement;
-  initial: string;
-  onDone: (text: string) => void;
+  height: number;
+  onHeightChange: (height: number) => void;
+  children: ReactNode;
 }) {
-  const gt = useGT();
-  const [text, setText] = useState(initial);
+  const ref = useRef<HTMLDivElement>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the editor so its paragraph makes exactly that much room
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    return observeResize(element, () => onHeightChange(Math.ceil(element.offsetHeight)));
+  }, [onHeightChange]);
   return (
     <div
-      className="absolute inset-x-1 z-10 flex items-center gap-1.5"
-      style={{ top: placement.top + placement.height - 36 }}
+      ref={ref}
+      data-paragraph-comment-field
+      className="absolute inset-x-1 z-10 flex flex-col"
+      style={{ top: placement.top + placement.height - height - 4 }}
     >
-      <Input
-        autoFocus
-        size="sm"
-        className="flex-1"
-        maxLength={2000}
-        value={text}
-        placeholder={gt("Comment on this paragraph")}
-        aria-label={gt("Comment on this paragraph")}
-        onChange={(event) => setText(event.target.value)}
-        onBlur={() => onDone(text)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && !event.shiftKey) {
-            event.preventDefault();
-            onDone(text);
-          } else if (event.key === "Escape") {
-            event.preventDefault();
-            onDone(initial);
-          } else if (!hasCommandForKeyDown(event.nativeEvent)) event.stopPropagation();
-        }}
-      />
+      {children}
     </div>
   );
 }

@@ -12,28 +12,15 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  useSyncExternalStore,
+  type ReactNode,
   type Ref,
   type RefObject,
 } from "react";
-import {
-  ComposerPromptEditorTiptap,
-  type ComposerPromptEditorHandle,
-} from "~/components/ComposerPromptEditorTiptap";
+import type { ComposerPromptEditorHandle } from "~/components/ComposerPromptEditorTiptap";
 import { ComposerContextActionsContext } from "~/components/composerContextActions";
 import { ComposerSurface } from "~/components/chat/ComposerSurface";
 import { Button } from "~/components/ui/button";
-import { TextFieldSpeechControls } from "~/speech/useTextFieldSpeech";
-import { useEnvironmentSpeechInput } from "~/speech/useEnvironmentSpeechInput";
-import { useDictationShortcut } from "~/speech/useDictationShortcut";
-import { primaryServerKeybindingsAtom } from "~/state/server";
-import { appAtomRegistry } from "~/rpc/atomRegistry";
-
-const emptyContext = new Map();
-const noSkills: [] = [];
-const subscribeKeybindings = (listener: () => void) =>
-  appAtomRegistry.subscribe(primaryServerKeybindingsAtom, listener);
-const readKeybindings = () => appAtomRegistry.get(primaryServerKeybindingsAtom);
+import { SlubTextArea, type SlubTextAreaHandle } from "./TextArea";
 
 export type AssistantCitationCommentDictation = {
   finish: (settle: (comment: string) => void) => boolean;
@@ -60,11 +47,9 @@ export function AssistantCitationCommentEditor({
 }) {
   const gt = useGT();
   const { environmentId, projectId } = use(ComposerContextActionsContext);
-  const [draft, setDraft] = useState(() => {
-    const text = citation.comment ?? "";
-    return { text, cursor: text.length };
-  });
+  const [text, setText] = useState(() => citation.comment ?? "");
   const fieldRef = useRef<HTMLDivElement>(null);
+  const handleRef = useRef<SlubTextAreaHandle>(null);
   useLayoutEffect(() => {
     inputRef.current?.focusAtEnd();
     const field = fieldRef.current?.querySelector<HTMLElement>(
@@ -76,44 +61,6 @@ export function AssistantCitationCommentEditor({
   const [attachmentLimitReached, setAttachmentLimitReached] = useState(false);
   const imageUrls = useRef(new Set<string>());
   const readImages = () => images.map(({ file }) => file);
-  const speech = useEnvironmentSpeechInput({
-    environmentId: environmentId ?? citation.environmentId,
-    projectId,
-    ownerKey: JSON.stringify([
-      "citation",
-      citation.environmentId,
-      citation.threadId,
-      citation.messageId,
-      citation.start,
-      citation.end,
-    ]),
-    offerSetup: false,
-    readDraft: () => ({
-      text: inputRef.current?.readSnapshot().value ?? draft.text,
-      selection: inputRef.current?.readSelectionRange() ?? {
-        start: draft.cursor,
-        end: draft.cursor,
-      },
-    }),
-    commitDraft: (text, selection) => {
-      setDraft({ text, cursor: selection.end });
-      onDraftChange(text, readImages());
-      requestAnimationFrame(() => inputRef.current?.focusAt(selection.end));
-    },
-  });
-  const shortcutLabel = useDictationShortcut({
-    keybindings: useSyncExternalStore(subscribeKeybindings, readKeybindings, readKeybindings),
-    speech,
-    disabled: false,
-    terminalOpen: false,
-    modelPickerOpen: false,
-    targetRef: fieldRef,
-  });
-  const setupOpen = speech.setup.open;
-  useEffect(() => {
-    onVoiceSetupOpenChange(setupOpen);
-    return () => onVoiceSetupOpenChange(false);
-  }, [onVoiceSetupOpenChange, setupOpen]);
   useEffect(() => {
     const urls = imageUrls.current;
     return () => {
@@ -123,8 +70,9 @@ export function AssistantCitationCommentEditor({
   }, []);
   useImperativeHandle(dictationRef, () => ({
     finish: (settle) => {
-      if (!speech.blocksSubmission || speech.preparing) return false;
-      speech.submitAfterDictation(settle);
+      const field = handleRef.current;
+      if (!field?.dictationBlocksSubmission()) return false;
+      field.submitAfterDictation(settle);
       return true;
     },
   }));
@@ -132,45 +80,24 @@ export function AssistantCitationCommentEditor({
   const updateImages = (next: typeof images) => {
     setImages(next);
     onDraftChange(
-      draft.text,
+      text,
       next.map(({ file }) => file),
     );
   };
-  const tooLong = draft.text.length > ASSISTANT_CITATION_MAX_COMMENT_LENGTH;
   const submit = (send: boolean) => {
-    speech.submitAfterDictation((text) => {
-      if (text.length <= ASSISTANT_CITATION_MAX_COMMENT_LENGTH) {
-        (send ? (onSubmitAndSend ?? onSubmit) : onSubmit)(text, readImages());
+    handleRef.current?.submitAfterDictation((comment) => {
+      if (comment.length <= ASSISTANT_CITATION_MAX_COMMENT_LENGTH) {
+        (send ? (onSubmitAndSend ?? onSubmit) : onSubmit)(comment, readImages());
       }
     });
   };
 
   return (
-    <ComposerSurface.Shell
-      ref={fieldRef}
+    <CommentEditorShell
+      shellRef={fieldRef}
       data-citation-comment-editor="true"
-      onKeyDownCapture={(event) => {
-        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-        if (event.key === "Escape") {
-          event.preventDefault();
-          event.stopPropagation();
-          if (speech.state.phase !== "idle") speech.cancel();
-          else onCancel();
-        } else if (
-          event.key === "Enter" &&
-          !event.shiftKey &&
-          event.target instanceof HTMLElement &&
-          event.target.closest('[data-testid="citation-comment-editor"]')
-        ) {
-          event.preventDefault();
-          event.stopPropagation();
-          submit(event.metaKey || event.ctrlKey);
-        }
-      }}
-      onKeyDown={(event) => event.stopPropagation()}
-    >
-      <ComposerSurface.Host className="space-y-2 px-3 pt-3 pb-2">
-        {images.length > 0 ? (
+      images={
+        images.length > 0 ? (
           <div className="flex gap-2 overflow-x-auto" aria-label={gt("Comment attachments")}>
             {images.map(({ file, url }) => (
               <div key={url} className="relative shrink-0">
@@ -193,59 +120,153 @@ export function AssistantCitationCommentEditor({
               </div>
             ))}
           </div>
-        ) : null}
-        <ComposerPromptEditorTiptap
-          editorRef={inputRef}
-          ariaLabel={gt("Comment on selected text")}
-          {...{ editorTestId: "citation-comment-editor", ariaInvalid: tooLong }}
-          literalText
-          value={draft.text}
-          cursor={draft.cursor}
-          contextRecords={emptyContext}
-          skills={noSkills}
-          disabled={speech.freezesEditor}
-          placeholder={gt("Add a comment…")}
-          className="min-h-[calc(3lh+--spacing(2))] max-h-[25dvh]"
-          onChange={(text, cursor, _expanded, _adjacent, _contexts, changed) => {
-            setDraft({ text, cursor });
-            if (changed) onDraftChange(text, readImages());
-          }}
-          onPaste={(event) => {
-            if (speech.freezesEditor) return;
-            const screenshots = Array.from(event.clipboardData.files).filter((file) =>
-              file.type.startsWith("image/"),
-            );
-            if (screenshots.length === 0) return;
-            event.preventDefault();
-            event.stopPropagation();
-            const available = PROVIDER_SEND_TURN_MAX_ATTACHMENTS - images.length;
-            setAttachmentLimitReached(screenshots.length > available);
-            const additions = screenshots.slice(0, available).map((file) => {
-              const url = URL.createObjectURL(file);
-              imageUrls.current.add(url);
-              return { file, url };
-            });
-            updateImages([...images, ...additions]);
-          }}
-        />
-        {tooLong ? (
-          <p role="status" className="text-xs text-destructive">
-            <T>Comments can contain up to {ASSISTANT_CITATION_MAX_COMMENT_LENGTH} characters.</T>
-          </p>
-        ) : null}
-        {attachmentLimitReached ? (
+        ) : null
+      }
+      notice={
+        attachmentLimitReached ? (
           <p role="status" className="text-xs text-destructive">
             {gt("This comment has reached the attachment limit.")}
           </p>
-        ) : null}
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        ) : null
+      }
+    >
+      <SlubCommentField
+        value={text}
+        onChange={(next) => {
+          setText(next);
+          onDraftChange(next, readImages());
+        }}
+        ariaLabel={gt("Comment on selected text")}
+        editorTestId="citation-comment-editor"
+        environmentId={environmentId ?? citation.environmentId}
+        projectId={projectId}
+        ownerKey={JSON.stringify([
+          "citation",
+          citation.environmentId,
+          citation.threadId,
+          citation.messageId,
+          citation.start,
+          citation.end,
+        ])}
+        editorRef={inputRef}
+        handleRef={handleRef}
+        onVoiceSetupOpenChange={onVoiceSetupOpenChange}
+        onSubmit={submit}
+        onCancel={onCancel}
+        onPasteImages={(screenshots) => {
+          const available = PROVIDER_SEND_TURN_MAX_ATTACHMENTS - images.length;
+          setAttachmentLimitReached(screenshots.length > available);
+          const additions = screenshots.slice(0, available).map((file) => {
+            const url = URL.createObjectURL(file);
+            imageUrls.current.add(url);
+            return { file, url };
+          });
+          updateImages([...images, ...additions]);
+        }}
+      />
+    </CommentEditorShell>
+  );
+}
+
+/**
+ * The frame every comment editor shares (selection and paragraph comments): the composer's
+ * surface, pictures above the field, notices under it.
+ */
+export function CommentEditorShell({
+  shellRef,
+  images,
+  notice,
+  children,
+  className,
+  ...rest
+}: {
+  shellRef?: Ref<HTMLDivElement> | undefined;
+  images?: ReactNode;
+  notice?: ReactNode;
+  children: ReactNode;
+  className?: string | undefined;
+  "data-citation-comment-editor"?: string;
+  "data-paragraph-comment-editor"?: string;
+}) {
+  return (
+    <ComposerSurface.Shell ref={shellRef} className={className} {...rest}>
+      <ComposerSurface.Host className="space-y-2 px-3 pt-3 pb-2">
+        {images}
+        {children}
+        {notice}
+      </ComposerSurface.Host>
+    </ComposerSurface.Shell>
+  );
+}
+
+/**
+ * The shared text area set up for a comment: Enter saves, ⌘/Ctrl+Enter saves and sends, Shift+Enter
+ * starts a new line, Escape cancels, Save and Cancel sit under the field.
+ */
+export function SlubCommentField({
+  value,
+  onChange,
+  ariaLabel,
+  editorTestId,
+  environmentId,
+  projectId,
+  ownerKey,
+  editorRef,
+  handleRef,
+  onVoiceSetupOpenChange,
+  onSubmit,
+  onCancel,
+  onPasteImages,
+  predictionHistory = noHistory,
+}: {
+  value: string;
+  onChange: (text: string) => void;
+  ariaLabel: string;
+  editorTestId: string;
+  environmentId: Parameters<typeof SlubTextArea>[0]["environmentId"];
+  projectId?: Parameters<typeof SlubTextArea>[0]["projectId"];
+  ownerKey: string;
+  editorRef?: RefObject<ComposerPromptEditorHandle | null> | undefined;
+  handleRef?: RefObject<SlubTextAreaHandle | null> | undefined;
+  onVoiceSetupOpenChange?: ((open: boolean) => void) | undefined;
+  /** `send` is true for ⌘/Ctrl+Enter. */
+  onSubmit: (send: boolean) => void;
+  onCancel: () => void;
+  onPasteImages?: ((files: File[]) => void) | undefined;
+  predictionHistory?: (() => string) | undefined;
+}) {
+  const gt = useGT();
+  const tooLong = value.length > ASSISTANT_CITATION_MAX_COMMENT_LENGTH;
+  return (
+    <>
+      <SlubTextArea
+        variant="comment"
+        enter="submit"
+        invalid={tooLong}
+        value={value}
+        onChange={onChange}
+        ariaLabel={ariaLabel}
+        placeholder={gt("Add a comment…")}
+        disabled={false}
+        environmentId={environmentId}
+        projectId={projectId}
+        ownerKey={ownerKey}
+        editorRef={editorRef}
+        handleRef={handleRef}
+        editorTestId={editorTestId}
+        predictionHistory={predictionHistory}
+        onVoiceSetupOpenChange={onVoiceSetupOpenChange}
+        onPasteImages={onPasteImages}
+        onSubmit={onSubmit}
+        onCancel={onCancel}
+        renderFooter={(dictation) => (
           <div className="flex flex-row-reverse gap-2">
             <Button
               type="button"
               size="xs"
-              disabled={speech.preparing || (tooLong && !speech.blocksSubmission)}
+              disabled={dictation.preparing || (tooLong && !dictation.blocksSubmission)}
               onPointerDown={(event) => event.preventDefault()}
-              onClick={() => submit(false)}
+              onClick={() => onSubmit(false)}
             >
               <T>Save</T>
             </Button>
@@ -260,9 +281,16 @@ export function AssistantCitationCommentEditor({
               <T>Cancel</T>
             </Button>
           </div>
-          <TextFieldSpeechControls speech={{ ...speech, shortcutLabel }} />
-        </div>
-      </ComposerSurface.Host>
-    </ComposerSurface.Shell>
+        )}
+      />
+      {tooLong ? (
+        <p role="status" className="text-xs text-destructive">
+          <T>Comments can contain up to {ASSISTANT_CITATION_MAX_COMMENT_LENGTH} characters.</T>
+        </p>
+      ) : null}
+    </>
   );
 }
+
+// Prose fixes (spelling, all-caps emphasis) need a history; a comment has no thread wording of its own.
+const noHistory = () => "";

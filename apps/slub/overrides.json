@@ -5907,11 +5907,11 @@
       "edits": [
         {
           "before": "import { useNativeFileDrag } from \"../useNativeFileDrag\";",
-          "after": "import { handleComposerPair } from \"../../../slub/composerPairs\";\nimport { useNativeFileDrag } from \"../useNativeFileDrag\";"
+          "after": "import { handleComposerPair } from \"../../../slub/composerPairs\";\nimport { handleComposerTextRules } from \"../../../slub/composerTextRules\";\nimport { useNativeFileDrag } from \"../useNativeFileDrag\";"
         },
         {
           "before": "          // Composer commands keep precedence;",
-          "after": "          beforeinput: (view, event) => !literalText && handleComposerPair(view, event),\n          // Composer commands keep precedence;"
+          "after": "          beforeinput: (view, event) =>\n            handleComposerTextRules(view, event, readCallbacks().textMode ?? (literalText ? \"plain\" : \"prose\")) ||\n            (!literalText && handleComposerPair(view, event)),\n          // Composer commands keep precedence;"
         },
         {
           "before": "import { useNativeFileDrag } from \"../useNativeFileDrag\";",
@@ -5979,11 +5979,11 @@
         },
         {
           "before": "  suggestionListId?: string | undefined;",
-          "after": "  predictionHistory?: (() => string) | undefined;\n  suggestionListId?: string | undefined;"
+          "after": "  predictionHistory?: (() => string) | undefined;\n  /** HUD Kit text area mode: prose (all typing rules), plain or code (wrapping only). */\n  textMode?: \"prose\" | \"plain\" | \"code\" | undefined;\n  suggestionListId?: string | undefined;"
         },
         {
           "before": "  const readCallbacks = useStableCallback(() => ({",
-          "after": "  const readCallbacks = useStableCallback(() => ({\n    predictionHistory: props.predictionHistory,"
+          "after": "  const readCallbacks = useStableCallback(() => ({\n    predictionHistory: props.predictionHistory,\n    textMode: props.textMode,"
         },
         {
           "before": "ProjectTagExtension.configure({",
@@ -6215,7 +6215,7 @@
         },
         {
           "before": "@source \"../../slub/CitationComposer.tsx\";",
-          "after": "@source \"../../slub/CitationComposer.tsx\";\n@source \"../../slub/ComposerAnswerField.tsx\";\n@source \"../../slub/ComposerAnswerMenu.tsx\";"
+          "after": "@source \"../../slub/CitationComposer.tsx\";\n@source \"../../slub/ComposerAnswerField.tsx\";\n@source \"../../slub/TextArea.tsx\";\n@source \"../../slub/ParagraphCommentEditor.tsx\";\n@source \"../../slub/ComposerAnswerMenu.tsx\";"
         },
         {
           "before": "px-0.5 sticky top-0 z-10 bg-sidebar\");",
@@ -6234,11 +6234,11 @@
     {
       "upstream": "apps/web/src/components/chat/AssistantSelectionToolbar.tsx",
       "blob": "afb51240b625e98c455a1c1b4971c614ce144889",
-      "reason": "Selection toolbar destinations reuse side chats and project sending",
+      "reason": "Selection toolbar destinations reuse side chats and project sending; the toolbar matches the paragraph toolbar (opaque popover, same Comment icon), no glass",
       "edits": [
         {
           "before": "import { Button } from \"../ui/button\";",
-          "after": "import { Button } from \"../ui/button\";\nimport { SelectionSendTarget } from \"../../../../slub/SelectionSendTarget\";\nimport type { SideChatMessage } from \"./useSideChat\";"
+          "after": "import { Button } from \"../ui/button\";\nimport { MESSAGE_ACTION_TOOLBAR_CLASS } from \"./actionToolbar\";\nimport { SelectionSendTarget } from \"../../../../slub/SelectionSendTarget\";\nimport type { SideChatMessage } from \"./useSideChat\";"
         },
         {
           "before": "  onCite,\n}: {",
@@ -6322,7 +6322,7 @@
         },
         {
           "before": "className=\"surface-glass fixed z-50 flex max-w-[calc(100vw-1rem)] items-center rounded-full border border-border/60 p-0.5 text-foreground shadow-sm\"",
-          "after": "className=\"surface-glass fixed z-50 flex max-w-[calc(100vw-1rem)] items-center rounded-full border border-border/60 p-0.5 text-foreground opacity-80 shadow-sm transition-opacity hover:opacity-100 focus-within:opacity-100\""
+          "after": "className={`fixed z-50 max-w-[calc(100vw-1rem)] ${MESSAGE_ACTION_TOOLBAR_CLASS}`}"
         },
         {
           "before": "gt(\"Cite\", { $context: \"verb, button that quotes the selected text\" })",
@@ -6343,6 +6343,14 @@
         {
           "before": "    toolbar.style.top = `${Math.max(8, Math.min(selection.position.y, window.innerHeight - rect.height - 8))}px`;",
           "after": "    const selectionRect = selection.sourceAnchor.range.getBoundingClientRect();\n    const top = selection.position.y + rect.height <= window.innerHeight - 8\n      ? selection.position.y\n      : selectionRect.top - rect.height - 4;\n    toolbar.style.top = `${Math.max(8, top)}px`;"
+        },
+        {
+          "before": "import { QuoteIcon } from \"lucide-react\";",
+          "after": "import { MessageSquarePlusIcon } from \"lucide-react\";"
+        },
+        {
+          "before": "<QuoteIcon aria-hidden=\"true\" className=\"size-3.5\" />",
+          "after": "<MessageSquarePlusIcon aria-hidden=\"true\" className=\"size-3.5\" />"
         }
       ]
     },
@@ -8852,6 +8860,12 @@
           "after": "HOSTED_PREFIXES.some((prefix) => markdown.includes(prefix));"
         }
       ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/InlineCommentField.tsx",
+      "blob": "cab64986490426d464dace0fc0ce2b81d814bfeb",
+      "reason": "Paragraph comments use the same shared Slub comment editor as selection comments.",
+      "replacement": "ParagraphCommentEditor.tsx"
     }
   ]
 }

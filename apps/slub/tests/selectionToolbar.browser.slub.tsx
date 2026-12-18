@@ -121,13 +121,16 @@ it("opens a comment with the captured source anchor", async () => {
   );
 });
 
-it.each(["light", "dark"])("renders the glass toolbar in %s mode", async (theme) => {
+it.each(["light", "dark"])("renders the opaque, non-glass toolbar in %s mode", async (theme) => {
   document.documentElement.classList.toggle("dark", theme === "dark");
   try {
     await using screen = await render(<Selection onSideChat={async () => true} />);
     await userEvent.tripleClick(screen.getByText("Please improve the search"));
     const toolbar = page.getByRole("toolbar", { name: "Selection actions" });
     await expect.element(toolbar).toBeVisible();
+    // Matches the paragraph toolbar: an opaque popover surface, no glass or fade.
+    expect((toolbar.element() as HTMLElement).className).not.toMatch(/surface-glass|opacity-80/u);
+    expect((toolbar.element() as HTMLElement).className).toContain("bg-popover");
     await toolbar.screenshot({ path: `../tmp/selection-toolbar-${theme}.png` });
   } finally {
     document.documentElement.classList.remove("dark");

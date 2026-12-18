@@ -28,6 +28,12 @@ import { useTheme } from "~/hooks/useTheme";
 import { observeResize } from "~/lib/observeResize";
 import { basenameOfPath } from "~/pierre-icons";
 import { searchProviderSkills } from "~/providerSkillSearch";
+import {
+  rankSlashCommands,
+  slashEdit,
+  type SlashCommand,
+  type TextAreaMode,
+} from "./hudkit/hudTextArea";
 import { useComposerPathSearch } from "~/state/queries";
 
 /** What the thread composer offers in its @, $ and / menus, handed to an answer field. */
@@ -50,11 +56,18 @@ function answerSlashCommands(source: ComposerAnswerMenuSource | undefined) {
   );
 }
 
-function answerTrigger(text: string, expandedCursor: number, offersCommands: boolean) {
+function answerTrigger(
+  text: string,
+  expandedCursor: number,
+  offersCommands: boolean,
+  offersMenus: boolean,
+) {
   const trigger = detectComposerTrigger(text, expandedCursor);
   if (trigger?.kind === "slash-command") return offersCommands ? trigger : null;
-  return trigger?.kind === "path" || trigger?.kind === "skill" ? trigger : null;
+  return offersMenus && (trigger?.kind === "path" || trigger?.kind === "skill") ? trigger : null;
 }
+
+const LOCAL_COMMAND = "local-command:";
 
 /**
  * The thread composer's @ file, $ skill and / command menus for a field built on its editor. Picks insert
@@ -68,6 +81,9 @@ export function useComposerAnswerMenu({
   focused,
   readSnapshot,
   applyReplacement,
+  localCommands = [],
+  mode = "prose",
+  onModeChange,
 }: {
   environmentId: EnvironmentId;
   /** Without it the field offers no menus. */
@@ -81,15 +97,33 @@ export function useComposerAnswerMenu({
     rangeStart: number,
     rangeEnd: number,
     replacement: string,
+    /** Where the caret goes in the new text; the end of the replacement when left out. */
+    caret?: number,
   ) => { text: string; cursor: number } | null;
+  /**
+   * HUD Kit text area commands that edit this field and send nothing (/code, /date, /plain…).
+   * They work without `source`, and come before the provider's commands.
+   */
+  localCommands?: readonly SlashCommand[];
+  mode?: TextAreaMode;
+  onModeChange?: (mode: TextAreaMode) => void;
 }) {
   const gt = useGT();
   const messages = useMessages();
   const { resolvedTheme } = useTheme();
   const listId = `${useId()}-answer-suggestions`;
-  const slashCommands = answerSlashCommands(source);
+  const slashCommands = answerSlashCommands(source).filter(
+    (command) => !localCommands.some((local) => local.name === command.name),
+  );
   const detect = (text: string, expandedCursor: number) =>
-    source ? answerTrigger(text, expandedCursor, slashCommands.length > 0) : null;
+    source || localCommands.length > 0
+      ? answerTrigger(
+          text,
+          expandedCursor,
+          slashCommands.length + localCommands.length > 0,
+          source !== undefined,
+        )
+      : null;
   const { trigger, setTrigger, followCaret, resolveTrigger, dismissTrigger } =
     useComposerTriggerState(() => null);
   const [highlightedItemId, setHighlightedItemId] = useState<string | null>(null);
@@ -129,18 +163,30 @@ export function useComposerAnswerMenu({
           (skill.scope ? gt("{scope} skill", { scope: skill.scope }) : gt("Run provider skill")),
       }));
     }
-    if (trigger?.kind === "slash-command" && source) {
-      return searchSlashCommandItems(
-        slashCommands.map((command) => ({
-          id: `provider-slash-command:${source.provider}:${command.name}`,
-          type: "provider-slash-command" as const,
-          provider: source.provider,
-          command,
-          label: `/${command.name}`,
-          description: command.description ?? command.input?.hint ?? gt("Run provider command"),
-        })),
-        trigger.query.trim().toLowerCase(),
-      );
+    if (trigger?.kind === "slash-command") {
+      const local = rankSlashCommands(trigger.query.trim(), localCommands).map((command) => ({
+        id: `${LOCAL_COMMAND}${command.name}`,
+        type: "provider-slash-command" as const,
+        provider: source?.provider ?? ("codex" as ProviderDriverKind),
+        command: { name: command.name, description: command.description },
+        label: `/${command.name}`,
+        description: command.description,
+      }));
+      if (!source) return local;
+      return [
+        ...local,
+        ...searchSlashCommandItems(
+          slashCommands.map((command) => ({
+            id: `provider-slash-command:${source.provider}:${command.name}`,
+            type: "provider-slash-command" as const,
+            provider: source.provider,
+            command,
+            label: `/${command.name}`,
+            description: command.description ?? command.input?.hint ?? gt("Run provider command"),
+          })),
+          trigger.query.trim().toLowerCase(),
+        ),
+      ];
     }
     return [];
   })();
@@ -166,6 +212,31 @@ export function useComposerAnswerMenu({
     if (!current?.trigger) return;
     const { snapshot, trigger: active } = current;
     let replacement: string;
+    const local = item.id.startsWith(LOCAL_COMMAND)
+      ? localCommands.find((command) => `${LOCAL_COMMAND}${command.name}` === item.id)
+      : undefined;
+    if (local && active.kind === "slash-command") {
+      // The typed "/query" becomes the command's text, or goes away when it switches the mode.
+      const result = slashEdit(
+        {
+          start: active.rangeStart,
+          query: snapshot.value.slice(active.rangeStart + 1, active.rangeEnd),
+        },
+        local,
+        { now: new Date(), mode },
+      );
+      const next = applyReplacement(
+        active.rangeStart,
+        active.rangeEnd,
+        result.edit.insert,
+        result.edit.select.start,
+      );
+      if (!next) return;
+      if (result.mode) onModeChange?.(result.mode);
+      setHighlightedItemId(null);
+      setTrigger(null);
+      return;
+    }
     if (item.type === "path") {
       if (!isPathSuggestionCurrent(item.searchTarget, active, environmentId, cwd)) return;
       replacement = `${serializeComposerFileLink(item.path)} `;

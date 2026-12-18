@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 78 features covering 315 upstream overrides.
+Pinned to T3 v0.1.13: 79 features covering 316 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -1350,7 +1350,7 @@ Selected assistant text offers a light Comment affordance. Clicking it or typing
 - **Overlaps upstream:** Selection comments and desktop composer
 - **Slub files:** `CitationComposer.tsx`, `overrides/composerFolding.css`
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/AssistantSelectionToolbar.tsx`: 27 exact edits. Selection toolbar destinations reuse side chats and project sending.
+  - `apps/web/src/components/chat/AssistantSelectionToolbar.tsx`: 29 exact edits. Selection toolbar destinations reuse side chats and project sending; the toolbar matches the paragraph toolbar (opaque popover, same Comment icon), no glass.
   - `apps/web/src/components/chat/AssistantCitationChip.tsx`: 21 exact edits. Selection comments use the shared composer and accept screenshots..
   - `apps/web/src/components/chat/AssistantCitationChip.browser.test.tsx`: 9 exact edits. Run the same browser checks with the Slub selection comment composer..
   - `apps/web/src/components/chat/MessagesTimeline.browser.test.tsx`: 2 exact edits. Run the same browser checks with the Slub selection comment composer..
@@ -1362,13 +1362,8 @@ Selected assistant text offers a light Comment affordance. Clicking it or typing
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerSurface.tsx`: `ComposerSurface`
   - `apps/web/src/components/composerContextActions.ts`: `ComposerContextActionsContext`
-  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: `ComposerPromptEditorTiptap`, `ComposerPromptEditorHandle`
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: `ComposerPromptEditorHandle`
   - `apps/web/src/components/ui/button.tsx`: `Button`
-  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
-  - `apps/web/src/speech/useDictationShortcut.ts`: `useDictationShortcut`
-  - `apps/web/src/speech/useEnvironmentSpeechInput.ts`: `useEnvironmentSpeechInput`
-  - `apps/web/src/speech/useTextFieldSpeech.tsx`: `TextFieldSpeechControls`
-  - `apps/web/src/state/server.ts`: `primaryServerKeybindingsAtom`
   - `packages/contracts/src/index.ts`: `ASSISTANT_CITATION_MAX_COMMENT_LENGTH`, `PROVIDER_SEND_TURN_MAX_ATTACHMENTS`, `AssistantCitation`
 - **Keywords the audit matches:** selection comment, composer fold, screenshot paste
 
@@ -1393,24 +1388,14 @@ The free-text answer under each agent question uses the thread composer's editor
   - `apps/web/src/components/chat/composerMenuHighlight.ts`: `resolveComposerMenuActiveItemId`
   - `apps/web/src/components/chat/composerSlashCommandSearch.ts`: `searchSlashCommandItems`
   - `apps/web/src/components/chat/useComposerTriggerState.ts`: `useComposerTriggerState`
-  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: `ComposerPromptEditorTiptap`, `ComposerPromptEditorHandle`
-  - `apps/web/src/composer-logic.ts`: `collapseExpandedComposerCursor`, `composerRequiresModifier`, `replaceTextRange`, `detectComposerTrigger`, `extendReplacementRangeForTrailingSpace`, `isPathSuggestionCurrent`
-  - `apps/web/src/hooks/useSettings.ts`: `useClientSettings`
-  - `apps/web/src/hooks/useSoftwareKeyboardOpen.ts`: `useSoftwareKeyboardOpen`
+  - `apps/web/src/composer-logic.ts`: `detectComposerTrigger`, `extendReplacementRangeForTrailingSpace`, `isPathSuggestionCurrent`
   - `apps/web/src/hooks/useStableCallback.ts`: `useStableCallback`
   - `apps/web/src/hooks/useTheme.ts`: `useTheme`
   - `apps/web/src/lib/observeResize.ts`: `observeResize`
-  - `apps/web/src/lib/utils.ts`: `cn`
   - `apps/web/src/pierre-icons.ts`: `basenameOfPath`
   - `apps/web/src/providerSkillSearch.ts`: `searchProviderSkills`
-  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
-  - `apps/web/src/shortcuts/dispatcher.ts`: `hasCommandForKeyDown`
-  - `apps/web/src/speech/useDictationShortcut.ts`: `useDictationShortcut`
-  - `apps/web/src/speech/useEnvironmentSpeechInput.ts`: `useEnvironmentSpeechInput`
-  - `apps/web/src/speech/useTextFieldSpeech.tsx`: `TextFieldSpeechControls`
   - `apps/web/src/state/queries.ts`: `useComposerPathSearch`
-  - `apps/web/src/state/server.ts`: `primaryServerKeybindingsAtom`
-  - `packages/contracts/src/index.ts`: `EnvironmentId`, `ProjectId`, `ProviderDriverKind`, `ServerProviderSkill`, `ServerProviderSlashCommand`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`, `ProviderDriverKind`, `ServerProviderSkill`, `ServerProviderSlashCommand`
   - `packages/shared/src/composerTrigger.ts`: `serializeComposerFileLink`
   - `packages/shared/src/inlineSkills.ts`: `formatProviderSkillDisplayName`
   - `packages/shared/src/usageLimits.ts`: `USAGE_LIMITS_COMMAND`
@@ -1535,7 +1520,7 @@ The floating selection toolbar puts Comment first, adds Side agent, which opens 
 - **Overlaps upstream:** Assistant selection toolbar, side-chat fork/send, project picker and project-tag send dispatch
 - **Slub files:** `SelectionSendTarget.tsx`
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/AssistantSelectionToolbar.tsx`: 27 exact edits. Selection toolbar destinations reuse side chats and project sending.
+  - `apps/web/src/components/chat/AssistantSelectionToolbar.tsx`: 29 exact edits. Selection toolbar destinations reuse side chats and project sending; the toolbar matches the paragraph toolbar (opaque popover, same Comment icon), no glass.
   - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/components/ChatView.tsx`: 33 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
   - `apps/web/src/commandPaletteBus.ts`: 2 exact edits. Selection toolbar destinations reuse side chats and project sending.
@@ -1988,6 +1973,35 @@ Connector results, Copy thread and copied thread chips hand out https://open.slu
 - **Upstream overrides:**
   - `packages/shared/src/threadLinks.ts`: 5 exact edits. Thread links Slub hands out (connector results, Copy thread) open through open.slub.cc, which Dot and the desktop app open in place; app.t3.codes links still parse as thread chips..
 - **Keywords the audit matches:** thread link, open.slub.cc, app.t3.codes, Dot, connector link, Copy thread
+
+## One shared text area for everything you write
+
+Question answers, selection comments and paragraph comments use one Slub text area built on the thread composer's editor, so they type the same way: predictions, spelling and all-caps emphasis, quote and bracket pairs, wrapping a selection, dictation, growing with the text. HUD Kit's text area rules (hud-kit web/textarea, copied into hudkit/) add smart symbols (-> becomes →, <- ←, => ⇒, >= ≥, != ≠, a spaced -- an em dash) in every composer field; Backspace or Undo right after brings back what was typed, and code spans, fences, links, paths and command lines stay literal. Every field's / menu offers local commands that edit the field and send nothing (/code, /quote, /todo, /date, /time, /plain to type literally, /prose to switch back); the answer field keeps the provider's commands after them. Both Comment entry points open the same editor: Enter saves, Cmd/Ctrl+Enter saves and sends, Shift+Enter adds a line, Escape cancels. Only one Comment shows at a time: the paragraph toolbar steps aside while text is selected, and both toolbars share an opaque, non-glass look.
+
+- **ID:** `shared-text-area`
+- **Overlaps upstream:** Answer fields, selection and paragraph comments, composer typing rules
+- **Slub files:** `TextArea.tsx`, `composerTextRules.ts`, `ParagraphCommentEditor.tsx`
+- **Upstream overrides:**
+  - `apps/web/src/components/chat/InlineCommentField.tsx`: replaced by `ParagraphCommentEditor.tsx`. Paragraph comments use the same shared Slub comment editor as selection comments..
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
+  - `apps/web/src/components/chat/AssistantSelectionToolbar.tsx`: 29 exact edits. Selection toolbar destinations reuse side chats and project sending; the toolbar matches the paragraph toolbar (opaque popover, same Comment icon), no glass.
+- **Also touches:** `apps/slub/hudkit/hudTextArea.ts`, `apps/web/src/components/chat/InlineReplies.tsx`, `apps/web/src/components/chat/actionToolbar.ts`, `apps/slub/tests/sharedTextArea.browser.slub.tsx`, `apps/slub/tests/composerTextRules.browser.slub.tsx` (outside overrides.json)
+- **Upstream code it imports:**
+  - `apps/web/src/components/chat/InlineCommentField.tsx`: `InlineCommentFieldProps`
+  - `apps/web/src/components/chat/inlineReplyStore.ts`: `useInlineFieldExtras`
+  - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: `ComposerPromptEditorTiptap`, `ComposerPromptEditorHandle`
+  - `apps/web/src/composer-logic.ts`: `collapseExpandedComposerCursor`, `composerRequiresModifier`, `replaceTextRange`
+  - `apps/web/src/hooks/useSettings.ts`: `useClientSettings`
+  - `apps/web/src/hooks/useSoftwareKeyboardOpen.ts`: `useSoftwareKeyboardOpen`
+  - `apps/web/src/lib/utils.ts`: `cn`
+  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/shortcuts/dispatcher.ts`: `hasCommandForKeyDown`
+  - `apps/web/src/speech/useDictationShortcut.ts`: `useDictationShortcut`
+  - `apps/web/src/speech/useEnvironmentSpeechInput.ts`: `useEnvironmentSpeechInput`
+  - `apps/web/src/speech/useTextFieldSpeech.tsx`: `TextFieldSpeechControls`
+  - `apps/web/src/state/server.ts`: `primaryServerKeybindingsAtom`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`, `ProjectId`
+- **Keywords the audit matches:** text area, comment, smart symbols, slash commands, plain mode
 
 ## Tooling (not features)
 
