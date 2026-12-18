@@ -1,5 +1,13 @@
 # Ideas
 
+## Answer field @ / $ menus: check dark mode and the real app (queued 2026-12-17)
+
+Left over from the answer-field menus build (commit d865efeace): the popup was checked by screenshot only in light mode and only in the browser test harness. Still to do: open a thread with a reply-box question in the installed app, type `@` and `$` in the Other answer, and look at the popup in light and dark mode.
+
+Honest take: low risk. The popup is the main composer's own menu surface with existing tokens, so dark mode should match the composer; this is a look-and-confirm, not a build.
+
+Size: small
+
 ## Feedback box speech goes through Slub Dictation too (queued 2026-12-17, closed 2026-12-17)
 
 Closed: Slub Code's Feedback box has no speech path of its own (no `/api/stt`, no recorder; its text box uses normal dictation, which already goes through Slub Dictation). The `/api/stt` that called Groq directly was Mattinee's Feedback box; it moved to Slub Dictation in mattinee e0c39be. Still unchecked: dictating into the real microphone after the update installs.
