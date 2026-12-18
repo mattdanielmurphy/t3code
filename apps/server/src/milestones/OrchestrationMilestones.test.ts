@@ -28,6 +28,7 @@ import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterRegistry.ts";
 import * as ProviderReplayHarness from "../orchestration-v2/testkit/ProviderReplayHarness.ts";
+import * as HootieReplyTokens from "../hootie/HootieReplyTokens.ts";
 import * as MilestoneHub from "./MilestoneHub.ts";
 import * as OrchestrationMilestones from "./OrchestrationMilestones.ts";
 
@@ -43,6 +44,7 @@ const adapter = {
 const layerDatabase = SqlitePersistence.layerMemory;
 const layerTest = OrchestrationMilestones.layer.pipe(
   Layer.provideMerge(MilestoneHub.layer),
+  Layer.provideMerge(HootieReplyTokens.layerTest),
   Layer.provideMerge(
     Layer.mergeAll(
       layerDatabase,

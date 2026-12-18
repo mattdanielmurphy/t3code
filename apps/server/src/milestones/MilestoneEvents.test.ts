@@ -3,6 +3,7 @@ import { expect, it } from "@effect/vitest";
 import {
   EnvironmentId,
   type MilestoneEvent,
+  MessageId,
   MilestoneId,
   ProjectId,
   ProviderInstanceId,
@@ -128,7 +129,15 @@ type JsonRpcResponse = {
   readonly error?: { readonly code: number; readonly data?: unknown };
 };
 
-const serveWith = Effect.fnUntraced(function* (settings: { readonly workflowsEnabled: boolean }) {
+const hootiePilot = {
+  threadIds: [ThreadId.make("thread:native")],
+  clientSessionIds: ["client-session"],
+};
+
+const serveWith = Effect.fnUntraced(function* (settings: {
+  readonly workflowsEnabled: boolean;
+  readonly hootiePilot?: { readonly threadIds: ThreadId[]; readonly clientSessionIds: string[] };
+}) {
   const revoked = yield* Deferred.make<void>();
   const deliveries = yield* Queue.unbounded<Delivery>();
   const replies = new Set<Delivery["reply"]>();
@@ -285,7 +294,7 @@ const serveWith = Effect.fnUntraced(function* (settings: { readonly workflowsEna
     subscribe,
   };
 });
-const serve = serveWith({ workflowsEnabled: true });
+const serve = serveWith({ workflowsEnabled: true, hootiePilot });
 
 const layerTest = Layer.mergeAll(
   MilestoneHub.layer,
@@ -304,11 +313,17 @@ it.effect("advertises the extension and lists each milestone type to outside cli
     expect(discovered.result!.capabilities.events).toEqual({});
 
     const { events } = (yield* call("events/list")).result!;
-    expect(events).toHaveLength(12);
+    expect(events).toHaveLength(13);
+    // Hootie subscribes to this one by webhook from its own ChatGPT conversation. No poll: a
+    // poll would hand an ask's reply token to any signed-in client.
+    expect(
+      events.find((event: { name: string }) => event.name === "thread.hootie_addressed")?.delivery,
+    ).toEqual(["push", "webhook"]);
     const settledType = events.find(
       (event: { name: string }) => event.name === "thread.run_settled",
     );
     for (const event of events) {
+      if (event.name === "thread.hootie_addressed") continue;
       expect(event.delivery).toEqual(["poll", "push", "webhook"]);
     }
     expect(Object.keys(settledType.inputSchema.properties)).toEqual([
@@ -336,7 +351,7 @@ it.effect("lists workflow event types only while Labs → Workflows is on", () =
     const { call } = yield* serveWith({ workflowsEnabled: false });
     const { events } = (yield* call("events/list")).result!;
     const names = (events as ReadonlyArray<{ name: string }>).map((event) => event.name);
-    expect(names).toHaveLength(6);
+    expect(names).toHaveLength(7);
     expect(names.some((name) => name.startsWith("workflow."))).toBe(false);
     const poll = yield* call("events/poll", { name: "workflow.run_ended", cursor: null });
     expect(poll.error).toBeDefined();
@@ -789,5 +804,65 @@ it.effect("ends a webhook subscription with terminated when the client's session
     expect(terminated.headers["webhook-id"]).toMatch(/^msg_terminated_/);
     expect(terminated.body).toMatchObject({ type: "terminated", error: { code: -32024 } });
     yield* answer(terminated, 200);
+  }).pipe(Effect.scoped, Effect.provide(layerTest)),
+);
+
+const addressed = (id: string, threadId: ThreadId): MilestoneEvent => ({
+  id: MilestoneId.make(`thread.hootie_addressed:${id}`),
+  type: "thread.hootie_addressed",
+  occurredAt: "1970-01-01T00:00:00.000Z",
+  projectId: ProjectId.make("project:a"),
+  threadId,
+  parentThreadId: null,
+  actor: { type: "user" },
+  isSubagentChild: false,
+  askId: MessageId.make(id),
+  text: "reply with one random word",
+  replyToken: `token-${id}`,
+  answerBefore: "1970-01-01T00:15:00.000Z",
+});
+
+it.effect("wakes a Hootie subscriber with one signed event for its thread only", () =>
+  Effect.gen(function* () {
+    const hub = yield* MilestoneHub.MilestoneHub;
+    const { deliveries, answer, subscribe } = yield* serve;
+    const native = ThreadId.make("thread:native");
+    // Subscribed to every thread, Hootie still hears only the pilot's.
+    yield* subscribe({ name: "thread.hootie_addressed", arguments: {} });
+    // Another thread's ask, a turn ending and a repeat of the same ask never reach Hootie.
+    yield* hub.publish(addressed("message:elsewhere", ThreadId.make("thread:other")));
+    yield* hub.publish(settled("noise"));
+    yield* hub.publish(addressed("message:ask", native));
+    yield* hub.publish(addressed("message:ask", native));
+    const delivery = yield* Queue.take(deliveries);
+    expect(delivery.body).toMatchObject({
+      name: "thread.hootie_addressed",
+      data: {
+        threadId: native,
+        askId: "message:ask",
+        text: "reply with one random word",
+        replyToken: "token-message:ask",
+      },
+    });
+    expect(yield* signedBy(secret, delivery.headers, delivery.raw)).toBe(true);
+    yield* answer(delivery, 200);
+    yield* hub.publish(addressed("message:next", native));
+    const next = yield* Queue.take(deliveries);
+    expect(next.body.data.askId).toBe("message:next");
+    yield* answer(next, 200);
+  }).pipe(Effect.scoped, Effect.provide(layerTest)),
+);
+
+it.effect("refuses asks to Hootie to every sign-in but the pilot's, and to polls", () =>
+  Effect.gen(function* () {
+    const { call, subscribe } = yield* serveWith({
+      workflowsEnabled: true,
+      hootiePilot: { threadIds: [ThreadId.make("thread:native")], clientSessionIds: ["hootie"] },
+    });
+    const { response } = yield* subscribe({ name: "thread.hootie_addressed", arguments: {} });
+    expect(response.error).toBeDefined();
+    expect(response.result).toBeUndefined();
+    const polled = yield* call("events/poll", { name: "thread.hootie_addressed", cursor: null });
+    expect(polled.error).toBeDefined();
   }).pipe(Effect.scoped, Effect.provide(layerTest)),
 );

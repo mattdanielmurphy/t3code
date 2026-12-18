@@ -204,6 +204,15 @@ interface SentReply {
   sources?: ReadonlyArray<string>;
 }
 
+/** An item without the owner's Hootie exchanges, which ride on every thread record. */
+const withoutHootie = <Item extends { readonly event: OrchestrationV2DomainEvent }>(
+  item: Item,
+): Item => {
+  const payload = item.event.payload as unknown;
+  if (typeof payload !== "object" || payload === null || !("hootie" in payload)) return item;
+  return { ...item, event: { ...item.event, payload: { ...payload, hootie: null } } };
+};
+
 /** The thread record an event carries, for the share and the view. */
 const threadOf = (event: OrchestrationV2DomainEvent): OrchestrationV2AppThread | null => {
   switch (event.type) {
@@ -575,10 +584,12 @@ const make = Effect.gen(function* () {
           if (item.kind !== "event") return [];
           if (endsShare(item.event)) return [ended];
           if (item.event.type === "turn-item.updated") rememberSent(share.id, [item.event.payload]);
+          // Asks to Hootie and its answers are the owner's alone; a guest never sees them.
+          if (item.event.type === "thread.hootie-updated") return [];
           const shown =
             item.event.type === "turn-item.updated"
               ? { ...item, event: { ...item.event, payload: withoutFileText(item.event.payload) } }
-              : item;
+              : withoutHootie(item);
           const updated = threadOf(item.event);
           const view = updated === null ? null : viewOf(updated);
           return view === null
@@ -600,6 +611,7 @@ const make = Effect.gen(function* () {
       snapshotSequence: snapshot.snapshotSequence,
       projection: {
         ...snapshot.projection,
+        thread: { ...snapshot.projection.thread, hootie: null },
         turnItems: snapshot.projection.turnItems.map(withoutFileText),
         visibleTurnItems: snapshot.projection.visibleTurnItems.map(rowWithoutFileText),
       },

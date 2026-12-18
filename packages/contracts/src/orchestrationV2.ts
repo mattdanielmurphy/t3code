@@ -51,6 +51,7 @@ import {
 import { AuthMcpClientAccess } from "./auth.ts";
 import { ChatAttachment } from "./chatAttachment.ts";
 import { ThreadGuestShare } from "./guestShare.ts";
+import { ThreadHootie } from "./hootie.ts";
 import { StoredThreadTags, ThreadTag } from "./threadTags.ts";
 import { ThreadTitleRegenerationOutcome } from "./threadTitle.ts";
 import {
@@ -548,6 +549,8 @@ export const OrchestrationV2AppThread = Schema.Struct({
   lastSnoozeWakeAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   limitRecovery: Schema.optional(Schema.NullOr(OrchestrationV2LimitRecovery)),
   guestShare: Schema.optional(Schema.NullOr(ThreadGuestShare)),
+  /** Asks to Hootie from this thread's composer and Hootie's answers. Never sent to the agent. */
+  hootie: Schema.optional(Schema.NullOr(ThreadHootie)),
   pinnedAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   autoSettleDisabledAt: Schema.optional(Schema.NullOr(Schema.DateTimeUtc)),
   pinOrderKey: Schema.optional(Schema.NullOr(TrimmedNonEmptyString)),
@@ -2228,6 +2231,7 @@ export const OrchestrationV2DomainEvent = Schema.Union([
       "thread.model-selection-updated",
       "thread.provider-switched",
       "thread.guest-share-updated",
+      "thread.hootie-updated",
     ]),
     payload: OrchestrationV2AppThread,
   }),
@@ -3190,6 +3194,7 @@ export const OrchestrationV2DomainEventJson = Schema.Union([
       "thread.model-selection-updated",
       "thread.provider-switched",
       "thread.guest-share-updated",
+      "thread.hootie-updated",
     ]),
     payload: OrchestrationV2AppThreadJson,
   }),
@@ -3384,6 +3389,14 @@ export const OrchestrationV2Command = Schema.Union([
     type: Schema.Literal("thread.guest-share.close"),
     commandId: CommandId,
     threadId: ThreadId,
+  }),
+  /** An owner's `@Hootie` message from the composer; it never reaches the thread's agent. */
+  Schema.Struct({
+    type: Schema.Literal("thread.hootie.ask"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    askId: MessageId,
+    text: Schema.String,
   }),
   Schema.Struct({
     type: Schema.Literal("thread.guest-message.dismiss"),
@@ -3884,6 +3897,14 @@ const OrchestrationV2InternalCommand = Schema.Union([
     threadId: ThreadId,
     shareId: GuestShareId,
     guestName: TrimmedNonEmptyString,
+  }),
+  // The server issues this after checking the answering client and the ask's reply token.
+  Schema.Struct({
+    type: Schema.Literal("thread.hootie.answer"),
+    commandId: CommandId,
+    threadId: ThreadId,
+    askId: MessageId,
+    text: Schema.String,
   }),
   Schema.Struct({
     type: Schema.Literal("thread.guest-message.submit"),

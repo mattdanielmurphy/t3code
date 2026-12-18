@@ -203,6 +203,7 @@ import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as ManagedProviders from "./policy/managedProviders.ts";
+import { isHootiePilotThread } from "@t3tools/contracts";
 import * as ServerSettings from "./serverSettings.ts";
 import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecrets.ts";
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
@@ -2073,6 +2074,30 @@ export const layerWsRpc = (
               ? { "orchestration_v2.source_thread_id": command.sourceThreadId }
               : {}),
           }).pipe(
+            // An `@Hootie` ask comes only from the owner's own clients (MCP sign-ins and guests
+            // never reach this socket) and only in a thread the Hootie pilot names.
+            Effect.andThen(
+              command.type === "thread.hootie.ask"
+                ? serverSettings.getSettings.pipe(
+                    Effect.map((settings) =>
+                      isHootiePilotThread(settings.hootiePilot, command.threadId),
+                    ),
+                    Effect.orElseSucceed(() => false),
+                    Effect.flatMap((allowed) =>
+                      allowed
+                        ? Effect.void
+                        : Effect.fail(
+                            new OrchestrationV2DispatchCommandError({
+                              commandId: command.commandId,
+                              commandType: command.type,
+                              message: "Hootie isn't on for this thread.",
+                              detail: "Hootie isn't on for this thread.",
+                            }),
+                          ),
+                    ),
+                  )
+                : Effect.void,
+            ),
             Effect.andThen(
               startup
                 .enqueueCommand(

@@ -37,6 +37,9 @@ import * as ServerConfig from "../config.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as DeviceService from "../device/DeviceService.ts";
 import * as HtmlRender from "../htmlRender/HtmlRender.ts";
+import * as HootieReplyTokens from "../hootie/HootieReplyTokens.ts";
+import * as HootieHandlers from "./toolkits/hootie/handlers.ts";
+import { HootieToolkit } from "./toolkits/hootie/tools.ts";
 import * as MilestoneEvents from "../milestones/MilestoneEvents.ts";
 import * as ThreadCommandExecutor from "../orchestration-v2/ThreadCommandExecutor.ts";
 import * as ThreadManagementService from "../orchestration-v2/ThreadManagementService.ts";
@@ -1675,6 +1678,14 @@ export const layerMilestoneEvents = Layer.effectDiscard(
   Layer.provide(layerWebhookTransport),
 );
 
+/**
+ * Hootie's answers to `@Hootie` asks. Protocol-level like the events that carry the asks, so no
+ * thread lists it, and outside `layerTools` so agents' tool budgets never count it.
+ */
+const layerHootieToolkit = toolkitRegistration(HootieToolkit, HootieHandlers.layer).pipe(
+  Layer.provide(HootieReplyTokens.layer),
+);
+
 export const layer = layerMcpTransport(
-  Layer.mergeAll(layerTools, layerToolSearch, layerMilestoneEvents),
+  Layer.mergeAll(layerTools, layerToolSearch, layerMilestoneEvents, layerHootieToolkit),
 );

@@ -4,6 +4,7 @@ import {
   GuestMessageId,
   GuestShareId,
   IsoDateTime,
+  MessageId,
   ProjectId,
   RunId,
   RuntimeRequestId,
@@ -92,6 +93,18 @@ export const MilestoneEvent = Schema.Union([
   }),
   Schema.Struct({
     ...MilestoneEnvelope.fields,
+    type: Schema.Literal("thread.hootie_addressed"),
+    /** The owner's ask. Answer it once with `t3_hootie_answer`, naming this id. */
+    askId: MessageId,
+    /** The ask alone, without its `@Hootie` prefix. Never earlier history. */
+    text: Schema.String,
+    /** Proves the answer comes from the chat this event reached. Single use; lapses with the ask. */
+    replyToken: Schema.String,
+    /** When the ask lapses; an answer after it is refused. */
+    answerBefore: IsoDateTime,
+  }),
+  Schema.Struct({
+    ...MilestoneEnvelope.fields,
     type: Schema.Literal("pr.watch_wake"),
     pullRequests: Schema.Array(ThreadPullRequestKey),
     outcome: Schema.Literals(["completed", "failed", "cancelled", "updated", "unknown"]),
@@ -150,6 +163,7 @@ export const MilestoneEventType = Schema.Literals([
   "thread.input_resolved",
   "thread.guest_request",
   "thread.guest_request_resolved",
+  "thread.hootie_addressed",
   "pr.watch_wake",
   "workflow.run_started",
   "workflow.needs_input",

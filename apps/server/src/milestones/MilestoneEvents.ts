@@ -17,6 +17,7 @@ import { McpSchema, type McpServer } from "effect/ai";
 
 import * as SessionStore from "../auth/SessionStore.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
+import * as ServerSettings from "../serverSettings.ts";
 import * as MilestoneHub from "./MilestoneHub.ts";
 
 // Matches the hub's buffer, so a poll can drain everything it keeps at once.
@@ -55,6 +56,8 @@ const DESCRIPTIONS: Record<MilestoneEventValue["type"], string> = {
   "thread.input_resolved": "A question or approval an agent waited on was answered, or lapsed.",
   "thread.guest_request": "A guest on a shared thread asked for something.",
   "thread.guest_request_resolved": "A guest's request was sent, dismissed, or its link closed.",
+  "thread.hootie_addressed":
+    "The owner wrote to @Hootie in a thread's composer. Carries only that ask, never the thread's history. Answer it once with t3_hootie_answer, passing its askId and replyToken.",
   "pr.watch_wake": "A watched pull request changed and woke its thread.",
   "workflow.run_started": "A workflow run started.",
   "workflow.needs_input": "A workflow run asks a person a question.",
@@ -102,7 +105,41 @@ export const make = Effect.gen(function* () {
       timestamp: event.occurredAt,
       data: event,
     }));
-  const context = { hub, untilRevoked, occurrence };
+  const settings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
+  const hootiePilot = Option.isNone(settings)
+    ? Effect.succeed(undefined)
+    : settings.value.getSettings.pipe(
+        Effect.map((value) => value.hootiePilot),
+        Effect.orElseSucceed(() => undefined),
+      );
+  /**
+   * Asks to Hootie reach only the outside sign-ins the Hootie pilot names, and only for its
+   * threads, read again for each ask so that emptying the pilot stops delivery at once. Anyone
+   * else is refused, since the ask carries the token its answer needs.
+   */
+  const hootieGate: HootieGate = {
+    admit: Effect.gen(function* () {
+      const scope = yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext);
+      const sessionId = Option.getOrUndefined(scope)?.client?.sessionId;
+      const pilot = yield* hootiePilot;
+      if (sessionId === undefined || !pilot?.clientSessionIds.includes(sessionId)) {
+        return yield* new McpSchema.Forbidden({
+          message: "Only the Hootie pilot's sign-in receives asks to Hootie",
+        });
+      }
+      return sessionId;
+    }),
+    keep: (sessionId, event) =>
+      Effect.map(
+        hootiePilot,
+        (pilot) =>
+          pilot !== undefined &&
+          pilot.clientSessionIds.includes(sessionId) &&
+          event.threadId !== null &&
+          pilot.threadIds.includes(event.threadId),
+      ),
+  };
+  const context = { hub, untilRevoked, occurrence, hootieGate };
   const isWorkflow = (payload: (typeof MilestoneEvent.members)[number]) =>
     payload.fields.type.literal.startsWith("workflow.");
   return {
@@ -115,12 +152,19 @@ export const make = Effect.gen(function* () {
   };
 });
 
+interface HootieGate {
+  readonly admit: Effect.Effect<string, McpSchema.Forbidden>;
+  readonly keep: (sessionId: string, event: MilestoneEventValue) => Effect.Effect<boolean>;
+}
+
 const eventOf = <P extends typeof Parameters | typeof WorkflowParameters>(
   {
     hub,
     untilRevoked,
     occurrence,
+    hootieGate,
   }: {
+    readonly hootieGate?: HootieGate;
     readonly hub: MilestoneHub.MilestoneHub["Service"];
     readonly occurrence: (milestone: MilestoneHub.PositionedMilestone) => Effect.Effect<{
       readonly eventId: string;
@@ -136,36 +180,52 @@ const eventOf = <P extends typeof Parameters | typeof WorkflowParameters>(
 ) => {
   const type = payload.fields.type.literal;
   const filterOf = (args: P["Type"]): MilestoneFilter => ({ ...args, types: [type] });
+  const hootie = type === "thread.hootie_addressed" ? hootieGate : undefined;
   return {
     name: type,
     description: DESCRIPTIONS[type],
     parameters,
     payload,
-    poll: (args, request) =>
-      hub
-        .read({
-          cursor: request.cursor,
-          maxAgeMs: request.maxAgeMs,
-          filter: filterOf(args),
-          limit: Math.min(request.maxEvents ?? DEFAULT_EVENTS, MAX_EVENTS),
-        })
-        .pipe(
-          Effect.flatMap((page) =>
-            Effect.map(Effect.forEach(page.events, occurrence), (events) => ({
-              ...page,
-              events,
-            })),
-          ),
-        ),
+    // Webhook and push only: a poll would hand an ask's reply token to any signed-in client.
+    poll: hootie
+      ? undefined
+      : (args, request) =>
+          hub
+            .read({
+              cursor: request.cursor,
+              maxAgeMs: request.maxAgeMs,
+              filter: filterOf(args),
+              limit: Math.min(request.maxEvents ?? DEFAULT_EVENTS, MAX_EVENTS),
+            })
+            .pipe(
+              Effect.flatMap((page) =>
+                Effect.map(Effect.forEach(page.events, occurrence), (events) => ({
+                  ...page,
+                  events,
+                })),
+              ),
+            ),
     stream: Effect.fn("MilestoneEvents.stream")(function* (
       args: P["Type"],
       request: McpServer.EventStreamRequest,
     ) {
-      const { cursor, truncated, items } = yield* hub.follow({
+      const admitted = hootie === undefined ? undefined : yield* hootie.admit;
+      const followed = yield* hub.follow({
         cursor: request.cursor,
         maxAgeMs: request.maxAgeMs,
         filter: filterOf(args),
       });
+      const { cursor, truncated } = followed;
+      const items =
+        hootie === undefined || admitted === undefined
+          ? followed.items
+          : followed.items.pipe(
+              Stream.filterEffect((item) =>
+                item._tag === "Milestone"
+                  ? hootie.keep(admitted, item.event)
+                  : Effect.succeed(true),
+              ),
+            );
       return {
         cursor,
         truncated,

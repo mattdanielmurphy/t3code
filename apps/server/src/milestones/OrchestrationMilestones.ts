@@ -1,5 +1,6 @@
 import {
   type GuestMessageId,
+  HOOTIE_ASK_TTL_MS,
   type GuestShareId,
   type MilestoneActor,
   type MilestoneEvent,
@@ -17,6 +18,7 @@ import * as Layer from "effect/Layer";
 import type * as Scope from "effect/Scope";
 import * as Stream from "effect/Stream";
 
+import * as HootieReplyTokens from "../hootie/HootieReplyTokens.ts";
 import * as Orchestrator from "../orchestration-v2/Orchestrator.ts";
 import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import { forkParked } from "../serverActivation.ts";
@@ -50,6 +52,9 @@ const make = Effect.gen(function* () {
   const engine = yield* Orchestrator.OrchestratorV2;
   const projections = yield* ProjectionStore.ProjectionStoreV2;
   const hub = yield* MilestoneHub.MilestoneHub;
+  const replyTokens = yield* HootieReplyTokens.HootieReplyTokens;
+  /** Asks already told, so a later change to the thread (an answer, another ask) repeats none. */
+  const hootieTold = new Set<string>();
   // A record updated again after a restart is not news unless its change is from after it.
   const since = yield* DateTime.now;
   const isNew = (at: DateTime.Utc | string) =>
@@ -190,6 +195,30 @@ const make = Effect.gen(function* () {
         case "thread.guest-share-updated":
           out.push(...guestMilestones(event.payload, event.occurredAt));
           break;
+        case "thread.hootie-updated": {
+          const thread = event.payload;
+          for (const exchange of thread.hootie?.exchanges ?? []) {
+            if (exchange.answer !== undefined || !isNew(exchange.askedAt)) continue;
+            const key = `${thread.id}\u0000${exchange.id}`;
+            if (hootieTold.has(key)) continue;
+            hootieTold.add(key);
+            if (hootieTold.size > 1_000) hootieTold.delete(hootieTold.values().next().value!);
+            const askedAt = DateTime.makeUnsafe(exchange.askedAt);
+            out.push({
+              ...envelope(`thread.hootie_addressed:${exchange.id}`, thread, askedAt, {
+                type: "user",
+              }),
+              type: "thread.hootie_addressed",
+              askId: exchange.id,
+              text: exchange.text,
+              replyToken: yield* replyTokens.sign(thread.id, exchange.id),
+              answerBefore: DateTime.formatIso(
+                DateTime.add(askedAt, { milliseconds: HOOTIE_ASK_TTL_MS }),
+              ),
+            });
+          }
+          break;
+        }
         case "message.updated": {
           const message = event.payload;
           const source = message.notification?.source;
