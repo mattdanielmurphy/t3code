@@ -1,8 +1,23 @@
 # Slub Code ideas
 
-## 2026-12-17 · iPhone thread list follows the answer you're typing in
+## 2026-12-17 · iPhone answer polish (4 small fixes)
+
+**Idea (builder, from 9246028346):** Four rough edges found while fixing scrolling and the two-tap Send on the simulator:
+
+1. The scroll-to-end button is hidden while the questions card is open (it used to cover Send answers). In a long thread you then scroll back down by hand. Better: keep the button but place it where it can't cover Send.
+2. With a question unanswered, the first Send shows the "send again to skip" hint, which may sit behind the keyboard.
+3. During very fast typing the answer field's height jumped between one line and full height on each keystroke, probably predictions appearing and disappearing. The feed followed and settled. Unchecked at normal speed.
+4. Send answers doesn't flush pending autocorrect before sending, unlike the composer's Send, so the last word could go out uncorrected.
+
+**Take:** All small and worth doing; 3 and 4 are the ones you'd actually notice. Not caused by this work and not a build: dragging the feed with an answer focused closed the keyboard on the simulator (normal iOS behaviour; check with a real finger).
+
+**Size:** small
+
+## 2026-12-17 · iPhone thread list follows the answer you're typing in (done 2026-12-17)
 
 **Idea (builder, from the iPhone answer-field work c7e591939f):** When the on-screen keyboard opens, the thread list only lifts if you're already at the bottom; it never scrolls to the answer that has focus. On the simulator, an answer tapped after scrolling up stayed behind the keyboard. With a tall questions card, the first answer slid under the header. Make the list scroll the focused answer (and its caret, as it grows) into the space between the header and the composer.
+
+**Done** in 9246028346: the focused answer scrolls between the header and the keyboard on focus, on switching answers and as it grows; Send answers works on the first tap (the scroll-to-end button covered it). Simulator-checked.
 
 **Take:** Worth doing; it's the one rough edge left in typing answers on iPhone. By code reading the old text input had the same gap (the list's keyboard handling ignores focus), so this isn't a regression. Likely fix: on answer focus and growth, measure the field and scroll the feed by the overlap. Keep it to the questions card so chat scrolling doesn't change. Check by scrolling up, tapping each answer and typing four lines.
 
@@ -867,6 +882,6 @@ Honest take: all four are obvious follow-ups, not new ideas. (1) iPhone: the ans
 
 Size: small (3, 4) · big (1, 2)
 
-2026-12-17 status: Matt picked "Build all four now". (2) done: @ and $ menus merged in 8836c1721e and checked in a real built app in light and dark. (3) done in b1a2e6ad6b (feature entry dcf07dab12). (4) done: installed app (6e8f03ce) passed growth, Tab prediction and pasted-picture checks in a hidden window with throwaway data. (1) iPhone in progress.
+2026-12-17 status: Matt picked "Build all four now". (2) done: @ and $ menus merged in 8836c1721e and checked in a real built app in light and dark. (3) done in b1a2e6ad6b (feature entry dcf07dab12). (4) done: installed app (6e8f03ce) passed growth, Tab prediction and pasted-picture checks in a hidden window with throwaway data. (1) done: iPhone answer field 714ffce5ae, scrolling and first-tap Send 9246028346, simulator-checked; real phone still open.
 
 The / command menu in answer fields (queued 2026-12-17, left out on purpose): Honest take: probably not worth it. An answer goes back to the agent as text, so a /command typed there would never run; it would only insert the command's name. Build it only if Matt wants answers to mention commands by name. Small once (2) lands, because it reuses the same menu.
