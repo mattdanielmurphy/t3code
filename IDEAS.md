@@ -262,3 +262,5 @@ Ideas, smallest first:
 Honest take: 1 is small and would have saved the 11 hours on its own; do it first. 2 is the real fix but touches auth across the link, so design the scope check before building. 3 is a small, real bug that also confuses any watcher. Meanwhile ai-os `scripts/stuck_threads.py` (launchd, every 5 minutes on the M5) tells Claude Duet about stuck threads on both Macs; Hootie gets them once its bridge is paired.
 
 Size: small (1, 3), medium (2)
+
+Update 2026-12-18: on hold. Matt: > maybe the simpler thing is just for you to start deleting and archiving emails like crazy. And whatever's left in my inbox, I will read myself. The mail watcher (ai-os services/mail-watch) now archives everything except what he must read.
