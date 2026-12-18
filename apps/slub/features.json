@@ -1698,6 +1698,22 @@
         "apps/web/src/index.css"
       ],
       "keywords": ["working", "running threads", "sticky", "pinned to top", "sidebar order"]
+    },
+    {
+      "id": "slub-thread-links",
+      "name": "Thread links open through open.slub.cc",
+      "summary": "Connector results, Copy thread and copied thread chips hand out https://open.slub.cc/t/<environment>/<thread> instead of the upstream hosted app. In the Dot ChatGPT tab and the side pane the desktop app opens these links in place, and older app.t3.codes or code.slub.cc /threads/ links too, so no popup window with upstream branding appears. Elsewhere the open-slub page hands the link to slubcode://. Inside Slub the links still render as thread chips.",
+      "area": "MCP thread tools, Copy thread, thread chips, Dot tab, desktop link handling",
+      "files": [],
+      "upstream": ["packages/shared/src/threadLinks.ts"],
+      "keywords": [
+        "thread link",
+        "open.slub.cc",
+        "app.t3.codes",
+        "Dot",
+        "connector link",
+        "Copy thread"
+      ]
     }
   ]
 }

@@ -8777,6 +8777,33 @@
           "after": "      transform: (current) => ({\n        threadListWorkingShelfExpanded: current.threadListWorkingShelfExpanded === false,\n      }),\n"
         }
       ]
+    },
+    {
+      "upstream": "packages/shared/src/threadLinks.ts",
+      "blob": "44d1cd57f729658e85a07596ada38406f1635279",
+      "reason": "Thread links Slub hands out (connector results, Copy thread) open through open.slub.cc, which Dot and the desktop app open in place; app.t3.codes links still parse as thread chips.",
+      "edits": [
+        {
+          "before": "const HOSTED_PREFIX = `${DEFAULT_HOSTED_APP_URL}/threads/`;\nconst HOSTED_SEGMENT = \"[A-Za-z0-9_%-]+\";\nconst HOSTED_LINK = `${HOSTED_PREFIX.replace(/[.*+?^${}()|[\\]\\\\/]/g, \"\\\\$&\")}${HOSTED_SEGMENT}/${HOSTED_SEGMENT}`;",
+          "after": "const HOSTED_PREFIX = `${DEFAULT_HOSTED_APP_URL}/threads/`;\n// Slub's own link page hands a thread link to the app; earlier links on the upstream host still parse.\nconst SLUB_PREFIX = \"https://open.slub.cc/t/\";\nconst HOSTED_PREFIXES = [SLUB_PREFIX, HOSTED_PREFIX];\nconst HOSTED_SEGMENT = \"[A-Za-z0-9_%-]+\";\nconst escapeRegExp = (text: string) =>\n  text.replace(/[.*+?^${}()|[\\]\\\\/]/g, (character) => `\\\\${character}`);\nconst HOSTED_LINK = `(?:${HOSTED_PREFIXES.map(escapeRegExp).join(\"|\")})${HOSTED_SEGMENT}/${HOSTED_SEGMENT}`;"
+        },
+        {
+          "before": "export function hostedThreadLink(ref: ScopedThreadRef, origin = DEFAULT_HOSTED_APP_URL): string {\n  const path = `/threads/${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;\n  return new URL(path, origin).toString();\n}",
+          "after": "export function hostedThreadLink(ref: ScopedThreadRef, _origin?: string): string {\n  // Slub has no hosted app of its own yet, so every copied or connector link uses its link page.\n  return `${SLUB_PREFIX}${hostedSegment(ref.environmentId)}/${hostedSegment(ref.threadId)}`;\n}"
+        },
+        {
+          "before": "  const match = HOSTED_PATH.exec(href.slice(HOSTED_PREFIX.length));",
+          "after": "  const prefix = HOSTED_PREFIXES.find((candidate) => href.startsWith(candidate));\n  if (prefix === undefined) return null;\n  const match = HOSTED_PATH.exec(href.slice(prefix.length));"
+        },
+        {
+          "before": "  if (href.startsWith(HOSTED_PREFIX)) return parseHostedThreadLink(href);",
+          "after": "  if (HOSTED_PREFIXES.some((prefix) => href.startsWith(prefix))) return parseHostedThreadLink(href);"
+        },
+        {
+          "before": "markdown.includes(HOSTED_PREFIX);",
+          "after": "HOSTED_PREFIXES.some((prefix) => markdown.includes(prefix));"
+        }
+      ]
     }
   ]
 }

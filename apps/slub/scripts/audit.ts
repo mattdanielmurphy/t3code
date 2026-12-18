@@ -122,7 +122,7 @@ export function deterministicCheck(input: {
     const failed = (entry.edits ?? [])
       .map((edit, index) => {
         const found = count(source, edit.before);
-        if (found === 1) source = source.replace(edit.before, edit.after);
+        if (found === 1) source = source.replace(edit.before, () => edit.after);
         return { index, found };
       })
       .filter((item) => item.found !== 1);
