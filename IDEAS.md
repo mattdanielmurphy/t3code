@@ -24,6 +24,24 @@ Honest take: strong and cheap. The capture part exists (`stealth_shot.lua` runs 
 
 Size: small-medium
 
+## Talk to Hootie from any thread with @Hootie (2026-12-18)
+
+Matt: > even though I have you as an embedded web view in Slabcode, it's not really a proper integration. I wish I could talk to you in a Slabcode thread.
+
+Typing "@Hootie …" in a normal thread wakes the real Hootie Dot through MCP Events (webhook into the Dot's own chat). Hootie answers into the same thread once, using `t3_thread_send` with `clientRequestId = hootie-reply-<messageId>`. The event is staged on the local branch `staging/hootie-addressed` (`thread.hootie_addressed`, only the addressed message, tested, not on slub).
+
+Leftovers, in order:
+
+1. Live check on today's build: Hootie watches `thread.run_settled` for one test thread and answers one @Hootie ping exactly once. This also shows whether the live plugin lets the Dot subscribe and whether workspace controls allow event-triggered tasks.
+2. Ship the staged `thread.hootie_addressed` event once the check passes.
+3. Keep webhook subscriptions across restarts. Today they live in memory, so an app update drops them until ChatGPT's refresh (up to 60 minutes) and loses events in between.
+4. Make Hootie's reply land as a "Hootie said" item that doesn't start a turn, and send @Hootie messages without starting the thread's agent.
+5. Reply identity: every ChatGPT chat in the workspace shares one Slub sign-in, so Slub can't prove a reply came from Hootie. Consider a per-event reply token.
+
+Honest take: strong, and smaller than it looked. Both directions use supported routes, with no tunnel and no browser automation. The live check costs nothing. Items 3 and 4 decide whether it feels native or just works. Notes: ai-os `docs/details/2026-12-18-hootie-in-native-threads.md`.
+
+Size: small for 1–2, medium for 3–4
+
 ## Hootie routes every request (2026-12-17)
 
 Matt: Hootie (the ChatGPT Dot) becomes the coordinator for all projects. Every request goes to Hootie first under the hood, including messages typed straight into a thread. Hootie decides: start a new thread, hand the request to an existing one, or file it away if now isn't the time. It also picks the model and thinking level, and what to hold back or split off. It follows strict routing rules, never does the work itself, and always acts through Slub Code threads. His answers: the Dot itself routes every message, with a fallback when ChatGPT is unavailable. Direct messages get a setting; by default Hootie may adjust the model but asks before splitting text off.
