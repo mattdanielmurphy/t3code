@@ -6,6 +6,8 @@ export interface ProjectTag {
   readonly projectId: string;
   readonly name: string;
   readonly continuation?: true;
+  /** Already opened in its own thread: Send marks the block here and routes nothing. */
+  readonly opened?: true;
 }
 
 export function projectTagSource(tag: ProjectTag): string {
@@ -36,6 +38,7 @@ export function projectTagTokens(text: string) {
           projectId: tag.projectId,
           name: tag.name,
           ...("continuation" in tag && tag.continuation === true ? { continuation: true } : {}),
+          ...("opened" in tag && tag.opened === true ? { opened: true } : {}),
         },
         source: match[0],
       });
@@ -94,11 +97,21 @@ export interface SendDraft {
   readonly thinkingLevel: string | null;
 }
 
-/** The serialized chips are draft data; bare hashtags, headings and issue refs stay literal. */
-export function planSend(draft: SendDraft): SendComponent[] {
-  const lines = draft.text.split("\n").map((line) => {
-    return { text: stripProjectTags(line), tag: projectTagTokens(line)[0]?.tag };
+interface TagLine {
+  readonly source: string;
+  readonly text: string;
+  readonly tag: ProjectTag | undefined;
+  readonly tokens: number;
+}
+
+function tagLines(text: string): TagLine[] {
+  return text.split("\n").map((source) => {
+    const tokens = projectTagTokens(source);
+    return { source, text: stripProjectTags(source), tag: tokens[0]?.tag, tokens: tokens.length };
   });
+}
+
+function tagBlocks(lines: ReadonlyArray<TagLine>) {
   const blocks: { tag: ProjectTag; start: number; end: number }[] = [];
   for (const [index, line] of lines.entries()) {
     if (!line.tag) continue;
@@ -111,6 +124,34 @@ export function planSend(draft: SendDraft): SendComponent[] {
       previous.end = index + 1;
     else blocks.push({ tag: line.tag, start: index, end: index + 1 });
   }
+  return blocks;
+}
+
+const blockText = (lines: ReadonlyArray<TagLine>, start: number, end: number) =>
+  lines
+    .slice(start, end)
+    .map((line) => line.text)
+    .join("\n")
+    .trim();
+
+const restText = (lines: ReadonlyArray<TagLine>, start: number, end: number) =>
+  lines
+    .filter((_, index) => index < start || index >= end)
+    .map((line) => line.text)
+    .join("\n")
+    .trim();
+
+export const CONTEXT_HEADING = "[Context from the rest of the message]";
+
+/** How a routed block carries the rest of its message; an empty context adds nothing. */
+export function withContext(text: string, context: string): string {
+  return context ? `${text}\n\n${CONTEXT_HEADING}\n${context}` : text;
+}
+
+/** The serialized chips are draft data; bare hashtags, headings and issue refs stay literal. */
+export function planSend(draft: SendDraft): SendComponent[] {
+  const lines = tagLines(draft.text);
+  const blocks = tagBlocks(lines);
   const defaults = { modelSelection: draft.modelSelection, thinkingLevel: draft.thinkingLevel };
   if (blocks.length === 0)
     return [
@@ -123,27 +164,23 @@ export function planSend(draft: SendDraft): SendComponent[] {
       },
     ];
   const currentLines = lines.map((line) => line.text);
-  const routed = blocks.map((block) => {
-    const text = lines
-      .slice(block.start, block.end)
-      .map((line) => line.text)
-      .join("\n")
-      .trim();
-    const rest = lines
-      .filter((_, index) => index < block.start || index >= block.end)
-      .map((line) => line.text)
-      .join("\n")
-      .trim();
+  const routed = blocks.flatMap((block) => {
     currentLines[block.start] =
       `[Sent to ${block.tag.name}, not for you]\n${currentLines[block.start]}`;
     currentLines[block.end - 1] += "\n[/Sent]";
-    return {
-      id: `${block.tag.blockId}:${block.start}`,
-      projectId: block.tag.projectId,
-      target: "new" as const,
-      text: rest ? `${text}\n\n[Context from the rest of the message]\n${rest}` : text,
-      ...defaults,
-    };
+    if (block.tag.opened) return [];
+    return [
+      {
+        id: `${block.tag.blockId}:${block.start}`,
+        projectId: block.tag.projectId,
+        target: "new" as const,
+        text: withContext(
+          blockText(lines, block.start, block.end),
+          restText(lines, block.start, block.end),
+        ),
+        ...defaults,
+      },
+    ];
   });
   return [
     {
@@ -155,6 +192,59 @@ export function planSend(draft: SendDraft): SendComponent[] {
     },
     ...routed,
   ];
+}
+
+export interface TagBlockSplit {
+  readonly tag: ProjectTag;
+  /** The block exactly as `planSend` would route it. */
+  readonly block: string;
+  /** The other lines, as `planSend` would attach them. */
+  readonly context: string;
+  /** The draft with the block taken out. */
+  readonly without: string;
+  /** The draft with the block marked as already opened in its own thread. */
+  readonly kept: string;
+}
+
+/**
+ * Splits a draft around one tagged block. `tokenIndex` counts chips in document order, so a
+ * block pasted twice (same id) is still told apart.
+ */
+export function splitTagBlock(text: string, tokenIndex: number): TagBlockSplit | null {
+  const lines = tagLines(text);
+  let seen = 0;
+  const lineIndex = lines.findIndex((line) => {
+    seen += line.tokens;
+    return tokenIndex < seen;
+  });
+  const block = tagBlocks(lines).find((entry) => entry.start <= lineIndex && lineIndex < entry.end);
+  if (tokenIndex < 0 || !block) return null;
+  const before = lines.slice(0, block.start).map((line) => line.source);
+  const after = lines.slice(block.end).map((line) => line.source);
+  // Taking a block out from between two blank lines must not leave a double gap.
+  if (before.at(-1)?.trim() === "" && (after.length === 0 || after[0]?.trim() === "")) before.pop();
+  if (before.length === 0 && after[0]?.trim() === "") after.shift();
+  const marked = lines.slice(block.start, block.end).map((line) => {
+    let source = line.source;
+    for (const token of projectTagTokens(source).toReversed()) {
+      source =
+        source.slice(0, token.start) +
+        projectTagSource({ ...token.tag, opened: true }) +
+        source.slice(token.end);
+    }
+    return source;
+  });
+  return {
+    tag: block.tag,
+    block: blockText(lines, block.start, block.end),
+    context: restText(lines, block.start, block.end),
+    without: [...before, ...after].join("\n"),
+    kept: [
+      ...lines.slice(0, block.start).map((line) => line.source),
+      ...marked,
+      ...lines.slice(block.end).map((line) => line.source),
+    ].join("\n"),
+  };
 }
 
 /** Receipts survive a failed send, so retrying the draft cannot duplicate successful routes. */

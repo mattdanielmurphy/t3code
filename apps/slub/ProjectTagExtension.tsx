@@ -9,14 +9,28 @@ import {
   type NodeViewProps,
 } from "@tiptap/react";
 import type { EnvironmentId, ScopedProjectRef } from "@t3tools/contracts";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { useGT } from "gt-react";
-import { useState } from "react";
+import { ArrowUpRightIcon, CopyPlusIcon, CornerUpRightIcon, FolderInputIcon } from "lucide-react";
+import { use, useId, useState } from "react";
 import { openCommandPalette } from "../web/src/commandPaletteBus";
 import { CommandDialog } from "../web/src/components/ui/command";
+import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuTrigger,
+} from "../web/src/components/ui/menu";
+import { SharedTooltipTrigger } from "../web/src/components/ui/shared-tooltip";
+import { Spinner } from "../web/src/components/ui/spinner";
+import { stackedThreadToast, toastManager } from "../web/src/components/ui/toast";
 import { SendTargetPicker } from "./SlubSendTarget";
 import { ProjectFavicon } from "../web/src/components/ProjectFavicon";
+import { useNewThreadHandler } from "../web/src/hooks/useHandleNewThread";
 import { readProjects, readThreadShells, useProjects } from "../web/src/state/entities";
 import { randomUUID } from "../web/src/lib/utils";
+import { openTagBlockInNewThread, TagBlockSourceContext } from "./tagBlockThread";
 import {
   projectTagQuery,
   projectTagSource,
@@ -33,7 +47,12 @@ const openProjectPicker = openCommandPalette as (detail: {
 
 function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
   const gt = useGT();
-  const [open, setOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const moveLabelId = useId();
+  const moveHintId = useId();
+  const source = use(TagBlockSourceContext);
+  const newThread = useNewThreadHandler();
   const projects = useProjects();
   const project = projects.find(
     (entry) =>
@@ -41,6 +60,41 @@ function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
   );
   if (node.attrs.continuation) {
     return <NodeViewWrapper as="span" className="inline-block w-0" aria-hidden="true" />;
+  }
+  const name = String(node.attrs.name);
+  const chipClassName =
+    "mx-0.5 inline-flex max-w-full items-center gap-1 rounded border border-border bg-muted px-1 text-sm text-foreground";
+  const label = (
+    <>
+      {project ? <ProjectFavicon project={project} className="size-3.5" /> : null}#{name}
+    </>
+  );
+  if (node.attrs.opened) {
+    return (
+      <NodeViewWrapper
+        as="span"
+        className="inline-flex select-none align-baseline"
+        contentEditable={false}
+      >
+        <SharedTooltipTrigger
+          label={gt(
+            "Already open in its own thread. When you send, this part is marked as sent to {name}. Delete the tag to send it as normal text.",
+            { name },
+          )}
+          render={
+            <span
+              data-project-tag-chip=""
+              data-project-tag-opened=""
+              aria-label={gt("Open in its own thread: {name}", { name })}
+              className={`${chipClassName} text-muted-foreground`}
+            />
+          }
+        >
+          {label}
+          <CornerUpRightIcon className="size-3" aria-hidden="true" />
+        </SharedTooltipTrigger>
+      </NodeViewWrapper>
+    );
   }
   const changeProject = (projectId: string, name: string) => {
     const pos = getPos();
@@ -73,28 +127,116 @@ function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
       changeProject(picked.id, picked.title);
     }
   };
+  const focusEditor = () =>
+    requestAnimationFrame(() => {
+      if (!editor.isDestroyed && editor.isEditable) editor.view.focus();
+    });
+  const openInNewThread = async (keepCopy: boolean) => {
+    const pos = getPos();
+    if (!source || opening || pos === undefined) return;
+    const fail = (description: string) =>
+      toastManager.add(
+        stackedThreadToast({
+          type: "error",
+          title: gt("Could not open a new thread"),
+          description,
+        }),
+      );
+    if (!project || project.archivedAt != null) {
+      fail(gt("This project is no longer available. Your message is unchanged."));
+      return;
+    }
+    // Chips serialize in document order, so the count before this one finds its block in the text.
+    let tokenIndex = 0;
+    editor.state.doc.descendants((candidate, offset) => {
+      if (candidate.type.name === NODE && offset < pos) tokenIndex++;
+    });
+    setOpening(true);
+    try {
+      const opened = await openTagBlockInNewThread({
+        source,
+        tokenIndex,
+        blockId: String(node.attrs.blockId),
+        project: scopeProjectRef(project.environmentId, project.id),
+        keepCopy,
+        newThread,
+      }).catch(() => false);
+      if (!opened) fail(gt("Your message is unchanged. Try again."));
+    } finally {
+      setOpening(false);
+    }
+  };
   return (
     <NodeViewWrapper
       as="span"
       className="inline-flex select-none align-baseline"
       contentEditable={false}
     >
-      <button
-        type="button"
-        data-project-tag-chip=""
-        aria-label={gt("Change destination: {name}", { name: String(node.attrs.name) })}
-        aria-haspopup="dialog"
-        aria-expanded={open}
-        disabled={!editor.isEditable}
-        className="mx-0.5 inline-flex max-w-full items-center gap-1 rounded border border-border bg-muted px-1 text-sm text-foreground enabled:cursor-pointer enabled:hover:border-foreground/50"
-        onMouseDown={(event) => event.preventDefault()}
-        onClick={() => setOpen(true)}
+      <Menu
+        onOpenChange={(open, details) => {
+          // A chosen item says where focus goes next: the new thread, or the project picker.
+          if (!open && details.reason !== "item-press") focusEditor();
+        }}
       >
-        {project ? <ProjectFavicon project={project} className="size-3.5" /> : null}#
-        {String(node.attrs.name)}
-      </button>
-      {open ? (
-        <CommandDialog open onOpenChange={setOpen}>
+        <SharedTooltipTrigger
+          label={
+            source
+              ? gt("Click to open this part in a new thread, or to change the project")
+              : gt("Click to change the project")
+          }
+          render={
+            <MenuTrigger
+              render={
+                <button
+                  type="button"
+                  data-project-tag-chip=""
+                  aria-label={gt("Project tag: {name}", { name })}
+                  aria-busy={opening}
+                  disabled={!editor.isEditable || opening}
+                  className={`${chipClassName} enabled:cursor-pointer enabled:hover:border-foreground/50`}
+                  onMouseDown={(event) => event.preventDefault()}
+                />
+              }
+            />
+          }
+        >
+          {label}
+          {opening ? <Spinner size="xs" aria-hidden="true" /> : null}
+        </SharedTooltipTrigger>
+        <MenuPopup align="start" width="content">
+          {source ? (
+            <>
+              <MenuItem
+                className="items-start"
+                aria-labelledby={moveLabelId}
+                aria-describedby={moveHintId}
+                onClick={() => void openInNewThread(false)}
+              >
+                <ArrowUpRightIcon className="mt-0.5" />
+                <span className="grid">
+                  <span id={moveLabelId} className="font-medium">
+                    {gt("Move to a new thread")}
+                  </span>
+                  <span id={moveHintId} className="text-muted-foreground text-xs">
+                    {gt("Takes this part out of the message")}
+                  </span>
+                </span>
+              </MenuItem>
+              <MenuItem onClick={() => void openInNewThread(true)}>
+                <CopyPlusIcon />
+                {gt("Open in a new thread, keep a copy here")}
+              </MenuItem>
+              <MenuSeparator />
+            </>
+          ) : null}
+          <MenuItem onClick={() => setPicking(true)}>
+            <FolderInputIcon />
+            {gt("Change project")}
+          </MenuItem>
+        </MenuPopup>
+      </Menu>
+      {picking ? (
+        <CommandDialog open onOpenChange={setPicking}>
           <SendTargetPicker
             environmentId={extension.options.environmentId}
             chosenProjectId={String(node.attrs.projectId)}
@@ -109,10 +251,8 @@ function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
               })
             }
             onClose={() => {
-              setOpen(false);
-              requestAnimationFrame(() => {
-                if (!editor.isDestroyed && editor.isEditable) editor.view.focus();
-              });
+              setPicking(false);
+              focusEditor();
             }}
           />
         </CommandDialog>
@@ -169,6 +309,7 @@ function lineTag(view: EditorView) {
           blockId: String(node.attrs.blockId),
           projectId: String(node.attrs.projectId),
           name: String(node.attrs.name),
+          ...(node.attrs.opened ? { opened: true as const } : {}),
         },
         offset,
       };
@@ -193,6 +334,7 @@ export const ProjectTagExtension = Node.create<{
     name: { default: "" },
     source: { default: "" },
     continuation: { default: false },
+    opened: { default: false },
   }),
   parseHTML: () => [{ tag: "span[data-project-tag]" }],
   renderHTML: ({ node }) => [

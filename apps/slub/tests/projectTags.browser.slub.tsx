@@ -1,3 +1,4 @@
+import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { createMemoryHistory } from "@tanstack/react-router";
 import {
   ORCHESTRATION_V2_WS_METHODS,
@@ -13,7 +14,9 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { AppRoot } from "../../web/src/AppRoot";
 import "../../web/src/components/ChatView";
+import { useComposerDraftStore } from "../../web/src/composerDraftStore";
 import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
+import { setAppearanceMode, setTheme } from "../../web/src/hooks/useTheme";
 import appCss from "../../web/src/index.css?inline";
 import { getRouter } from "../../web/src/router";
 import {
@@ -25,6 +28,8 @@ import {
   type FakeDriver,
 } from "../../web/test/fakeEnvironment";
 import { render } from "../../web/test/render";
+import { readCarriedContext, resetCarriedContextForTests } from "../carriedContext";
+import { projectTagTokens, stripProjectTags } from "../projectTags";
 import { DEFAULT_TYPING_HOLD_TIMINGS } from "../typingHold";
 
 vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
@@ -57,8 +62,42 @@ async function openComposer(name: string) {
   await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
   const editor = page.getByTestId("composer-editor");
   await userEvent.click(editor);
-  return { editor, app, environment, thread };
+  return { editor, app, environment, thread, router };
 }
+
+/** A draft with one line for this thread, a two-line Music Connect block, and a closing line. */
+async function openTaggedDraft(name: string) {
+  resetCarriedContextForTests();
+  localStorage.removeItem("slub.carriedContext.v1");
+  const opened = await openComposer(name);
+  await userEvent.keyboard("Hello there{Shift>}{Enter}{/Shift}#mc");
+  await expect.element(page.getByRole("option", { name: "Music Connect" })).toBeVisible();
+  await userEvent.keyboard(
+    "{Enter}Fix audio{Shift>}{Enter}{/Shift}And levels.{Shift>}{Enter}{Enter}{/Shift}Bye",
+  );
+  await expect.poll(() => chips(opened.editor).length).toBe(1);
+  const source = scopeThreadRef(ENVIRONMENT_ID, opened.thread.id);
+  const sourcePrompt = () => useComposerDraftStore.getState().getComposerDraft(source)?.prompt;
+  const draftId = () => /^\/draft\/(.+)$/.exec(opened.router.state.location.pathname)?.[1] ?? "";
+  const chooseChipAction = async (action: string) => {
+    await userEvent.click(
+      opened.editor.getByRole("button", { name: "Project tag: Music Connect" }),
+    );
+    await userEvent.click(page.getByRole("menuitem", { name: action }));
+  };
+  return { ...opened, source, sourcePrompt, draftId, chooseChipAction };
+}
+
+/** A new draft's first send waits for its project's t3.json, which the fake server never has. */
+const answerProjectFile = () =>
+  answerRpc(WS_METHODS.projectsReadFile, (input: { relativePath: string }) =>
+    Effect.succeed({
+      relativePath: input.relativePath,
+      contents: "",
+      byteLength: 0,
+      truncated: false,
+    }),
+  );
 
 const chips = (editor: { element: () => Element }) =>
   editor.element().querySelectorAll("[data-project-tag-chip]");
@@ -105,11 +144,10 @@ it("changes an existing destination for its entire tagged block", async () => {
   await userEvent.keyboard("#mc");
   await expect.element(page.getByRole("option", { name: "Music Connect" })).toBeVisible();
   await userEvent.keyboard("{Tab}fix audio{Shift>}{Enter}{/Shift}and levels");
-  await userEvent.click(editor.getByRole("button", { name: "Change destination: Music Connect" }));
+  await userEvent.click(editor.getByRole("button", { name: "Project tag: Music Connect" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Change project" }));
   await userEvent.click(page.getByText("Notes", { exact: true }).last());
-  await expect
-    .element(editor.getByRole("button", { name: "Change destination: Notes" }))
-    .toBeVisible();
+  await expect.element(editor.getByRole("button", { name: "Project tag: Notes" })).toBeVisible();
   await expect.element(editor).toHaveFocus();
   await userEvent.keyboard("{Enter}");
   await vi.waitFor(() => expect(launches).toHaveLength(1));
@@ -141,6 +179,298 @@ it("sends the tagged part to a new thread in its project and marks it in the cur
       text: "Fix audio\n\n[Context from the rest of the message]\nHello there\nBye",
     },
   });
+});
+
+it("moves a tagged block to a new thread as an unsent draft and carries the rest as context", async () => {
+  const { editor, app, environment, sourcePrompt, draftId, chooseChipAction } =
+    await openTaggedDraft("move");
+  using _environment = environment;
+  await using _app = app;
+  using _projectFile = answerProjectFile();
+  const launches: Array<{ projectId: string; initialMessage: { text: string } }> = [];
+  using _launch = answerRpc(ORCHESTRATION_V2_WS_METHODS.launchThread, (input) => {
+    launches.push(input);
+    return Effect.never;
+  });
+  // The hover hint says what a click does before anyone has to try it.
+  await userEvent.hover(editor.getByRole("button", { name: "Project tag: Music Connect" }));
+  await expect
+    .element(page.getByText("Click to open this part in a new thread, or to change the project"))
+    .toBeVisible();
+  await chooseChipAction("Move to a new thread");
+
+  // The new thread is a draft in the tagged project: nothing was sent.
+  await expect.poll(draftId).not.toBe("");
+  const draft = useComposerDraftStore.getState();
+  expect(draft.getDraftSession(draftId() as never)?.projectId).toBe("project-music");
+  await expect.poll(() => editor.element().textContent).toContain("Fix audio");
+  expect(chips(editor)).toHaveLength(0);
+  expect(launches).toHaveLength(0);
+  expect(dispatchedCommands().filter((command) => command.type === "message.dispatch")).toEqual([]);
+  // Nothing of the block is left in the original draft.
+  expect(sourcePrompt()).toBe("Hello there\nBye");
+
+  // The rest of the message waits out of the way, not in the text being typed.
+  await expect.element(page.getByText("Context from your original message")).toBeVisible();
+  expect(editor.element().textContent).not.toContain("Hello there");
+  await userEvent.click(page.getByRole("button", { name: "Show", exact: true }));
+  await expect
+    .poll(() => document.querySelector("[data-carried-context-text]")?.textContent)
+    .toBe("Hello there\nBye");
+
+  // The caret is at the end of the moved text, so typing carries straight on.
+  await expect.element(editor).toHaveFocus();
+  await userEvent.keyboard(" Now.{Enter}");
+  await vi.waitFor(() => expect(launches).toHaveLength(1));
+  expect(launches[0]).toMatchObject({
+    projectId: "project-music",
+    initialMessage: {
+      text: "Fix audio\nAnd levels. Now.\n\n[Context from the rest of the message]\nHello there\nBye",
+    },
+  });
+  // The context went with that one send.
+  expect(readCarriedContext(draftId())).toBeNull();
+});
+
+it("keeps a copy in the original draft, marked as sent instead of routed again", async () => {
+  const { editor, app, environment, thread, router, sourcePrompt, draftId, chooseChipAction } =
+    await openTaggedDraft("keep");
+  using _environment = environment;
+  await using _app = app;
+  const launches: unknown[] = [];
+  using _launch = answerRpc(ORCHESTRATION_V2_WS_METHODS.launchThread, (input) => {
+    launches.push(input);
+    return Effect.never;
+  });
+  await chooseChipAction("Open in a new thread, keep a copy here");
+  await expect.poll(draftId).not.toBe("");
+  await expect.poll(() => editor.element().textContent).toContain("Fix audio");
+  expect(readCarriedContext(draftId())?.text).toBe("Hello there\nBye");
+  // The original keeps every word, and both lines of the block are marked as already opened.
+  expect(stripProjectTags(sourcePrompt() ?? "")).toBe("Hello there\nFix audio\nAnd levels.\nBye");
+  expect(projectTagTokens(sourcePrompt() ?? "").map((token) => token.tag.opened)).toEqual([
+    true,
+    true,
+  ]);
+
+  await router.navigate({
+    to: "/$environmentId/$threadId",
+    params: { environmentId: ENVIRONMENT_ID, threadId: thread.id },
+  });
+  await expect
+    .poll(() => editor.element().querySelectorAll("[data-project-tag-opened]").length)
+    .toBe(1);
+  await userEvent.hover(editor.element().querySelector("[data-project-tag-opened]")!);
+  await expect.element(page.getByText(/Already open in its own thread/)).toBeVisible();
+  await userEvent.click(editor);
+  await userEvent.keyboard("{Control>}{End}{/Control}{Enter}");
+  await vi.waitFor(
+    () => {
+      const sent = dispatchedCommands().filter((command) => command.type === "message.dispatch");
+      expect(sent.map((command) => command.text)).toEqual([
+        "Hello there\n[Sent to Music Connect, not for you]\nFix audio\nAnd levels.\n[/Sent]\nBye",
+      ]);
+    },
+    { timeout: DEFAULT_TYPING_HOLD_TIMINGS.graceMs + 2_000 },
+  );
+  expect(launches).toHaveLength(0);
+});
+
+it("sends the new draft without context once it is removed", async () => {
+  const { editor, app, environment, draftId, chooseChipAction } = await openTaggedDraft("remove");
+  using _environment = environment;
+  await using _app = app;
+  using _projectFile = answerProjectFile();
+  const launches: Array<{ initialMessage: { text: string } }> = [];
+  using _launch = answerRpc(ORCHESTRATION_V2_WS_METHODS.launchThread, (input) => {
+    launches.push(input);
+    return Effect.never;
+  });
+  await chooseChipAction("Move to a new thread");
+  await expect.poll(draftId).not.toBe("");
+  await userEvent.click(page.getByRole("button", { name: "Remove context" }));
+  await expect
+    .element(page.getByText("Context from your original message"))
+    .not.toBeInTheDocument();
+  await userEvent.click(editor);
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(launches).toHaveLength(1));
+  expect(launches[0]?.initialMessage.text).toBe("Fix audio\nAnd levels.");
+});
+
+it("leaves the draft untouched and says so when the new thread cannot open", async () => {
+  const { editor, app, environment, router, sourcePrompt, chooseChipAction } =
+    await openTaggedDraft("failure");
+  using _environment = environment;
+  await using _app = app;
+  const before = sourcePrompt();
+  const path = router.state.location.pathname;
+  const copies = () =>
+    Object.values(useComposerDraftStore.getState().draftsByThreadKey).filter(
+      (draft) => draft.prompt === "Fix audio\nAnd levels.",
+    ).length;
+  const copiesBefore = copies();
+  using _navigate = vi.spyOn(router, "navigate").mockRejectedValueOnce(new Error("offline"));
+  await chooseChipAction("Move to a new thread");
+  await expect.element(page.getByText("Could not open a new thread")).toBeVisible();
+  await expect.element(page.getByText("Your message is unchanged. Try again.")).toBeVisible();
+  expect(sourcePrompt()).toBe(before);
+  expect(router.state.location.pathname).toBe(path);
+  // No half-made draft is left holding a second copy of the block.
+  expect(copies()).toBe(copiesBefore);
+  expect(editor.element().textContent).toContain("Fix audio");
+  // The chip is pressable again, not stuck on its spinner.
+  await expect
+    .element(editor.getByRole("button", { name: "Project tag: Music Connect" }))
+    .toBeEnabled();
+});
+
+it("keeps the chip, its menu and the context banner readable in light and dark", async () => {
+  const style = document.createElement("style");
+  style.textContent = appCss;
+  document.head.append(style);
+  const root = document.documentElement;
+  using _style = {
+    [Symbol.dispose]: () => {
+      style.remove();
+      setAppearanceMode("light");
+    },
+  };
+  const useMode = async (mode: "light" | "dark") => {
+    setAppearanceMode(mode);
+    await expect.poll(() => root.classList.contains("dark")).toBe(mode === "dark");
+  };
+  await page.viewport(1280, 900);
+  const { editor, app, environment, thread, router, draftId, chooseChipAction } =
+    await openTaggedDraft("themes");
+  using _environment = environment;
+  await using _app = app;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 1;
+  const context = canvas.getContext("2d", { willReadFrequently: true })!;
+  // Paints every ancestor's background in order, then reads the text colour against the result.
+  const contrast = (element: Element) => {
+    const lineage: Element[] = [];
+    for (let node: Element | null = element; node; node = node.parentElement) lineage.unshift(node);
+    context.fillStyle = root.classList.contains("dark") ? "#000" : "#fff";
+    context.fillRect(0, 0, 1, 1);
+    for (const node of lineage) {
+      context.fillStyle = getComputedStyle(node).backgroundColor;
+      context.fillRect(0, 0, 1, 1);
+    }
+    const background = context.getImageData(0, 0, 1, 1).data;
+    context.fillStyle = getComputedStyle(element).color;
+    context.fillRect(0, 0, 1, 1);
+    const text = context.getImageData(0, 0, 1, 1).data;
+    const luminance = (pixel: Uint8ClampedArray) =>
+      [0.2126, 0.7152, 0.0722].reduce((sum, weight, channel) => {
+        const value = pixel[channel]! / 255;
+        return sum + weight * (value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4);
+      }, 0);
+    const [light, dark] = [luminance(background), luminance(text)].sort((a, b) => b - a);
+    return (light! + 0.05) / (dark! + 0.05);
+  };
+  const chip = () => editor.getByRole("button", { name: "Project tag: Music Connect" }).element();
+  const chipBackgrounds: string[] = [];
+  setTheme("slub");
+  for (const mode of ["light", "dark"] as const) {
+    await useMode(mode);
+    chipBackgrounds.push(getComputedStyle(chip()).backgroundColor);
+    expect(contrast(chip()), `${mode} chip`).toBeGreaterThan(4.5);
+    await userEvent.click(chip());
+    const move = page.getByRole("menuitem", { name: "Move to a new thread" });
+    await expect.element(move).toBeVisible();
+    expect(contrast(move.element()), `${mode} menu`).toBeGreaterThan(4.5);
+    await page.screenshot({ path: `../../slub/tmp/project-chip/chip-menu-${mode}.png` });
+    await userEvent.keyboard("{Escape}");
+    await expect.element(move).not.toBeInTheDocument();
+  }
+  expect(chipBackgrounds[0]).not.toBe(chipBackgrounds[1]);
+  await useMode("light");
+  await chooseChipAction("Open in a new thread, keep a copy here");
+  await expect.poll(draftId).not.toBe("");
+  const banner = page.getByText("Context from your original message");
+  await expect.element(banner).toBeVisible();
+  await userEvent.click(page.getByRole("button", { name: "Show", exact: true }));
+  for (const mode of ["light", "dark"] as const) {
+    await useMode(mode);
+    expect(contrast(banner.element()), `${mode} banner`).toBeGreaterThan(4.5);
+    expect(
+      contrast(document.querySelector("[data-carried-context-text]")!),
+      `${mode} context text`,
+    ).toBeGreaterThan(4.5);
+    await page.screenshot({ path: `../../slub/tmp/project-chip/context-banner-${mode}.png` });
+  }
+  await router.navigate({
+    to: "/$environmentId/$threadId",
+    params: { environmentId: ENVIRONMENT_ID, threadId: thread.id },
+  });
+  await expect
+    .poll(() => editor.element().querySelectorAll("[data-project-tag-opened]").length)
+    .toBe(1);
+  for (const mode of ["light", "dark"] as const) {
+    await useMode(mode);
+    expect(
+      contrast(editor.element().querySelector("[data-project-tag-opened]")!),
+      `${mode} kept chip`,
+    ).toBeGreaterThan(4.5);
+    await page.screenshot({ path: `../../slub/tmp/project-chip/kept-chip-${mode}.png` });
+  }
+});
+
+it("moves a pasted screenshot with its block and leaves none behind", async () => {
+  resetCarriedContextForTests();
+  const { editor, app, environment, thread, router } = await openComposer("move-screenshot");
+  using _environment = environment;
+  await using _app = app;
+  using _mint = answerRpc(WS_METHODS.attachmentsCreateUploadUrl, () =>
+    Effect.succeed({
+      attachmentId: "pending-moved-screenshot",
+      relativeUrl: "/upload",
+      expiresAt: 4_102_444_800_000,
+    }),
+  );
+  using _verify = answerRpc(WS_METHODS.assetsCreateUrl, () =>
+    Effect.succeed({ relativeUrl: "/pending-moved-screenshot", expiresAt: 0 }),
+  );
+  using _status = vi.spyOn(XMLHttpRequest.prototype, "status", "get").mockReturnValue(200);
+  using _upload = vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(function (
+    this: XMLHttpRequest,
+  ) {
+    queueMicrotask(() => this.dispatchEvent(new ProgressEvent("load")));
+  });
+  await userEvent.keyboard("Mine.{Shift>}{Enter}{/Shift}#mc");
+  await expect.element(page.getByRole("option", { name: "Music Connect" })).toBeVisible();
+  await userEvent.keyboard("{Tab}See ");
+  const canvas = document.createElement("canvas");
+  canvas.getContext("2d")!.fillRect(0, 0, 20, 20);
+  const png = await new Promise<Blob>((resolve) => canvas.toBlob((blob) => resolve(blob!)));
+  const data = new DataTransfer();
+  data.items.add(new File([png], "screenshot.png", { type: "image/png" }));
+  editor
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  const pasted = editor.getByRole("button", { name: /Image attachment, screenshot\.png, / });
+  await expect.element(pasted).toBeVisible();
+  const source = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  const drafts = () => useComposerDraftStore.getState();
+  const sourceImage = drafts().getComposerDraft(source)!.images[0]!;
+
+  await userEvent.click(editor.getByRole("button", { name: "Project tag: Music Connect" }));
+  await userEvent.click(page.getByRole("menuitem", { name: "Move to a new thread" }));
+  await expect.poll(() => router.state.location.pathname).toMatch(/^\/draft\//);
+  const draftId = router.state.location.pathname.slice("/draft/".length);
+  // The screenshot shows in the new draft, with its own preview so either draft can let go of it.
+  await expect.element(pasted).toBeVisible();
+  const moved = drafts().getComposerDraft(draftId as never)!;
+  expect(moved.images.map((image) => image.name)).toEqual(["screenshot.png"]);
+  expect(moved.images[0]?.file).toBe(sourceImage.file);
+  expect(moved.images[0]?.previewUrl).not.toBe(sourceImage.previewUrl);
+  expect(moved.prompt).toContain("See ");
+  expect(drafts().getComposerDraft(source)?.prompt).toBe("Mine.");
+  expect(drafts().getComposerDraft(source)?.images ?? []).toEqual([]);
 });
 
 it("routes Shift+Enter lines and their pasted screenshot together", async () => {

@@ -120,6 +120,8 @@
         "ProjectTagExtension.tsx",
         "projectTagDocument.ts",
         "useProjectTagSend.ts",
+        "tagBlockThread.ts",
+        "CarriedContextBanner.tsx",
         // The citation editor is imported by AssistantCitationChip's overlay.
         "CitationComposer.tsx",
         // The toolbar Feedback button: imported only by override edits to upstream files.

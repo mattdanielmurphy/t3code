@@ -4,9 +4,19 @@ import {
   planSend,
   projectTagQuery,
   projectTagSource,
+  projectTagTokens,
   searchTagProjects,
+  splitTagBlock,
   stripProjectTags,
 } from "../projectTags";
+import {
+  carryIntoSendPlan,
+  clearCarriedContext,
+  readCarriedContext,
+  resetCarriedContextForTests,
+  setCarriedContext,
+  toggleCarriedContext,
+} from "../carriedContext";
 import type { ModelSelection } from "@t3tools/contracts";
 import { continueProjectTag, retargetProjectTag } from "../projectTagEditing";
 
@@ -129,4 +139,82 @@ it("continues the phone's tagged block, retargets every line, and exits on an em
     text: "first line\nsecond line\n\n[Context from the rest of the message]\nback in this thread",
   });
   expect(continueProjectTag("before", "before\n", { start: 7, end: 7 })).toBeNull();
+});
+
+it("splits a draft around the pressed block the way a send would route it", () => {
+  const draft = `before\n\n${tag("one")}fix audio\n${tag("one")}and levels\n\nafter`;
+  const split = splitTagBlock(draft, 1)!;
+  expect(split.tag).toMatchObject({ blockId: "one", projectId: "music" });
+  // The new draft and its context match what Send would have routed.
+  expect(`${split.block}\n\n[Context from the rest of the message]\n${split.context}`).toBe(
+    plan(draft)[1]?.text,
+  );
+  expect(split.block).toBe("fix audio\nand levels");
+  expect(split.context).toBe("before\n\n\nafter");
+  // Moving leaves nothing of the block behind, and no doubled gap where it was.
+  expect(split.without).toBe("before\n\nafter");
+  expect(stripProjectTags(split.kept)).toBe(stripProjectTags(draft));
+  expect(splitTagBlock(draft, 2)).toBeNull();
+  expect(splitTagBlock(draft, -1)).toBeNull();
+  expect(splitTagBlock("no tags here", 0)).toBeNull();
+});
+
+it("takes only the pressed block when the same block was pasted twice", () => {
+  const draft = `${tag("one")}first\nbetween\n${tag("one")}second\n${tag("two")}third`;
+  expect(splitTagBlock(draft, 1)).toMatchObject({
+    block: "second",
+    context: "first\nbetween\nthird",
+    without: `${tag("one")}first\nbetween\n${tag("two")}third`,
+  });
+  expect(splitTagBlock(draft, 0)?.without).toBe(`between\n${tag("one")}second\n${tag("two")}third`);
+  expect(splitTagBlock(`${tag("one")}only`, 0)).toMatchObject({ context: "", without: "" });
+});
+
+it("marks a kept copy as sent without routing it a second time", () => {
+  const draft = `hello\n${tag("one")}fix audio\n${tag("one")}and levels\n${tag("two", "photos")}crop`;
+  const kept = splitTagBlock(draft, 0)!.kept;
+  expect(projectTagTokens(kept).map((token) => token.tag.opened)).toEqual([true, true, undefined]);
+  const components = plan(kept);
+  // Only the block that was not opened still starts a thread; both are marked for this one.
+  expect(components.map((component) => component.projectId)).toEqual(["home", "photos"]);
+  expect(components[0]?.text).toBe(
+    "hello\n[Sent to music, not for you]\nfix audio\nand levels\n[/Sent]\n" +
+      "[Sent to photos, not for you]\ncrop\n[/Sent]",
+  );
+  const onlyKept = plan(splitTagBlock(`${tag("one")}fix audio`, 0)!.kept);
+  expect(onlyKept).toHaveLength(1);
+  expect(onlyKept[0]).toMatchObject({
+    target: "current",
+    text: "[Sent to music, not for you]\nfix audio\n[/Sent]",
+  });
+});
+
+it("carries context to one draft, sends it once with the draft's own part, and lets it go", () => {
+  resetCarriedContextForTests();
+  setCarriedContext("draft-a", "before\nafter");
+  setCarriedContext("draft-b", "other");
+  expect(readCarriedContext("draft-a")).toEqual({ text: "before\nafter", expanded: false });
+  toggleCarriedContext("draft-a");
+  expect(readCarriedContext("draft-a")?.expanded).toBe(true);
+
+  const components = plan(`mine\n${tag("one")}theirs`);
+  const carried = carryIntoSendPlan(components, readCarriedContext("draft-a"));
+  expect(carried[0]?.text).toBe(
+    `${components[0]?.text}\n\n[Context from the rest of the message]\nbefore\nafter`,
+  );
+  expect(carried[1]).toBe(components[1]);
+  expect(carryIntoSendPlan(components, null)).toEqual(components);
+  expect(carryIntoSendPlan([{ text: "" }], readCarriedContext("draft-b"))[0]?.text).toBe(
+    "[Context from the rest of the message]\nother",
+  );
+
+  // Opening another block forgets what was carried to drafts that are gone.
+  setCarriedContext("draft-c", "new", new Set(["draft-b"]));
+  expect(readCarriedContext("draft-a")).toBeNull();
+  expect(readCarriedContext("draft-b")?.text).toBe("other");
+  clearCarriedContext("draft-c");
+  expect(readCarriedContext("draft-c")).toBeNull();
+  // Nothing to carry means no banner and no heading on send.
+  setCarriedContext("draft-d", "");
+  expect(readCarriedContext("draft-d")).toBeNull();
 });

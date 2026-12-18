@@ -3463,7 +3463,7 @@
     {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
       "blob": "9207980bcf822521bb19bd2c47fb0bf6e645e2fb",
-      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus",
+      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in",
       "edits": [
         {
           "before": "          ref={composerMainSurfaceRef}",
@@ -3640,6 +3640,18 @@
         {
           "before": "            onAnsweredInMessage={\n              composerSendState.hasSendableContent",
           "after": "            predictionHistory={() =>\n              freshSessionArmed ? \"\" : predictionHistory(promptHistoryEntries)\n            }\n            // An answer carries only text, so a picture pasted there joins the reply below it.\n            onPasteImages={(files) => {\n              const end = promptRef.current.length;\n              void addComposerAttachments(files, { selection: { start: end, end } });\n            }}\n            // The answer field offers the composer's @ file and $ skill menus for this thread.\n            answerMenus={{\n              cwd: gitCwd,\n              provider: selectedProvider,\n              skills: selectedProviderSkills,\n            }}\n            onAnsweredInMessage={\n              composerSendState.hasSendableContent"
+        },
+        {
+          "before": "import { AmbiguityReview } from \"../../../../slub/AmbiguityReview\";",
+          "after": "import { AmbiguityReview } from \"../../../../slub/AmbiguityReview\";\nimport { TagBlockSourceContext } from \"../../../../slub/tagBlockThread\";"
+        },
+        {
+          "before": "<ComposerContextActionsContext value={composerContextActions}>",
+          "after": "<ComposerContextActionsContext value={composerContextActions}>\n                  <TagBlockSourceContext value={{ target: composerDraftTarget, modelSelection: selectedModelSelection }}>"
+        },
+        {
+          "before": "</ComposerContextActionsContext>",
+          "after": "</TagBlockSourceContext>\n                </ComposerContextActionsContext>"
         }
       ]
     },
@@ -4702,7 +4714,7 @@
     {
       "upstream": "apps/web/src/components/chat/useComposerSend.ts",
       "blob": "83301605361cbcbb0521fb9bab1c47892a27872f",
-      "reason": "thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message",
+      "reason": "thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message; project-tags: open a tagged block in a new thread from its chip; the new draft sends the rest of the original message as context once",
       "edits": [
         {
           "before": "import * as Equal from \"effect/Equal\";\n",
@@ -4791,6 +4803,22 @@
         {
           "before": "    if (failure !== null) {\n      if (isLocalDraftThread && draftId && draftThread) {\n",
           "after": "    if (slubTypingHold.kind === \"lead\" && failure !== null) slubTypingHold.settle(failure);\n    if (failure !== null) {\n      if (isLocalDraftThread && draftId && draftThread) {\n"
+        },
+        {
+          "before": "import { useProjectTagSend } from \"../../../../slub/useProjectTagSend\";",
+          "after": "import { useProjectTagSend } from \"../../../../slub/useProjectTagSend\";\nimport { carryIntoSendPlan, clearCarriedContext, readCarriedContext, setCarriedContext } from \"../../../../slub/carriedContext\";"
+        },
+        {
+          "before": "const projectSendPlan = planSend({ text: messageTextForSend, projectId: activeProject.id, modelSelection: ctxSelectedModelSelection, thinkingLevel: ctxSelectedPromptEffort ?? null });",
+          "after": "const slubCarriedKey = composerTargetKey(composerDraftTarget);\n    const slubCarried = readCarriedContext(slubCarriedKey);\n    const projectSendPlan = carryIntoSendPlan(planSend({ text: messageTextForSend, projectId: activeProject.id, modelSelection: ctxSelectedModelSelection, thinkingLevel: ctxSelectedPromptEffort ?? null }), slubCarried);"
+        },
+        {
+          "before": "    releaseOneShotEffort(composerDraftTarget, ctxSelectedProvider);",
+          "after": "    releaseOneShotEffort(composerDraftTarget, ctxSelectedProvider);\n    clearCarriedContext(slubCarriedKey);"
+        },
+        {
+          "before": "        const retryComposerImages = restoreComposerDraft(composerDraftTarget, sendSnapshot);",
+          "after": "        const retryComposerImages = restoreComposerDraft(composerDraftTarget, sendSnapshot);\n        if (slubCarried) setCarriedContext(slubCarriedKey, slubCarried.text);"
         }
       ]
     },
@@ -5700,7 +5728,7 @@
     {
       "upstream": "apps/web/src/components/ChatView.tsx",
       "blob": "77a98aa69d5acea3949b9f722fd80ce65ff312b4",
-      "reason": "Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now",
+      "reason": "Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft",
       "edits": [
         {
           "before": "import { ChatHeader } from \"./chat/ChatHeader\";",
@@ -5821,6 +5849,18 @@
         {
           "before": "              rightPanelOpen={inlineRightPanelOwnsTitleBar}\n",
           "after": "              rightPanelOpen={inlineRightPanelOwnsTitleBar}\n              floatingControls={rightPanelControlsAtRoot}\n"
+        },
+        {
+          "before": "import { typingHoldBannerItems, useTypingHold } from \"../../../slub/TypingHoldBanner\";",
+          "after": "import { typingHoldBannerItems, useTypingHold } from \"../../../slub/TypingHoldBanner\";\nimport { carriedContextBannerItems, useCarriedContext } from \"../../../slub/CarriedContextBanner\";"
+        },
+        {
+          "before": "  const slubTypingHold = useTypingHold(routeThreadKey);",
+          "after": "  const slubTypingHold = useTypingHold(routeThreadKey);\n  const slubCarriedContext = useCarriedContext(composerDraftTargetKey);"
+        },
+        {
+          "before": "      ...typingHoldBannerItems(routeThreadKey, slubTypingHold, messages),",
+          "after": "      ...typingHoldBannerItems(routeThreadKey, slubTypingHold, messages),\n      ...carriedContextBannerItems(composerDraftTargetKey, slubCarriedContext, messages),"
         }
       ]
     },
@@ -6107,7 +6147,7 @@
     {
       "upstream": "apps/web/src/index.css",
       "blob": "8c54ae7d5017f05a344d4e99651a5fc4477c72ee",
-      "reason": "Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card",
+      "reason": "Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner",
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
@@ -6144,6 +6184,10 @@
         {
           "before": "px-0.5 sticky top-0 z-10 bg-sidebar\");",
           "after": "px-0.5 sticky top-0 z-10 bg-sidebar max-h-[min(28rem,50dvh)]\");"
+        },
+        {
+          "before": "@source \"../../slub/ProjectTagExtension.tsx\";",
+          "after": "@source \"../../slub/ProjectTagExtension.tsx\";\n@source \"../../slub/CarriedContextBanner.tsx\";"
         }
       ]
     },
