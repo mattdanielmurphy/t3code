@@ -1,5 +1,11 @@
 # Slub Code ideas
 
+## 2026-12-18 · Inline replies: native questions' typed answer moves into the thread
+
+**Idea (builder, from inline replies on `feat/inline-replies`, 1f62fe6c73):** Claude's and Codex's own questions now sit at the end of the thread instead of the box over it, but a typed custom answer to them still goes in the bottom composer, because that's how their answer path reads it. Give each native question its own answer field in the thread, like `t3_ask_questions` questions have, and keep the composer for ordinary messages.
+
+**Take:** Right next step and the last piece of "no reply box for answers". Medium: the native answer draft lives in the composer's pending-input state, so the field must write to that same draft and keep the provider's respond path untouched (no auto-answer, no replay). Do it after the iPhone slice lands so both get it together.
+
 ## 2026-12-17 · iPhone answer polish (4 small fixes)
 
 **Idea (builder, from 9246028346):** Four rough edges found while fixing scrolling and the two-tap Send on the simulator:
