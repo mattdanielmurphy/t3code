@@ -149,7 +149,7 @@ it("shows each single selection, supports toggling it off, and clears skip when 
   });
 });
 
-it("keeps multiple selections together with an Other answer and sends without a composer", () => {
+it("keeps multiple selections together with an Other answer and has no Send of its own", () => {
   using screen = setup([{ ...question, multiSelect: true, required: true }]);
   screen.press("JSON");
   screen.press("YAML");
@@ -162,17 +162,16 @@ it("keeps multiple selections together with an Other answer and sends without a 
   });
   screen.press("JSON");
   expect(screen.answers.format?.selections).toEqual(["YAML"]);
-  screen.press("Send answers");
-  expect(screen.onSend).toHaveBeenCalledOnce();
+  // The composer's Send carries the answers; the questions inside the message have no button.
+  expect(() => screen.button("Send answers")).toThrow();
+  expect(screen.onSend).not.toHaveBeenCalled();
 });
 
 it("makes every question control read only for viewers", () => {
   using screen = setup([question], false);
   expect(screen.button("JSON").disabled).toBe(true);
   expect(screen.button("Skip").disabled).toBe(true);
-  expect(screen.button("Send answers").disabled).toBe(true);
   screen.press("JSON");
-  screen.press("Send answers");
+  screen.press("Skip");
   expect(screen.answers).toEqual({});
-  expect(screen.onSend).not.toHaveBeenCalled();
 });

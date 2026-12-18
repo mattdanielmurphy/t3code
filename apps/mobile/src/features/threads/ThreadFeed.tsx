@@ -3,6 +3,7 @@ import { CollapsibleUserMessageBody } from "./CollapsibleUserMessageBody";
 import { msg, T, useGT, useLocale, useMessages } from "gt-react-native";
 import { m } from "../../i18n/messages";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
+import type { AnchoredQuestions } from "@t3tools/client-runtime/inline-replies";
 import { toServerClock } from "@t3tools/client-runtime/clock";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { Sheet } from "../../components/ui/Sheet";
@@ -346,6 +347,14 @@ import {
   THREAD_FEED_MAINTAIN_SCROLL_AT_END_THRESHOLD,
 } from "./threadFeedEndFollow";
 import { useMessageTimeFormatter } from "./useMessageTimeFormatter";
+import {
+  AssistantInlineReplies,
+  AssistantReactionPicker,
+  InlineReactButton,
+  TrailingInlineQuestions,
+  useAnchoredFeedQuestions,
+  type InlineRepliesValue,
+} from "./InlineReplies";
 import { perfProbe, type PerfProbe } from "../development/perf-probe-hooks";
 
 const linkedThreadEnvironmentIds = (markdown: string, environmentId: EnvironmentId) =>
@@ -381,7 +390,8 @@ export interface ThreadFeedHistoryControls {
 }
 
 export interface ThreadFeedProps {
-  readonly questionsCard?: ReactNode;
+  /** Open questions and paragraph reactions, answered inside the agent messages. */
+  readonly inlineReplies?: InlineRepliesValue;
   readonly toolCallVisibility?: ToolCallVisibility;
   readonly worktreeSetup?: WorktreeSetupCardProps | null;
   readonly preparingWorktree?: boolean;
@@ -2017,6 +2027,9 @@ function renderFeedEntry(
     readonly contentWidth: number;
     readonly threadTitle: string;
     readonly workflowOpening: WorkflowOpening | null;
+    /** Open agent questions placed in the messages that asked them. */
+    readonly anchoredQuestions: AnchoredQuestions | null;
+    readonly inlineReplies: InlineRepliesValue | undefined;
     readonly userMessageGrouping: GroupedThreadFeedRow["userMessageGrouping"];
     readonly m: ReturnType<typeof useMessages>;
   },
@@ -2726,6 +2739,11 @@ function renderFeedEntry(
           onPressPreview={props.onPressPreview}
           onPlaybackStart={props.onPlaybackStart}
         />
+        <AssistantInlineReplies
+          inline={props.inlineReplies}
+          messageId={message.id}
+          questions={props.anchoredQuestions?.byMessageId.get(message.id)}
+        />
         {showAssistantMeta ? (
           <View className="mt-1 flex-row items-center gap-1">
             {!message.streaming && renderedText.trim() !== "" && (
@@ -2753,11 +2771,32 @@ function renderFeedEntry(
                 sourceTitle={props.threadTitle}
               />
             ) : null}
+            <InlineReactButton
+              inline={props.inlineReplies}
+              messageId={message.id}
+              text={message.text}
+              tintColor={iconSubtleColor}
+            />
             <Text className="font-t3-medium text-xs tabular-nums text-foreground-secondary">
               {timestampLabel}
             </Text>
           </View>
+        ) : !message.streaming && !assistantTurnStillInProgress ? (
+          // Earlier replies in a run have no action row; they can still take reactions.
+          <View className="mt-1 flex-row items-center">
+            <InlineReactButton
+              inline={props.inlineReplies}
+              messageId={message.id}
+              text={message.text}
+              tintColor={iconSubtleColor}
+            />
+          </View>
         ) : null}
+        <AssistantReactionPicker
+          inline={props.inlineReplies}
+          messageId={message.id}
+          text={message.text}
+        />
       </Animated.View>
     );
   }
@@ -3914,6 +3953,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
         )?.id ?? null)
       : null;
   const [groupFeed] = useState(createThreadFeedGrouping);
+  const anchoredQuestions = useAnchoredFeedQuestions(presentedFeed, props.inlineReplies?.questions);
   const groupedFeed = groupFeed(presentedFeed, {
     workflowOpeningMessageId: workflowOpening?.messageId,
     setupAnchorIndex: props.worktreeSetup || props.preparingWorktree ? setupAnchorIndex : undefined,
@@ -4308,6 +4348,8 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             skills: props.skills,
             workspaceRoot: props.workspaceRoot,
             workflowOpening,
+            anchoredQuestions,
+            inlineReplies: props.inlineReplies,
           })}
           {props.worktreeSetup && info.index === setupAnchorIndex ? (
             <WorktreeSetupCard
@@ -4372,7 +4414,11 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
             maintainScrollAtEndThreshold={THREAD_FEED_MAINTAIN_SCROLL_AT_END_THRESHOLD}
             maintainVisibleContentPosition
             data={groupedFeed}
-            extraData={listAppearanceData}
+            extraData={{
+              ...listAppearanceData,
+              anchoredQuestions,
+              inlineReplies: props.inlineReplies,
+            }}
             renderItem={renderItem}
             viewabilityConfig={THREAD_MEDIA_VIEWABILITY_CONFIG}
             keyExtractor={(entry) => entry.id}
@@ -4438,9 +4484,14 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
               </>
             }
             ListFooterComponent={
-              props.questionsCard || props.pendingHandoff || props.statusLines?.length ? (
+              anchoredQuestions?.trailing.length ||
+              props.pendingHandoff ||
+              props.statusLines?.length ? (
                 <>
-                  {props.questionsCard}
+                  <TrailingInlineQuestions
+                    inline={props.inlineReplies}
+                    questions={anchoredQuestions?.trailing}
+                  />
                   {props.pendingHandoff ? (
                     <ThreadHandoffDivider
                       environmentId={props.environmentId}
@@ -4465,7 +4516,7 @@ export const ThreadFeed = memo(function ThreadFeed(props: ThreadFeedProps) {
           />
         </View>
         {presentedFeed.length === 0 &&
-        !props.questionsCard &&
+        !anchoredQuestions?.trailing.length &&
         !props.worktreeSetup &&
         props.activeWorkStartedAt === null &&
         props.contentPresentation.kind === "ready" ? (

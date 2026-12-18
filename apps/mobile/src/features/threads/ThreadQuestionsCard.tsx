@@ -13,6 +13,11 @@ import { SymbolView } from "../../components/ui/AppSymbol";
 import { Button } from "../../components/ui/Button";
 import { cn } from "../../lib/cn";
 
+/**
+ * The questions an agent asked, shown inside the agent message that asked them (not a separate
+ * card or reply box). Each answer collects into the thread's pending reply; the composer's Send
+ * carries every answer, reaction and typed message at once.
+ */
 export function ThreadQuestionsCard(props: {
   readonly questions: readonly ThreadQuestion[];
   readonly answers: Readonly<Record<string, ThreadQuestionAnswer>>;
@@ -20,6 +25,7 @@ export function ThreadQuestionsCard(props: {
   readonly sending: boolean;
   readonly held: boolean;
   readonly onChange: (answer: ThreadQuestionAnswer) => void;
+  /** Sends the whole pending reply, as the composer's Send does (a hardware Return can use it). */
   readonly onSend: () => void;
   readonly onInputFocusChange?: (focused: boolean) => void;
 }) {
@@ -36,12 +42,9 @@ export function ThreadQuestionsCard(props: {
   );
   return (
     <View
-      className={cn(
-        "my-3 gap-4 rounded-[20px] border bg-card-alt p-4",
-        props.held ? "border-primary" : "border-border",
-      )}
+      accessibilityLabel={gt("Questions from the agent")}
+      className={cn("mt-3 gap-5 border-l-2 pl-3", props.held ? "border-primary" : "border-border")}
     >
-      <Text className="font-t3-bold text-lg text-foreground">{gt("Questions for you")}</Text>
       {props.questions.map((question) => {
         const answer = props.answers[question.id] ?? {
           questionId: question.id,
@@ -135,7 +138,7 @@ export function ThreadQuestionsCard(props: {
         <Text accessibilityRole="alert" className="text-sm text-foreground-secondary">
           {requiredUnanswered
             ? gt("Answer the required questions before sending.")
-            : gt("Answer the open questions, or send again to skip the optional ones.")}
+            : gt("Answer the open questions, or tap Send again to skip the optional ones.")}
         </Text>
       ) : null}
       {!props.canOperateThread ? (
@@ -143,14 +146,6 @@ export function ThreadQuestionsCard(props: {
           {gt("This connection cannot submit answers.")}
         </Text>
       ) : null}
-      <Button
-        label={gt("Send answers")}
-        fullWidth
-        tone="primary"
-        disabled={disabled}
-        loading={props.sending}
-        onPress={props.onSend}
-      />
     </View>
   );
 }

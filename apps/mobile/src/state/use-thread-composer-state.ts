@@ -50,7 +50,8 @@ import { resolveThreadWorkingStartedAt } from "@t3tools/client-runtime/state/mod
 import { deriveThreadTitleSeed } from "@t3tools/client-runtime/operations";
 import { upgradeLegacyContextMessage } from "@t3tools/shared/composerContextLegacy";
 import { restoreAttachmentOnlyBootstrapPrompt } from "@t3tools/shared/composerContextReferences";
-import type { ThreadQuestionSubmission } from "@t3tools/client-runtime/composer-question-hold";
+import { composeInlineReplyText } from "@t3tools/client-runtime/inline-replies";
+import type { InlineReplySubmission } from "./inline-reply-drafts";
 import {
   composerContextSendBlockReason,
   reidentifyComposerContext,
@@ -627,7 +628,7 @@ export function useThreadComposerState(input: {
       hasAttachmentsOrContext: boolean,
     ) => Promise<boolean | "responded">,
     onWillEnqueue?: () => void,
-    questionReply?: ThreadQuestionSubmission,
+    questionReply?: InlineReplySubmission,
   ) => {
     if (
       selectedThreadShell &&
@@ -659,6 +660,8 @@ export function useThreadComposerState(input: {
     const text = questionReply?.answersOnly ? "" : draft.text.trim();
     const attachments = questionReply?.answersOnly ? [] : draft.attachments;
     const questionAnswers = questionReply?.questionAnswers ?? [];
+    // Paragraph reactions ride in the sent text, after anything typed.
+    const reactions = questionReply?.reactions ?? [];
     const draftContext = questionReply?.answersOnly ? undefined : draft.context;
     const context = questionAnswers.length
       ? {
@@ -678,7 +681,12 @@ export function useThreadComposerState(input: {
       }) !== null
     )
       return null;
-    if (text.length === 0 && attachments.length === 0 && questionAnswers.length === 0) {
+    if (
+      text.length === 0 &&
+      attachments.length === 0 &&
+      questionAnswers.length === 0 &&
+      reactions.length === 0
+    ) {
       return null;
     }
     const modelSelection = draft.modelSelection ?? thread.modelSelection;
@@ -922,7 +930,7 @@ export function useThreadComposerState(input: {
       threadId: selectedThreadShell.id,
       messageId,
       commandId: CommandId.make(metadata.commandId),
-      text,
+      text: composeInlineReplyText(text, reactions),
       attachments,
       context,
       modelSelection,
@@ -956,6 +964,7 @@ export function useThreadComposerState(input: {
           appendComposerDraftAttachments(threadKey, attachments, { restore: true });
         }
         if (freshContext) setFreshSessionPending(threadKey, true);
+        questionReply?.restore();
         setThreadComposerError(
           threadKey,
           errorDisplayMessage(error, m) ?? m(msg("Failed to save the queued message.")),
