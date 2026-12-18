@@ -7325,7 +7325,7 @@
         },
         {
           "before": "  return ThreadQuestions.of({ ask });",
-          "after": "  const clear = Effect.fn(\"ThreadQuestions.clear\")(function* (\n    threadId: ThreadId,\n    questionIds: readonly string[],\n  ) {\n    const uuid = yield* random.uuidV4().pipe(Effect.orDie);\n    yield* threads\n      .dispatch({\n        type: \"thread.metadata.update\",\n        commandId: CommandId.make(`clear-questions:${threadId}:${uuid}`),\n        threadId,\n        removeQuestionIds: questionIds,\n      })\n      .pipe(Effect.mapError(() => new OrchestratorMcpFailure({\n        code: \"orchestration_error\",\n        message: \"Could not clear the reply-form questions.\",\n      })));\n  });\n  return ThreadQuestions.of({ ask, clear });"
+          "after": "  const clear = Effect.fn(\"ThreadQuestions.clear\")(function* (\n    threadId: ThreadId,\n    questionIds: readonly string[],\n  ) {\n    const uuid = yield* random.uuidV4().pipe(Effect.orDie);\n    yield* threads\n      .dispatch({\n        type: \"thread.metadata.update\",\n        commandId: CommandId.make(`clear-questions:${threadId}:${uuid}`),\n        threadId,\n        removeQuestionIds: questionIds,\n      })\n      .pipe(Effect.mapError((error) => questionFailure(\"clear\", error)));\n  });\n  return ThreadQuestions.of({ ask, clear });"
         }
       ]
     },

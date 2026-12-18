@@ -13,7 +13,7 @@ it("accumulates questions and keeps retries from replacing an unanswered decisio
   expect(open).toHaveLength(2);
   expect(addThreadQuestions(open, [format])).toEqual(open);
   expect(() => addThreadQuestions(open, [{ ...format, text: "Different?" }])).toThrow(
-    /cannot be reused/,
+    /"format" is already open/,
   );
   expect(resolveThreadQuestions(open, [answer])).toEqual({
     openQuestions: [{ id: "style", text: "Which style?" }],

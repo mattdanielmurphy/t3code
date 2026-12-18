@@ -3,8 +3,20 @@ import {
   type ThreadQuestion,
   type ThreadQuestionAnswer,
 } from "@t3tools/contracts";
+import * as Schema from "effect/Schema";
 
 const withoutRun = ({ askedInRunId: _run, ...question }: ThreadQuestion) => question;
+
+const MAX_OPEN_THREAD_QUESTIONS = 48;
+
+/** Why a question was refused; agents get the message, so it says what to change. */
+export class ThreadQuestionRejectedError extends Schema.TaggedError<ThreadQuestionRejectedError>()(
+  "ThreadQuestionRejectedError",
+  {
+    reason: Schema.Literals(["missing_text", "id_reused", "duplicate_options", "too_many_open"]),
+    message: Schema.String,
+  },
+) {}
 
 /**
  * Adds questions to the open set. `askedInRunId` is the server's own stamp of the asking run;
@@ -20,22 +32,37 @@ export function addThreadQuestions(
     const question: ThreadQuestion = askedInRunId
       ? { ...withoutRun(incoming), askedInRunId }
       : withoutRun(incoming);
-    if (!question.id.trim() || !question.text.trim())
-      throw new Error("Questions need an id and text.");
+    if (!question.id.trim() || !question.text.trim()) {
+      throw new ThreadQuestionRejectedError({
+        reason: "missing_text",
+        message: "Each question needs an id and text.",
+      });
+    }
     const previous = result.get(question.id);
     if (previous && JSON.stringify(withoutRun(previous)) !== JSON.stringify(withoutRun(question))) {
-      throw new Error("An open question id cannot be reused for a different question.");
+      throw new ThreadQuestionRejectedError({
+        reason: "id_reused",
+        message: `Question id "${question.id}" is already open with different text or options, and an open id cannot be reused for a different question. Give the new question its own id.`,
+      });
     }
     if (previous) continue;
     if (
       question.options &&
       new Set(question.options.map((option) => option.label)).size !== question.options.length
     ) {
-      throw new Error("Question option labels must be unique.");
+      throw new ThreadQuestionRejectedError({
+        reason: "duplicate_options",
+        message: `Question "${question.id}" needs different option labels; two of its options share one.`,
+      });
     }
     result.set(question.id, question);
   }
-  if (result.size > 48) throw new Error("Answer open questions before adding more.");
+  if (result.size > MAX_OPEN_THREAD_QUESTIONS) {
+    throw new ThreadQuestionRejectedError({
+      reason: "too_many_open",
+      message: `At most ${MAX_OPEN_THREAD_QUESTIONS} questions can be open at once, and this would make ${result.size}. Wait for answers or clear questions that no longer matter, then ask again.`,
+    });
+  }
   return [...result.values()];
 }
 

@@ -84,6 +84,27 @@ const layerTest = Layer.mergeAll(
 );
 
 let questionRandomSeed = 0;
+const layerQuestions = ThreadQuestions.layer.pipe(
+  Layer.provide(
+    Layer.succeed(
+      SecureRandom.SecureRandom,
+      SecureRandom.make((size) => {
+        questionRandomSeed += 1;
+        return new Uint8Array(size).fill(questionRandomSeed);
+      }),
+    ),
+  ),
+  Layer.provide(
+    Layer.unwrap(
+      Effect.map(Orchestrator.OrchestratorV2, (orchestrator) =>
+        Layer.mock(ThreadManagementService.ThreadManagementService)({
+          dispatch: orchestrator.dispatch,
+        }),
+      ),
+    ),
+  ),
+  Layer.provideMerge(layerTest),
+);
 it.effect(
   "persists accumulating form questions and resolves them atomically with a user message",
   () =>
@@ -153,31 +174,139 @@ it.effect(
         persisted.messages[0]?.text,
         "Keep going\n\n## Answers\n\n> Which format?\n\nJSON\n\n> Which style?\n\nSkipped",
       );
-    }).pipe(
-      Effect.provide(
-        ThreadQuestions.layer.pipe(
-          Layer.provide(
-            Layer.succeed(
-              SecureRandom.SecureRandom,
-              SecureRandom.make((size) => {
-                questionRandomSeed += 1;
-                return new Uint8Array(size).fill(questionRandomSeed);
-              }),
-            ),
-          ),
-          Layer.provide(
-            Layer.unwrap(
-              Effect.map(Orchestrator.OrchestratorV2, (orchestrator) =>
-                Layer.mock(ThreadManagementService.ThreadManagementService)({
-                  dispatch: orchestrator.dispatch,
-                }),
-              ),
-            ),
-          ),
-          Layer.provideMerge(layerTest),
-        ),
-      ),
-    ),
+    }).pipe(Effect.provide(layerQuestions)),
+);
+
+// Launched threads have 75-character ids, so their run ids pass 100 characters from the tenth run.
+it.effect(
+  "attaches questions on a launched thread's tenth run and keeps earlier runs' questions",
+  () =>
+    Effect.gen(function* () {
+      const orchestrator = yield* Orchestrator.OrchestratorV2;
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const questions = yield* ThreadQuestions.ThreadQuestions;
+      const threadId = ThreadId.make(`mcp:launch:${"ab".repeat(32)}`);
+      const now = yield* DateTime.now;
+      const runId = (ordinal: number) =>
+        RunId.make(`run:thread:${encodeURIComponent(threadId)}:ordinal:${ordinal}`);
+      const addRun = (ordinal: number, status: "completed" | "running") =>
+        projections.apply({
+          id: EventId.make(`launched-questions:run:${ordinal}`),
+          type: "run.created",
+          threadId,
+          occurredAt: now,
+          payload: {
+            id: runId(ordinal),
+            threadId,
+            ordinal,
+            providerInstanceId: instanceId,
+            modelSelection,
+            providerThreadId: null,
+            userMessageId: MessageId.make(`message:launched-questions:${ordinal}`),
+            rootNodeId: null,
+            activeAttemptId: null,
+            status,
+            requestedAt: now,
+            startedAt: now,
+            completedAt: status === "completed" ? now : null,
+            checkpointId: null,
+            contextHandoffId: null,
+          },
+        });
+      yield* orchestrator.dispatch({
+        type: "thread.create",
+        commandId: CommandId.make("create:launched-questions"),
+        threadId,
+        projectId: ProjectId.make("project:launched-questions"),
+        title: "Launched questions",
+        modelSelection,
+        runtimeMode: "full-access",
+        interactionMode: "default",
+        branch: null,
+        worktreePath: null,
+        createdBy: "agent",
+        creationSource: "mcp",
+      });
+      yield* addRun(9, "completed");
+      yield* questions.ask(threadId, { questions: [{ id: "early", text: "Keep the filter?" }] });
+      yield* addRun(10, "running");
+      assert.isAbove(runId(10).length, 100);
+      yield* questions.ask(threadId, {
+        questions: [{ id: "probe-plain-q-1218", text: "Which inbox?" }],
+      });
+      const expected = [
+        { id: "early", text: "Keep the filter?", askedInRunId: runId(9) },
+        { id: "probe-plain-q-1218", text: "Which inbox?", askedInRunId: runId(10) },
+      ];
+      assert.deepEqual((yield* projections.getThreadShell(threadId))?.openQuestions, expected);
+      assert.deepEqual(
+        (yield* projections.getThreadProjection(threadId)).thread.openQuestions,
+        expected,
+      );
+    }).pipe(Effect.provide(layerQuestions)),
+);
+
+it.effect("tells the agent why questions could not be attached", () =>
+  Effect.gen(function* () {
+    const orchestrator = yield* Orchestrator.OrchestratorV2;
+    const questions = yield* ThreadQuestions.ThreadQuestions;
+    const threadId = ThreadId.make("thread:question-failures");
+    yield* orchestrator.dispatch({
+      type: "thread.create",
+      commandId: CommandId.make("create:question-failures"),
+      threadId,
+      projectId: ProjectId.make("project:question-failures"),
+      title: "Question failures",
+      modelSelection,
+      runtimeMode: "full-access",
+      interactionMode: "default",
+      branch: null,
+      worktreePath: null,
+      createdBy: "user",
+      creationSource: "web",
+    });
+    const failure = (input: Parameters<typeof questions.ask>[1]) =>
+      questions.ask(threadId, input).pipe(Effect.flip);
+    yield* questions.ask(threadId, { questions: [{ id: "format", text: "Which format?" }] });
+    assert.include(
+      (yield* failure({ questions: [{ id: "format", text: "Which colour?" }] })).message,
+      'id "format" is already open',
+    );
+    assert.include(
+      (yield* failure({
+        questions: [
+          {
+            id: "pick",
+            text: "Pick one",
+            options: [{ label: "Same" }, { label: "Same" }],
+          },
+        ],
+      })).message,
+      "option labels",
+    );
+    for (let batch = 0; batch < 4; batch += 1) {
+      yield* questions.ask(threadId, {
+        questions: Array.from({ length: batch === 3 ? 11 : 12 }, (_, index) => ({
+          id: `fill-${batch}-${index}`,
+          text: "Filler?",
+        })),
+      });
+    }
+    const full = yield* failure({ questions: [{ id: "one-more", text: "One more?" }] });
+    assert.include(full.message, "At most 48 questions can be open at once");
+    assert.equal(full.code, "invalid_request");
+    const refused = ThreadQuestions.questionFailure(
+      "attach",
+      new Orchestrator.OrchestratorDispatchError({
+        commandId: CommandId.make("questions:refused"),
+        commandType: "thread.metadata.update",
+        cause: new Error("Expected a value with a length of at most 100"),
+      }),
+    );
+    assert.equal(refused.code, "orchestration_error");
+    assert.include(refused.message, "Expected a value with a length of at most 100");
+    assert.include(refused.message, "not caused by the question ids");
+  }).pipe(Effect.provide(layerQuestions)),
 );
 
 it.effect.each(

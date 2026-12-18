@@ -2,6 +2,12 @@ import * as Schema from "effect/Schema";
 
 const Id = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(100));
 const Text = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(500));
+/**
+ * Run ids embed their thread's id, URL-encoded, so a launched thread's (`mcp:launch:<64 hex>`)
+ * run id passes 100 characters from its tenth run. Under the question-id cap every later question
+ * was refused (2026-12-18), so run ids get the room other stored ids have.
+ */
+const AskedInRunId = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4_096));
 
 const AskedThreadQuestionFields = {
   id: Id,
@@ -35,7 +41,7 @@ export const ThreadQuestion = Schema.Struct({
    * The run that asked the question, stamped by the server so clients can show it inside the
    * agent message that asked it. Absent on questions from older servers.
    */
-  askedInRunId: Schema.optional(Id),
+  askedInRunId: Schema.optional(AskedInRunId),
 });
 export type ThreadQuestion = typeof ThreadQuestion.Type;
 
