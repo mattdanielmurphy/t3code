@@ -7318,6 +7318,41 @@
         {
           "before": "                        isDraft={Boolean(props.draftMode)}",
           "after": "                        predictionEntries={selectedThreadFeed}\n                        isDraft={Boolean(props.draftMode)}"
+        },
+        {
+          "before": "                        onInputFocusChange={handleOwnedInputFocusChange}\n                        onChange={changeQuestionAnswer}",
+          "after": "                        onInputFocusChange={handleOwnedInputFocusChange}\n                        predictionEntries={selectedThreadFeed}\n                        threadKey={selectedThreadKey}\n                        onChange={changeQuestionAnswer}"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ThreadQuestionsCard.tsx",
+      "blob": "1b1d68160526f54d8669ee7c4cba465b3bee8097",
+      "reason": "iPhone answer fields type like the thread composer (predictions, pairing, typing fixes, Markdown, dictation) and grow with the text",
+      "edits": [
+        {
+          "before": "import { AppText as Text, AppTextInput } from \"../../components/ui/AppText\";",
+          "after": "import { AppText as Text } from \"../../components/ui/AppText\";\nimport type { ThreadFeedEntry } from \"../../lib/threadActivity\";\nimport { ComposerAnswerField, type ComposerAnswerFieldHandle } from \"../../slub/ComposerAnswerField\";\nimport { answerOwnerKey } from \"../../slub/answerField\";\nimport { useGlobalVoiceInput } from \"../voice-input/VoiceInputProvider\";"
+        },
+        {
+          "before": "  readonly onInputFocusChange?: (focused: boolean) => void;\n}) {",
+          "after": "  readonly onInputFocusChange?: (focused: boolean) => void;\n  /** The thread's feed, so answer predictions can reuse your earlier wording. */\n  readonly predictionEntries?: readonly ThreadFeedEntry[] | undefined;\n  /** The thread's key: question ids repeat across threads, answer fields must not. */\n  readonly threadKey?: string | undefined;\n}) {"
+        },
+        {
+          "before": "  const focusedRef = useRef(false);\n",
+          "after": "  const focusedRef = useRef(false);\n  const answerFields = useRef<Record<string, ComposerAnswerFieldHandle | null>>({});\n  // Sending while an answer is still being dictated would drop the words being transcribed.\n  const voiceInput = useGlobalVoiceInput();\n  const dictating =\n    voiceInput.isBusy &&\n    props.questions.some(\n      (question) => voiceInput.ownerKey === answerOwnerKey(props.threadKey, question.id),\n    );\n"
+        },
+        {
+          "before": "            <AppTextInput\n              accessibilityLabel={gt(\"Other answer for {question}\", { question: question.text })}\n              placeholder={gt(\"Other\")}\n              value={answer.text}\n              maxLength={4000}\n              multiline\n              editable={!disabled}\n              onFocus={() => {\n                focusedRef.current = true;\n                props.onInputFocusChange?.(true);\n              }}\n              onBlur={() => {\n                focusedRef.current = false;\n                props.onInputFocusChange?.(false);\n              }}\n              onChangeText={(text) => props.onChange({ ...answer, text, skipped: false })}\n            />",
+          "after": "            <ComposerAnswerField\n              handleRef={(handle) => {\n                answerFields.current[question.id] = handle;\n              }}\n              placeholder={gt(\"Other\")}\n              value={answer.text}\n              maxLength={4000}\n              disabled={disabled}\n              ownerKey={answerOwnerKey(props.threadKey, question.id)}\n              dictationLabel={question.text}\n              predictionEntries={props.predictionEntries}\n              submitTitle={gt(\"Send answers\")}\n              onSubmit={dictating ? undefined : props.onSend}\n              onFocusChange={(focused) => {\n                focusedRef.current = focused;\n                props.onInputFocusChange?.(focused);\n              }}\n              onChange={(text) => props.onChange({ ...answer, text, skipped: false })}\n            />"
+        },
+        {
+          "before": "                onPress={() =>\n                  props.onChange(\n                    answer.skipped\n                      ? { ...answer, skipped: false }\n                      : skippedQuestionAnswer(question),\n                  )\n                }",
+          "after": "                onPress={() => {\n                  if (!answer.skipped) answerFields.current[question.id]?.cancelDictation();\n                  props.onChange(\n                    answer.skipped\n                      ? { ...answer, skipped: false }\n                      : skippedQuestionAnswer(question),\n                  );\n                }}"
+        },
+        {
+          "before": "        disabled={disabled}\n        loading={props.sending}\n        onPress={props.onSend}",
+          "after": "        disabled={disabled || dictating}\n        loading={props.sending}\n        onPress={props.onSend}"
         }
       ]
     },

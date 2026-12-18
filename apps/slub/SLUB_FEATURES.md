@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 77 features covering 313 upstream overrides.
+Pinned to T3 v0.1.13: 77 features covering 314 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -57,7 +57,7 @@ Typing offers sentence continuations from recent human prompts in the open threa
   - `apps/web/src/components/chat/useComposerEnterGuard.ts`: 3 exact edits. Use the same unfinished-word check for inline predictions and plain Enter, even if the preview was dismissed.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 44 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus.
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
-  - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 9 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
+  - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 10 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 22 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/native/T3ComposerEditor.types.ts`: 4 exact edits. Pass the project tag environment to the iOS composer for project icons and display names.
   - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 10 exact edits. iPhone project tags reuse the composer command picker and native editing.
@@ -492,7 +492,7 @@ Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (
   - `apps/web/src/components/chat/V2LifecycleRow.tsx`: 2 exact edits. Use the same chat icon in both created-thread layouts.
   - `packages/shared/src/themePalettes.ts`: 2 exact edits. Neutral Slub theme for the shell and projectless conversations.
   - `apps/web/src/components/ChatView.tsx`: 30 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
-  - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 9 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
+  - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 10 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `apps/mobile/src/features/settings/appearance/AppearancePreferencesProvider.tsx`: 1 exact edit. Scope native and Uniwind project colors to the conversation only.
   - `apps/mobile/src/lib/mobileThemeVariables.ts`: 1 exact edit. Use the Slub overlay for the default palette even when generated upstream defaults are present.
   - `apps/desktop/src/app/DesktopEnvironment.ts`: 3 exact edits. Unofficial identity and own app ID.
@@ -899,7 +899,7 @@ Stop asks for confirmation on mobile, desktop and web. A second tap on Send cann
 - **Overlaps upstream:** Thread composer, keyboard shortcut, background work and child agent controls
 - **Upstream overrides:**
   - `apps/mobile/src/features/threads/ThreadRouteScreen.tsx`: 5 exact edits. The thread header needs the thread's project to find its Asana board.
-  - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 9 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
+  - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 10 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 14 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/chat/ComposerFooterControls.tsx`: 1 exact edit. Require explicit confirmation before stopping a thread.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 44 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus.
@@ -1358,18 +1358,19 @@ Selected assistant text offers a light Comment affordance. Clicking it or typing
 
 ## Question answers type like the composer
 
-The free-text answer under each agent question uses the thread composer's editor. It offers the same inline predictions and typing fixes, pairs quotes, keeps dictation, opens the same @ file and $ skill menus (no / commands, since an answer is only text), and grows from one line to about ten before scrolling. Enter sends the reply like the composer and Shift+Enter adds a line. A picture pasted into an answer joins the reply as an attachment, because an answer holds only text.
+The free-text answer under each agent question uses the thread composer's editor. It offers the same inline predictions and typing fixes, pairs quotes, keeps dictation, opens the same @ file and $ skill menus (no / commands, since an answer is only text), and grows from one line to about ten before scrolling. Enter sends the reply like the composer and Shift+Enter adds a line. A picture pasted into an answer joins the reply as an attachment, because an answer holds only text. On iPhone the answer uses the composer's native editor the same way: predictions (tap to accept, Tab on a hardware keyboard), pairing, typing fixes, italics and Markdown, with Slub dictation beside it. It grows to four lines, like the composer, then scrolls; a touch keyboard's Return adds a line and a hardware Return sends the answers.
 
 - **ID:** `question-answer-composer`
-- **Overlaps upstream:** Desktop and web question cards
-- **Slub files:** `ComposerAnswerField.tsx`, `ComposerAnswerMenu.tsx`
+- **Overlaps upstream:** Desktop, web and iPhone question cards
+- **Slub files:** `ComposerAnswerField.tsx`, `ComposerAnswerMenu.tsx`, `mobile/ComposerAnswerField.tsx`, `mobile/answerField.ts`
 - **Upstream overrides:**
+  - `apps/mobile/src/features/threads/ThreadQuestionsCard.tsx`: 6 exact edits. iPhone answer fields type like the thread composer (predictions, pairing, typing fixes, Markdown, dictation) and grow with the text.
   - `apps/web/src/components/chat/ComposerQuestions.tsx`: 15 exact edits. Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it; answer fields type like the thread composer (predictions, typing fixes, dictation, pasted pictures) and grow with the text; answer fields open the composer's @ file and $ skill menus.
   - `apps/web/src/components/chat/ComposerQuestions.browser.test.tsx`: 2 exact edits. Run the same question card checks with the Slub answer field; option tooltips render outside the card, so look them up on the page.
   - `apps/web/src/components/chat/ComposerQuestions.dictation.browser.test.tsx`: 1 exact edit. Slub's voice session reports recording status through the platform, so the fake recorder needs updateRecording.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 44 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus.
   - `apps/web/src/index.css`: 9 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card.
-- **Also touches:** `apps/slub/tests/questionAnswerField.browser.slub.tsx` (outside overrides.json)
+- **Also touches:** `apps/slub/tests/questionAnswerField.browser.slub.tsx`, `apps/slub/tests/mobileAnswerField.slub.ts` (outside overrides.json)
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerCommandMenu.tsx`: `ComposerCommandMenu`, `composerSuggestionOptionId`, `ComposerCommandItem`
   - `apps/web/src/components/chat/composerMenuHighlight.ts`: `resolveComposerMenuActiveItemId`
@@ -1720,7 +1721,7 @@ On Send, Slub checks whether your message already answers the open questions usi
   - `packages/provider-core/src/server/orchestrationInstructions.ts`: 1 exact edit. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `apps/server/src/orchestration-v2/Adapters/ClaudeAdapterV2.ts`: 6 exact edits. Send native Claude screenshots directly after their inline composer labels, preserving skill dispatch ordering..
   - `packages/shared/src/t3McpToolPresentation.ts`: 3 exact edits. The Asana card tool has a name in the activity feed.
-  - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 9 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
+  - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 10 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `packages/provider-core/src/server/textGenerationOperations.ts`: 1 exact edit. Run bounded classification with the selected signed-in Codex subscription.
   - `apps/server/src/textGeneration/CodexTextGeneration.ts`: 13 exact edits. Auto thinking level: a text-generation pick of Auto means the default effort.
   - `apps/server/src/provider/Drivers/CodexManagedProvider.ts`: 2 exact edits. Run bounded classification with the selected signed-in Codex subscription.
