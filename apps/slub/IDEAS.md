@@ -1,5 +1,15 @@
 # Slub Code ideas
 
+## 2026-12-18 · Replace the Mac's dictionary with one that isn't stupid
+
+**Idea (you):** "I'd also love if we could replace the system wide macos dictionary with one that isn't stupid." It flags textarea, and it left macos alone and underlined it.
+
+**Take:** Not possible as asked, and worth knowing why. macOS lets you add learned words, text replacements and extra spell-check dictionaries (Hunspell files in `~/Library/Spelling`), but nothing can swap out Apple's autocorrect engine: every app asks the same system service. A real replacement is an input-level utility that watches what you type and fixes it itself, which is what Key Layers (`~/projects/key-layers`, in slub-hq NOW.md as building) and the 2026-11-13 "sloppy-typing autocorrect" idea in ai-os IDEAS.md already aim at; it could reuse Slub Keyboard's engine. So: medium to large, and it belongs there, not in Slub Code.
+
+**The cheap part is done (2026-12-18):** Slub Code now teaches the Mac's own dictionary the words you keep using (see "Spelling that learns your words" in [SLUB_FEATURES.md](SLUB_FEATURES.md)), so textarea and friends stop being underlined in every Mac app, not only here. A one-time seeding of the Mac's dictionary with the whole tech word list would be a 10-minute follow-up, but about 2,900 words you may never type is noise in a file you can't easily review; learning on the third use is the careful version.
+
+**Not built yet:** a Settings list of the words Slub has kept or taught, with remove (the memory already supports it; no screen yet). iPhone is untouched: its editor still forgets a put back when the app restarts.
+
 ## 2026-12-18 · Shared text area: migrate the remaining fields, then Cmd+D in code mode
 
 **Idea (builder, from the shared comment editor):** Answers and both Comment entry points now use one Slub text area with HUD Kit's text rules. [TEXT_AREA_PLAN.md](TEXT_AREA_PLAN.md) lists every other multiline field, in order: Slub's own four (side agent instructions, settlement, help, feedback), the Design Studio comment, then upstream writing fields; data fields stay plain. Also port the symbols to the iPhone editor, and try CodeMirror 6 for code mode (native multicursor and Cmd+D) before any WYSIWYG work.
