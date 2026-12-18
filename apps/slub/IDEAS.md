@@ -1,5 +1,11 @@
 # Slub Code ideas
 
+## 2026-12-18 · Check the silent-microphone picker with a real microphone
+
+**Idea (builder, from the dictation mic check 91bccf9083):** The early "no sound" check and the microphone list were tested only with a simulated silent input in Chromium. Check them in the installed app with real hardware: mute the input (Sound settings → Input volume to zero, or pick a virtual input like BlackHole as System default), start dictation, and confirm that within about 6 s the pill shows "No sound" with the list open; then pick the real microphone, talk, and confirm the words land and the pick stays first in Settings → Voice. Also stop a recording after saying nothing and confirm the "No speech" list opens with "Record again" readable.
+
+**Take:** Worth doing once, since only real hardware proves the cutoff never fires in a quiet room. It needs you at the Mac talking into the mic, about 3 minutes. Your Dec 15–18 recordings already put real audio about 10× above the cutoff, so the quiet-room risk is low; if it ever trips, lower `FLAT_PEAK_TO_PEAK` in `apps/slub/microphoneCheck.ts`.
+
 ## 2026-12-18 · Inline replies on iPhone: what's left
 
 **Idea (builder, from inline replies on iPhone, f030d8b383):** Questions and paragraph reactions now live inside agent messages on iPhone too, and the composer's Send carries them. Still open:
