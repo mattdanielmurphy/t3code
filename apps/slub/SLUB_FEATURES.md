@@ -55,7 +55,7 @@ Typing offers sentence continuations from recent human prompts in the open threa
   - `apps/desktop/src/main.ts`: 3 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).
   - `apps/desktop/src/preload.ts`: 4 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).
   - `apps/web/src/components/chat/useComposerEnterGuard.ts`: 3 exact edits. Use the same unfinished-word check for inline predictions and plain Enter, even if the preview was dismissed.
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 44 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 9 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 22 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
@@ -105,7 +105,7 @@ The Check wording icon appears beside Attach for a nonempty draft. It reads the 
 - **Overlaps upstream:** Web and desktop composer
 - **Slub files:** `AmbiguityReview.tsx`, `ambiguityCheck.ts`, `ambiguityCheckServer.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 44 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
   - `apps/web/src/index.css`: 9 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and the taller question card.
   - `apps/server/src/ws.ts`: 21 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
@@ -311,11 +311,11 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
 
 ## Recoverable voice dictation
 
-Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes ordered 30–45-second background segments, keeps completed words and audio across failures and dismissal, retries only missing segments, and offers a seven-day Recent recordings list. Failed destinations try saved Groq, saved OpenRouter Whisper, then Apple Speech; mobile failures retain the recorded file.
+Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes ordered 30–45-second background segments, keeps completed words and audio across failures and dismissal, retries only missing segments, never uploads audio under 0.1 s, reopens a microphone that goes silent or ends mid-recording (Bluetooth headsets switching profile) and says so if it stays silent, and offers a seven-day Recent recordings list. Failed destinations try saved Groq, saved OpenRouter Whisper, then Apple Speech; mobile failures retain the recorded file.
 
 - **ID:** `long-dictation`
 - **Overlaps upstream:** Web voice input (apps/web/src/speech) and its translations
-- **Slub files:** `overrides/browserPcmCapture.ts`, `overrides/browserVoiceInput.ts`, `overrides/pcmWorklet.ts`, `overrides/voiceInputSession.ts`, `overrides/segmentedTranscription.ts`, `voiceRecordingStore.ts`, `recordingRecovery.ts`, `RecentVoiceRecordings.tsx`, `useVoiceRecordingRecovery.ts`, `voiceRecordingCopy.ts`, `dictationFormatContract.ts`
+- **Slub files:** `overrides/browserPcmCapture.ts`, `overrides/browserVoiceInput.ts`, `overrides/pcmWorklet.ts`, `overrides/voiceInputSession.ts`, `overrides/segmentedTranscription.ts`, `microphoneWatchdog.ts`, `voiceRecordingStore.ts`, `recordingRecovery.ts`, `RecentVoiceRecordings.tsx`, `useVoiceRecordingRecovery.ts`, `voiceRecordingCopy.ts`, `dictationFormatContract.ts`
 - **Upstream overrides:**
   - `apps/web/src/speech/browserPcmCapture.ts`: replaced by `overrides/browserPcmCapture.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
@@ -395,9 +395,9 @@ Adds Groq (whisper-large-v3-turbo) as a cloud speech provider with its own saved
 - **ID:** `groq-provider`
 - **Overlaps upstream:** Cloud speech providers (contracts, server CloudSpeech, voice settings)
 - **Upstream overrides:**
-  - `packages/contracts/src/speech.ts`: 9 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
+  - `packages/contracts/src/speech.ts`: 11 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim; OpenRouter's HTTP 402 reads as out of credit. Hand review on every upgrade.
   - `packages/contracts/src/settings.ts`: 19 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
-  - `apps/server/src/speech/CloudSpeech.ts`: 15 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
+  - `apps/server/src/speech/CloudSpeech.ts`: 16 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words; HTTP 402 is out of credit, not a rejected key. Hand review on every upgrade.
   - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 12 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
 - **Keywords the audit matches:** groq, whisper, cloud speech, speech provider
 
@@ -471,10 +471,10 @@ The dictation cleanup prompts, Apple Speech and the Groq and OpenRouter Whisper 
 - **Overlaps upstream:** Dictation cleanup prompts, the Apple Speech helper and Whisper cloud requests
 - **Slub files:** `whisperPrompt.ts`
 - **Upstream overrides:**
-  - `packages/contracts/src/speech.ts`: 9 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
+  - `packages/contracts/src/speech.ts`: 11 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim; OpenRouter's HTTP 402 reads as out of credit. Hand review on every upgrade.
   - `apps/server/src/textGeneration/TranscriptionPostProcessing.ts`: 1 exact edit. Dictation cleanup keeps profanity verbatim.
   - `native/apple-speech/AppleSpeechEngine.swift`: 2 exact edits. Apple speech keeps profanity: no etiquette replacements (applied to a staged copy at build time); adds a live stream mode (16 kHz PCM on stdin, committed/tentative JSON lines out).
-  - `apps/server/src/speech/CloudSpeech.ts`: 15 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
+  - `apps/server/src/speech/CloudSpeech.ts`: 16 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words; HTTP 402 is out of credit, not a rejected key. Hand review on every upgrade.
 - **Keywords the audit matches:** profanity, censor, transcription cleanup, etiquette, whisper prompt
 
 ## Unofficial Slub name and icon
@@ -532,11 +532,11 @@ Keeps the app's Chromium profile in <T3 home>/slub-electron, so it never shares 
 
 ## Groq key import
 
-An optional script imports an existing Groq key from an environment file into the app's speech settings store, printing only presence flags.
+Optional scripts import an existing Groq key from an environment file, or any speech provider's key from stdin (seed-speech-key.ts deepgram), into the app's speech settings store, printing only presence flags.
 
 - **ID:** `groq-key-import`
 - **Overlaps upstream:** Server settings and secret store
-- **Slub files:** `scripts/seed-groq-key.ts`, `scripts/seed-groq-key-impl.ts`
+- **Slub files:** `scripts/seed-groq-key.ts`, `scripts/seed-groq-key-impl.ts`, `scripts/seed-speech-key.ts`
 - **Upstream code it imports:**
   - `apps/server/src/auth/ServerSecretStore.ts`
   - `apps/server/src/cli/config.ts`: `resolveCliAuthConfig`
@@ -547,7 +547,7 @@ An optional script imports an existing Groq key from an environment file into th
   - `apps/server/src/speech/CloudSpeech.ts`
   - `packages/shared/src/Net.ts`
   - `packages/shared/src/nodeSqliteClient.ts`
-- **Keywords the audit matches:** groq, speech key, secret store
+- **Keywords the audit matches:** groq, deepgram, speech key, secret store
 
 ## Own data folder and links
 
@@ -824,7 +824,7 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `packages/client-runtime/src/state/models.ts`: 2 exact edits. Settlements: carry a thread's saved settlements to the clients.
   - `apps/web/src/components/chat/ThreadStatusLine.tsx`: 2 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 7 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 44 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
   - `apps/web/src/components/Sidebar.tsx`: 33 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Also touches:** `apps/web/src/i18n/translations` (outside overrides.json)
 - **Upstream code it imports:**
@@ -880,7 +880,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
 - **Slub files:** `ComposerFinishPill.tsx`, `ComposerAttachmentRail.tsx`, `composerSurfaceFocus.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/ChatView.tsx`: 30 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 44 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 14 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/index.css`: 9 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and the taller question card.
@@ -902,7 +902,7 @@ Stop asks for confirmation on mobile, desktop and web. A second tap on Send cann
   - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 9 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 14 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/chat/ComposerFooterControls.tsx`: 1 exact edit. Require explicit confirmation before stopping a thread.
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 44 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
   - `apps/web/src/components/ChatView.tsx`: 30 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 7 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/ThreadRelationshipsControl.tsx`: 2 exact edits. Require explicit confirmation before stopping a thread.
@@ -1318,7 +1318,7 @@ Stable region IDs and accessible labels identify the composer, question cards, m
 - **Overlaps upstream:** Chat accessibility
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ComposerQuestions.tsx`: 15 exact edits. Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it; answer fields type like the thread composer (predictions, typing fixes, dictation, pasted pictures) and grow with the text.
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 44 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
   - `apps/web/src/components/ChatView.tsx`: 30 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now.
   - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/components/sidebar/SidebarFolderDrop.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
@@ -1340,7 +1340,7 @@ Selected assistant text offers a light Comment affordance. Clicking it or typing
   - `apps/web/src/components/chat/MessagesTimeline.browser.test.tsx`: 2 exact edits. Run the same browser checks with the Slub selection comment composer..
   - `apps/web/src/components/chat/composerFocusRedirect.ts`: 1 exact edit. Give the selected text comment priority over the chat’s type-to-focus shortcut..
   - `apps/web/src/components/chat/DesignRoundCard.tsx`: 1 exact edit. Fold the thread composer while a Design Studio option comment is open..
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 44 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/index.css`: 9 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and the taller question card.
 - **Upstream code it imports:**
@@ -1366,7 +1366,7 @@ The free-text answer under each agent question uses the thread composer's editor
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ComposerQuestions.tsx`: 15 exact edits. Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it; answer fields type like the thread composer (predictions, typing fixes, dictation, pasted pictures) and grow with the text.
   - `apps/web/src/components/chat/ComposerQuestions.browser.test.tsx`: 2 exact edits. Run the same question card checks with the Slub answer field; option tooltips render outside the card, so look them up on the page.
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 44 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
   - `apps/web/src/index.css`: 9 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and the taller question card.
 - **Also touches:** `apps/slub/tests/questionAnswerField.browser.slub.tsx` (outside overrides.json)
 - **Upstream code it imports:**
@@ -1391,7 +1391,7 @@ Picks and notes in a design round enable Submit answers in the thread composer. 
 - **ID:** `design-studio-composer-answers`
 - **Overlaps upstream:** Design Studio and thread composer
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 44 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 14 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/chat/DesignRoundCard.tsx`: 1 exact edit. Fold the thread composer while a Design Studio option comment is open..
   - `apps/web/src/components/chat/useComposerSend.ts`: 22 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message.
@@ -1502,12 +1502,24 @@ The floating selection toolbar puts Comment first, adds Side agent with a citati
   - `apps/web/src/components/chat/useSideChat.ts`: `SideChatMessage`
   - `apps/web/src/components/ui/button.tsx`: `Button`
   - `apps/web/src/components/ui/command.tsx`: `CommandDialog`
+  - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogFooter`, `DialogHeader`, `DialogPanel`, `DialogPopup`, `DialogTitle`
+  - `apps/web/src/components/ui/select.tsx`: `Select`, `SelectItem`, `SelectPopup`, `SelectTrigger`, `SelectValue`
+  - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
+  - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
+  - `apps/web/src/components/ui/textarea.tsx`: `Textarea`
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
   - `apps/web/src/hooks/useScratchProject.ts`: `useScratchProject`
-  - `apps/web/src/state/entities.ts`: `useQuietThreadShell`
+  - `apps/web/src/providerInstances.ts`: `providerInstanceEntriesFor`
+  - `apps/web/src/state/entities.ts`: `useProject`, `useQuietThreadShell`
+  - `apps/web/src/state/environments.ts`: `useEnvironment`, `useEnvironmentProviders`
+  - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`
+  - `packages/client-runtime/src/providerSkills.ts`: `resolveProvidersForCwd`
   - `packages/client-runtime/src/state/runtime.ts`: `squashAtomCommandFailure`
-  - `packages/contracts/src/index.ts`: `AssistantCitation`, `ScopedThreadRef`, `ScopedProjectRef`
+  - `packages/client-runtime/src/state/shell.ts`: `EnvironmentThreadShell`
+  - `packages/contracts/src/index.ts`: `DEFAULT_SERVER_SETTINGS`, `AssistantCitation`, `ModelSelection`, `ScopedThreadRef`, `ScopedProjectRef`
   - `packages/shared/src/assistantCitations.ts`: `serializeAssistantCitation`
+  - `packages/shared/src/projectSettings.ts`: `resolveProjectSettings`
+  - `packages/shared/src/usageLimits.ts`: `exhaustedUsageWindow`, `resolveNewThreadModelSelection`
 - **Keywords the audit matches:** selection, cite, side agent, triage, send to
 
 ## Server-synced new-task drafts
@@ -1693,7 +1705,7 @@ On Send, Slub checks whether your message already answers the open questions usi
 - **Overlaps upstream:** Chat composer and server RPC
 - **Slub files:** `questionAnswerCheck.ts`, `questionAnswerCheckClient.ts`, `questionAnswerCheckContract.ts`, `questionAnswerCheckServer.ts`, `subscriptionClassifier.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/ChatComposer.tsx`: 43 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
+  - `apps/web/src/components/chat/ChatComposer.tsx`: 44 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply.
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 14 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `packages/contracts/src/rpc.ts`: 30 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 8 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
@@ -1776,9 +1788,9 @@ Deepgram Live is an opt-in voice destination for web, desktop, and mobile. It sh
 - **Overlaps upstream:** Voice destination, authenticated audio stream, microphone capture
 - **Slub files:** `deepgramSpeechServer.ts`, `mobile/mobileLiveAudio.ts.template`, `overrides/browserVoiceInput.ts`, `scripts/stageUpstream.ts`
 - **Upstream overrides:**
-  - `packages/contracts/src/speech.ts`: 9 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim. Hand review on every upgrade.
+  - `packages/contracts/src/speech.ts`: 11 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim; OpenRouter's HTTP 402 reads as out of credit. Hand review on every upgrade.
   - `packages/contracts/src/settings.ts`: 19 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
-  - `apps/server/src/speech/CloudSpeech.ts`: 15 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words. Hand review on every upgrade.
+  - `apps/server/src/speech/CloudSpeech.ts`: 16 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words; HTTP 402 is out of credit, not a rejected key. Hand review on every upgrade.
   - `apps/server/src/speech/stream.ts`: 3 exact edits. Stream opt-in Deepgram dictation from Slub Code.
   - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 12 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
   - `packages/client-runtime/src/voice-input/environment.ts`: 3 exact edits. Durable voice recording recovery without losing audio.

@@ -25,7 +25,12 @@ const serverRequire = NodeModule.createRequire(
 const loadNode = (name: string) => import(serverRequire.resolve(`@effect/platform-node/${name}`));
 
 /** Saves the key through CloudSpeech.setKey (the store Settings → Voice writes) and returns which providers are configured. */
-export async function seed(input: { readonly key: string; readonly baseDir?: string }) {
+export async function seed(input: {
+  readonly key: string;
+  readonly baseDir?: string;
+  /** Any cloud speech provider; Groq by default. */
+  readonly provider?: string;
+}) {
   const baseDir = input.baseDir ?? NodePath.join(NodeOS.homedir(), ".t3");
   const [NodeServices, NodeCrypto] = await Promise.all([
     loadNode("NodeServices"),
@@ -59,8 +64,8 @@ export async function seed(input: { readonly key: string; readonly baseDir?: str
     );
     return yield* Effect.gen(function* () {
       const cloud = yield* CloudSpeech.CloudSpeech;
-      // The cast widens the provider: type checking reads upstream's contracts, which lack Groq.
-      yield* cloud.setKey("groq" as "openai", Redacted.make(input.key));
+      // The cast widens the provider: type checking reads upstream's contracts, which lack Groq and Deepgram.
+      yield* cloud.setKey((input.provider ?? "groq") as "openai", Redacted.make(input.key));
       return yield* cloud.configured;
     }).pipe(Effect.provide(cloudLayer));
   });

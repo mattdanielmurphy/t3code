@@ -1,4 +1,5 @@
 import { voiceRecordings, type VoiceRecordingStore } from "./voiceRecordingStore";
+import { MIN_UPLOAD_SAMPLES } from "./overrides/segmentedTranscription";
 
 const retries = new Map<string, Promise<string>>();
 
@@ -24,6 +25,10 @@ export function retryVoiceRecording(
       if (end < record.samples) segments.push({ start: end, end: record.samples });
       for (const segment of segments) {
         if (segment.text !== undefined) continue;
+        if (segment.end - segment.start < MIN_UPLOAD_SAMPLES) {
+          segment.text = "";
+          continue;
+        }
         segment.text = (
           await transcribe(new Uint8Array(pcm.slice(segment.start * 4, segment.end * 4)))
         ).trim();

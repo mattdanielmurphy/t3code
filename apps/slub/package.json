@@ -45,7 +45,8 @@
     "icon": "bun scripts/icon.ts",
     "smoke": "bun scripts/smoke.ts",
     "setup-search": "bun scripts/setup-qmd.ts",
-    "seed-groq-key": "node scripts/seed-groq-key.ts"
+    "seed-groq-key": "node scripts/seed-groq-key.ts",
+    "seed-speech-key": "node scripts/seed-speech-key.ts"
   },
   "dependencies": {
     "@bjorn3/browser_wasi_shim": "0.4.2",

@@ -149,6 +149,29 @@ it("reports Groq's HTTP 429 as the rate-limit error the client falls back on", a
   expect(error).toMatchObject({ provider: "groq", reason: "rate-limit" });
 });
 
+it("says OpenRouter is out of credit on HTTP 402 instead of blaming the key", async () => {
+  const upstream = vi.fn<typeof fetch>(async (input) =>
+    String(input).includes("/models")
+      ? Response.json({ data: [{ id: "openai/whisper-large-v3-turbo" }] })
+      : new Response("Insufficient credits", { status: 402 }),
+  );
+  const error = await Effect.runPromise(
+    Effect.gen(function* () {
+      const service = yield* makeService();
+      yield* service.setKey("openrouter", Redacted.make("sk-or-test"));
+      return yield* Effect.flip(
+        service
+          .transcribe("openrouter", pcm(), options, "openai/whisper-large-v3-turbo")
+          .pipe(Effect.provideService(FetchHttpClient.Fetch, upstream)),
+      );
+    }),
+  );
+  expect(error).toMatchObject({ provider: "openrouter", reason: "out-of-credit" });
+  expect(error.message).toBe(
+    "OpenRouter is out of credit. Add credit to that account, or choose another destination in Settings → Voice.",
+  );
+});
+
 it("keeps profanity in every cleanup prompt", () => {
   expect(DEFAULT_SPEECH_POST_PROCESSING_PROMPT).toContain("Preserve profanity");
   const prompt = buildTranscriptionPostProcessingPrompt("Clean this.", "damn it", {

@@ -83,7 +83,7 @@ it("cuts after continuous quiet near 30 seconds and retains a complete streaming
     onLimit: vi.fn(),
     onError: vi.fn(),
   });
-  const pcm = new Float32Array([0.2, 0.3, 0.4]);
+  const pcm = new Float32Array(1_600).fill(0.3);
   streaming.feed(pcm);
   await streamReady.promise;
   expect(new Float32Array(await streaming.recordingBlob()!.arrayBuffer())).toEqual(pcm);
@@ -249,4 +249,42 @@ it("drops the live preview for destinations that stream their own words or are c
   });
   controller.abort();
   expect(abortedLive.live.cancel).toHaveBeenCalledOnce();
+});
+
+it("never uploads a recording too short to hold a word (Groq answers 400 below 0.01 s)", async () => {
+  // 2026-12-17: AirPods switching to their microphone left recordings of 20–106 samples; every
+  // destination failed on them and the fallbacks hid the real problem.
+  const transcribe = vi.fn(async () => "words");
+  const tiny = createSegmentedTranscription({
+    options: { signal: new AbortController().signal },
+    prepare: async () => ({ locale: "en", transcribe }),
+    onWarning: vi.fn(),
+    onLimit: vi.fn(),
+    onError: vi.fn(),
+  });
+  tiny.feed(new Float32Array(41).fill(0.25));
+  await expect(tiny.finish()).resolves.toBe("");
+  expect(transcribe).not.toHaveBeenCalled();
+
+  // A long recording whose stop lands just after a quiet-boundary cut leaves a tiny tail; only the
+  // real segment is uploaded.
+  const uploaded: number[] = [];
+  const long = createSegmentedTranscription({
+    options: { signal: new AbortController().signal },
+    prepare: async () => ({
+      locale: "en",
+      transcribe: async (uri) => {
+        uploaded.push((await (await fetch(uri)).arrayBuffer()).byteLength / 4);
+        return "speech";
+      },
+    }),
+    onWarning: vi.fn(),
+    onLimit: vi.fn(),
+    onError: vi.fn(),
+  });
+  long.feed(new Float32Array(16_000 * 30).fill(0.25));
+  long.feed(new Float32Array(16_000 * 0.35));
+  long.feed(new Float32Array(41).fill(0.25));
+  await expect(long.finish()).resolves.toBe("speech");
+  expect(uploaded).toEqual([16_000 * 30 + 4_800]);
 });

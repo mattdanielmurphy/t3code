@@ -121,26 +121,34 @@ it("prunes oldest recordings by age and size, protects active recordings, and de
 it("retries only missing segments, includes a crash tail, and coalesces concurrent retries", async () => {
   const store = new VoiceRecordingStore(storage());
   const id = store.create(context);
-  store.append(id, new Float32Array([1, 2, 3, 4]));
+  // Four blocks of a tenth of a second, the shortest audio that is ever uploaded.
+  const block = 1_600;
+  const audio = new Float32Array(block * 4);
+  for (let index = 0; index < 4; index++) audio.fill(index + 1, index * block, (index + 1) * block);
+  store.append(id, audio);
   store.update(id, {
     status: "failed",
     segments: [
-      { start: 0, end: 1, text: "first" },
-      { start: 1, end: 3, error: "network" },
+      { start: 0, end: block, text: "first" },
+      { start: block, end: block * 3, error: "network" },
     ],
   });
   store.release(id);
   const reply = Promise.withResolvers<string>();
   const uploaded: number[][] = [];
   const transcribe = vi.fn(async (pcm: Uint8Array) => {
-    uploaded.push([...new Float32Array(pcm.buffer)]);
+    const samples = new Float32Array(pcm.buffer);
+    uploaded.push([samples.length, samples[0]!, samples.at(-1)!]);
     return uploaded.length === 1 ? reply.promise : "tail";
   });
   const retry = retryVoiceRecording(id, transcribe, store);
   expect(retryVoiceRecording(id, transcribe, store)).toBe(retry);
   reply.resolve("second");
   await expect(retry).resolves.toBe("first second tail");
-  expect(uploaded).toEqual([[2, 3], [4]]);
+  expect(uploaded).toEqual([
+    [block * 2, 2, 3],
+    [block, 4, 4],
+  ]);
   expect(store.get(id)).toMatchObject({ status: "done", transcript: "first second tail" });
   await store.flush();
   store.delete(id);
@@ -236,4 +244,15 @@ it("leaves another tab's live recording alone and marks it interrupted once that
   locks.clear();
   const afterCrash = new VoiceRecordingStore(backend);
   expect(await afterCrash.initialize()).toMatchObject([{ id, status: "interrupted" }]);
+});
+
+it("never re-sends a tail too short to hold a word when retrying", async () => {
+  const store = new VoiceRecordingStore(storage());
+  const id = store.create(context);
+  store.append(id, new Float32Array(41).fill(0.5));
+  store.update(id, { status: "failed", segments: [] });
+  store.release(id);
+  const transcribe = vi.fn(async () => "words");
+  await expect(retryVoiceRecording(id, transcribe, store)).resolves.toBe("");
+  expect(transcribe).not.toHaveBeenCalled();
 });

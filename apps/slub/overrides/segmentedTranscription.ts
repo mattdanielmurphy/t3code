@@ -20,6 +20,9 @@ const SEGMENT_TARGET = SAMPLE_RATE * 30;
 const SEGMENT_LIMIT = SAMPLE_RATE * 45;
 const QUIET_SAMPLES = SAMPLE_RATE * 0.3;
 const QUIET_ENERGY = 0.003 ** 2;
+// Too short to hold a word. Groq answers HTTP 400 below 0.01 s, and a microphone that stalls as it
+// opens leaves recordings of a few milliseconds; those are never uploaded.
+export const MIN_UPLOAD_SAMPLES = SAMPLE_RATE / 10;
 
 export function createSegmentedTranscription(input: {
   readonly options: VoiceTranscriptionOptions;
@@ -148,6 +151,11 @@ export function createSegmentedTranscription(input: {
     start = total;
     quiet = 0;
     segments.push(segment);
+    if (segment.end - segment.start < MIN_UPLOAD_SAMPLES) {
+      segment.text = "";
+      publish();
+      return;
+    }
     if (prepared?.streaming) {
       if (id) store.update(id, { segments });
       return;
@@ -235,7 +243,11 @@ export function createSegmentedTranscription(input: {
         }
         // Failed streams use the full local copy. Batch retries keep every successful segment.
         if (prepared?.streaming && start === 0) {
-          segments.push({ start: 0, end: total });
+          segments.push(
+            total < MIN_UPLOAD_SAMPLES
+              ? { start: 0, end: total, text: "" }
+              : { start: 0, end: total },
+          );
           start = total;
         } else seal();
         await serial;

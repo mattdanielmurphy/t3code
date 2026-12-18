@@ -256,7 +256,7 @@
     {
       "id": "long-dictation",
       "name": "Recoverable voice dictation",
-      "summary": "Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes ordered 30–45-second background segments, keeps completed words and audio across failures and dismissal, retries only missing segments, and offers a seven-day Recent recordings list. Failed destinations try saved Groq, saved OpenRouter Whisper, then Apple Speech; mobile failures retain the recorded file.",
+      "summary": "Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes ordered 30–45-second background segments, keeps completed words and audio across failures and dismissal, retries only missing segments, never uploads audio under 0.1 s, reopens a microphone that goes silent or ends mid-recording (Bluetooth headsets switching profile) and says so if it stays silent, and offers a seven-day Recent recordings list. Failed destinations try saved Groq, saved OpenRouter Whisper, then Apple Speech; mobile failures retain the recorded file.",
       "area": "Web voice input (apps/web/src/speech) and its translations",
       "files": [
         "overrides/browserPcmCapture.ts",
@@ -264,6 +264,7 @@
         "overrides/pcmWorklet.ts",
         "overrides/voiceInputSession.ts",
         "overrides/segmentedTranscription.ts",
+        "microphoneWatchdog.ts",
         "voiceRecordingStore.ts",
         "recordingRecovery.ts",
         "RecentVoiceRecordings.tsx",
@@ -487,11 +488,15 @@
     {
       "id": "groq-key-import",
       "name": "Groq key import",
-      "summary": "An optional script imports an existing Groq key from an environment file into the app's speech settings store, printing only presence flags.",
+      "summary": "Optional scripts import an existing Groq key from an environment file, or any speech provider's key from stdin (seed-speech-key.ts deepgram), into the app's speech settings store, printing only presence flags.",
       "area": "Server settings and secret store",
-      "files": ["scripts/seed-groq-key.ts", "scripts/seed-groq-key-impl.ts"],
+      "files": [
+        "scripts/seed-groq-key.ts",
+        "scripts/seed-groq-key-impl.ts",
+        "scripts/seed-speech-key.ts"
+      ],
       "upstream": [],
-      "keywords": ["groq", "speech key", "secret store"]
+      "keywords": ["groq", "deepgram", "speech key", "secret store"]
     },
     {
       "id": "slub-home",

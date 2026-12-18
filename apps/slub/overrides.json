@@ -794,7 +794,7 @@
     {
       "upstream": "packages/contracts/src/speech.ts",
       "blob": "91362cee85d89f56c44bec105865bce29e2631e4",
-      "reason": "Groq cloud speech provider; cleanup prompt keeps profanity verbatim",
+      "reason": "Groq cloud speech provider; cleanup prompt keeps profanity verbatim; OpenRouter's HTTP 402 reads as out of credit",
       "loud": true,
       "edits": [
         {
@@ -832,6 +832,14 @@
         {
           "before": "  groq: Schema.optionalKey(Schema.Boolean),",
           "after": "  groq: Schema.optionalKey(Schema.Boolean),\n  deepgram: Schema.optionalKey(Schema.Boolean),"
+        },
+        {
+          "before": "      \"model-unavailable\",\n      \"unavailable\",\n    ]),",
+          "after": "      \"model-unavailable\",\n      \"unavailable\",\n      \"out-of-credit\",\n    ]),"
+        },
+        {
+          "before": "      case \"unavailable\":\n        return `${name} couldn’t transcribe this recording. Try again later.`;",
+          "after": "      case \"unavailable\":\n        return `${name} couldn’t transcribe this recording. Try again later.`;\n      case \"out-of-credit\":\n        return `${name} is out of credit. Add credit to that account, or choose another destination in Settings → Voice.`;"
         }
       ]
     },
@@ -922,7 +930,7 @@
     {
       "upstream": "apps/server/src/speech/CloudSpeech.ts",
       "blob": "31702c80a87eef3e1e3a1d49db7539eaf1684513",
-      "reason": "Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words",
+      "reason": "Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words; HTTP 402 is out of credit, not a rejected key",
       "loud": true,
       "edits": [
         {
@@ -984,6 +992,10 @@
         {
           "before": "return CloudSpeech.of({ configured, models, setKey, transcribe });",
           "after": "return CloudSpeech.of({ configured, models, setKey, transcribe, startDeepgram });"
+        },
+        {
+          "before": "                : [401, 402, 403].includes(response.status)\n                  ? \"rejected-key\"",
+          "after": "                : response.status === 402\n                  ? \"out-of-credit\"\n                  : [401, 403].includes(response.status)\n                    ? \"rejected-key\""
         }
       ]
     },
