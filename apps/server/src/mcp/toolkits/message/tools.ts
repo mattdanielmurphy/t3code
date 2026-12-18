@@ -40,7 +40,7 @@ const SendToUserTool = Tool.make(SEND_TO_USER_TOOL_NAME, {
 
 const AskQuestionsTool = Tool.make("t3_ask_questions", {
   description:
-    "Attach questions to this thread's reply form without pausing your turn. Use this for questions to the user instead of trailing plain-text questions or a blocking question card. Questions accumulate until answered or skipped in the user's next message. Use stable unique ids; retrying an identical open question is safe. Options are optional (2–4 when supplied); Other text is always available. Set required only when you truly cannot continue without that decision; otherwise omit it or use false and keep working. Never request passwords or secrets here; use request_secret.",
+    "Attach questions to this thread's reply form without pausing your turn. Use this for questions to the user instead of trailing plain-text questions or a blocking question card. Questions accumulate until answered or skipped in the user's next message. Questions show inside your reply, each right under the paragraph it's about: pass `after` with a few exact words from that paragraph. Use stable unique ids; retrying an identical open question is safe. Options are optional (2–4 when supplied); Other text is always available. Set required only when you truly cannot continue without that decision; otherwise omit it or use false and keep working. Never request passwords or secrets here; use request_secret.",
   parameters: ThreadQuestionsInput,
   success: Schema.Struct({ questionIds: Schema.Array(Schema.String) }),
   failure: OrchestratorMcpFailure,

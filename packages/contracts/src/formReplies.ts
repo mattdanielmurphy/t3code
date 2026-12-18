@@ -14,6 +14,16 @@ const AskedThreadQuestionFields = {
   ),
   multiSelect: Schema.optional(Schema.Boolean),
   required: Schema.optional(Schema.Boolean),
+  /**
+   * A few exact words from the paragraph of your message this question is about. The question
+   * shows right under that paragraph, so the user answers it while reading.
+   */
+  after: Schema.optional(
+    Text.annotate({
+      description:
+        "A few exact words from the paragraph of your reply this question is about; the question shows right under that paragraph. Omit to let it be placed automatically.",
+    }),
+  ),
 };
 
 /** A question as an agent asks it. */

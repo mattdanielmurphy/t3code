@@ -103,14 +103,12 @@ function useReactingMessage(threadKey: string | undefined): string | null {
   );
 }
 
-const REACTION_KINDS: readonly ParagraphReactionKind[] = ["up", "down", "why", "comment"];
+const REACTION_KINDS: readonly ParagraphReactionKind[] = ["comment", "down", "why"];
 
 function reactionChoiceLabel(kind: ParagraphReactionKind, gt: ReturnType<typeof useGT>): string {
   switch (kind) {
-    case "up":
-      return "👍";
     case "down":
-      return "👎";
+      return gt("👎 Disagree");
     case "why":
       return gt("Why?");
     case "comment":

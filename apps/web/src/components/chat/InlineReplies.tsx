@@ -9,13 +9,7 @@ import type {
   ParagraphReactionKind,
 } from "@t3tools/client-runtime/inline-replies";
 import { useGT } from "gt-react";
-import {
-  HelpCircleIcon,
-  MessageSquareIcon,
-  ThumbsDownIcon,
-  ThumbsUpIcon,
-  XIcon,
-} from "lucide-react";
+import { HelpCircleIcon, MessageSquarePlusIcon, ThumbsDownIcon, XIcon } from "lucide-react";
 import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { hasCommandForKeyDown } from "~/shortcuts/dispatcher";
 import { cn } from "~/lib/utils";
@@ -48,12 +42,15 @@ export function InlineQuestions({
   environmentId,
   projectId,
   disabled,
+  showHint = true,
 }: {
   questions: readonly ThreadQuestion[];
   replyKey: string;
   environmentId: EnvironmentId;
   projectId?: ProjectId | null | undefined;
   disabled: boolean;
+  /** Only the message's last group of questions explains when answers go. */
+  showHint?: boolean;
 }) {
   const gt = useGT();
   const draft = useInlineReplyDraft(replyKey);
@@ -70,7 +67,7 @@ export function InlineQuestions({
       role="group"
       aria-label={gt("Questions for you")}
       data-inline-questions
-      className="mt-3 space-y-4 border-s-2 border-primary/50 ps-3"
+      className="my-3 space-y-4 border-s-2 border-primary/50 ps-3"
     >
       {shown.map((question) => (
         <QuestionFieldset
@@ -87,9 +84,11 @@ export function InlineQuestions({
           onChange={onChange}
         />
       ))}
-      <p className="text-xs text-muted-foreground">
-        {gt("Your answers go with your next message. Press Send when you're ready.")}
-      </p>
+      {showHint ? (
+        <p className="text-xs text-muted-foreground">
+          {gt("Your answers go with your next message. Press Send when you're ready.")}
+        </p>
+      ) : null}
     </div>
   );
 }
@@ -138,14 +137,18 @@ const REACTIONS: readonly {
   kind: Exclude<ParagraphReactionKind, "comment">;
   icon: ReactNode;
 }[] = [
-  { kind: "up", icon: <ThumbsUpIcon /> },
   { kind: "down", icon: <ThumbsDownIcon /> },
   { kind: "why", icon: <HelpCircleIcon /> },
 ];
 
+/** Half the toolbar's height, so it centres on the line under the pointer. */
+const TOOLBAR_HALF = 13;
+
 /**
- * Hover any paragraph of an agent message to react to it: 👍, 👎, "Why?" or a comment. Reactions
- * wait beside their paragraph and go with the next Send, each quoting its paragraph.
+ * Hover any paragraph of an agent message to comment on it, or tap Disagree or "Why?". The
+ * buttons sit beside the line under the pointer, so commenting is one short move from where you
+ * are reading. Reactions wait beside their paragraph and go with the next Send, each quoting its
+ * paragraph.
  */
 export function ParagraphReactions({
   messageId,
@@ -160,7 +163,12 @@ export function ParagraphReactions({
 }) {
   const gt = useGT();
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const [hovered, setHovered] = useState<{ index: number; placement: Placement } | null>(null);
+  const [hovered, setHovered] = useState<{
+    index: number;
+    placement: Placement;
+    /** The pointer's height within the message, where the toolbar centres. */
+    y: number;
+  } | null>(null);
   const [commenting, setCommenting] = useState<number | null>(null);
   const draft = useInlineReplyDraft(replyKey);
   const mine = Object.values(draft.reactions).filter(
@@ -223,15 +231,23 @@ export function ParagraphReactions({
   const remove = (index: number) =>
     useInlineReplyStore.getState().removeReaction(replyKey, messageId, index);
 
-  const onPointerOver = (event: React.PointerEvent | React.FocusEvent) => {
+  const onPointerMove = (event: React.PointerEvent) => {
     if (disabled) return;
     const root = rootRef.current;
     if (!root) return;
     const block = blockFor(root, event.target);
     if (!block) return;
     const index = blocksOf(root).indexOf(block);
-    if (index < 0 || hovered?.index === index) return;
-    setHovered({ index, placement: placementOf(root, block) });
+    if (index < 0) return;
+    const placement = placementOf(root, block);
+    const pointer = event.clientY - root.getBoundingClientRect().top;
+    const y = Math.min(
+      Math.max(pointer, placement.top + TOOLBAR_HALF),
+      placement.top + Math.max(placement.height - TOOLBAR_HALF, TOOLBAR_HALF),
+    );
+    // Follow the pointer line by line, not pixel by pixel.
+    if (hovered?.index === index && Math.abs(hovered.y - y) < 8) return;
+    setHovered({ index, placement, y });
   };
 
   const current = (index: number) =>
@@ -247,7 +263,7 @@ export function ParagraphReactions({
         "[&_[data-paragraph-reacted=comment]]:pb-10",
       )}
       data-paragraph-reactions
-      onPointerOver={onPointerOver}
+      onPointerMove={onPointerMove}
       onPointerLeave={() => setHovered(null)}
     >
       {children}
@@ -256,12 +272,20 @@ export function ParagraphReactions({
           role="toolbar"
           aria-label={gt("React to this paragraph")}
           className="absolute end-0 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-md border bg-popover p-0.5 shadow-xs"
-          style={{ top: hovered.placement.top }}
+          style={{ top: hovered.y }}
         >
+          <Button
+            size="xs"
+            variant={current(hovered.index)?.kind === "comment" ? "secondary" : "ghost"}
+            aria-label={gt("Comment on this paragraph")}
+            onClick={() => setCommenting(hovered.index)}
+          >
+            <MessageSquarePlusIcon />
+            {gt("Comment")}
+          </Button>
           {REACTIONS.map(({ kind, icon }) => {
             const active = current(hovered.index)?.kind === kind;
-            const label =
-              kind === "up" ? gt("Agree") : kind === "down" ? gt("Disagree") : gt("Ask why");
+            const label = kind === "down" ? gt("Disagree") : gt("Ask why");
             return (
               <Button
                 key={kind}
@@ -275,14 +299,6 @@ export function ParagraphReactions({
               </Button>
             );
           })}
-          <Button
-            size="icon-xs"
-            variant={current(hovered.index)?.kind === "comment" ? "secondary" : "ghost"}
-            aria-label={gt("Comment on this paragraph")}
-            onClick={() => setCommenting(hovered.index)}
-          >
-            <MessageSquareIcon />
-          </Button>
         </div>
       ) : null}
       {mine.map((reaction) => {
@@ -326,13 +342,11 @@ function ReactionMarker({
 }) {
   const gt = useGT();
   const label =
-    reaction.kind === "up"
-      ? "👍"
-      : reaction.kind === "down"
-        ? "👎"
-        : reaction.kind === "why"
-          ? gt("Why?")
-          : reaction.comment;
+    reaction.kind === "down"
+      ? gt("👎 Disagree")
+      : reaction.kind === "why"
+        ? gt("Why?")
+        : reaction.comment;
   return (
     <div
       data-paragraph-reaction={reaction.kind}

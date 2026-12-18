@@ -2,8 +2,9 @@ import { shouldPreserveAssistantLineBreaks } from "@t3tools/shared/assistantInsi
 import { MessageId, type TurnItemId } from "@t3tools/contracts";
 import { canForkProjectedAssistantItem } from "@t3tools/client-runtime/state/thread-workflows";
 import { agentWorkingDirectories } from "@t3tools/client-runtime/workspace-basename-lookup";
+import { placeQuestionsInMessage } from "@t3tools/client-runtime/inline-replies";
 import { T, useGT, useMessages } from "gt-react";
-import { use, useState } from "react";
+import { Fragment, use, useState } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
 import { GitForkIcon, ReplyIcon } from "lucide-react";
@@ -58,37 +59,49 @@ export function AssistantTimelineRow({ row }: { row: Extract<TimelineRow, { kind
               replyKey={row.message.streaming ? null : ctx.inlineReplyKey}
               disabled={!ctx.canOperateThread}
             >
-              <ChatMarkdown
-                text={messageText}
-                renderInsights
-                cwd={ctx.markdownCwd}
-                agentDirectories={() =>
-                  ctx.threadRef && row.projectedItem
-                    ? agentWorkingDirectories(readThreadTurnItems(ctx.threadRef), row.projectedItem)
-                    : []
-                }
-                threadRef={ctx.threadRef ?? undefined}
-                isStreaming={Boolean(row.message.streaming)}
-                streamingId={row.message.id}
-                lineBreaks={shouldPreserveAssistantLineBreaks(messageText)}
-                skills={ctx.skills}
-                headingLevelOffset={MESSAGE_HEADING_LEVEL}
-                onUseArtifactTemplate={ctx.onUseArtifactTemplate}
-                onRunShellCommand={ctx.onRunShellCommand}
-                onImageExpand={ctx.onImageExpand}
-              />
+              {(inlineQuestions && !row.message.streaming
+                ? placeQuestionsInMessage(messageText, inlineQuestions)
+                : // While the reply is still being written, its questions wait at the end.
+                  [{ markdown: messageText, questions: inlineQuestions ?? [] }]
+              ).map((chunk, index, chunks) => (
+                <Fragment key={chunk.questions[0]?.id ?? "rest"}>
+                  <ChatMarkdown
+                    text={chunk.markdown}
+                    renderInsights
+                    cwd={ctx.markdownCwd}
+                    agentDirectories={() =>
+                      ctx.threadRef && row.projectedItem
+                        ? agentWorkingDirectories(
+                            readThreadTurnItems(ctx.threadRef),
+                            row.projectedItem,
+                          )
+                        : []
+                    }
+                    threadRef={ctx.threadRef ?? undefined}
+                    isStreaming={Boolean(row.message.streaming)}
+                    streamingId={row.message.id}
+                    lineBreaks={shouldPreserveAssistantLineBreaks(messageText)}
+                    skills={ctx.skills}
+                    headingLevelOffset={MESSAGE_HEADING_LEVEL}
+                    onUseArtifactTemplate={ctx.onUseArtifactTemplate}
+                    onRunShellCommand={ctx.onRunShellCommand}
+                    onImageExpand={ctx.onImageExpand}
+                  />
+                  {chunk.questions.length > 0 ? (
+                    <InlineQuestions
+                      questions={chunk.questions}
+                      replyKey={ctx.inlineReplyKey}
+                      environmentId={ctx.activeThreadEnvironmentId}
+                      projectId={ctx.inlineQuestionProjectId}
+                      disabled={!ctx.canOperateThread}
+                      showHint={!chunks.slice(index + 1).some((next) => next.questions.length > 0)}
+                    />
+                  ) : null}
+                </Fragment>
+              ))}
             </ParagraphReactions>
           </AssistantCitationSource>
         </div>
-        {inlineQuestions ? (
-          <InlineQuestions
-            questions={inlineQuestions}
-            replyKey={ctx.inlineReplyKey}
-            environmentId={ctx.activeThreadEnvironmentId}
-            projectId={ctx.inlineQuestionProjectId}
-            disabled={!ctx.canOperateThread}
-          />
-        ) : null}
         {!row.showAssistantMeta && row.projectedItem?.item.status === "interrupted" ? (
           <div className="mt-1.5 flex">
             <AssistantStatusBadge status="interrupted" />

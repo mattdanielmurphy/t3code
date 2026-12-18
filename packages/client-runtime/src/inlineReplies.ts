@@ -6,7 +6,8 @@ import type { ThreadQuestion } from "@t3tools/contracts";
  * pending reply that the next Send carries; every client (web, desktop, iPhone) shares this model.
  */
 
-export type ParagraphReactionKind = "up" | "down" | "why" | "comment";
+/** Comment is the main one; Disagree and Why? are one-tap shortcuts for the commonest comments. */
+export type ParagraphReactionKind = "comment" | "down" | "why";
 
 export interface ParagraphReaction {
   readonly messageId: string;
@@ -20,43 +21,57 @@ export interface ParagraphReaction {
 
 const FENCE = /^\s{0,3}(```|~~~)/;
 
+interface ParagraphSpan {
+  /** First line of the paragraph. */
+  readonly start: number;
+  /** One past its last line. */
+  readonly end: number;
+}
+
+/** Line ranges of the blocks `splitParagraphs` returns, in the same order. */
+function paragraphSpans(lines: readonly string[]): ParagraphSpan[] {
+  const spans: ParagraphSpan[] = [];
+  let start = -1;
+  let fence: string | null = null;
+  const flush = (end: number) => {
+    if (start >= 0 && lines.slice(start, end).some((line) => line.trim() !== ""))
+      spans.push({ start, end });
+    start = -1;
+  };
+  for (const [index, line] of lines.entries()) {
+    const fenceMatch = FENCE.exec(line);
+    if (fence !== null) {
+      if (fenceMatch && fenceMatch[1] === fence) {
+        fence = null;
+        flush(index + 1);
+      }
+      continue;
+    }
+    if (fenceMatch) {
+      flush(index);
+      fence = fenceMatch[1]!;
+      start = index;
+      continue;
+    }
+    if (line.trim() === "") {
+      flush(index);
+      continue;
+    }
+    if (start < 0) start = index;
+  }
+  flush(lines.length);
+  return spans;
+}
+
+const linesOf = (markdown: string) => markdown.replaceAll("\r\n", "\n").split("\n");
+
 /**
  * Splits agent Markdown into the paragraphs a reaction can target: blocks separated by blank
  * lines, with fenced code kept whole. Indices are stable for the same text.
  */
 export function splitParagraphs(markdown: string): string[] {
-  const blocks: string[] = [];
-  let current: string[] = [];
-  let fence: string | null = null;
-  const flush = () => {
-    const text = current.join("\n").trim();
-    if (text) blocks.push(text);
-    current = [];
-  };
-  for (const line of markdown.replaceAll("\r\n", "\n").split("\n")) {
-    const fenceMatch = FENCE.exec(line);
-    if (fence !== null) {
-      current.push(line);
-      if (fenceMatch && fenceMatch[1] === fence) {
-        fence = null;
-        flush();
-      }
-      continue;
-    }
-    if (fenceMatch) {
-      flush();
-      fence = fenceMatch[1]!;
-      current.push(line);
-      continue;
-    }
-    if (line.trim() === "") {
-      flush();
-      continue;
-    }
-    current.push(line);
-  }
-  flush();
-  return blocks;
+  const lines = linesOf(markdown);
+  return paragraphSpans(lines).map((span) => lines.slice(span.start, span.end).join("\n").trim());
 }
 
 const EXCERPT_LIMIT = 280;
@@ -71,8 +86,7 @@ export function paragraphExcerpt(paragraph: string): string {
 }
 
 const REACTION_TEXT: Record<Exclude<ParagraphReactionKind, "comment">, string> = {
-  up: "👍",
-  down: "👎",
+  down: "👎 I disagree.",
   why: "Why?",
 };
 
@@ -147,4 +161,92 @@ export function anchorQuestions(
     else byMessageId.set(target, [question]);
   }
   return { byMessageId, trailing };
+}
+
+const STOP_WORDS = new Set(
+  "about above after again also another because been before being below between both could does doing during each from further have having here into itself just like make more most once only other over same should some such than that their them then there these they this those through under until very were what when where which while will with would your yours".split(
+    " ",
+  ),
+);
+
+const normalized = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[`*_~#>|[\]()!]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+
+const keyWords = (text: string) =>
+  new Set(
+    normalized(text)
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((word) => word.length >= 4 && !STOP_WORDS.has(word)),
+  );
+
+/**
+ * Which paragraph a question belongs after: the one holding the words the agent quoted in
+ * `after`, or else the one sharing the most key words with the question. Null when neither finds
+ * a clear match, so the question goes at the end of the message.
+ */
+function paragraphForQuestion(paragraphs: readonly string[], question: ThreadQuestion) {
+  const quote = question.after ? normalized(question.after) : "";
+  if (quote) {
+    const found = paragraphs.findIndex((paragraph) => normalized(paragraph).includes(quote));
+    if (found >= 0) return found;
+  }
+  const asked = keyWords(question.text);
+  if (asked.size === 0) return null;
+  let best: { index: number; shared: number } | null = null;
+  for (const [index, paragraph] of paragraphs.entries()) {
+    const words = keyWords(paragraph);
+    let shared = 0;
+    for (const word of asked) if (words.has(word)) shared += 1;
+    if (shared > (best?.shared ?? 0)) best = { index, shared };
+  }
+  return best && best.shared >= Math.min(2, asked.size) && best.shared / asked.size >= 0.3
+    ? best.index
+    : null;
+}
+
+interface MessageChunk {
+  /** A run of the message's own Markdown, cut only between paragraphs. */
+  readonly markdown: string;
+  /** Questions to show right after this run. */
+  readonly questions: readonly ThreadQuestion[];
+}
+
+/**
+ * Cuts an agent message into runs with its questions in between, so each question sits right
+ * under the paragraph it's about and you can answer it as you read. A cut never lands before an
+ * indented continuation line (it would turn into a code block), so such questions wait for the
+ * next top-level paragraph. Questions with no clear paragraph go at the end.
+ */
+export function placeQuestionsInMessage(
+  markdown: string,
+  questions: readonly ThreadQuestion[],
+): MessageChunk[] {
+  const lines = linesOf(markdown);
+  const spans = paragraphSpans(lines);
+  const paragraphs = spans.map((span) => lines.slice(span.start, span.end).join("\n"));
+  const after = new Map<number, ThreadQuestion[]>();
+  const last = spans.length - 1;
+  for (const question of questions) {
+    let index = paragraphForQuestion(paragraphs, question) ?? last;
+    while (index < last && /^\s/.test(lines[spans[index + 1]!.start]!)) index += 1;
+    const list = after.get(index);
+    if (list) list.push(question);
+    else after.set(index, [question]);
+  }
+  const chunks: MessageChunk[] = [];
+  let from = 0;
+  for (const index of spans.keys()) {
+    const asked = after.get(index);
+    if (!asked && index !== last) continue;
+    const to = index === last ? lines.length : spans[index + 1]!.start;
+    chunks.push({ markdown: lines.slice(from, to).join("\n").trim(), questions: asked ?? [] });
+    from = to;
+  }
+  if (spans.length === 0)
+    chunks.push({ markdown: markdown.trim(), questions: after.get(-1) ?? [] });
+  return chunks;
 }

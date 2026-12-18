@@ -12,7 +12,7 @@ const reaction = {
   messageId: "m",
   paragraphIndex: 0,
   paragraph: "P",
-  kind: "up",
+  kind: "down",
   comment: "",
 } as const;
 

@@ -4116,7 +4116,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/TimelineAssistantRows.tsx",
-      "blob": "7fbcab5eeadd8368af93653a5c5b823d57aae38e",
+      "blob": "83a4bdaf284c88ec41c4050d9bdcafac8349ba8e",
       "reason": "/new: the handoff brief folds into one line while it streams and once it is done",
       "edits": [
         {
@@ -7287,7 +7287,7 @@
     },
     {
       "upstream": "apps/server/src/mcp/toolkits/message/tools.ts",
-      "blob": "d1c26cce0ee4f50a0cf596f81c64e6a0917353ab",
+      "blob": "b3ec333edb61c24d6ddaa48c0f0ab23001786849",
       "reason": "Allow an agent to clear obsolete reply-form questions on its own thread",
       "edits": [
         {

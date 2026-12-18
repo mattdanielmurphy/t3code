@@ -1,9 +1,11 @@
+import type { ThreadQuestion } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
   anchorQuestions,
   composeInlineReplyText,
   formatReactionsSection,
+  placeQuestionsInMessage,
   paragraphExcerpt,
   splitParagraphs,
   type ParagraphReaction,
@@ -31,7 +33,7 @@ describe("reactions", () => {
     messageId: "m1",
     paragraphIndex: 0,
     paragraph: "Use JSON for the export.",
-    kind: "up",
+    kind: "down",
     comment: "",
     ...overrides,
   });
@@ -50,16 +52,16 @@ describe("reactions", () => {
         reaction({ paragraphIndex: 3, paragraph: "Ignored.", kind: "comment", comment: "  " }),
       ]),
     ).toBe(
-      "## Reactions\n\n> Use JSON for the export.\n\n👍\n\n> Ship on Friday.\n\nWhy?\n\n> Drop the cache.\n\nkeep it",
+      "## Reactions\n\n> Use JSON for the export.\n\n👎 I disagree.\n\n> Ship on Friday.\n\nWhy?\n\n> Drop the cache.\n\nkeep it",
     );
   });
 
   it("adds reactions after typed text, or sends them alone", () => {
-    expect(composeInlineReplyText("thanks", [reaction({ kind: "down" })])).toBe(
-      "thanks\n\n## Reactions\n\n> Use JSON for the export.\n\n👎",
+    expect(composeInlineReplyText("thanks", [reaction({ kind: "why" })])).toBe(
+      "thanks\n\n## Reactions\n\n> Use JSON for the export.\n\nWhy?",
     );
     expect(composeInlineReplyText("", [reaction({})])).toBe(
-      "## Reactions\n\n> Use JSON for the export.\n\n👍",
+      "## Reactions\n\n> Use JSON for the export.\n\n👎 I disagree.",
     );
     expect(composeInlineReplyText("plain", [])).toBe("plain");
   });
@@ -69,6 +71,59 @@ describe("reactions", () => {
     const excerpt = paragraphExcerpt(long);
     expect(excerpt.length).toBeLessThanOrEqual(281);
     expect(excerpt.endsWith("word…")).toBe(true);
+  });
+});
+
+describe("placeQuestionsInMessage", () => {
+  const message =
+    "We can export notes as one file.\n\n" +
+    "JSON keeps titles and dates; Markdown is easier to read.\n\n" +
+    "1. Build the export\n\n   Indented detail.\n\n2. Ship it\n\n" +
+    "Then we roll it out to a small group.";
+  const question = (id: string, text: string, after?: string): ThreadQuestion => ({
+    id,
+    text,
+    ...(after ? { after } : {}),
+  });
+
+  it("puts each question right after its paragraph, cutting only between paragraphs", () => {
+    const chunks = placeQuestionsInMessage(message, [
+      question("format", "Which format: JSON or Markdown?", "titles and dates"),
+      question("rollout", "How small should the rollout group be?"),
+    ]);
+    expect(chunks.map((chunk) => chunk.questions.map((q) => q.id))).toEqual([
+      ["format"],
+      ["rollout"],
+    ]);
+    expect(chunks[0]!.markdown).toBe(
+      "We can export notes as one file.\n\nJSON keeps titles and dates; Markdown is easier to read.",
+    );
+    // Rejoined, the runs are the message again.
+    expect(chunks.map((chunk) => chunk.markdown).join("\n\n")).toBe(message);
+  });
+
+  it("finds the paragraph by shared words when the agent gives no quote", () => {
+    const chunks = placeQuestionsInMessage(message, [
+      question("format", "Should the export keep titles and dates in JSON?"),
+    ]);
+    expect(chunks[0]!.markdown.endsWith("easier to read.")).toBe(true);
+    expect(chunks[0]!.questions.map((q) => q.id)).toEqual(["format"]);
+  });
+
+  it("never cuts before an indented line, and sends unclear questions to the end", () => {
+    const chunks = placeQuestionsInMessage(message, [
+      question("step", "Anything else?", "Build the export"),
+      question("vague", "Ok?"),
+    ]);
+    // "Build the export" is followed by its indented detail, so the cut waits for that.
+    expect(chunks[0]!.markdown.endsWith("Indented detail.")).toBe(true);
+    expect(chunks[0]!.questions.map((q) => q.id)).toEqual(["step"]);
+    expect(chunks.at(-1)!.questions.map((q) => q.id)).toEqual(["vague"]);
+    expect(chunks.at(-1)!.markdown.endsWith("small group.")).toBe(true);
+  });
+
+  it("keeps a message with no questions whole", () => {
+    expect(placeQuestionsInMessage(message, [])).toEqual([{ markdown: message, questions: [] }]);
   });
 });
 
