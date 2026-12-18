@@ -12,7 +12,11 @@ import {
   ComposerPromptEditorTiptap,
   type ComposerPromptEditorHandle,
 } from "~/components/ComposerPromptEditorTiptap";
-import { collapseExpandedComposerCursor, composerRequiresModifier } from "~/composer-logic";
+import {
+  collapseExpandedComposerCursor,
+  composerRequiresModifier,
+  replaceTextRange,
+} from "~/composer-logic";
 import { useClientSettings } from "~/hooks/useSettings";
 import { useSoftwareKeyboardOpen } from "~/hooks/useSoftwareKeyboardOpen";
 import { cn } from "~/lib/utils";
@@ -22,6 +26,7 @@ import { useDictationShortcut } from "~/speech/useDictationShortcut";
 import { useEnvironmentSpeechInput } from "~/speech/useEnvironmentSpeechInput";
 import { TextFieldSpeechControls } from "~/speech/useTextFieldSpeech";
 import { primaryServerKeybindingsAtom } from "~/state/server";
+import { useComposerAnswerMenu, type ComposerAnswerMenuSource } from "./ComposerAnswerMenu";
 
 const noContext = new Map();
 const noSkills: [] = [];
@@ -37,7 +42,8 @@ export type ComposerAnswerFieldHandle = {
 /**
  * An answer field built on the thread composer's own editor, so its features arrive here too.
  * Enter follows the composer's send setting and submits the surrounding form. Pasted pictures
- * go to `onPasteImages`, because an answer holds only text.
+ * go to `onPasteImages`, because an answer holds only text. With `menus`, `@` and `$` open the
+ * composer's file and skill menus.
  */
 export function ComposerAnswerField({
   value,
@@ -52,6 +58,7 @@ export function ComposerAnswerField({
   predictionHistory,
   onPasteImages,
   onSubmit,
+  menus,
   handleRef,
   className,
 }: {
@@ -70,12 +77,16 @@ export function ComposerAnswerField({
   onPasteImages?: ((files: File[]) => void) | undefined;
   /** Defaults to submitting the form that contains the field. */
   onSubmit?: (() => void) | undefined;
+  /** The thread's files and skills for the @ and $ menus. Without it the field offers none. */
+  menus?: ComposerAnswerMenuSource | undefined;
   handleRef?: Ref<ComposerAnswerFieldHandle> | undefined;
   className?: string | undefined;
 }) {
   const gt = useGT();
   const editorRef = useRef<ComposerPromptEditorHandle | null>(null);
   const shellRef = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<HTMLDivElement | null>(null);
+  const [focused, setFocused] = useState(false);
   const [cursor, setCursor] = useState(value.length);
   const richTextEnabled = useClientSettings((settings) => settings.composerRichTextEnabled);
   const sendShortcut = useClientSettings((settings) => settings.sendShortcut);
@@ -112,6 +123,23 @@ export function ComposerAnswerField({
     modelPickerOpen: false,
     targetRef: shellRef,
   });
+  const menu = useComposerAnswerMenu({
+    environmentId,
+    source: disabled || speech.freezesEditor ? undefined : menus,
+    anchor: box,
+    focused,
+    readSnapshot: () => editorRef.current?.readSnapshot(),
+    applyReplacement: (rangeStart, rangeEnd, replacement) => {
+      const current = editorRef.current?.readSnapshot().value ?? value;
+      const next = replaceTextRange(current, rangeStart, rangeEnd, replacement);
+      if (maxLength !== undefined && next.text.length > maxLength) return null;
+      const nextCursor = collapseExpandedComposerCursor(next.text, next.cursor);
+      setCursor(nextCursor);
+      change(next.text);
+      requestAnimationFrame(() => editorRef.current?.focusAt(nextCursor));
+      return next;
+    },
+  });
   useImperativeHandle(handleRef, () => ({
     focus: () => editorRef.current?.focusAtEnd(),
     cancelDictation: () => speech.cancel(),
@@ -131,8 +159,13 @@ export function ComposerAnswerField({
       onKeyDown={(event) => {
         if (!hasCommandForKeyDown(event.nativeEvent)) event.stopPropagation();
       }}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
+      }}
     >
       <div
+        ref={setBox}
         className={cn(
           "relative min-w-40 flex-1 rounded-lg border border-input bg-background px-[calc(--spacing(3)-1px)] py-[calc(--spacing(1)-1px)] text-base text-foreground shadow-xs/5 ring-ring/24 transition-shadow not-dark:bg-clip-padding focus-within:border-ring focus-within:ring-[3px] focus-within:ring-inset sm:text-sm dark:bg-input/32",
           atLimit && "border-destructive/36",
@@ -145,23 +178,29 @@ export function ComposerAnswerField({
           {...{
             editorTestId: "question-answer-editor",
             ariaInvalid: atLimit,
-            predictionHistory: disabled || speech.freezesEditor ? undefined : predictionHistory,
+            // Tab picks from an open menu instead of taking the prediction.
+            predictionHistory:
+              disabled || speech.freezesEditor || menu.open ? undefined : predictionHistory,
           }}
+          suggestionListId={menu.editorProps.suggestionListId}
+          activeSuggestionId={menu.editorProps.activeSuggestionId}
           ariaLabel={ariaLabel}
           richTextEnabled={richTextEnabled}
           value={value}
           cursor={cursor}
           contextRecords={noContext}
-          skills={noSkills}
+          skills={menus?.skills ?? noSkills}
           disabled={disabled || speech.freezesEditor}
           placeholder={placeholder}
           // One line when empty, growing to about ten before it scrolls.
           className="min-h-[calc(1lh+--spacing(2))] max-h-[calc(10lh+--spacing(2))]"
-          onChange={(text, nextCursor, _expanded, _adjacent, _contexts, textChanged) => {
+          onChange={(text, nextCursor, expandedCursor, adjacent, _contexts, textChanged) => {
             setCursor(nextCursor);
             if (textChanged) change(text);
+            menu.onEditorChange(text, expandedCursor, adjacent, textChanged);
           }}
           onCommandKeyDown={(key, event) => {
+            if (menu.onKey(key, event)) return true;
             if (
               key !== "Enter" ||
               event.isComposing ||
@@ -194,6 +233,7 @@ export function ComposerAnswerField({
           }}
         />
       </div>
+      {menu.menu}
       <TextFieldSpeechControls speech={{ ...speech, shortcutLabel }} disabled={disabled} />
       {atLimit ? (
         <p role="status" className="w-full text-xs text-destructive">

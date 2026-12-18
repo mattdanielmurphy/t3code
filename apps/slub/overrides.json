@@ -3463,7 +3463,7 @@
     {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
       "blob": "9207980bcf822521bb19bd2c47fb0bf6e645e2fb",
-      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply",
+      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus",
       "edits": [
         {
           "before": "          ref={composerMainSurfaceRef}",
@@ -3639,7 +3639,7 @@
         },
         {
           "before": "            onAnsweredInMessage={\n              composerSendState.hasSendableContent",
-          "after": "            predictionHistory={() =>\n              freshSessionArmed ? \"\" : predictionHistory(promptHistoryEntries)\n            }\n            // An answer carries only text, so a picture pasted there joins the reply below it.\n            onPasteImages={(files) => {\n              const end = promptRef.current.length;\n              void addComposerAttachments(files, { selection: { start: end, end } });\n            }}\n            onAnsweredInMessage={\n              composerSendState.hasSendableContent"
+          "after": "            predictionHistory={() =>\n              freshSessionArmed ? \"\" : predictionHistory(promptHistoryEntries)\n            }\n            // An answer carries only text, so a picture pasted there joins the reply below it.\n            onPasteImages={(files) => {\n              const end = promptRef.current.length;\n              void addComposerAttachments(files, { selection: { start: end, end } });\n            }}\n            // The answer field offers the composer's @ file and $ skill menus for this thread.\n            answerMenus={{\n              cwd: gitCwd,\n              provider: selectedProvider,\n              skills: selectedProviderSkills,\n            }}\n            onAnsweredInMessage={\n              composerSendState.hasSendableContent"
         }
       ]
     },
@@ -5566,7 +5566,7 @@
     {
       "upstream": "apps/web/src/components/chat/ComposerQuestions.tsx",
       "blob": "f87c13f2a317fa02d26709d8f401a910b3d5a9c4",
-      "reason": "Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it; answer fields type like the thread composer (predictions, typing fixes, dictation, pasted pictures) and grow with the text",
+      "reason": "Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it; answer fields type like the thread composer (predictions, typing fixes, dictation, pasted pictures) and grow with the text; answer fields open the composer's @ file and $ skill menus",
       "edits": [
         {
           "before": "<div data-composer-questions>",
@@ -5594,15 +5594,15 @@
         },
         {
           "before": "import { ComposerBanner } from \"./ComposerBanner\";",
-          "after": "import { ComposerBanner } from \"./ComposerBanner\";\nimport {\n  ComposerAnswerField,\n  type ComposerAnswerFieldHandle,\n} from \"../../../../slub/ComposerAnswerField\";"
+          "after": "import { ComposerBanner } from \"./ComposerBanner\";\nimport {\n  ComposerAnswerField,\n  type ComposerAnswerFieldHandle,\n} from \"../../../../slub/ComposerAnswerField\";\nimport type { ComposerAnswerMenuSource } from \"../../../../slub/ComposerAnswerMenu\";"
         },
         {
           "before": "  onAnsweredInMessage,\n}: {",
-          "after": "  onAnsweredInMessage,\n  predictionHistory,\n  onPasteImages,\n}: {"
+          "after": "  onAnsweredInMessage,\n  predictionHistory,\n  onPasteImages,\n  answerMenus,\n}: {"
         },
         {
           "before": "  onAnsweredInMessage?: (() => void) | undefined;\n",
-          "after": "  onAnsweredInMessage?: (() => void) | undefined;\n  predictionHistory?: (() => string) | undefined;\n  onPasteImages?: ((files: File[]) => void) | undefined;\n"
+          "after": "  onAnsweredInMessage?: (() => void) | undefined;\n  predictionHistory?: (() => string) | undefined;\n  onPasteImages?: ((files: File[]) => void) | undefined;\n  answerMenus?: ComposerAnswerMenuSource | undefined;\n"
         },
         {
           "before": "<div className=\"max-h-64 space-y-3 overflow-y-auto px-3 py-2\">",
@@ -5610,7 +5610,7 @@
         },
         {
           "before": "                  projectId={projectId}\n                  onChange={onChange}\n                />",
-          "after": "                  projectId={projectId}\n                  onChange={onChange}\n                  predictionHistory={predictionHistory}\n                  onPasteImages={onPasteImages}\n                />"
+          "after": "                  projectId={projectId}\n                  onChange={onChange}\n                  predictionHistory={predictionHistory}\n                  onPasteImages={onPasteImages}\n                  answerMenus={answerMenus}\n                />"
         },
         {
           "before": "?.querySelector<HTMLElement>(\"button[data-question-option], input\")",
@@ -5618,15 +5618,15 @@
         },
         {
           "before": "  projectId,\n  onChange,\n}: {\n  question: ThreadQuestion;",
-          "after": "  projectId,\n  onChange,\n  predictionHistory,\n  onPasteImages,\n}: {\n  question: ThreadQuestion;"
+          "after": "  projectId,\n  onChange,\n  predictionHistory,\n  onPasteImages,\n  answerMenus,\n}: {\n  question: ThreadQuestion;"
         },
         {
           "before": "  onChange: (answer: ThreadQuestionAnswer) => void;\n}) {\n  const gt = useGT();\n  const inputRef = useRef<HTMLInputElement | null>(null);\n  const speech = useTextFieldSpeech({\n    environmentId,\n    projectId,\n    ownerKey: JSON.stringify([\"thread-question\", environmentId, question.id]),\n    text: answer.text,\n    textareaRef: inputRef,\n    onTextChange: (text) => onChange({ ...answer, text, skipped: false }),\n    disabled,\n  });\n",
-          "after": "  onChange: (answer: ThreadQuestionAnswer) => void;\n  predictionHistory?: (() => string) | undefined;\n  onPasteImages?: ((files: File[]) => void) | undefined;\n}) {\n  const gt = useGT();\n  // The answer field owns its dictation; Skip still stops it through this handle.\n  const answerField = useRef<ComposerAnswerFieldHandle | null>(null);\n  const speech = { cancel: () => answerField.current?.cancelDictation() };\n"
+          "after": "  onChange: (answer: ThreadQuestionAnswer) => void;\n  predictionHistory?: (() => string) | undefined;\n  onPasteImages?: ((files: File[]) => void) | undefined;\n  answerMenus?: ComposerAnswerMenuSource | undefined;\n}) {\n  const gt = useGT();\n  // The answer field owns its dictation; Skip still stops it through this handle.\n  const answerField = useRef<ComposerAnswerFieldHandle | null>(null);\n  const speech = { cancel: () => answerField.current?.cancelDictation() };\n"
         },
         {
           "before": "      <div className=\"flex flex-wrap items-center gap-1.5\">\n        <Input\n          ref={inputRef}\n          className=\"min-w-40 flex-1\"\n          maxLength={4000}\n          value={answer.text}\n          readOnly={speech.freezesEditor}\n          placeholder={gt(\"Other answer\")}\n          aria-label={gt(\"Other answer for: {question}\", { question: question.text })}\n          onChange={(event) => onChange({ ...answer, text: event.target.value, skipped: false })}\n          // Keep typing out of the composer's key handling, but let bound app shortcuts through.\n          onKeyDown={(event) => {\n            if (!hasCommandForKeyDown(event.nativeEvent)) event.stopPropagation();\n          }}\n        />\n        <TextFieldSpeechControls speech={speech} disabled={disabled} />\n      </div>",
-          "after": "      <ComposerAnswerField\n        handleRef={answerField}\n        value={answer.text}\n        onChange={(text) => onChange({ ...answer, text, skipped: false })}\n        maxLength={4000}\n        placeholder={gt(\"Other answer\")}\n        ariaLabel={gt(\"Other answer for: {question}\", { question: question.text })}\n        disabled={disabled}\n        environmentId={environmentId}\n        projectId={projectId}\n        ownerKey={JSON.stringify([\"thread-question\", environmentId, question.id])}\n        predictionHistory={predictionHistory}\n        onPasteImages={onPasteImages}\n      />"
+          "after": "      <ComposerAnswerField\n        handleRef={answerField}\n        value={answer.text}\n        onChange={(text) => onChange({ ...answer, text, skipped: false })}\n        maxLength={4000}\n        placeholder={gt(\"Other answer\")}\n        ariaLabel={gt(\"Other answer for: {question}\", { question: question.text })}\n        disabled={disabled}\n        environmentId={environmentId}\n        projectId={projectId}\n        ownerKey={JSON.stringify([\"thread-question\", environmentId, question.id])}\n        predictionHistory={predictionHistory}\n        onPasteImages={onPasteImages}\n        menus={answerMenus}\n      />"
         }
       ]
     },
@@ -6096,7 +6096,7 @@
     {
       "upstream": "apps/web/src/index.css",
       "blob": "8c54ae7d5017f05a344d4e99651a5fc4477c72ee",
-      "reason": "Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and the taller question card",
+      "reason": "Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card",
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
@@ -6128,7 +6128,7 @@
         },
         {
           "before": "@source \"../../slub/CitationComposer.tsx\";",
-          "after": "@source \"../../slub/CitationComposer.tsx\";\n@source \"../../slub/ComposerAnswerField.tsx\";"
+          "after": "@source \"../../slub/CitationComposer.tsx\";\n@source \"../../slub/ComposerAnswerField.tsx\";\n@source \"../../slub/ComposerAnswerMenu.tsx\";"
         },
         {
           "before": "px-0.5 sticky top-0 z-10 bg-sidebar\");",

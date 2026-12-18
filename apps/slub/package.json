@@ -63,13 +63,15 @@
     "effect": "catalog:",
     "gt-react": "11.4.18",
     "lucide-react": "^0.564.0",
-    "react": "catalog:"
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@effect/platform-node": "catalog:",
     "@effect/vitest": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
     "vite-plus": "catalog:"
   }
 }
