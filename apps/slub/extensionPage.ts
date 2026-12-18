@@ -8,6 +8,7 @@ type MicPermission = "granted" | "prompt" | "denied";
 
 let page: ExtensionPage | null = null;
 let tools: ExtensionTools | null = null;
+let pageExcluded = false;
 let mic: MicPermission = "prompt";
 const micReadyListeners = new Set<() => void>();
 
@@ -54,6 +55,7 @@ function parseTools(value: unknown): ExtensionTools | null {
 export function receiveExtensionMessage(event: MessageEvent): void {
   const message = extensionMessage(event);
   if (message?.type === "page") {
+    pageExcluded = message.pageExcluded === true;
     page = parsePage(message.page);
     tools = parseTools(message.tools);
     if (message.mic === "granted" || message.mic === "prompt" || message.mic === "denied") {
@@ -83,7 +85,7 @@ function commandPath(path: string): string {
 export function prepareExtensionTurn<
   T extends { readonly message: { readonly context?: OrchestrationMessageContext | undefined } },
 >(input: T): T {
-  if (extensionParentOrigin() === null) return input;
+  if (extensionParentOrigin() === null || pageExcluded) return input;
   const opening = "Sent from the Slub sidebar in Chrome.";
   const tab = page
     ? `At send time: ${page.title || "Untitled"} — ${page.url} (may have changed).`

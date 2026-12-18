@@ -21,6 +21,8 @@ import {
 } from "../../web/src/components/chat/ComposerSpeechButton";
 import { type DraftId, useComposerDraftStore } from "../../web/src/composerDraftStore";
 import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
+import { getThemeSnapshot, setAppearanceMode } from "../../web/src/hooks/useTheme";
+import stylesheet from "../../web/src/index.css?inline";
 import { getRouter } from "../../web/src/router";
 import {
   ENVIRONMENT_ID,
@@ -81,10 +83,13 @@ function showTab(title: string, url: string) {
 
 const scratch = { id: ProjectId.make("auto-scratch"), title: "No project", isScratch: true };
 
-async function openThread(name: string) {
+async function openThread(
+  name: string,
+  additionalThreads: ReturnType<typeof threadWithHistory>[] = [],
+) {
   frame.posted.length = 0;
   const thread = threadWithHistory(name, 1);
-  const environment = installFakeEnvironment([thread], {
+  const environment = installFakeEnvironment([thread, ...additionalThreads], {
     acceptCommands: true,
     extraProjects: [scratch],
   });
@@ -118,6 +123,54 @@ const sample = [
   "Sent from the Slub sidebar in Chrome. You have live access to the user's current Chrome tab: commands act on whatever tab is active when you run them, so re-read after the user scrolls or switches tabs. On test-mac: `~/projects/slub-extension/native/slub-browser current`, `~/projects/slub-extension/native/slub-browser read`, `~/projects/slub-extension/native/slub-browser scroll down|up|top|bottom|'<selector>'`, `~/projects/slub-extension/native/slub-browser click '<selector>'`, `~/projects/slub-extension/native/slub-browser eval '<JavaScript>'` (DOM; --main for page variables); `~/projects/slub-extension/native/slub-browser --help` for more. At send time: Today's News — https://news.test/latest (may have changed).",
 ].join("\n");
 
+it("switches tabs through recent threads and starts a draft from the sidebar shortcut", async () => {
+  frame.framed = true;
+  await page.viewport(360, 640);
+  const style = document.createElement("style");
+  style.textContent = stylesheet;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
+  const recent = threadWithHistory("recent-sidebar-thread", 2);
+  const extras = Array.from({ length: 14 }, (_, i) => threadWithHistory(`older-sidebar-${i}`, 1));
+  const { app, environment, router } = await openThread("original-sidebar-thread", [
+    recent,
+    ...extras,
+  ]);
+  using _environment = environment;
+  await using _app = app;
+  fromPanel({ type: "tab-switched" });
+  const picker = page.getByRole("dialog", { name: "Choose a thread" });
+  await expect.element(picker).toBeVisible();
+  await expect.element(picker.getByRole("heading", { name: "Recent threads" })).toBeVisible();
+  await expect.element(picker.getByRole("heading", { name: "Older threads" })).toBeInTheDocument();
+  const list = picker.getByRole("region", { name: "Recent threads" }).element();
+  await expect.poll(() => list.scrollHeight > list.clientHeight).toBe(true);
+  expect(picker.element().getBoundingClientRect().width).toBeLessThan(360);
+  if (import.meta.env.VITE_EXTENSION_PICKER_SHOTS) {
+    const path = import.meta.env.VITE_EXTENSION_PICKER_SHOTS;
+    await page.screenshot({ path: `${path}/extension-thread-picker-light.png` });
+    const { appearanceMode } = getThemeSnapshot();
+    try {
+      setAppearanceMode("dark");
+      await page.screenshot({ path: `${path}/extension-thread-picker-dark.png` });
+    } finally {
+      setAppearanceMode(appearanceMode);
+    }
+  }
+  await userEvent.click(picker.getByRole("link", { name: recent.title }));
+  await expect.poll(() => router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${recent.id}`);
+  fromPanel({ type: "tab-switched" });
+  await userEvent.click(picker.getByRole("button", { name: "New thread" }));
+  await expect.poll(() => router.state.location.pathname).toMatch(/^\/draft\//);
+  await router.navigate({
+    to: "/$environmentId/$threadId",
+    params: { environmentId: ENVIRONMENT_ID, threadId: recent.id },
+  });
+  fromPanel({ type: "new-thread" });
+  await expect.poll(() => router.state.location.pathname).toMatch(/^\/draft\//);
+  await expect.element(page.getByTestId("composer-editor")).toBeVisible();
+});
+
 it("sends the current tab as provider context without capturing or attaching the page", async () => {
   frame.framed = true;
   await page.viewport(360, 800);
@@ -145,6 +198,20 @@ it("sends the current tab as provider context without capturing or attaching the
   await expect
     .element(page.getByRole("button", { name: /Attach this page again/ }))
     .not.toBeInTheDocument();
+});
+
+it("omits the page and live tool note from a composer send after removing page context", async () => {
+  frame.framed = true;
+  const { app, environment } = await openThread("extension-sidebar-page-excluded");
+  using _environment = environment;
+  await using _app = app;
+  showTab("Private page", "https://news.test/private");
+  await typeMessage("Leave the page out");
+  fromPanel({ type: "page", page: null, pageExcluded: true, tools: null, mic: "prompt" });
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(messages()).toHaveLength(1), { timeout: 8_000 });
+  const sent = messages()[0]!;
+  expect(withExtensionTabForProvider(sent.context, sent.text)).toBe("Leave the page out");
 });
 
 it("leaves the same composer send alone outside the extension frame", async () => {

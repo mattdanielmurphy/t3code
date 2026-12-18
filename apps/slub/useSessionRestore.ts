@@ -1,6 +1,7 @@
 import { useLayoutEffect } from "react";
 import { hydrateTimelinePositions, serializeTimelinePositions } from "./timelinePersistence";
 import { readSessionSnapshot, routeToRestore, SESSION_SNAPSHOT_KEY } from "./sessionSnapshot";
+import { extensionParentOrigin } from "./extensionFrame";
 
 const captures = new Set<() => void>();
 export function useTimelineSessionCapture(capture: () => void) {
@@ -14,6 +15,7 @@ export function useTimelineSessionCapture(capture: () => void) {
 
 // Hydrate before the first timeline render; its existing restore hook owns anchoring.
 const initialSnapshot = (() => {
+  if (extensionParentOrigin() !== null) return null;
   try {
     const snapshot = readSessionSnapshot(window.localStorage);
     if (snapshot) hydrateTimelinePositions(snapshot.timeline);
@@ -26,6 +28,7 @@ type AppHistory = { location: { href: string }; replace: (href: string) => void 
 // Desktop uses hash history, so window.location can't be saved as the route.
 let appHistory: AppHistory | undefined;
 export function restoreSessionRoute(history: AppHistory) {
+  if (extensionParentOrigin() !== null) return;
   if (appHistory) return;
   appHistory = history;
   const target = routeToRestore(history.location.href, initialSnapshot);
@@ -38,6 +41,7 @@ const sidebarViewport = () =>
 
 export function useSessionRestore() {
   useLayoutEffect(() => {
+    if (extensionParentOrigin() !== null) return;
     let observer: MutationObserver | undefined;
     let resize: ResizeObserver | undefined;
     let frame = 0;
