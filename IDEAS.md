@@ -18,7 +18,9 @@ Matt, later: > what I'm doing right now is I paste a screenshot, and then I spen
 
 So a shortcut screenshot arrives as a "what's wrong here?" turn: the agent first replies with its read of the problem as a short numbered list and a "Fix these" approval in the reply box, and fixes nothing until you confirm or add what it missed.
 
-Honest take: strong and cheap. The capture part exists (`stealth_shot.lua` runs `screencapture -i`); what's missing is a way to hand the file to Slub Code's composer (a deep link or IPC call that attaches it to the current thread's draft) and the "bare screenshot = say what's wrong" rule already applies once it arrives. Which thread it lands in (front thread vs. a picker) is the main decision.
+Matt, later still: > maybe it's best I just make it so I can really quickly take a screenshot and then talk... it's basically, like, a live voice mode thread starts. Talking should always be able to interrupt the agent, and if he screenshots and starts talking right away, nothing should ever talk over him.
+
+Honest take: strong and cheap. The capture part exists (`stealth_shot.lua` runs `screencapture -i`); what's missing is a way to hand the file to Slub Code's composer (a deep link or IPC call that attaches it to the current thread's draft) and the "bare screenshot = say what's wrong" rule already applies once it arrives. Which thread it lands in (front thread vs. a picker) is the main decision. The voice version is better than a typed one: the screenshot plus his first sentence is the whole brief, and the existing Mac thread voice call (`ThreadVoiceButton`) is the piece to start, so this waits on that working for him first.
 
 Size: small-medium
 
@@ -170,6 +172,16 @@ Matt: > add just a tiny bit of friction to clicking to activate the keyboard. To
 Honest take: half right. The real fix is trust (see the next idea); friction on typing alone just annoys, and blocks quick edits of a transcript. Softer version: an empty composer shows the mic as the big primary target and the text field as secondary, and a first click into an empty composer offers "Talk instead?" once per session. Never add friction to editing text that's already there. Make it a setting, off for people who never dictate.
 
 Size: small
+
+## Dictation types straight into the box, and cleans itself up (2026-12-18)
+
+Matt: > I would love for it not to be in some special area. I'd love for it to just immediately go into the text area, and I wish that the text insertion caret would move along with it so that if I ever wanna type in some punctuation manually, I can do so. Or if I want to make a correction, I can do so.
+
+Also: thinking-aloud phrases like "but yep" should be stripped the same way "um" and "uh" are, and punctuation should be smart enough to put quotes around a word he's naming ("um", "uh"), even one that would normally be dropped. He had to stop dictating and type those quotes by hand.
+
+Honest take: strong; it's what makes dictation feel like typing. The live-text-at-the-caret part is a medium editor job (interim words are a soft span at the caret that hardens per sentence, and your own keystrokes during it must win). Today's filler removal is a fixed word list (`fillerWords.ts`: um, ah, eh...), so "but yep" and the "quote a word I'm naming" case need a small model pass per finished sentence, not more words in the list. That pass fits with the per-sentence idea below.
+
+Size: medium
 
 ## Dictation shows text per sentence, not per 30 s chunk (2026-12-04)
 
