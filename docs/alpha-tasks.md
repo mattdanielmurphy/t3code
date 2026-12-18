@@ -1,6 +1,6 @@
 # Alpha window: Hootie and tasks
 
-Design for discussion, 2026-12-18. Nothing here is built yet. It sits beside [Hootie routes everything you send](hootie-router.md), which covers how a message gets routed. This file covers what you see and touch.
+Design decisions, 2026-12-18. Nothing here is built yet. It sits beside [Hootie routes everything you send](hootie-router.md), which covers how a message gets routed. This file covers what you see and touch.
 
 **The idea in one line: you talk to Hootie; the work shows up as tasks.** You stop managing threads. Hootie is the only coordinator. Each task is one item that keeps its own sessions out of sight.
 
@@ -9,8 +9,7 @@ Design for discussion, 2026-12-18. Nothing here is built yet. It sits beside [Ho
 - **The alpha window only.** The daily window doesn't change. Anything added on the server is additive, so the daily window ignores it.
 - **One level.** You → Hootie → task. A task never starts another task. It can only suggest one, and the suggestion waits for you.
 - **Day one shows your open threads as tasks.** Nothing is moved or renamed. It is a new view of what you already have.
-- **The first slice changes no behaviour:** it is only the new view. Routing comes second, so you can live in the view before it starts deciding anything.
-- **Three decisions for you** are in [section 6](#6-decisions-for-you).
+- **First, verify Hootie in a regular Slub Code thread.** The first alpha build then combines the task view and task list. Routing stays unchanged in that build.
 
 ## 1. What's already decided
 
@@ -25,6 +24,12 @@ Design for discussion, 2026-12-18. Nothing here is built yet. It sits beside [Ho
 | Day one            | Your current open threads, as tasks                             | Dec 18 |
 | Pins               | Yours only. Agents never pin. Auto intake stopped pinning today | Dec 18 |
 | Where it's built   | Alpha window only                                               | Dec 17 |
+
+Settled: The sidebar shows a short project list. Select a project to see its tasks grouped by status.
+
+Settled: Each suggestion from Hootie or a task gets a one-line copy in the project's `IDEAS.md`. Link the suggestion to that line and check it off when started. Retrying the same suggestion must keep a single copy.
+
+Settled: The first alpha build includes the view, task list, suggestions and Chat, Code and Design modes together.
 
 ## 2. What you see
 
@@ -68,7 +73,7 @@ The task page is today's thread view, with three changes:
 
 ## 3. Statuses
 
-Every status except Suggested is read from data that already exists, so day one needs no new storage.
+Existing thread data supplies most statuses. The task list stores suggestions, modes and read marks from day one.
 
 | Status        | Shown when                                                     | Comes from                                            |
 | ------------- | -------------------------------------------------------------- | ----------------------------------------------------- |
@@ -90,31 +95,11 @@ A suggestion becomes a real task with one tap on **Start**. Dismissing it archiv
 
 ## 5. Build order
 
-Each step ships to the alpha window on its own and is usable before the next.
+First, test the real Dot in one regular Slub Code thread. Ask Hootie to watch that thread once, send a challenge after the watch starts and verify a single matching reply in the same thread. A direct message alone proves only that Hootie can write to Slub.
 
-1. **The task view, read-only.** Sidebar, Needs you, project pages, statuses, Done-until-read, Show sessions. Built from existing threads. No server change except a read mark. Nothing routes differently. About 2–3 days.
-2. **The task list.** A small additive server table for Suggested tasks, modes and the read mark. Hootie's File action and a finishing task can add suggestions. About 2 days.
-3. **One composer.** Typing on Hootie's page goes through the local router from the router doc: Start makes a task, Deliver sends to one, File makes a suggestion, Plan makes a planning task. A router mistake costs a misplaced task, never lost text. About 3–4 days, mostly the router's tests.
-4. **Catch me up and What's left for you.** About 2 days.
-5. **Hootie takes over from the local router**, first in shadow mode (it decides, the local router acts, the two are compared), then leading. This needs a live route to the Dot. The MCP Events route found today may work without the OpenAI Tunnels step; that is unverified until one live round trip passes.
+1. **Task view and task list together.** Show open threads as tasks, with the short project list, Needs you, project pages, Done until read and Show sessions. Add storage for suggestions, modes and read marks. Copy suggestions to the project's `IDEAS.md`. Keep existing message routing.
+2. **One composer.** Use the [local router](hootie-router.md) for Start, Deliver, File and Plan. Preserve the original message if a routing decision needs correcting.
+3. **Catch me up and What's left for you.** Add the briefs and ordered list of decisions.
+4. **Hootie routes messages.** Compare Hootie's decisions with the local router's before switching over. A successful test of one message still leaves permissions, recovery after a restart and duplicate agent turns to verify.
 
-Rough total: two weeks of build time for steps 1–4, done by cheaper models under review, as usual.
-
-**Not doing:** a kanban board (a status list is enough), Duet's full feature set, per-project agents, tasks that start tasks, and any change to the daily window.
-
-## 6. Decisions for you
-
-### Sidebar: projects as a list, or as a tree?
-
-- **A. Project list (recommended).** The sidebar lists projects with counts. Clicking one opens its page with tasks grouped by status. The sidebar stays short no matter how many tasks you have.
-- **B. Tree.** Each project expands in the sidebar to show its tasks. Faster to jump to a task, but long when a project is busy, which is the clutter you have now.
-
-### Suggested tasks: also write them to IDEAS.md?
-
-- **A. Yes, a one-line copy (recommended).** Your standing rule is that ideas live in project files, because chats and apps get lost. The task list links to the IDEAS.md line, and starting the task ticks it.
-- **B. No, the task list only.** One place, no copy to keep in step, but ideas then live only inside Slub Code.
-
-### First build: the read-only view alone, or with the task list?
-
-- **A. The view alone first (recommended).** You use the alpha view for a few days on real work before anything routes. Cheaper to change course.
-- **B. Steps 1 and 2 together.** Suggestions show up from day one, but the first build takes longer and the server table is decided before you've used the view.
+The daily window stays unchanged. Per-project coordinators, automatic follow-up tasks and a kanban board are out of scope.
