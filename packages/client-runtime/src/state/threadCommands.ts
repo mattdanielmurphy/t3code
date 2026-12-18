@@ -32,6 +32,7 @@ import {
   archiveThread,
   closeGuestShare,
   resolveGuestMessage,
+  askHootie,
   cancelQueuedRun,
   createThread,
   deleteThread,
@@ -264,6 +265,12 @@ export function createThreadEnvironmentAtoms<R, E>(
     resolveGuestMessage: createEnvironmentCommand(runtime, {
       label: "environment-data:commands:thread:resolve-guest-message",
       execute: resolveGuestMessage,
+      scheduler,
+      concurrency,
+    }),
+    askHootie: createEnvironmentCommand(runtime, {
+      label: "environment-data:commands:thread:ask-hootie",
+      execute: askHootie,
       scheduler,
       concurrency,
     }),

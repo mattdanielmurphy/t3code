@@ -249,6 +249,8 @@ export interface FakeThread {
   readonly runtimeRequests?: OrchestrationV2ThreadProjection["runtimeRequests"];
   /** Questions an agent left open with `t3_ask_questions`. */
   readonly openQuestions?: OrchestrationV2ThreadShell["openQuestions"];
+  /** Asks to Hootie from the composer, and Hootie's answers. */
+  readonly hootie?: OrchestrationV2ThreadProjection["thread"]["hootie"];
 }
 
 /** A thread of `turns` user prompts, each answered in markdown with a list and inline code. */
@@ -391,6 +393,7 @@ function projectionOf(thread: FakeThread): OrchestrationV2ThreadProjection {
       worktreePath: shell.worktreePath,
       activeProviderThreadId: shell.activeProviderThreadId,
       ...(shell.openQuestions === undefined ? {} : { openQuestions: shell.openQuestions }),
+      ...(thread.hootie === undefined ? {} : { hootie: thread.hootie }),
       lineage: shell.lineage,
       forkedFrom: null,
       createdBy: shell.createdBy,
@@ -618,15 +621,26 @@ export function installFakeEnvironment(
     /** Commands left unanswered even when accepting, until `rejectPendingCommand`. */
     readonly holdCommand?: (command: OrchestrationV2Command) => boolean;
     readonly providers?: ReadonlyArray<unknown>;
+    /** Server settings the environment reports, over its defaults. */
+    readonly serverSettings?: Record<string, unknown>;
   },
 ): Disposable {
   threads = fixtures;
+  const made = makeServerConfig(
+    options?.providers ?? [CODEX_PROVIDER],
+    fixtures.some((thread) => (thread.issues?.length ?? 0) > 0),
+  );
   baseServerConfig = {
-    ...makeServerConfig(
-      options?.providers ?? [CODEX_PROVIDER],
-      fixtures.some((thread) => (thread.issues?.length ?? 0) > 0),
-    ),
+    ...made,
     keybindings: options?.keybindings ?? DEFAULT_RESOLVED_KEYBINDINGS,
+    ...(options?.serverSettings === undefined
+      ? {}
+      : {
+          settings: {
+            ...(made.settings as object),
+            ...options.serverSettings,
+          } as ServerConfig["settings"],
+        }),
   };
   dispatched = [];
   acceptCommands = options?.acceptCommands === true;

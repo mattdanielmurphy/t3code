@@ -584,6 +584,24 @@ export const resolveGuestMessage = Effect.fn("EnvironmentCommands.resolveGuestMe
   });
 });
 
+export interface AskHootieInput extends ThreadCommandInput {
+  /** What the owner asked, without its `@Hootie` prefix. */
+  readonly text: string;
+}
+/** An `@Hootie` message: an ask Hootie answers in the thread. The thread's agent never sees it. */
+export const askHootie = Effect.fn("EnvironmentCommands.askHootie")(function* (
+  input: AskHootieInput,
+) {
+  const commandId = yield* allocateCommandId(input);
+  return yield* dispatch({
+    type: "thread.hootie.ask",
+    commandId,
+    threadId: input.threadId,
+    askId: MessageId.make(`hootie-ask:${commandId}`),
+    text: input.text,
+  });
+});
+
 export const archiveThread = Effect.fn("EnvironmentCommands.archiveThread")(function* (
   input: ArchiveThreadInput,
 ) {

@@ -44,6 +44,7 @@ import {
   ProviderInteractionMode,
   RuntimeMode,
 } from "@t3tools/contracts";
+import { HOOTIE_ASK_MAX_LENGTH, isHootiePilotThread, parseHootieMention } from "@t3tools/contracts";
 import { wasBootstrapThreadDeleted } from "@t3tools/client-runtime/errors";
 import {
   declinePendingApprovals,
@@ -109,7 +110,7 @@ import {
 import { environmentServerConfigsAtom } from "../../state/server";
 import { threadEnvironment } from "../../state/threads";
 import { runMobileComposerTransition } from "./draftHeroTransition";
-import { useClientSettingsHydrated } from "../../hooks/useSettings";
+import { useClientSettingsHydrated, useEnvironmentSettings } from "../../hooks/useSettings";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { environmentPresentations } from "../../state/presentation";
 import {
@@ -400,6 +401,10 @@ export function useComposerSend(input: ComposerSendInput) {
   const startThreadTurn = useOrchestrationCommand(threadEnvironment.startTurn, {
     reportFailure: false,
   });
+  const askHootie = useOrchestrationCommand(threadEnvironment.askHootie, {
+    reportFailure: false,
+  });
+  const hootiePilot = useEnvironmentSettings(environmentId, (settings) => settings.hootiePilot);
   const uploadThreadFeedback = useOrchestrationCommand(threadEnvironment.uploadFeedback, {
     reportFailure: false,
   });
@@ -511,6 +516,63 @@ export function useComposerSend(input: ComposerSendInput) {
       feedbackUploadsInFlightRef.current.has(routeThreadKey)
     ) {
       notifyDirectAnnotationAttached();
+      return;
+    }
+    // `@Hootie …` in a Hootie pilot thread asks Hootie, never the thread's agent, even mid-turn.
+    const hootieText =
+      sendCtx && !directAnnotation && !queuedRunEdit.isEditing && isServerThread
+        ? isHootiePilotThread(hootiePilot, activeThread.id)
+          ? parseHootieMention(promptAtSend)
+          : null
+        : null;
+    if (hootieText !== null && sendCtx) {
+      const replyTo =
+        useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.replyTo ?? null;
+      const carriesMore =
+        replyTo !== null ||
+        sendCtx.images.length > 0 ||
+        sendCtx.files.length > 0 ||
+        sendCtx.terminalContexts.length > 0 ||
+        sendCtx.previewAnnotations.length > 0 ||
+        sendCtx.reviewComments.length > 0 ||
+        sendCtx.threadContexts.length > 0 ||
+        sendCtx.environmentContexts.length > 0;
+      if (carriesMore || hootieText.length > HOOTIE_ASK_MAX_LENGTH) {
+        toastManager.add(
+          stackedThreadToast({
+            type: "warning",
+            title: m(msg("Not sent to Hootie")),
+            description: carriesMore
+              ? m(msg("Hootie takes text only. Remove the attachments and context, then send."))
+              : m(msg("That is too long for Hootie. Shorten it, then send.")),
+          }),
+        );
+        return;
+      }
+      if (sendInFlightRef.current) return;
+      sendInFlightRef.current = true;
+      const threadId = activeThread.id;
+      clearComposerDraftContent(composerDraftTarget);
+      if (isCurrentRouteThread()) {
+        promptRef.current = "";
+        composerRef.current?.resetCursorState();
+      }
+      const asked = await askHootie({ environmentId, input: { threadId, text: hootieText } });
+      sendInFlightRef.current = false;
+      if (asked._tag === "Failure") {
+        // Put the words back, so nothing typed is lost.
+        setComposerDraftPrompt(composerDraftTarget, promptAtSend);
+        if (isCurrentRouteThread()) promptRef.current = promptAtSend;
+        toastManager.add(
+          stackedThreadToast({
+            type: "error",
+            title: m(msg("Hootie didn't get that")),
+            description:
+              thrownErrorMessage(squashAtomCommandFailure(asked), m) ??
+              m(msg("Try sending it again.")),
+          }),
+        );
+      }
       return;
     }
     if ((isSendBusy && !sendQueuesBehindSetup) || sendInFlightRef.current) {

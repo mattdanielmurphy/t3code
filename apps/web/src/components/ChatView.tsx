@@ -221,6 +221,7 @@ import {
 import { threadPullRequestPanelTarget } from "./pullRequest/pullRequestDetail.logic";
 import { LinkPullRequestDialogHost } from "./pullRequest/LinkPullRequestDialog";
 import { GuestPendingMessages } from "./chat/GuestShareControls";
+import { HootieExchanges } from "./chat/HootieExchanges";
 import { useDeviceState } from "~/state/device";
 import { BranchToolbar, type BranchToolbarHandle } from "./BranchToolbar";
 import { ComposerContextPermissions } from "./ComposerContextPermissions";
@@ -3317,6 +3318,20 @@ export default function ChatView(props: ChatViewProps) {
       .some((id) => id !== "" && !previousIds.has(id));
     if (hasNewMessage && timelineLiveFollowEnabled) scrollToEnd(true);
   }, [routeThreadKey, pendingGuestMessageKey, timelineLiveFollowEnabled, scrollToEnd]);
+  const hootieExchanges = serverProjection?.thread.hootie?.exchanges ?? [];
+  const hootieExchangeCount = hootieExchanges.length;
+  // Each ask and each answer is news the footer grew with.
+  const hootieExchangeKey = hootieExchanges
+    .map((exchange) => `${exchange.id}${exchange.answer === undefined ? "" : ":a"}`)
+    .join(",");
+  const previousHootieExchangesRef = useRef({ threadKey: routeThreadKey, key: hootieExchangeKey });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the timeline list to the end when an ask to Hootie or its answer joins its footer
+  useEffect(() => {
+    const previous = previousHootieExchangesRef.current;
+    previousHootieExchangesRef.current = { threadKey: routeThreadKey, key: hootieExchangeKey };
+    if (previous.threadKey !== routeThreadKey || previous.key === hootieExchangeKey) return;
+    if (timelineLiveFollowEnabled) scrollToEnd(true);
+  }, [routeThreadKey, hootieExchangeKey, timelineLiveFollowEnabled, scrollToEnd]);
   const onExpandTimelineImage = (preview: ExpandedImagePreview) => {
     openExpandedImagePreview(routeThreadKey, preview);
   };
@@ -3421,6 +3436,7 @@ export default function ChatView(props: ChatViewProps) {
     !hasThreadNow &&
     threadStatusLine === null &&
     pendingGuestMessageCount === 0 &&
+    hootieExchangeCount === 0 &&
     !hasQueuedTurns ? null : (
       <>
         {pendingHandoff === null ? null : (
@@ -3446,6 +3462,12 @@ export default function ChatView(props: ChatViewProps) {
             threadRef={scopeThreadRef(activeThread.environmentId, activeThread.id)}
             onImageExpand={onExpandTimelineImageStable}
             onFileOpen={openFileAttachmentStable}
+          />
+        ) : null}
+        {hootieExchangeCount > 0 && isServerThread && activeThread ? (
+          <HootieExchanges
+            threadRef={scopeThreadRef(activeThread.environmentId, activeThread.id)}
+            cwd={activeWorkspaceRoot ?? undefined}
           />
         ) : null}
         {hasQueuedTurns ? queuedRunsControl : null}
