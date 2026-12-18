@@ -41,6 +41,12 @@ it("italicizes ordinary words but leaves initialisms, code and ambiguous forms i
   expect(proseEdit("This IS")?.emphasis).toBe(true);
   expect(proseEdit("This is SUPER")?.text).toBe("super");
   for (const token of [
+    "HDMI",
+    "over HDMI",
+    "BBQ",
+    "ADHD",
+    "PTSD",
+    "IMO",
     "API",
     "UI",
     "SDK",
