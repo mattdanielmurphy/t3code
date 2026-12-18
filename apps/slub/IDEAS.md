@@ -1,5 +1,11 @@
 # Slub Code ideas
 
+## 2026-12-17 · Check the microphone reopen on real AirPods
+
+**Idea (builder, from the dictation fix c9127c8d5f):** The watchdog that reopens a microphone after AirPods switch to headset mode was only tested in Chromium, with a simulated stall. Check it on real AirPods: play music through them, start dictation, talk for about 10 s, and confirm the words arrive (or that the clear "microphone stopped sending audio" message shows within about 6 s).
+
+**Take:** Worth doing once, since a real-hardware check is the only proof. It needs you wearing the AirPods and talking, so an agent can't do it alone; it takes about 2 minutes. If the reopen fails on hardware, the fallback is to record from the Mac's built-in microphone while AirPods are only playing music.
+
 ## 2026-12-09 · Follow new threads and send longer work to the background on demand
 
 **Idea (Matt)** Open the conversation when sending the first message. For larger requests, sometimes start the thread and move on.
