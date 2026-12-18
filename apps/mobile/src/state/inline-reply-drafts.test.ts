@@ -29,11 +29,7 @@ const answer = (questionId: string, text: string, selections: string[] = []) => 
   skipped: false,
 });
 
-const reaction = (
-  paragraphIndex: number,
-  kind: "up" | "down" | "why" | "comment",
-  comment = "",
-) => ({
+const reaction = (paragraphIndex: number, kind: "down" | "why" | "comment", comment = "") => ({
   messageId: "assistant-1",
   paragraphIndex,
   paragraph: `Paragraph ${paragraphIndex} of the plan.`,
@@ -47,7 +43,7 @@ describe("one send carries everything collected in the thread", () => {
   it("collects answers and reactions, then sends them together and clears the thread at once", () => {
     setInlineQuestionAnswer(THREAD, answer("format", "", ["YAML"]));
     setInlineQuestionAnswer(THREAD, answer("name", "inline-replies"));
-    setParagraphReaction(THREAD, reaction(0, "up"));
+    setParagraphReaction(THREAD, reaction(0, "down"));
     setParagraphReaction(THREAD, reaction(2, "why"));
     expect(inlineReplyHasContent(getInlineReplyDraft(THREAD), [format, name])).toBe(true);
 
@@ -57,7 +53,7 @@ describe("one send carries everything collected in the thread", () => {
       answer("format", "", ["YAML"]),
       answer("name", "inline-replies"),
     ]);
-    expect(start.submission.reactions.map((entry) => entry.kind)).toEqual(["up", "why"]);
+    expect(start.submission.reactions.map((entry) => entry.kind)).toEqual(["down", "why"]);
     // Optimistic: the thread shows nothing pending while the send is in flight.
     expect(getInlineReplyDraft(THREAD)).toEqual({ answers: {}, reactions: [], heldFor: null });
 
@@ -70,7 +66,7 @@ describe("one send carries everything collected in the thread", () => {
         "",
         "> Paragraph 0 of the plan.",
         "",
-        "👍",
+        "👎 I disagree.",
         "",
         "> Paragraph 2 of the plan.",
         "",
@@ -93,7 +89,7 @@ describe("one send carries everything collected in the thread", () => {
   });
 
   it("keeps what you added during a failed send when it restores", () => {
-    setParagraphReaction(THREAD, reaction(0, "up"));
+    setParagraphReaction(THREAD, reaction(0, "down"));
     const start = beginInlineReplySend(THREAD, []);
     if (start.kind !== "send") throw new Error("expected a send");
     setParagraphReaction(THREAD, reaction(0, "down"));
@@ -117,7 +113,7 @@ describe("one send carries everything collected in the thread", () => {
 
 describe("paragraph reactions", () => {
   it("keeps one reaction per paragraph and removes it on tap", () => {
-    setParagraphReaction(THREAD, reaction(0, "up"));
+    setParagraphReaction(THREAD, reaction(0, "down"));
     setParagraphReaction(THREAD, reaction(0, "down"));
     setParagraphReaction(THREAD, reaction(1, "why"));
     expect(getInlineReplyDraft(THREAD).reactions.map((entry) => entry.kind)).toEqual([

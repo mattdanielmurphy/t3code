@@ -199,6 +199,21 @@ export function TrailingInlineQuestions(props: {
   return <View className="px-1">{inline.renderQuestions(props.questions)}</View>;
 }
 
+/** One group of a message's questions, drawn right under the paragraph they're about. */
+export function InlineQuestionGroup(props: {
+  readonly inline: InlineRepliesValue | undefined;
+  readonly blockId: string;
+  readonly questions: readonly ThreadQuestion[];
+}) {
+  const { inline } = props;
+  if (!inline || props.questions.length === 0) return null;
+  return (
+    <View className="my-2">
+      <QuestionBlock inline={inline} blockId={props.blockId} questions={props.questions} />
+    </View>
+  );
+}
+
 function QuestionBlock(props: {
   readonly inline: InlineRepliesValue;
   readonly blockId: string;

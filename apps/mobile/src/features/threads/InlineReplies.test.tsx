@@ -225,8 +225,7 @@ it("reacts to paragraphs from the visible React button, one reaction each, remov
     </>,
   );
   screen.press("React to a paragraph");
-  screen.press("👍 on: First paragraph of the plan.");
-  screen.press("👎 on: First paragraph of the plan.");
+  screen.press("👎 Disagree on: First paragraph of the plan.");
   screen.press("Why? on: Third.");
   expect(
     getInlineReplyDraft(THREAD).reactions.map((entry) => [entry.paragraphIndex, entry.kind]),
@@ -247,7 +246,7 @@ it("reacts to paragraphs from the visible React button, one reaction each, remov
   // Done closes the picker; the pending reactions stay as chips you can tap away.
   screen.press("Done reacting");
   expect(screen.container.textContent).toContain("💬 Pick the second option");
-  screen.press("Remove reaction 👎 on: First paragraph of the plan.");
+  screen.press("Remove reaction 👎 Disagree on: First paragraph of the plan.");
   expect(getInlineReplyDraft(THREAD).reactions.map((entry) => entry.kind)).toEqual([
     "why",
     "comment",

@@ -4116,7 +4116,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/TimelineAssistantRows.tsx",
-      "blob": "83a4bdaf284c88ec41c4050d9bdcafac8349ba8e",
+      "blob": "62f6d560aee74ced3c7ad114e43ae25140a8e437",
       "reason": "/new: the handoff brief folds into one line while it streams and once it is done",
       "edits": [
         {
@@ -4182,7 +4182,7 @@
     },
     {
       "upstream": "apps/mobile/src/features/threads/ThreadFeed.tsx",
-      "blob": "0f4a0106675b4bba4ec43582adf9a8db4312bc39",
+      "blob": "eb410aad5652bf9f2d0c17cd7ebd2a40b6f9c5c7",
       "reason": "The mobile divider names a session started from a thread summary; thinking-effort: \"auto · level\" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard); use native streaming Markdown only for the unfinished fragment and show compact previews without formatting markers",
       "edits": [
         {
@@ -4210,8 +4210,8 @@
           "after": "const AssistantMarkdownContent = memo(function AssistantMarkdownContent(props: {\n  readonly streaming?: boolean;"
         },
         {
-          "before": "            markdown={renderedText}",
-          "after": "            markdown={renderedText}\n              streaming={message.streaming}"
+          "before": "                  markdown={run.markdown}",
+          "after": "                  markdown={run.markdown}\n                  streaming={message.streaming}"
         },
         {
           "before": "        markdown={liveMarkdown}",

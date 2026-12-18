@@ -3,7 +3,10 @@ import { CollapsibleUserMessageBody } from "./CollapsibleUserMessageBody";
 import { msg, T, useGT, useLocale, useMessages } from "gt-react-native";
 import { m } from "../../i18n/messages";
 import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
-import type { AnchoredQuestions } from "@t3tools/client-runtime/inline-replies";
+import {
+  placeQuestionsInMessage,
+  type AnchoredQuestions,
+} from "@t3tools/client-runtime/inline-replies";
 import { toServerClock } from "@t3tools/client-runtime/clock";
 import { formatDuration } from "@t3tools/shared/orchestrationTimingCopy";
 import { Sheet } from "../../components/ui/Sheet";
@@ -131,21 +134,22 @@ import { useNativeWorkspaceColumnsSupported } from "../../native/NativeWorkspace
 import { useDeviceType } from "../../native/native-layout-metrics";
 import { isDuoDevice } from "../../lib/device-type";
 import {
+  type ComponentPropsWithRef,
+  type Dispatch,
+  Fragment,
   memo,
+  type ReactNode,
+  type RefObject,
+  type SetStateAction,
   useCallback,
   useEffect,
   useEffectEvent,
+  useId,
   useLayoutEffect,
   useMemo,
   useRef,
   useState,
   useSyncExternalStore,
-  useId,
-  type ComponentPropsWithRef,
-  type Dispatch,
-  type ReactNode,
-  type RefObject,
-  type SetStateAction,
 } from "react";
 import {
   Image,
@@ -350,6 +354,7 @@ import { useMessageTimeFormatter } from "./useMessageTimeFormatter";
 import {
   AssistantInlineReplies,
   AssistantReactionPicker,
+  InlineQuestionGroup,
   InlineReactButton,
   TrailingInlineQuestions,
   useAnchoredFeedQuestions,
@@ -2707,6 +2712,13 @@ function renderFeedEntry(
     }
 
     const enterAnimated = isFreshTimestamp(message.createdAt);
+    const messageQuestions = props.anchoredQuestions?.byMessageId.get(message.id);
+    // Each question sits right under the paragraph it's about; while the reply is still being
+    // written, its questions wait at the end.
+    const questionRuns =
+      messageQuestions?.length && !message.streaming && renderedText.trim().length > 0
+        ? placeQuestionsInMessage(renderedText, messageQuestions)
+        : null;
     return (
       <Animated.View
         className={cn(
@@ -2717,22 +2729,31 @@ function renderFeedEntry(
         )}
         {...(enterAnimated ? { entering: FadeIn.duration(220) } : {})}
       >
-        {renderedText.trim().length > 0 ? (
-          <MarkdownImageAvailableWidthContext value={props.markdownContentWidth}>
-            <AssistantMarkdownContent
-              markdown={renderedText}
-              environmentId={props.environmentId}
-              citationSource={{ threadId: props.threadId, messageId: message.id }}
-              onCiteAssistantText={props.onCiteAssistantText}
-              markdownStyles={styles}
-              linkHandlers={props.markdownLinkHandlers}
-              reply={message.projectedItem}
-              onUseArtifactTemplate={props.onUseArtifactTemplate}
-              renderImage={props.renderMarkdownImage}
-              skills={props.skills}
+        {(questionRuns ?? [{ markdown: renderedText, questions: [] }]).map((run) => (
+          <Fragment key={run.questions[0]?.id ?? "rest"}>
+            {run.markdown.trim().length > 0 ? (
+              <MarkdownImageAvailableWidthContext value={props.markdownContentWidth}>
+                <AssistantMarkdownContent
+                  markdown={run.markdown}
+                  environmentId={props.environmentId}
+                  citationSource={{ threadId: props.threadId, messageId: message.id }}
+                  onCiteAssistantText={props.onCiteAssistantText}
+                  markdownStyles={styles}
+                  linkHandlers={props.markdownLinkHandlers}
+                  reply={message.projectedItem}
+                  onUseArtifactTemplate={props.onUseArtifactTemplate}
+                  renderImage={props.renderMarkdownImage}
+                  skills={props.skills}
+                />
+              </MarkdownImageAvailableWidthContext>
+            ) : null}
+            <InlineQuestionGroup
+              inline={props.inlineReplies}
+              blockId={`${message.id}:${run.questions[0]?.id ?? "rest"}`}
+              questions={run.questions}
             />
-          </MarkdownImageAvailableWidthContext>
-        ) : null}
+          </Fragment>
+        ))}
         <MessageAttachmentList
           attachments={attachments}
           environmentId={props.environmentId}
@@ -2742,7 +2763,7 @@ function renderFeedEntry(
         <AssistantInlineReplies
           inline={props.inlineReplies}
           messageId={message.id}
-          questions={props.anchoredQuestions?.byMessageId.get(message.id)}
+          questions={questionRuns ? undefined : messageQuestions}
         />
         {showAssistantMeta ? (
           <View className="mt-1 flex-row items-center gap-1">
