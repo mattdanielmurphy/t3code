@@ -1358,7 +1358,7 @@ Selected assistant text offers a light Comment affordance. Clicking it or typing
 
 ## Question answers type like the composer
 
-The free-text answer under each agent question uses the thread composer's editor. It offers the same inline predictions and typing fixes, pairs quotes, keeps dictation, opens the same @ file and $ skill menus (no / commands, since an answer is only text), and grows from one line to about ten before scrolling. Enter sends the reply like the composer and Shift+Enter adds a line. A picture pasted into an answer joins the reply as an attachment, because an answer holds only text. On iPhone the answer uses the composer's native editor the same way: predictions (tap to accept, Tab on a hardware keyboard), pairing, typing fixes, italics and Markdown, with Slub dictation beside it. It grows to four lines, like the composer, then scrolls; a touch keyboard's Return adds a line and a hardware Return sends the answers.
+The free-text answer under each agent question uses the thread composer's editor. It offers the same inline predictions and typing fixes, pairs quotes, keeps dictation, opens the same @ file and $ skill menus, plus a / menu of the thread provider's own commands that only writes the command's name (it never runs, since an answer is only text; the composer's own commands like /model and /clear are left out), and grows from one line to about ten before scrolling. Enter sends the reply like the composer and Shift+Enter adds a line. A picture pasted into an answer joins the reply as an attachment, because an answer holds only text. On iPhone the answer uses the composer's native editor the same way: predictions (tap to accept, Tab on a hardware keyboard), pairing, typing fixes, italics and Markdown, with Slub dictation beside it. It grows to four lines, like the composer, then scrolls; a touch keyboard's Return adds a line and a hardware Return sends the answers.
 
 - **ID:** `question-answer-composer`
 - **Overlaps upstream:** Desktop, web and iPhone question cards
@@ -1374,6 +1374,7 @@ The free-text answer under each agent question uses the thread composer's editor
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerCommandMenu.tsx`: `ComposerCommandMenu`, `composerSuggestionOptionId`, `ComposerCommandItem`
   - `apps/web/src/components/chat/composerMenuHighlight.ts`: `resolveComposerMenuActiveItemId`
+  - `apps/web/src/components/chat/composerSlashCommandSearch.ts`: `searchSlashCommandItems`
   - `apps/web/src/components/chat/useComposerTriggerState.ts`: `useComposerTriggerState`
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: `ComposerPromptEditorTiptap`, `ComposerPromptEditorHandle`
   - `apps/web/src/composer-logic.ts`: `collapseExpandedComposerCursor`, `composerRequiresModifier`, `replaceTextRange`, `detectComposerTrigger`, `extendReplacementRangeForTrailingSpace`, `isPathSuggestionCurrent`
@@ -1392,9 +1393,10 @@ The free-text answer under each agent question uses the thread composer's editor
   - `apps/web/src/speech/useTextFieldSpeech.tsx`: `TextFieldSpeechControls`
   - `apps/web/src/state/queries.ts`: `useComposerPathSearch`
   - `apps/web/src/state/server.ts`: `primaryServerKeybindingsAtom`
-  - `packages/contracts/src/index.ts`: `EnvironmentId`, `ProjectId`, `ProviderDriverKind`, `ServerProviderSkill`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`, `ProjectId`, `ProviderDriverKind`, `ServerProviderSkill`, `ServerProviderSlashCommand`
   - `packages/shared/src/composerTrigger.ts`: `serializeComposerFileLink`
   - `packages/shared/src/inlineSkills.ts`: `formatProviderSkillDisplayName`
+  - `packages/shared/src/usageLimits.ts`: `USAGE_LIMITS_COMMAND`
 - **Keywords the audit matches:** question card, answer field, reply box, autocomplete
 
 ## Submit Design Studio answers from the composer
