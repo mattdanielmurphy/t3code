@@ -14,6 +14,10 @@ Size: medium
 
 Matt: a dedicated, easy, one-hand shortcut (not ⌘⇧4, not double Shift) that takes an area screenshot meant for Slub Code: it lands in the composer right away, ready to send, and the agent says what looks wrong without being asked.
 
+Matt, later: > what I'm doing right now is I paste a screenshot, and then I spend, like, one or two minutes explaining everything. And sometimes you can just intuit it and save me the time. But, obviously, we need to have, like, the confirmation that you really do understand everything I want you to fix.
+
+So a shortcut screenshot arrives as a "what's wrong here?" turn: the agent first replies with its read of the problem as a short numbered list and a "Fix these" approval in the reply box, and fixes nothing until you confirm or add what it missed.
+
 Honest take: strong and cheap. The capture part exists (`stealth_shot.lua` runs `screencapture -i`); what's missing is a way to hand the file to Slub Code's composer (a deep link or IPC call that attaches it to the current thread's draft) and the "bare screenshot = say what's wrong" rule already applies once it arrives. Which thread it lands in (front thread vs. a picker) is the main decision.
 
 Size: small-medium
