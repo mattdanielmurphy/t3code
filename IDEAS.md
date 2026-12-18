@@ -1,5 +1,27 @@
 # Ideas
 
+## Hootie routes every request (2026-12-17)
+
+Matt: Hootie (the ChatGPT Dot) becomes the coordinator for all projects. Every request goes to Hootie first under the hood, including messages typed straight into a thread. Hootie decides: start a new thread, hand the request to an existing one, or file it away if now isn't the time. It also picks the model and thinking level, and what to hold back or split off. It follows strict routing rules, never does the work itself, and always acts through Slub Code threads. His answers: the Dot itself routes every message, with a fallback when ChatGPT is unavailable. Direct messages get a setting; by default Hootie may adjust the model but asks before splitting text off.
+
+Honest take: strong as a single front door, and it absorbs today's Claude coordinators. The real risks are a remote ChatGPT call in front of every send and the Mac bridge, which still waits on Matt to confirm the OpenAI organization for its tunnel. The fallback has to be good enough to use every day. Design underway: [Hootie routes every request: design](t3-thread://v2/d682971c-b70f-4199-b034-62aa67ffab4f/thread:delegated-task:command%3Amcp%3A0557c499-1ec3-4358-8e13-058c89b52a26%3Adelegate-task%3A3ee4a601-4186-4c78-8f31-f185bc7dbe0a) → `docs/hootie-router.md`.
+
+Size: large
+
+## #tag chip: open in a new thread now (2026-12-17)
+
+Matt: clicking a #project chip offers "open this in a new thread right now". The default moves the chip's block out of the current draft and leaves nothing behind. The other option keeps a copy for the current thread. The new thread opens with the block as an unsent draft, so he keeps typing there, and the rest of the draft travels along as context. What Send does with #tag blocks today stays unchanged.
+
+Honest take: strong and small. It catches the moment a side thought outgrows the message. The design question is showing the carried context without cluttering the draft. Brief queued in `tmp/briefs/chip-open-now.md`; the Mac's agent cap (memory) blocked the first start.
+
+Size: small-medium
+
+## Acronyms the composer italicized
+
+The composer turns an ALL-CAPS word into lowercase italics unless it's in `protectedWords` (`apps/slub/composerProse.ts`). Add each miss here with the date, or add it to the list and the test directly when working in slub-code.
+
+- 2026-12-17 · HDMI → _hdmi_. Fixed in 5d75891acf, along with about 300 other acronyms in the prediction vocabulary.
+
 ## Check the first real install keeps one rollback copy (queued 2026-12-17)
 
 Left over from the Trash fix (commit 641575c10d): switch-over.sh now keeps the replaced app in `~/.slub/rollback` and deletes older copies, but only the test fixtures have run it. The pending update is the first real install. After it, check `~/.slub/rollback` holds exactly one app, `~/.slub/self-update/last-previous-app` points at it, and nothing new is in the Trash. Also check that the main checkout's next `bun run package` deletes its stale `release/1796998223337`.
