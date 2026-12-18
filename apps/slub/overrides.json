@@ -2840,15 +2840,15 @@
       "edits": [
         {
           "before": "import * as DesktopWindow from \"./DesktopWindow.ts\";",
-          "after": "import * as DesktopWindow from \"./DesktopWindow.ts\";\nimport { sendToTestFlightFromMenu, updateNowFromMenu } from \"../../../slub/rebuildMenu.ts\";"
+          "after": "import * as DesktopWindow from \"./DesktopWindow.ts\";\nimport { canPublishBuilds, sendToTestFlightFromMenu, shareMacBuildFromMenu, updateNowFromMenu } from \"../../../slub/rebuildMenu.ts\";"
         },
         {
           "before": "            click: checkForUpdatesClick,\n          },\n          { type: \"separator\" },",
           "after": "            click: checkForUpdatesClick,\n          },\n          {\n            label: \"Update Slub Code Now\",\n            click: () => runMenuEffect(\"update-slub-now\", Effect.gen(function* () {\n              const dialog = yield* ElectronDialog.ElectronDialog;\n              yield* updateNowFromMenu(dialog);\n            })),\n          },\n          { type: \"separator\" },"
         },
         {
-          "before": "import { sendToTestFlightFromMenu, updateNowFromMenu } from \"../../../slub/rebuildMenu.ts\";",
-          "after": "import { sendToTestFlightFromMenu, updateNowFromMenu } from \"../../../slub/rebuildMenu.ts\";\nimport { CHATGPT_VOICE_ACTION } from \"../../../slub/chatGptVoiceConfig.ts\";"
+          "before": "import { canPublishBuilds, sendToTestFlightFromMenu, shareMacBuildFromMenu, updateNowFromMenu } from \"../../../slub/rebuildMenu.ts\";",
+          "after": "import { canPublishBuilds, sendToTestFlightFromMenu, shareMacBuildFromMenu, updateNowFromMenu } from \"../../../slub/rebuildMenu.ts\";\nimport { CHATGPT_VOICE_ACTION } from \"../../../slub/chatGptVoiceConfig.ts\";"
         },
         {
           "before": "          { role: \"services\", label:",
@@ -2868,7 +2868,7 @@
         },
         {
           "before": "              yield* updateNowFromMenu(dialog);\n            })),\n          },\n",
-          "after": "              yield* updateNowFromMenu(dialog);\n            })),\n          },\n          {\n            label: \"Open Alpha Window\",\n            click: () => requestAlphaWindow(true),\n          },\n          {\n            label: \"Send iPhone Build to TestFlight…\",\n            click: () => runMenuEffect(\"send-to-testflight\", Effect.gen(function* () {\n              const dialog = yield* ElectronDialog.ElectronDialog;\n              yield* sendToTestFlightFromMenu(dialog);\n            })),\n          },\n"
+          "after": "              yield* updateNowFromMenu(dialog);\n            })),\n          },\n          {\n            label: \"Open Alpha Window\",\n            click: () => requestAlphaWindow(true),\n          },\n          {\n            label: \"Send Mac Build to Tyler…\",\n            visible: canPublishBuilds(),\n            click: () => runMenuEffect(\"share-mac-build\", Effect.gen(function* () {\n              const dialog = yield* ElectronDialog.ElectronDialog;\n              yield* shareMacBuildFromMenu(dialog);\n            })),\n          },\n          {\n            label: \"Send iPhone Build to TestFlight…\",\n            visible: canPublishBuilds(),\n            click: () => runMenuEffect(\"send-to-testflight\", Effect.gen(function* () {\n              const dialog = yield* ElectronDialog.ElectronDialog;\n              yield* sendToTestFlightFromMenu(dialog);\n            })),\n          },\n"
         },
         {
           "before": "import * as DesktopWindow from \"./DesktopWindow.ts\";",

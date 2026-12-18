@@ -51,6 +51,7 @@ export const TOOLING = [
   "scripts/typecheck.ts",
   "scripts/upgrade.ts",
   "scripts/update.sh",
+  "scripts/share-mac.sh",
   "vite.config.ts",
   "vite.browser.config.ts",
 ];

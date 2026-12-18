@@ -435,12 +435,16 @@ need the credentialed checks in [MOBILE_AND_RELAY.md](MOBILE_AND_RELAY.md).
 
 ## Install and stay updated (no build)
 
-Anyone can install the newest release and get a daily update check with one line:
+Anyone can install the newest release and get an hourly update check with one line:
 
 ```sh
 curl -fsSL https://raw.githubusercontent.com/mattdanielmurphy/t3code/slub/apps/slub/scripts/update.sh | zsh -s -- --setup
 ```
 
-It installs `~/.slub/bin/slub-update`. The 5:00 check installs a new release only while Slub Code
-is closed; otherwise it posts a notification. Run `~/.slub/bin/slub-update` to update now (it quits,
-replaces and reopens the app). Releases are tagged `slub-code-*` on the fork.
+It installs `~/.slub/bin/slub-update`. The hourly check first refreshes that script from GitHub,
+then installs a new release while Slub Code is closed, or while it is open but idle (no agent
+running, and either 10 minutes without input or another app in front); it reopens it in the menu
+bar. Otherwise it notifies once per release. **Slub Code › Update Slub Code Now** (or
+`~/.slub/bin/slub-update`) updates at once: it quits, replaces and reopens the app. Releases are
+tagged `slub-code-*` on the fork; the owner publishes one with **Send Mac Build to Tyler…** in the
+app menu (`apps/slub/scripts/share-mac.sh`).

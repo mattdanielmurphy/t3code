@@ -2024,4 +2024,4 @@ Question answers, selection comments, paragraph comments and Design Studio comme
 ## Tooling (not features)
 
 These files build, test, package or audit the fork and change no app behaviour:
-`scripts/audit.ts`, `scripts/build.ts`, `scripts/checkOverlayEdits.ts`, `scripts/features.ts`, `scripts/overlay.ts`, `scripts/package.ts`, `scripts/paths.ts`, `scripts/release.ts`, `scripts/releaseIdentity.ts`, `assets/entitlements.mac.plist`, `scripts/icon.ts`, `scripts/smoke-entry.cjs`, `scripts/smoke.ts`, `scripts/smokeEnvironment.ts`, `scripts/start.ts`, `scripts/typecheck.ts`, `scripts/upgrade.ts`, `scripts/update.sh`, `vite.config.ts`, `vite.browser.config.ts`.
+`scripts/audit.ts`, `scripts/build.ts`, `scripts/checkOverlayEdits.ts`, `scripts/features.ts`, `scripts/overlay.ts`, `scripts/package.ts`, `scripts/paths.ts`, `scripts/release.ts`, `scripts/releaseIdentity.ts`, `assets/entitlements.mac.plist`, `scripts/icon.ts`, `scripts/smoke-entry.cjs`, `scripts/smoke.ts`, `scripts/smokeEnvironment.ts`, `scripts/start.ts`, `scripts/typecheck.ts`, `scripts/upgrade.ts`, `scripts/update.sh`, `scripts/share-mac.sh`, `vite.config.ts`, `vite.browser.config.ts`.

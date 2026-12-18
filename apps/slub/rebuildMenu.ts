@@ -51,12 +51,37 @@ function launchDetached(command: string, args: string[]) {
   });
 }
 
+/** Release installer on Macs without a checkout (scripts/update.sh --setup). */
+const releaseUpdater = NodePath.join(NodeOS.homedir(), ".slub/bin/slub-update");
+
+/** Owner-only menu items (TestFlight, Send Mac Build) need the checkout's build scripts. */
+export function canPublishBuilds() {
+  return NodeFS.existsSync(NodePath.join(slubRepo(dataDir()), "apps/slub/scripts/share-mac.sh"));
+}
+
 /** Installs the newest prebuilt update as soon as it exists; the updater builds it first if needed. */
 export const updateNowFromMenu = Effect.fn("slub.updateNowFromMenu")(function* (
   dialog: Pick<ElectronDialog["Service"], "showMessageBox">,
 ) {
   const home = dataDir();
   const script = updateScript(home);
+  if (!NodeFS.existsSync(script) && NodeFS.existsSync(releaseUpdater)) {
+    // No checkout here: install the newest published release (quits, replaces, reopens).
+    yield* Effect.tryPromise({
+      try: () => launchDetached("/bin/zsh", [releaseUpdater]),
+      catch: (cause) => ({ _tag: "UpdateLaunchError" as const, cause }),
+    }).pipe(
+      Effect.catch(() =>
+        dialog.showMessageBox({
+          type: "error",
+          message: "Could not start the update",
+          detail: `Check ${releaseUpdater} and ${NodePath.join(home, "update.log")}.`,
+          buttons: ["OK"],
+        }),
+      ),
+    );
+    return;
+  }
   if (!NodeFS.existsSync(script)) {
     yield* dialog.showMessageBox({
       type: "error",
@@ -122,6 +147,54 @@ export const sendToTestFlightFromMenu = Effect.fn("slub.sendToTestFlightFromMenu
       dialog.showMessageBox({
         type: "error",
         message: "Could not start the TestFlight upload",
+        detail: `Check ${script} and ${log}.`,
+        buttons: ["OK"],
+      }),
+    ),
+  );
+}, Effect.asVoid);
+
+/**
+ * Builds the slub branch as a notarized Mac app and publishes it as a GitHub release, which Tyler's
+ * hourly updater installs. Runs in the background; a notification says when it is published.
+ */
+export const shareMacBuildFromMenu = Effect.fn("slub.shareMacBuildFromMenu")(function* (
+  dialog: Pick<ElectronDialog["Service"], "showMessageBox">,
+) {
+  const home = dataDir();
+  const repo = slubRepo(home);
+  const script = NodePath.join(repo, "apps/slub/scripts/share-mac.sh");
+  const log = NodePath.join(home, "share-mac.log");
+  if (!NodeFS.existsSync(script)) {
+    yield* dialog.showMessageBox({
+      type: "error",
+      message: "Send Mac Build script not found",
+      detail: script,
+      buttons: ["OK"],
+    });
+    return;
+  }
+  const choice = yield* dialog.showMessageBox({
+    type: "question",
+    message: "Send the current Mac build to Tyler?",
+    detail:
+      "Builds the latest commit on the slub branch, notarizes it with Apple and publishes it as a " +
+      "Slub Code release. It runs in the background for about 15 minutes; a notification says when " +
+      "it is published. Tyler's Mac installs it within the hour, once Slub Code is idle there." +
+      `\n\nLog: ${log}`,
+    buttons: ["Send to Tyler", "Cancel"],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (choice.response !== 0) return;
+  yield* Effect.tryPromise({
+    try: () => launchDetached("/bin/zsh", [script, "--home", home]),
+    catch: (cause) => ({ _tag: "ShareMacLaunchError" as const, cause }),
+  }).pipe(
+    Effect.catch(() =>
+      dialog.showMessageBox({
+        type: "error",
+        message: "Could not start the Mac build",
         detail: `Check ${script} and ${log}.`,
         buttons: ["OK"],
       }),
