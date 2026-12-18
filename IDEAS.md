@@ -8,7 +8,9 @@ Honest take: low risk, a look-and-confirm. The fixture covers the same commands;
 
 Size: small
 
-## Turn on Slub's built-in worktree cleanup (queued 2026-12-17, waiting on Matt)
+## Turn on Slub's built-in worktree cleanup (queued 2026-12-17, closed 2026-12-17)
+
+Closed: Matt chose to delete now and turn it on. 96 settled, fully-pushed worktrees were removed (free space 148 → 243 GB), Settings → Storage cleanup is on (settled 2 days, PR merged, thread deleted; uncommitted changes keep a worktree), and fast cloned worktree checkouts are on.
 
 ~/.slub/worktrees holds 112 worktrees, about 290 GB by du (APFS clones may overcount). 98 have a settled thread and are merged or pushed (about 221 GB). Slub's Settings → Storage already has worktree cleanup, which is off. Proposed rules: remove after a thread has been settled for 2 days, when its pull request is merged, or when the thread is deleted; keep any worktree with uncommitted changes. 5 settled branches have unpushed commits (28 GB: prebuild-self-updates, fast-mode-effort-picker, add-alpha-window-lane, preserve-delegated-results, icloud-device-pairing); push them first if they should go.
 
