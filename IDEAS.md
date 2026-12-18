@@ -1,5 +1,13 @@
 # Ideas
 
+## Feedback box speech goes through Slub Dictation too (queued 2026-12-17)
+
+Leftover from Slub Dictation step 2: the Feedback box's `/api/stt` still sends audio straight to Groq with Slub Code's own Groq key. Point it at the relay's `/v1/transcribe` (same token, same `slubDictationUrl` helper) so every voice path uses one component. Also still unchecked: dictating into the real microphone after the update installs.
+
+Honest take: small and worth it; it's the last speech path that skips the relay. The Groq key stays either way for the classifiers.
+
+Size: small
+
 ## From thread: Optimize Lag on M5 Pro (queued 2026-12-03)
 
 Matt: > From thread: Optimize Lag on M5 Pro
