@@ -3,7 +3,7 @@ import { closeHistory, isHistoryTransaction } from "@tiptap/pm/history";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { sentenceEngine, sentenceRequests } from "./sentenceCompletion";
-import { insideCode, proseEdit, proseWord, spellingWord } from "./composerProse";
+import { insideCode, proseEdit, proseWord, sentenceStart, spellingWord } from "./composerProse";
 import { inlinePrediction, sentWord } from "./inlinePrediction";
 import "./overrides/inlinePrediction.css";
 
@@ -81,7 +81,32 @@ export function predictionExtension(history: () => string | undefined) {
       // paste, Undo or switching drafts must not rewrite the preceding text.
       let typedEnd = -1;
       let spelling: { word: string; result?: string; pending: Promise<string> } | undefined;
-      let revert: { start: number; original: string; word: string; boundary: string } | undefined;
+      type Correction = {
+        start: number;
+        original: string;
+        word: string;
+        boundary: string;
+        emphasis?: { text: string; standalone: boolean };
+      };
+      let revert: Correction | undefined;
+
+      // Only extend the emphasis we just created. A second mark can turn
+      // a sentence question ("today?") into an emphatic reaction ("what?!").
+      function emphasize(view: EditorView, correction: Correction, boundary: string) {
+        const { start, emphasis } = correction;
+        if (!emphasis) return false;
+        const inside = /^[!?]+$/.test(boundary) && (boundary !== "?" || emphasis.standalone);
+        const text = emphasis.text + (inside ? boundary : "");
+        const { state } = view;
+        const italic = state.schema.marks.italic;
+        const replacement = (italic ? text : "*" + text + "*") + (inside ? "" : boundary);
+        const tr = closeHistory(state.tr).insertText(replacement, start, state.selection.from);
+        if (italic) tr.addMark(start, start + text.length, italic.create()).setStoredMarks([]);
+        view.dispatch(tr.scrollIntoView());
+        revert = { ...correction, boundary };
+        return true;
+      }
+
       function checkSpelling(view: EditorView, line: string) {
         const engine = view.dom.ownerDocument.defaultView?.slubSentence;
         const word = engine?.correct && spellingWord(line);
@@ -184,13 +209,27 @@ export function predictionExtension(history: () => string | undefined) {
             revert = { start, original: word + period, word: lookup.word, boundary };
           });
         }
-        const italic = edit?.emphasis && state.schema.marks.italic;
-        const replacement =
-          edit?.emphasis && !italic ? "*" + edit.text + "*" : (edit?.text ?? word);
-        const tr = closeHistory(state.tr).insertText(replacement + period + boundary, start, from);
-        if (italic)
-          tr.addMark(start, start + replacement.length, italic.create()).setStoredMarks([]);
         typedEnd = -1;
+        if (edit?.emphasis)
+          return emphasize(
+            view,
+            {
+              start,
+              original: word + period,
+              word: word.toLowerCase(),
+              boundary,
+              emphasis: {
+                text: edit.text,
+                standalone: sentenceStart(source.slice(0, -word.length)),
+              },
+            },
+            period + boundary,
+          );
+        const tr = closeHistory(state.tr).insertText(
+          (edit?.text ?? word) + period + boundary,
+          start,
+          from,
+        );
         view.dispatch(tr.scrollIntoView());
         if (edit) revert = { start, original: word + period, word: word.toLowerCase(), boundary };
         return true;
@@ -349,6 +388,18 @@ export function predictionExtension(history: () => string | undefined) {
                   event.cancelable &&
                   !event.defaultPrevented &&
                   view.state.selection.empty;
+                if (
+                  direct &&
+                  ch &&
+                  /^[!?]$/.test(ch) &&
+                  revert?.emphasis &&
+                  /^[!?]+$/.test(revert.boundary) &&
+                  view.editable &&
+                  history() !== undefined
+                ) {
+                  event.preventDefault();
+                  return emphasize(view, revert, revert.boundary + ch);
+                }
                 if (direct && ch && revert?.boundary === "." && /^[a-z0-9_-]$/i.test(ch)) {
                   event.preventDefault();
                   view.dispatch(
@@ -384,6 +435,8 @@ export function predictionExtension(history: () => string | undefined) {
                   view.editable
                 ) {
                   event.preventDefault();
+                  if (revert.emphasis && /^[!?]{2,}$/.test(revert.boundary))
+                    return emphasize(view, revert, revert.boundary.slice(0, -1));
                   rejected.add(revert.word);
                   view.dispatch(
                     closeHistory(view.state.tr).insertText(

@@ -17,12 +17,36 @@ class SlubPairingTextView: UITextView {
 
   private static let word = try! NSRegularExpression(pattern: #"(?:^|[\s("“])([A-Za-z]+(?:['’][A-Za-z]+)?)$"#)
   private static let technical = try! NSRegularExpression(pattern: #"^\s*(?:[/#>$@]|(?:git|bun|cd|echo|curl|sudo|const|var|func|import|export|def|return|pip|ls|mkdir|ssh|python|python3|docker|node|xcodebuild)(?:\s|$))"#)
-  private static let sentence = try! NSRegularExpression(pattern: #"(?:^|[.!?]["'’”)]*)[\s("“]*$"#)
+  private static let sentence = try! NSRegularExpression(pattern: #"(?:^|[.!?]["'’”)*]*)[\s("“]*$"#)
   private var proseEnabled = false
   private var typedEnd: Int?
   private static let checker = UITextChecker()
   private static var rejected = Set<String>()
-  private var correction: (start: Int, original: String, inserted: String)?
+  private struct Correction {
+    let start: Int
+    let original: String
+    let replacement: String
+    let emphasis: Bool
+    let standalone: Bool
+    var boundary: String
+
+    var emphaticMarks: Bool {
+      emphasis && !boundary.isEmpty && boundary.allSatisfy { $0 == "?" || $0 == "!" }
+    }
+    var inserted: String {
+      guard emphasis else { return replacement + boundary }
+      if emphaticMarks && (standalone || boundary != "?") { return "*\(replacement)\(boundary)*" }
+      return "*\(replacement)*" + boundary
+    }
+  }
+  private var correction: Correction?
+
+  private func applyCorrection(_ edit: Correction) {
+    typedEnd = nil
+    selectedRange = NSRange(location: edit.start, length: textStorage.length - edit.start)
+    super.insertText(edit.inserted)
+    correction = edit
+  }
   var literalWord: String?
 
   private func spelling(_ word: String) -> String? {
@@ -78,11 +102,8 @@ class SlubPairingTextView: UITextView {
       replacement = replacement.prefix(1).uppercased() + replacement.dropFirst()
     }
     guard emphasis || replacement != word else { return false }
-    typedEnd = nil
-    selectedRange = NSRange(location: range.location, length: end - range.location)
-    let inserted = (emphasis ? "*\(replacement)*" : replacement) + period + boundary
-    super.insertText(inserted)
-    correction = (range.location, word + period, inserted)
+    applyCorrection(Correction(start: range.location, original: word + period, replacement: replacement,
+                               emphasis: emphasis, standalone: start, boundary: period + boundary))
     return true
   }
 
@@ -99,13 +120,19 @@ class SlubPairingTextView: UITextView {
     let last = correction
     correction = nil
     let direct = proseEnabled && canPair && selectedRange.length == 0 && text.utf16.count == 1
-    // A letter after a period makes this a file name or domain.
-    if direct, let last, last.inserted.hasSuffix("."), text.range(of: "^[A-Za-z0-9_-]$", options: .regularExpression) != nil,
-       selectedRange.location == textStorage.length, textStorage.length == last.start + last.inserted.utf16.count,
-       textStorage.string.hasSuffix(last.inserted) {
-      selectedRange = NSRange(location: last.start, length: textStorage.length - last.start)
-      super.insertText(last.original + "." + text)
-      return
+    if direct, var last, selectedRange.location == textStorage.length,
+       textStorage.length == last.start + last.inserted.utf16.count, textStorage.string.hasSuffix(last.inserted) {
+      if last.emphaticMarks && (text == "?" || text == "!") {
+        last.boundary += text
+        applyCorrection(last)
+        return
+      }
+      // A letter after a period makes this a file name or domain.
+      if last.boundary == ".", text.range(of: "^[A-Za-z0-9_-]$", options: .regularExpression) != nil {
+        selectedRange = NSRange(location: last.start, length: textStorage.length - last.start)
+        super.insertText(last.original + "." + text)
+        return
+      }
     }
     if direct && " .,!?;:\n".contains(text) && finishWord(text) { return }
     let continuesWord = text.first?.isLetter == true || (text == "." && typedEnd == selectedRange.location)
@@ -157,8 +184,13 @@ class SlubPairingTextView: UITextView {
     let offset = selectedRange.location
     let last = correction
     correction = nil
-    if let last, canPair, selectedRange.length == 0, offset == textStorage.length,
+    if var last, canPair, selectedRange.length == 0, offset == textStorage.length,
        offset == last.start + last.inserted.utf16.count, textStorage.string.hasSuffix(last.inserted) {
+      if last.emphaticMarks && last.boundary.count > 1 {
+        last.boundary.removeLast()
+        applyCorrection(last)
+        return
+      }
       Self.rejected.insert(last.original.trimmingCharacters(in: .punctuationCharacters).lowercased())
       selectedRange = NSRange(location: last.start, length: offset - last.start)
       super.insertText(last.original)

@@ -214,7 +214,14 @@ Tab accepts the next word, including trailing punctuation and space. Shift-Tab,
 Option-Tab or a tap takes the whole suggestion. Escape dismisses it. Mac and
 iPhone check spelling locally as you finish each word. Backspace immediately
 restores your spelling and skips that correction for the session. A letter
-after a period restores the original file name. The composer uses the
+after a period restores the original file name.
+
+When all caps turn into italics, an exclamation point or repeated question
+and exclamation marks go inside the emphasis. A lone question mark goes
+inside for a one-word reaction like _Really?_ and outside for a question
+like “Did you mean _today_?” Periods and commas stay outside.
+
+The composer uses the
 open thread and can also run a local model. On Apple silicon, run
 `bash apps/slub/scripts/installSentenceModel.sh` once to download the runtime and
 [1.7B model](https://huggingface.co/johnlakness/Qwen3-1.7B-Base-mlx-4Bit). After setup, completion works offline. Existing 0.6B installations work until upgraded.

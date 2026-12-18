@@ -96,6 +96,22 @@ do {
 }
 
 do {
+  let view = makeEditor("")
+  let editor = view.editor as! SlubPairingTextView
+  editor.resetProse(true)
+  for key in "You did WHAT?! SERIOUSLY?! i said TODAY, not tomorrow. Did you mean TODAY? REALLY? Go NOW!! API?!" {
+    editor.insertText(String(key))
+  }
+  let expected = "You did *what?!* *Seriously?!* I said *today*, not tomorrow. Did you mean *today*? *Really?* Go *now!!* API?!"
+  check(view.readState()["value"] as? String == expected, "Emphatic punctuation: \(view.text)")
+  for key in "\nDid you mean TODAY?!" { editor.insertText(String(key)) }
+  editor.deleteBackward()
+  check(view.text.hasSuffix("Did you mean *today*?"), "Failed to restore sentence question: \(view.text)")
+  editor.deleteBackward()
+  check(view.text.hasSuffix("Did you mean TODAY"), "Failed to undo emphasis: \(view.text)")
+}
+
+do {
   for (draft, expected) in [("This is REALLY", "This is *really*"), ("This is REALLY.", "This is *really*."),
                             ("i dont", "I don't"), ("An absoltute", "An absolute"), ("hello", "Hello")] {
     let view = makeEditor("")

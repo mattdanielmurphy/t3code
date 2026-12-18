@@ -83,8 +83,8 @@ export function spellingWord(line: string) {
   return lower;
 }
 
-function sentenceStart(prefix: string) {
-  return /(?:^|[.!?]["'’”)]*)[\s("“]*$/.test(prefix);
+export function sentenceStart(prefix: string) {
+  return /(?:^|[.!?]["'’”)*]*)[\s("“]*$/.test(prefix);
 }
 
 export function proseEdit(line: string, spelling?: string) {

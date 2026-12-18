@@ -231,6 +231,30 @@ it.each([
     .toBe("That's *really*" + period);
 });
 
+it("includes emphatic punctuation and leaves sentence punctuation outside on send", async () => {
+  const { app, environment } = await openIdleThread("emphatic-punctuation");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard(
+    "You did WHAT?! SERIOUSLY?! i said TODAY, not tomorrow. Did you mean TODAY? REALLY? Go NOW!! API?!{Enter}",
+  );
+  await expect
+    .poll(() => sentMessages()[0]?.text)
+    .toBe(
+      "You did *what?!* *Seriously?!* I said *today*, not tomorrow. Did you mean *today*? *Really?* Go *now!!* API?!",
+    );
+});
+
+it("returns a single question mark to the sentence after Backspace", async () => {
+  const { app, environment } = await openIdleThread("emphatic-backspace");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard("Did you mean TODAY?!{Backspace} NOW!{Backspace}{Enter}");
+  await expect.poll(() => sentMessages()[0]?.text).toBe("Did you mean *today*? NOW");
+});
+
 it("finishes emphasis before a hard break, punctuation and final submission", async () => {
   const { app, environment } = await openIdleThread("final-break");
   await using _app = app;
