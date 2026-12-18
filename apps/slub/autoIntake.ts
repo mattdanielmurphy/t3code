@@ -15,16 +15,27 @@ const initialInstructions = `${intakeOpening}For each separate piece of work, ${
 `;
 const intakeInstructions = `${intakeOpening}Answer quick requests here when they need no project work. Honor any request to queue something for later. If the user is continuing work in an identified project thread, send the follow-up to that thread with t3_thread_send. For each separate piece of new project work, ${launchInstructions}
 
-Honor the user's explicit model and effort choices. For harder project work with no explicit effort, use Extra High when the worker's model supports it. Pin each thread you start with t3_thread_organize using action pin and the returned threadId. Report each launched thread by the link returned by t3_thread_launch and explain any item that still needs attention. Keep this intake thread open while there are unresolved items.
+Honor the user's explicit model and effort choices. For harder project work with no explicit effort, use Extra High when the worker's model supports it. Report each launched thread by the link returned by t3_thread_launch and explain any item that still needs attention. Keep this intake thread open while there are unresolved items.
 
 ## User request
 
 `;
 
+// Older clients stored this copy, which told agents to pin the threads they start. Pins are yours now (2026-12-17).
+const pinningIntakeInstructions = intakeInstructions.replace(
+  "Report each launched thread by the link",
+  "Pin each thread you start with t3_thread_organize using action pin and the returned threadId. Report each launched thread by the link",
+);
+
 /** Never infer routing from user prose or an ordinary Markdown heading. */
 export function autoIntakeUserText(text: string): string {
   if (!text.startsWith(intakeOpening)) return text;
-  for (const prefix of [intakeInstructions, initialInstructions, providerInstructions]) {
+  for (const prefix of [
+    intakeInstructions,
+    pinningIntakeInstructions,
+    initialInstructions,
+    providerInstructions,
+  ]) {
     if (text.startsWith(prefix)) return text.slice(prefix.length);
   }
   return text;

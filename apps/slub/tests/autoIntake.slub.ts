@@ -13,7 +13,8 @@ it("round-trips the routing choice without putting instructions into history", (
   const message = { text, role: "user", context };
   const provider = forAutoIntakeProvider(message);
   expect(provider.text).toContain("Auto intake agent");
-  expect(provider.text).toContain("t3_thread_organize using action pin");
+  expect(provider.text).not.toContain("t3_thread_organize");
+  expect(provider.text).not.toMatch(/\bpin\b/iu);
   expect(provider.text).toContain("Claude.ai chats");
   expect(provider.text.endsWith(text)).toBe(true);
   expect(autoIntakeUserText(provider.text)).toBe(text);
@@ -21,6 +22,21 @@ it("round-trips the routing choice without putting instructions into history", (
   expect(JSON.stringify(message)).not.toContain("intake agent");
   expect(forAutoIntakeProvider({ text })).toEqual({ text });
   expect(autoIntakeContext(`[${TRIAGE_PROMPT_FILE_NAME}](file:///playbook)`)).toBeUndefined();
+});
+
+it("unwraps the older copy that told agents to pin threads", () => {
+  const text = "hello there";
+  const pinning =
+    "You are Slub Code's Auto intake agent." +
+    forAutoIntakeProvider({ text, context: autoIntakeContext(text) })
+      .text.replace(/Keep routing instructions,[\s\S]*?(?=## User request)/u, "")
+      .slice("You are Slub Code's Auto intake agent.".length)
+      .replace(
+        "Report each launched thread by the link returned by t3_thread_launch and explain any item that still needs attention. Keep",
+        "Pin each thread you start with t3_thread_organize using action pin and the returned threadId. Report each launched thread by the link returned by t3_thread_launch and explain any item that still needs attention. Keep",
+      );
+  expect(pinning).toContain("action pin");
+  expect(autoIntakeUserText(pinning)).toBe(text);
 });
 
 it("unwraps only the old generated prefix, preserving headings, quotes and whitespace", () => {
