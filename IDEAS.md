@@ -1,10 +1,10 @@
 # Ideas
 
-## Feedback box speech goes through Slub Dictation too (queued 2026-12-17)
+## Feedback box speech goes through Slub Dictation too (queued 2026-12-17, closed 2026-12-17)
 
-Leftover from Slub Dictation step 2: the Feedback box's `/api/stt` still sends audio straight to Groq with Slub Code's own Groq key. Point it at the relay's `/v1/transcribe` (same token, same `slubDictationUrl` helper) so every voice path uses one component. Also still unchecked: dictating into the real microphone after the update installs.
+Closed: Slub Code's Feedback box has no speech path of its own (no `/api/stt`, no recorder; its text box uses normal dictation, which already goes through Slub Dictation). The `/api/stt` that called Groq directly was Mattinee's Feedback box; it moved to Slub Dictation in mattinee e0c39be. Still unchecked: dictating into the real microphone after the update installs.
 
-Honest take: small and worth it; it's the last speech path that skips the relay. The Groq key stays either way for the classifiers.
+Left over: the server's old cloud speech engines (Groq, OpenAI, xAI, OpenRouter in `CloudSpeech.ts` and the Groq override) are still in the code but no longer offered or used as fallbacks. Removing them is a separate clean-up.
 
 Size: small
 
