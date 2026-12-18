@@ -4,18 +4,29 @@ import {
   type ThreadQuestionAnswer,
 } from "@t3tools/contracts";
 
+const withoutRun = ({ askedInRunId: _run, ...question }: ThreadQuestion) => question;
+
+/**
+ * Adds questions to the open set. `askedInRunId` is the server's own stamp of the asking run;
+ * an agent-supplied value is replaced, and a retried question keeps the run that first asked it.
+ */
 export function addThreadQuestions(
   open: readonly ThreadQuestion[],
   questions: readonly ThreadQuestion[],
+  askedInRunId?: string | null,
 ): readonly ThreadQuestion[] {
   const result = new Map(open.map((question) => [question.id, question]));
-  for (const question of questions) {
+  for (const incoming of questions) {
+    const question: ThreadQuestion = askedInRunId
+      ? { ...withoutRun(incoming), askedInRunId }
+      : withoutRun(incoming);
     if (!question.id.trim() || !question.text.trim())
       throw new Error("Questions need an id and text.");
     const previous = result.get(question.id);
-    if (previous && JSON.stringify(previous) !== JSON.stringify(question)) {
+    if (previous && JSON.stringify(withoutRun(previous)) !== JSON.stringify(withoutRun(question))) {
       throw new Error("An open question id cannot be reused for a different question.");
     }
+    if (previous) continue;
     if (
       question.options &&
       new Set(question.options.map((option) => option.label)).size !== question.options.length

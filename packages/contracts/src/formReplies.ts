@@ -3,7 +3,7 @@ import * as Schema from "effect/Schema";
 const Id = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(100));
 const Text = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(500));
 
-export const ThreadQuestion = Schema.Struct({
+const AskedThreadQuestionFields = {
   id: Id,
   text: Text,
   options: Schema.optional(
@@ -14,6 +14,18 @@ export const ThreadQuestion = Schema.Struct({
   ),
   multiSelect: Schema.optional(Schema.Boolean),
   required: Schema.optional(Schema.Boolean),
+};
+
+/** A question as an agent asks it. */
+export const AskedThreadQuestion = Schema.Struct(AskedThreadQuestionFields);
+
+export const ThreadQuestion = Schema.Struct({
+  ...AskedThreadQuestionFields,
+  /**
+   * The run that asked the question, stamped by the server so clients can show it inside the
+   * agent message that asked it. Absent on questions from older servers.
+   */
+  askedInRunId: Schema.optional(Id),
 });
 export type ThreadQuestion = typeof ThreadQuestion.Type;
 
@@ -26,7 +38,7 @@ export const ThreadQuestionAnswer = Schema.Struct({
 export type ThreadQuestionAnswer = typeof ThreadQuestionAnswer.Type;
 
 export const ThreadQuestionsInput = Schema.Struct({
-  questions: Schema.Array(ThreadQuestion).check(Schema.isMinLength(1), Schema.isMaxLength(12)),
+  questions: Schema.Array(AskedThreadQuestion).check(Schema.isMinLength(1), Schema.isMaxLength(12)),
 });
 export type ThreadQuestionsInput = typeof ThreadQuestionsInput.Type;
 

@@ -45,3 +45,10 @@ it("gates required answers, validates choices, and records skips and Other text"
     resolveThreadQuestions([format], [{ ...answer, selections: [], skipped: true }]).section,
   ).toContain("Skipped");
 });
+
+it("stamps the asking run, ignores an agent's own stamp, and keeps the first run on retry", () => {
+  const first = addThreadQuestions([], [{ ...format, askedInRunId: "agent-made" }], "run-1");
+  expect(first).toEqual([{ ...format, askedInRunId: "run-1" }]);
+  expect(addThreadQuestions(first, [format], "run-2")).toEqual(first);
+  expect(addThreadQuestions([], [format])).toEqual([format]);
+});

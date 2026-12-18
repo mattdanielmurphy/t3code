@@ -5058,10 +5058,19 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       }
       markUnreadVisitedAt = DateTime.subtract(latestRunCompletedAt, { milliseconds: 1 });
     }
+    // The asking run lets clients place each question inside the agent message that asked it.
+    const askingRunId =
+      command.type === "thread.metadata.update" && command.addQuestions !== undefined
+        ? yield* projectionStore.getThreadShell(command.threadId).pipe(
+            Effect.map((shell) => shell?.activeRunId ?? shell?.latestRunId ?? null),
+            Effect.orElseSucceed(() => null),
+          )
+        : null;
     const addedQuestions =
       command.type === "thread.metadata.update" && command.addQuestions !== undefined
         ? yield* Effect.try({
-            try: () => addThreadQuestions(thread.openQuestions ?? [], command.addQuestions!),
+            try: () =>
+              addThreadQuestions(thread.openQuestions ?? [], command.addQuestions!, askingRunId),
             catch: (cause) =>
               new OrchestratorDispatchError({
                 commandId: command.commandId,
