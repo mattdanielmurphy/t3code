@@ -70,7 +70,10 @@ if [[ "$2" == build && -f "$FIXTURE/advance" ]]; then
   rm "$FIXTURE/advance"
   git -C "$FIXTURE/checkout" commit --allow-empty -qm moved
 fi
-if [[ "$2" == package ]]; then
+if [[ "$2" == package && -f "$FIXTURE/numbered" ]]; then
+  mkdir -p "$PWD/release/1000/Slub Code.app" "$PWD/release/2000/Slub Code.app" dist
+  print -r -- "$PWD/release/2000/Slub Code.app" > dist/package-path.txt
+elif [[ "$2" == package ]]; then
   mkdir -p "$PWD/release/new.app" dist
   echo new > "$PWD/release/new.app/version"
   print -r -- "$PWD/release/new.app" > dist/package-path.txt
@@ -468,6 +471,9 @@ describe("local self updater", () => {
         "utf8",
       ).trim();
       expect(NodeFS.readFileSync(NodePath.join(backup, "version"), "utf8")).toBe("old");
+      // The rollback copy stays in the data directory; nothing is parked in the Trash.
+      expect(NodePath.dirname(backup)).toBe(NodePath.join(f.data, "rollback"));
+      expect(NodeFS.existsSync(NodePath.join(f.home, ".Trash"))).toBe(false);
       expect(f.log().match(/bun run build/g)).toHaveLength(1);
     } finally {
       server.close();
@@ -591,7 +597,7 @@ describe("local self updater", () => {
     }
   });
 
-  it("writes an opt-in five-minute launch agent and removes it to Trash", () => {
+  it("writes an opt-in five-minute launch agent and deletes it on uninstall", () => {
     const f = fixture();
     f.tick("--install");
     const plist = NodePath.join(f.home, "Library/LaunchAgents/cc.slub.self-update.plist");
@@ -603,7 +609,62 @@ describe("local self updater", () => {
     expect(text).toContain(fallbackPath(f.home));
     f.tick("--uninstall");
     expect(NodeFS.existsSync(plist)).toBe(false);
-    expect(NodeFS.readdirSync(NodePath.join(f.home, ".Trash"))).toHaveLength(1);
+    expect(NodeFS.existsSync(NodePath.join(f.home, ".Trash"))).toBe(false);
+  });
+
+  it("keeps exactly one rollback copy of the replaced app, outside the Trash", () => {
+    const f = fixture();
+    const switchOver = NodePath.join(root, "scripts/switch-over.sh");
+    for (const version of ["second", "third"]) {
+      const app = NodePath.join(f.dir, `packages/${version}/Slub Code.app`);
+      write(NodePath.join(app, "version"), version);
+      f.command("zsh", [
+        switchOver,
+        "--detached",
+        "--home",
+        f.data,
+        "--app",
+        f.app,
+        "--package",
+        app,
+      ]);
+    }
+    expect(NodeFS.readFileSync(NodePath.join(f.app, "version"), "utf8")).toBe("third");
+    const copies = NodeFS.readdirSync(NodePath.join(f.data, "rollback"));
+    expect(copies).toHaveLength(1);
+    const kept = NodePath.join(f.data, "rollback", copies[0]!, "version");
+    expect(NodeFS.readFileSync(kept, "utf8")).toBe("second");
+    expect(NodeFS.existsSync(NodePath.join(f.home, ".Trash"))).toBe(false);
+  });
+
+  it("deletes older packages after a build and names build output found in the Trash", () => {
+    const f = fixture("different");
+    write(NodePath.join(f.dir, "numbered"), "");
+    const leftover = NodePath.join(f.home, ".Trash/slub-build-1/marker");
+    write(leftover, "");
+    f.tick();
+    const release = NodePath.join(f.dir, "slub-code-update/apps/slub/release");
+    expect(NodeFS.readdirSync(release)).toEqual(["2000"]);
+    const log = NodeFS.readFileSync(NodePath.join(f.data, "self-update.log"), "utf8");
+    expect(log).toContain("Disk guard: deleting older package 1000");
+    expect(log).toMatch(/Disk guard: updater output is \d+ MB/);
+    expect(log).toContain("1 Slub build leftovers reached the Trash in the last day");
+    // The guard reports the Trash but never changes it.
+    expect(NodeFS.existsSync(leftover)).toBe(true);
+  });
+
+  it("says when macOS hides the Trash from the updater instead of reporting it clean", () => {
+    const f = fixture("different");
+    const trash = NodePath.join(f.home, ".Trash");
+    NodeFS.mkdirSync(trash, { recursive: true });
+    NodeFS.chmodSync(trash, 0o000);
+    try {
+      f.tick();
+    } finally {
+      NodeFS.chmodSync(trash, 0o755);
+    }
+    const log = NodeFS.readFileSync(NodePath.join(f.data, "self-update.log"), "utf8");
+    expect(log).toContain("Disk guard: macOS does not let the updater read the Trash");
   });
 });
 

@@ -16,7 +16,14 @@ const { _electron } = requireDesktop(
   "playwright-core",
 ) as typeof import("../../desktop/node_modules/playwright-core");
 const t3Home = NodePath.resolve(slub, `tmp/smoke-home-${Date.now()}`);
+// Each home is ~230 MB. A passing run deletes its own; a failed one is kept a day for diagnosis.
+for (const name of await NodeFSP.readdir(NodePath.resolve(slub, "tmp")).catch(() => [])) {
+  const old = NodePath.resolve(slub, "tmp", name);
+  if (!/^smoke-home-\d+$/.test(name) || Date.now() - Number(name.slice(11)) < 86_400_000) continue;
+  await NodeFSP.rm(old, { recursive: true, force: true });
+}
 await NodeFSP.mkdir(t3Home, { recursive: true });
+let passed = false;
 const app = await _electron.launch({
   executablePath: requireDesktop("electron") as string,
   args: [NodePath.resolve(slub, "scripts/smoke-entry.cjs")],
@@ -193,6 +200,7 @@ try {
   await alpha.emulateMedia({ colorScheme: "dark" });
   await alpha.screenshot({ path: NodePath.resolve(slub, "tmp/smoke-alpha-dark.png") });
   console.log("ALPHA", await alpha.getByText(/^Alpha · /).innerText());
+  passed = true;
 } catch (error) {
   // Keep the last frame so a failed run can be diagnosed without a visible window.
   const page = app.windows()[0];
@@ -203,4 +211,5 @@ try {
   throw error;
 } finally {
   await app.close();
+  if (passed) await NodeFSP.rm(t3Home, { recursive: true, force: true });
 }

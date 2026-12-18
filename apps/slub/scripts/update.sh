@@ -76,7 +76,8 @@ if [[ "${1:-}" != --detached && "${1:-}" != --check ]]; then
 fi
 
 WORK=$(mktemp -d ~/.slub/update.XXXXXX)
-trap 'hdiutil detach -quiet "$WORK/mnt" 2>/dev/null || true; mv "$WORK" ~/.Trash/' EXIT
+# Delete the download, never park it in the Trash. rmdir leaves the folder if the DMG is still mounted.
+trap 'hdiutil detach -quiet "$WORK/mnt" 2>/dev/null || true; rm -f "$WORK/slub.dmg"; rmdir "$WORK/mnt" "$WORK" 2>/dev/null || true' EXIT
 curl -fsSL "$URL" -o "$WORK/slub.dmg"
 hdiutil attach -quiet -nobrowse -readonly -mountpoint "$WORK/mnt" "$WORK/slub.dmg"
 NEW="$WORK/mnt/Slub Code.app"
@@ -90,8 +91,13 @@ if pgrep -xq Slub; then
   for _ in {1..30}; do pgrep -xq Slub || break; sleep 1; done
   pgrep -xq Slub && { echo "Slub Code is still running. Quit it, then run ~/.slub/bin/slub-update again."; exit 1; }
 fi
-[[ -d "$APP" ]] && mv "$APP" ~/.Trash/"Slub Code old $(date +%s).app"
+# Keep the replaced app as the one rollback copy in ~/.slub/rollback, not in the Trash.
+ROLLBACK=~/.slub/rollback
+mkdir -p "$ROLLBACK"
+BACKUP=""
+if [[ -d "$APP" ]]; then BACKUP="$ROLLBACK/Slub Code old $(date +%s).app"; mv "$APP" "$BACKUP"; fi
 ditto "$NEW" "$APP"
+for old in "$ROLLBACK"/*(N); do [[ "$old" == "$BACKUP" ]] || rm -rf -- "$old"; done
 echo "$TAG" >"$STATE"
 echo "Installed Slub Code $TAG."
 [[ $WAS_OPEN == 1 || "${1:-}" == --detached ]] && open "$APP"

@@ -31,11 +31,12 @@ export function stageUpstream(
   destinationPath = NodePath.join(slub, "tmp", `${kind}-build`),
 ) {
   const destination = NodePath.resolve(destinationPath);
+  // The stage is regenerated from the repo on every build, so the old one is deleted outright, never
+  // parked in the Trash (each mobile stage is ~800 MB). Only a stage inside apps/slub/tmp is deleted.
   if (NodeFS.existsSync(destination)) {
-    NodeFS.renameSync(
-      destination,
-      NodePath.join(process.env.HOME!, ".Trash", `slub-${kind}-${Date.now()}`),
-    );
+    if (!destination.startsWith(NodePath.join(slub, "tmp") + NodePath.sep))
+      throw new Error(`Refusing to replace ${destination}: build stages live in apps/slub/tmp`);
+    NodeFS.rmSync(destination, { recursive: true, force: true });
   }
   const upstream = kind === "mobile" ? "apps/mobile" : "infra/relay";
   const target = NodePath.join(destination, upstream);

@@ -1,7 +1,6 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Local macOS packaging, without changing upstream's release pipeline.
 import * as NodeChildProcess from "node:child_process";
 import * as NodeModule from "node:module";
-import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeFS from "node:fs";
 import * as NodeFSP from "node:fs/promises";
@@ -300,24 +299,25 @@ if (signingIdentity.startsWith("Developer ID Application")) {
 command("codesign", ["--verify", "--deep", "--strict", output]);
 await NodeFSP.writeFile(NodePath.resolve(slub, "dist/package-path.txt"), output + "\n");
 
-// Older builds stay registered with macOS under the same app ID, and Notification Center can show
-// one of their stale icons, so unregister them and move them to the Trash.
+// Older builds stay registered under the same app ID (Notification Center can show their stale
+// icons), so unregister them, then delete them: never the Trash, which filled the disk (2026-12-17).
+// The installed app is an APFS clone with its own data; switch-over.sh keeps the rollback copy.
 const lsregister =
   "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
 const releases = NodePath.resolve(slub, "release");
+const running = NodeChildProcess.spawnSync("ps", ["-axo", "comm="], { encoding: "utf8" }).stdout;
 for (const name of await NodeFSP.readdir(releases)) {
   const dir = NodePath.join(releases, name);
   // Only earlier timestamped packages; release/ios and other folders belong to other builds.
   if (dir === NodePath.dirname(output) || !/^\d+$/.test(name)) continue;
+  // A package someone launched straight from release/ is left for the next run.
+  if (running.includes(`${dir}/`)) continue;
   for (const bundle of [
     NodePath.join(dir, "Slub Code.app"),
     NodePath.join(dir, "dmg/Slub Code.app"),
   ])
     NodeChildProcess.spawnSync(lsregister, ["-u", bundle], { stdio: "ignore" });
-  await NodeFSP.rename(
-    dir,
-    NodePath.join(NodeOS.homedir(), ".Trash", `slub-release-${name}-${Date.now()}`),
-  );
+  await NodeFSP.rm(dir, { recursive: true, force: true });
 }
 console.log(
   `Slub app signed with ${signingIdentity === "-" ? "ad-hoc signature" : signingIdentity}: ${output}`,

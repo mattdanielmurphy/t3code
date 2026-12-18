@@ -1,6 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Isolated JSONL file fixtures.
 import * as NodeFSP from "node:fs/promises";
-import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { createQuotaLogger } from "../quotaLog.ts";
@@ -12,7 +11,7 @@ async function fixture() {
   return {
     dir,
     async [Symbol.asyncDispose]() {
-      await NodeFSP.rename(dir, NodePath.join(NodeOS.homedir(), ".Trash", dir.split("/").at(-1)!));
+      await NodeFSP.rm(dir, { recursive: true, force: true });
     },
   };
 }

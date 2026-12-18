@@ -2,7 +2,6 @@
 import * as NodeChildProcess from "node:child_process";
 import * as NodePath from "node:path";
 import * as NodeFSP from "node:fs/promises";
-import * as NodeOS from "node:os";
 
 import { build as pack } from "vite-plus/pack";
 import { applyEdits, slubOverlay, type Override } from "./overlay.ts";
@@ -22,11 +21,9 @@ process.env.T3CODE_SINGLE_ORIGIN_DEV = "1";
 process.env.T3CODE_DISABLE_AUTO_UPDATE = "1";
 const desktopRoot = NodePath.resolve(repo, "apps/desktop");
 const serverRoot = NodePath.resolve(repo, "apps/server");
-try {
-  await NodeFSP.rename(app, NodePath.join(NodeOS.homedir(), ".Trash", `slub-build-${Date.now()}`));
-} catch (cause) {
-  if (!(cause instanceof Error && "code" in cause && cause.code === "ENOENT")) throw cause;
-}
+// dist/app is rebuilt from source every time, so the old one is deleted, never parked in the Trash:
+// one copy per build there filled the disk on 2026-12-17. Its node_modules links are removed, not followed.
+await NodeFSP.rm(app, { recursive: true, force: true });
 await NodeFSP.mkdir(app, { recursive: true });
 await NodeFSP.mkdir(NodePath.resolve(app, "apps/desktop/resources"), { recursive: true });
 await NodeFSP.cp(
@@ -104,14 +101,7 @@ for (const name of ["desktop", "server"]) {
 }
 // Upstream's helper script builds the Swift beside it, so edit a staged copy instead of the repo.
 const swiftStage = NodePath.resolve(slub, "tmp/apple-speech-stage");
-try {
-  await NodeFSP.rename(
-    swiftStage,
-    NodePath.join(NodeOS.homedir(), ".Trash", `slub-apple-speech-stage-${Date.now()}`),
-  );
-} catch (cause) {
-  if (!(cause instanceof Error && "code" in cause && cause.code === "ENOENT")) throw cause;
-}
+await NodeFSP.rm(swiftStage, { recursive: true, force: true });
 await NodeFSP.mkdir(NodePath.resolve(swiftStage, "apps/desktop/scripts"), { recursive: true });
 await NodeFSP.mkdir(NodePath.resolve(swiftStage, "native/apple-speech"), { recursive: true });
 await NodeFSP.cp(

@@ -25,7 +25,7 @@ fail the build. Translation catalogs get matching hashes for renamed messages.
 Source maps exclude embedded upstream sources and rename compiler snippet names.
 The copied web manifest and every fallback favicon also use Slub branding.
 Both `build` and `smoke` scan all generated client/server/desktop text for
-unreviewed T3 Code occurrences. Builds move old app output to Trash first so
+unreviewed T3 Code occurrences. Builds delete the old app output first so
 obsolete hashed chunks cannot enter a package.
 
 ## Build, verify, and run
@@ -45,8 +45,13 @@ bun run start
 
 `build` puts the web client, server, desktop bundles, and Apple Speech helper
 inside `dist/app`. It builds the native helper from a small temporary staging
-directory here; prior staging directories go to Trash. The source launch uses
-`apps/slub/tmp/home`, and every smoke run gets a new `tmp/smoke-home-*` directory.
+directory here and deletes the previous one. The source launch uses
+`apps/slub/tmp/home`, and every smoke run gets a new `tmp/smoke-home-*` directory,
+deleted when the run passes (a failed run's home is kept for a day).
+
+Nothing in apps/slub moves output to the Trash: rebuildable output is deleted
+outright, and `tests/noTrashOutput.test.ts` fails if a script, stage or test
+fixture names `~/.Trash` (on 2026-12-17 such leftovers had filled 311 GB).
 Both the backend and Chromium profile stay in that selected home. Source launches
 never attach to your installed app's database.
 
@@ -182,6 +187,11 @@ installed app already contains is never installed (the web stamp records the ful
 then wait until no runs are active and either you have been idle for ten minutes or
 Slub Code is in the background. The app reopens without taking focus. If its new
 server does not answer within 90 seconds, the exact previous app is restored from
+`~/.slub/rollback`, which keeps only the app replaced most recently. `package`
+keeps only the newest `release/<timestamp>` package. After each build the updater
+logs its output size (release, dist, tmp, rollback), deletes anything beyond one
+package and one rollback app, clears its own build stages above a 4 GB cap
+(`SLUB_DISK_CAP_MB`), and warns in the log if Slub build output still reaches the
 Trash. Failed commits are skipped until the branch advances.
 
 The sidebar update button shows build progress, ready updates and failures, and only
@@ -201,7 +211,7 @@ the bar reads `~/.local/state/selfupdate/slub-code.json`. Build and pending stat
 live in `~/.slub/self-update`. Manual rebuilds and automatic updates share a lock.
 For isolated checks, `--home <data-dir>` selects a test Slub home (with an
 `owner.json` and `userdata/statev2.sqlite`), and `--app <path>` selects a test app.
-The status and Trash folders are placed beside that data directory. The optional
+The status folder is placed beside that data directory, and the rollback copy inside it. The optional
 `--health-timeout <seconds>` shortens the 90-second probe window for tests.
 
 ## Setting defaults, change log and votes

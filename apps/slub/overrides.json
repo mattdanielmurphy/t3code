@@ -7887,7 +7887,7 @@
       "edits": [
         {
           "before": "output=$(mktemp -d)\ntrap 'rm -rf \"$output\"' EXIT",
-          "after": "output=$(mktemp -d \"${TMPDIR:-$PWD}/slub-composer.XXXXXX\")\ntrap 'mv \"$output\" \"$HOME/.Trash/\"' EXIT"
+          "after": "output=$(mktemp -d \"${TMPDIR:-$PWD}/slub-composer.XXXXXX\")\ntrap 'rm -rf \"$output\"' EXIT"
         },
         {
           "before": "source = source.replace(\"import ExpoModulesCore\\n\", \"\")",

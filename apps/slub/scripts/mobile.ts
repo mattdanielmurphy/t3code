@@ -87,10 +87,8 @@ if (action === "upload") {
       slub,
     );
   } finally {
-    NodeFS.renameSync(
-      keys,
-      NodePath.join(process.env.HOME!, ".Trash", `slub-asc-keys-${Date.now()}`),
-    );
+    // A copied signing key must not linger, least of all in the Trash: delete it.
+    NodeFS.rmSync(keys, { recursive: true, force: true });
   }
 } else {
   // `device`: check the phone, the build slot and the signing key before the long build.
@@ -232,12 +230,8 @@ if (action === "upload") {
       ios,
     );
     const archive = NodePath.join(deviceDir, "SlubCode.xcarchive");
-    if (NodeFS.existsSync(archive)) {
-      NodeFS.renameSync(
-        archive,
-        NodePath.join(process.env.HOME!, ".Trash", `SlubCode-${Date.now()}.xcarchive`),
-      );
-    }
+    // The previous archive is rebuilt below; delete it rather than parking it in the Trash.
+    NodeFS.rmSync(archive, { recursive: true, force: true });
     const limitGb = Number(flag("--limit-gb") ?? "6");
     const logPath = NodePath.join(deviceDir, "archive-rss.log");
     console.log(

@@ -33,8 +33,7 @@ function fixture(state = "failed", since = 42) {
   return { home, status };
 }
 afterEach(() => {
-  for (const root of fixtures.splice(0))
-    NodeFS.renameSync(root, NodePath.join(process.env.HOME!, ".Trash", NodePath.basename(root)));
+  for (const root of fixtures.splice(0)) NodeFS.rmSync(root, { recursive: true, force: true });
 });
 
 describe("update failure log", () => {

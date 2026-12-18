@@ -1,6 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off -- A fake helper process stands in for the Swift binary.
 import * as NodeFSP from "node:fs/promises";
-import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import { afterAll, beforeAll, expect, it } from "vite-plus/test";
 import { APPLE_SPEECH_LIVE } from "../appleSpeechLiveContract";
@@ -23,7 +22,7 @@ beforeAll(async () => {
   await NodeFSP.writeFile(helper, FAKE_HELPER, { mode: 0o755 });
 });
 afterAll(async () => {
-  await NodeFSP.rename(dir, NodePath.join(NodeOS.homedir(), ".Trash", dir.split("/").at(-1)!));
+  await NodeFSP.rm(dir, { recursive: true, force: true });
 });
 
 type Handler = (

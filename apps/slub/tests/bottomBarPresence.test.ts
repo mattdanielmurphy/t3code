@@ -1,6 +1,5 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Isolated heartbeat fixtures.
 import * as NodeFSP from "node:fs/promises";
-import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import { expect, it } from "vite-plus/test";
 import {
@@ -24,7 +23,7 @@ it("falls back for missing, expired, future and non-Mac heartbeats", async () =>
     expect(await bottomBarPresent("darwin", file, now + 12_000)).toBe(false);
     expect(await bottomBarPresent("darwin", file, now - 2_000)).toBe(false);
   } finally {
-    await NodeFSP.rename(dir, NodePath.join(NodeOS.homedir(), ".Trash", dir.split("/").at(-1)!));
+    await NodeFSP.rm(dir, { recursive: true, force: true });
   }
 });
 
@@ -44,7 +43,7 @@ it("requires a fresh lease from a context-capable bar", async () => {
     expect(await bottomBarAcceptsContext("darwin", file, now)).toBe(true);
     expect(await bottomBarAcceptsContext("darwin", file, now + 12_000)).toBe(false);
   } finally {
-    await NodeFSP.rename(dir, NodePath.join(NodeOS.homedir(), ".Trash", NodePath.basename(dir)));
+    await NodeFSP.rm(dir, { recursive: true, force: true });
   }
 });
 

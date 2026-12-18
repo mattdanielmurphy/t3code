@@ -57,7 +57,8 @@ if [[ "$ACTION" == status ]]; then
 fi
 if [[ "$ACTION" == uninstall ]]; then
   launchctl bootout "$LABEL" 2>/dev/null || true
-  if [[ -e "$PLIST" ]]; then mkdir -p "$HOME/.Trash"; mv "$PLIST" "$HOME/.Trash/cc.slub.self-update.$(date +%s).plist"; fi
+  # This script wrote the plist and --install writes it again, so it is deleted, not trashed.
+  rm -f "$PLIST"
   exit 0
 fi
 if [[ "$ACTION" == install ]]; then
@@ -204,6 +205,50 @@ settle() {
   done
 }
 
+# Disk guard (2026-12-17): builds once parked every old package, app and stage in the Trash, which
+# reached 311 GB within days. After each build this keeps one package and one rollback app, clears
+# the updater's own rebuildable stages if its output passes the cap, and logs the total. It also
+# names build output that still reaches the Trash (from an older checkout, say), but never touches it.
+DISK_CAP_MB=${SLUB_DISK_CAP_MB:-4096}
+disk_guard() {
+  local keep="" restoring="" running dir mb
+  local -a newest leftovers
+  [[ ! -s "$WORK/pending-package" ]] || keep=$(<"$WORK/pending-package")
+  [[ ! -s "$WORK/previous-app" ]] || restoring=$(<"$WORK/previous-app")
+  running=$(ps -axo comm= 2>/dev/null || true)
+  newest=( "$TREE/apps/slub/release"/<->(N/On[1]) )
+  for dir in "$TREE/apps/slub/release"/<->(N/); do
+    [[ "$dir" == "${newest[1]:-}" || "$keep" == "$dir/"* || "$running" == *"$dir/"* ]] && continue
+    echo "Disk guard: deleting older package ${dir:t}"
+    rm -rf -- "$dir"
+  done
+  newest=( "$SLUB_HOME/rollback"/*(N/On[1]) )
+  for dir in "$SLUB_HOME/rollback"/*(N/); do
+    [[ "$dir" == "${newest[1]:-}" || "$dir" == "$restoring" || "$running" == *"$dir/"* ]] && continue
+    echo "Disk guard: deleting older rollback copy ${dir:t}"
+    rm -rf -- "$dir"
+  done
+  output_mb() { { du -sk "$TREE/apps/slub/release" "$TREE/apps/slub/dist" "$TREE/apps/slub/tmp" "$SLUB_HOME/rollback" 2>/dev/null || true; } | awk '{s+=$1} END {print int(s/1024)}'; }
+  mb=$(output_mb)
+  if (( mb > DISK_CAP_MB )) && [[ -d "$TREE/apps/slub/tmp" ]]; then
+    # Only this worktree's build stages: each build recreates what it needs there.
+    echo "Disk guard: updater output is $mb MB, over the $DISK_CAP_MB MB cap; clearing its build stages"
+    rm -rf -- "$TREE/apps/slub/tmp"
+    mb=$(output_mb)
+  fi
+  echo "Disk guard: updater output is $mb MB (release, dist, tmp, rollback; cap $DISK_CAP_MB MB)"
+  (( mb <= DISK_CAP_MB )) || echo "Disk guard: WARNING still over the cap; look in $TREE/apps/slub and $SLUB_HOME/rollback"
+  local trash="${SLUB_HOME:h}/.Trash" # trash-guard: read-only
+  # Without Full Disk Access (launchd's usual case) macOS hides the Trash's contents; say so.
+  if [[ -d "$trash" ]] && ! ls "$trash" >/dev/null 2>&1; then
+    echo "Disk guard: macOS does not let the updater read the Trash, so build leftovers there go unchecked"
+    return 0
+  fi
+  # Change time, not modification time: moving a folder into the Trash keeps its old mtime.
+  leftovers=( "$trash"/(slub-*|Slub\ Code\ old*)(Nch-24) )
+  (( ${#leftovers} == 0 )) || echo "Disk guard: WARNING ${#leftovers} Slub build leftovers reached the Trash in the last day (e.g. ${leftovers[1]:t}); a build script, maybe in an older worktree, still moves output there"
+}
+
 # Finish interrupted swaps before considering a different package or branch tip.
 if [[ -s "$WORK/previous-app" && -f "$WORK/pending-commit" ]]; then
   COMMIT=$(<"$WORK/pending-commit")
@@ -271,6 +316,7 @@ for round in {1..3}; do
     put pending-commit "$COMMIT"
   fi
   cd "$REPO"
+  disk_guard || echo "Disk guard failed"
   # slub moved while building: build the newer commit instead (the last round settles for this one).
   if [[ "$(head_commit)" != "$COMMIT" ]] && (( round < 3 )); then continue; fi
   if [[ -f "$WORK/pending-commit" ]]; then finish_pending; else discard install-when-ready; fi

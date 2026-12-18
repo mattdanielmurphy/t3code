@@ -146,16 +146,25 @@ if [[ "$SLUB_HOME" == "$HOME/.slub" && "$REPO" == ~/projects/t3code && ! -L ~/pr
   echo "Moved ~/projects/t3code to ~/projects/slub-code (the old path points to it)."
 fi
 
-TRASH="${SLUB_HOME:h}/.Trash"
-mkdir -p "$TRASH"
+# The replaced app is the rollback copy. It lives in the data directory, never the Trash: one copy
+# per install there (~630 MB each, often every 20-30 minutes) filled the disk on 2026-12-17.
+ROLLBACK="$SLUB_HOME/rollback"
+mkdir -p "$ROLLBACK"
 if [[ -d "$APP" ]]; then
-  BACKUP="$TRASH/Slub Code old $(date +%s)-$$.app"
+  BACKUP="$ROLLBACK/Slub Code old $(date +%s)-$$.app"
   # Persist the recovery path before the destructive step, including if copying fails.
   if [[ -n "$PREVIOUS_FILE" ]]; then print -r -- "$BACKUP" > "$PREVIOUS_FILE.next"; mv "$PREVIOUS_FILE.next" "$PREVIOUS_FILE"; fi
   mv "$APP" "$BACKUP"
 fi
 # -c clones on APFS and falls back to a plain copy by itself; a second cp -R would nest the app.
 cp -c -R "$NEW_APP" "$APP"
+# Keep exactly one rollback copy: the app just replaced. During a rollback the copy being restored
+# is kept too, until the next install. Anything still running from an old copy waits for next time.
+RUNNING=$(ps -axo comm= 2>/dev/null || true)
+for old in "$ROLLBACK"/*(N); do
+  [[ "$old" == "${BACKUP:-}" || "$old" == "$NEW_APP" || "$RUNNING" == *"$old/"* ]] && continue
+  rm -rf -- "$old"
+done
 OPEN_ARGS=()
 $BACKGROUND && OPEN_ARGS+=(-g -j)
 [[ "$SLUB_HOME" == "$HOME/.slub" ]] || OPEN_ARGS+=(--env "T3CODE_HOME=$SLUB_HOME")
