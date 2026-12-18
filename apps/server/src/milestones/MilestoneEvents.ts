@@ -107,7 +107,7 @@ export const make = Effect.gen(function* () {
     }));
   const settings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
   const hootiePilot = Option.isNone(settings)
-    ? Effect.succeed(undefined)
+    ? Effect.undefined
     : settings.value.getSettings.pipe(
         Effect.map((value) => value.hootiePilot),
         Effect.orElseSucceed(() => undefined),

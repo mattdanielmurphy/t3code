@@ -3435,8 +3435,8 @@ export default function ChatView(props: ChatViewProps) {
     pendingHandoff === null &&
     !hasThreadNow &&
     threadStatusLine === null &&
-    pendingGuestMessageCount === 0 &&
     hootieExchangeCount === 0 &&
+    pendingGuestMessageCount === 0 &&
     !hasQueuedTurns ? null : (
       <>
         {pendingHandoff === null ? null : (

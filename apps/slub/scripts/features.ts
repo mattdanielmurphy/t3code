@@ -35,6 +35,7 @@ export const SLUB_PREFIX = "apps/slub/";
 export const TOOLING = [
   "scripts/audit.ts",
   "scripts/build.ts",
+  "scripts/checkOverlayEdits.ts",
   "scripts/features.ts",
   "scripts/overlay.ts",
   "scripts/package.ts",

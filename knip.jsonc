@@ -130,6 +130,10 @@
         "questionAnswerCheckClient.ts",
         "questionAnswerCheckContract.ts",
         "questionAnswerCheckServer.ts",
+        // The shared comment text area: imported only by override edits and a replacement.
+        "TextArea.tsx",
+        "ParagraphCommentEditor.tsx",
+        "composerTextRules.ts",
       ],
       "ignoreDependencies": ["@tiptap/core", "@tiptap/pm", "@tiptap/react"],
     },

@@ -24,13 +24,19 @@ export class HootieReplyTokens extends Context.Service<
   }
 >()("t3/hootie/HootieReplyTokens") {}
 
-const fromSigner = (signer: PayloadSigner.PayloadSigner<unknown>) =>
+const fromSigner = <E>(signer: PayloadSigner.PayloadSigner<E>) =>
   HootieReplyTokens.of({
-    sign: (threadId, askId) => signer.sign(payload(threadId, askId)).pipe(Effect.orDie),
-    verify: (threadId, askId, token) =>
-      token.length === 0 || token.length > 200
-        ? Effect.succeed(false)
-        : signer.verify(payload(threadId, askId), token).pipe(Effect.orDie),
+    sign: Effect.fn("HootieReplyTokens.sign")(function* (threadId: string, askId: string) {
+      return yield* signer.sign(payload(threadId, askId)).pipe(Effect.orDie);
+    }),
+    verify: Effect.fn("HootieReplyTokens.verify")(function* (
+      threadId: string,
+      askId: string,
+      token: string,
+    ) {
+      if (token.length === 0 || token.length > 200) return false;
+      return yield* signer.verify(payload(threadId, askId), token).pipe(Effect.orDie);
+    }),
   });
 
 export const layer = Layer.effect(

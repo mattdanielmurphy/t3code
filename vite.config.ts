@@ -179,6 +179,10 @@ export default defineConfig({
     // Slub: every override needs a feature and SLUB_FEATURES.md must match, or the unit suite fails
     // later (2026-12-17: an override was committed without its feature entry).
     "apps/slub/{overrides,features}.json": () => "bun apps/slub/scripts/features.ts --check",
+    // Slub: a direct edit to an upstream file can break an overlay edit's anchor, which fails the
+    // build and the self-updater (2026-12-18). Whole-repo check, so no file list.
+    "{*.{js,jsx,ts,tsx,mjs,cjs,mts,cts,css},apps/slub/overrides.json}": () =>
+      "bun apps/slub/scripts/checkOverlayEdits.ts",
   },
   fmt: {
     ignorePatterns: [
