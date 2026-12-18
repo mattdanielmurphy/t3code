@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 77 features covering 312 upstream overrides.
+Pinned to T3 v0.1.13: 77 features covering 313 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -1366,6 +1366,7 @@ The free-text answer under each agent question uses the thread composer's editor
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ComposerQuestions.tsx`: 15 exact edits. Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it; answer fields type like the thread composer (predictions, typing fixes, dictation, pasted pictures) and grow with the text; answer fields open the composer's @ file and $ skill menus.
   - `apps/web/src/components/chat/ComposerQuestions.browser.test.tsx`: 2 exact edits. Run the same question card checks with the Slub answer field; option tooltips render outside the card, so look them up on the page.
+  - `apps/web/src/components/chat/ComposerQuestions.dictation.browser.test.tsx`: 1 exact edit. Slub's voice session reports recording status through the platform, so the fake recorder needs updateRecording.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 44 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus.
   - `apps/web/src/index.css`: 9 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card.
 - **Also touches:** `apps/slub/tests/questionAnswerField.browser.slub.tsx` (outside overrides.json)

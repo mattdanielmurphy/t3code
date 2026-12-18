@@ -5648,7 +5648,7 @@
     {
       "upstream": "apps/web/src/components/chat/ComposerQuestions.dictation.browser.test.tsx",
       "blob": "233a58d0a5f23dc388806a716c8c1a6a5b9cc914",
-      "reason": "Slub's voice session reports recording status through the platform, so the fake recorder needs updateRecording.",
+      "reason": "Slub's voice session reports recording status through the platform, so the fake recorder needs updateRecording",
       "edits": [
         {
           "before": "    cancelRecording() {},\n    deleteRecording() {},",

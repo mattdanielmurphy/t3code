@@ -1219,6 +1219,7 @@
       "upstream": [
         "apps/web/src/components/chat/ComposerQuestions.tsx",
         "apps/web/src/components/chat/ComposerQuestions.browser.test.tsx",
+        "apps/web/src/components/chat/ComposerQuestions.dictation.browser.test.tsx",
         "apps/web/src/components/chat/ChatComposer.tsx",
         "apps/web/src/index.css"
       ],
