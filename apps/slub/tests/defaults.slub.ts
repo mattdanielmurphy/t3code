@@ -15,7 +15,7 @@ import {
   mergeWithDefaultKeybindings,
   compileResolvedKeybindingsConfig,
 } from "@t3tools/shared/keybindings";
-import { firstRunDestination, OPENROUTER_WHISPER } from "../firstRun";
+import { firstRunDestination, isRetiredDictationChoice } from "../firstRun";
 import manifest from "../overrides.json" with { type: "json" };
 import { applyEdits, type Override } from "../scripts/overlay";
 
@@ -93,71 +93,61 @@ it("swaps dictation/diff defaults and preserves both terminal splits", () => {
   ).toEqual(custom);
 });
 
-it("defaults to Groq, then OpenRouter Whisper, then Apple Speech, with zero setup", () => {
+it("defaults to Slub Dictation, then Apple Speech, with zero setup", () => {
   const environmentId = decodeEnvironmentId("slub-test");
-  const keys = { groq: true, openai: true, xai: false, openrouter: true };
+  const keys = { slub: true, groq: true, openai: true, xai: false, openrouter: true };
   expect(firstRunDestination({ appleAvailable: true, environmentId, keys })).toEqual({
     kind: "cloud",
-    provider: "groq",
+    provider: "slub",
     environmentId,
   });
+  // Groq, OpenRouter, OpenAI and xAI keys no longer choose a dictation engine.
   expect(
-    firstRunDestination({
-      appleAvailable: true,
-      environmentId,
-      keys: { ...keys, groq: false },
-      openRouterWhisperListed: true,
-    }),
-  ).toEqual({ kind: "cloud", provider: "openrouter", model: OPENROUTER_WHISPER, environmentId });
-  expect(OPENROUTER_WHISPER).toBe("openai/whisper-large-v3-turbo");
-  // An OpenRouter key whose catalog lacks the model, or no keys at all, means Apple Speech.
-  expect(
-    firstRunDestination({
-      appleAvailable: true,
-      environmentId,
-      keys: { ...keys, groq: false },
-      openRouterWhisperListed: false,
-    }),
-  ).toEqual({ kind: "device" });
-  expect(
-    firstRunDestination({
-      appleAvailable: true,
-      environmentId,
-      keys: { groq: false, openai: false, xai: false, openrouter: false },
-    }),
+    firstRunDestination({ appleAvailable: true, environmentId, keys: { ...keys, slub: false } }),
   ).toEqual({ kind: "device" });
   expect(firstRunDestination({ appleAvailable: true, environmentId: null })).toEqual({
     kind: "device",
   });
-  expect(
-    firstRunDestination({ appleAvailable: false, environmentId, keys: { ...keys, groq: true } }),
-  ).toEqual({ kind: "cloud", provider: "groq", environmentId });
+  expect(firstRunDestination({ appleAvailable: false, environmentId, keys })).toEqual({
+    kind: "cloud",
+    provider: "slub",
+    environmentId,
+  });
 });
 
-it("falls back to Apple Speech, then existing cloud keys, then an installed environment engine", () => {
+it("falls back to Apple Speech, then an installed environment engine", () => {
   const environmentId = decodeEnvironmentId("slub-test");
   expect(
-    firstRunDestination({ appleAvailable: true, environmentId, keys: { openai: true, xai: true } }),
-  ).toEqual({ kind: "device" });
-  expect(
     firstRunDestination({
       appleAvailable: false,
       environmentId,
-      keys: { openai: true, xai: false },
+      keys: { openai: true, xai: true },
     }),
-  ).toEqual({ kind: "cloud", provider: "openai", environmentId });
-  expect(
-    firstRunDestination({
-      appleAvailable: false,
-      environmentId,
-      keys: { openai: false, xai: true },
-    }),
-  ).toEqual({ kind: "cloud", provider: "xai", environmentId });
+  ).toBeNull();
   expect(
     firstRunDestination({ appleAvailable: false, environmentId, environmentReady: true }),
   ).toEqual({ kind: "environment", environmentId });
   expect(firstRunDestination({ appleAvailable: false, environmentId: null })).toBeNull();
   expect(firstRunDestination({ appleAvailable: false, environmentId })).toBeNull();
+});
+
+it("picks dictation again when the saved choice names a retired provider", () => {
+  const grant = (provider: string) =>
+    JSON.stringify({ id: "a", destination: { kind: "cloud", environmentId: "e", provider } });
+  for (const provider of ["deepgram", "groq", "openrouter", "openai", "xai"])
+    expect(isRetiredDictationChoice(grant(provider))).toBe(true);
+  expect(isRetiredDictationChoice(grant("slub"))).toBe(false);
+  expect(
+    isRetiredDictationChoice(JSON.stringify({ id: "a", destination: { kind: "device" } })),
+  ).toBe(false);
+  expect(
+    isRetiredDictationChoice(
+      JSON.stringify({ pending: JSON.parse(grant("groq")), previous: null }),
+    ),
+  ).toBe(true);
+  expect(isRetiredDictationChoice('"off"')).toBe(false);
+  expect(isRetiredDictationChoice(null)).toBe(false);
+  expect(isRetiredDictationChoice("{not json")).toBe(false);
 });
 
 it("builds the Apple helper from a staged copy that keeps profanity", () => {

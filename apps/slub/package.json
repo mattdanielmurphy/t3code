@@ -13,6 +13,7 @@
     "./SlubAccountPair": "./SlubAccountPair.tsx",
     "./Bootstrap": "./Bootstrap.tsx",
     "./RecentVoiceRecordings": "./RecentVoiceRecordings.tsx",
+    "./SlubDictationStatus": "./SlubDictationStatus.tsx",
     "./voiceRecordingCopy": "./voiceRecordingCopy.ts",
     "./SlubRowDefault": "./SlubRowDefault.tsx",
     "./useSelfUpdate": "./useSelfUpdate.ts",

@@ -60,7 +60,7 @@ it("sends Groq audio to whisper-large-v3-turbo as OpenAI-style multipart with it
       yield* service.setKey(GROQ, Redacted.make("gsk_test"));
       expect(yield* service.configured).toEqual({
         groq: true,
-        deepgram: false,
+        slub: false,
         openai: false,
         xai: false,
         openrouter: false,

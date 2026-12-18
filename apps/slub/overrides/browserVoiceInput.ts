@@ -28,7 +28,6 @@ import { runEnvironmentSpeech } from "../../web/src/speech/runEnvironmentSpeech"
 import { msg } from "gt-react";
 import { m } from "../../web/src/i18n/messages";
 import { toastManager } from "../../web/src/components/ui/toast";
-import { OPENROUTER_WHISPER } from "../firstRun";
 import { withSpeechFallback } from "../groqFallback";
 
 const isVoiceTranscriptionError = Schema.is(VoiceTranscriptionError);
@@ -127,11 +126,11 @@ export function createBrowserVoiceInputPlatform(input: {
           locale: effectiveSpeechLanguage(cloudSpeechLanguages, recordingOptions.speechLanguage),
           transcribe: transcribeRecording,
         };
-        if (String(input.cloudProvider) !== "deepgram" || !canStream()) return batch;
+        if (String(input.cloudProvider) !== "slub" || !canStream()) return batch;
         const streamUrl = new URL(
           await runEnvironmentSpeech(getEnvironmentSpeechStreamUrl(input.prepared), options),
         );
-        streamUrl.searchParams.set("provider", "deepgram");
+        streamUrl.searchParams.set("provider", "slub");
         if (!canStream()) return batch;
         return {
           ...batch,
@@ -362,18 +361,13 @@ export async function transcribeSavedAudio(input: {
     onFallbackWorked: input.onFallbackWorked,
     primaryProvider: prepared ? input.provider : "apple",
     primary: () => (prepared ? send(input.provider, input.model) : apple()),
+    // Slub Dictation holds the only cloud speech keys; Apple Speech on this Mac is the offline fallback.
     fallbacks: [
       {
-        provider: "groq",
-        available: () => hasKey("groq"),
-        transcribe: () => send("groq" as CloudSpeechProvider),
-        onUsed: used("Groq Whisper"),
-      },
-      {
-        provider: "openrouter",
-        available: () => hasKey("openrouter"),
-        transcribe: () => send("openrouter", OPENROUTER_WHISPER),
-        onUsed: used("OpenRouter Whisper"),
+        provider: "slub",
+        available: () => hasKey("slub"),
+        transcribe: () => send("slub" as CloudSpeechProvider),
+        onUsed: used("Slub Dictation"),
       },
       {
         provider: "apple",

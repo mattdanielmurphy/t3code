@@ -355,7 +355,7 @@
     {
       "id": "groq-fallback",
       "name": "Dictation destination fallback",
-      "summary": "On destination failure, reuses saved audio with a configured Groq key, a configured OpenRouter Whisper key (skipping the failed provider), then local Apple Speech. A warning names the original failure and the destination that worked.",
+      "summary": "On destination failure, reuses saved audio with Slub Dictation (skipping it when it was the failed destination), then local Apple Speech. A warning names the original failure and the destination that worked.",
       "area": "Web voice input (cloud transcription errors)",
       "files": ["groqFallback.ts"],
       "upstream": ["apps/web/src/speech/browserVoiceInput.ts"],
@@ -390,7 +390,7 @@
     {
       "id": "first-run-dictation",
       "name": "Dictation works on first launch",
-      "summary": "On first run, picks a dictation engine automatically (saved Groq key, then OpenRouter, then Apple Speech, then any other saved key or installed engine) unless you already chose or opted out.",
+      "summary": "On first run, picks a dictation engine automatically (Slub Dictation when its token is saved, then Apple Speech, then an installed engine) unless you already chose or opted out. A saved Deepgram, Groq, OpenRouter, OpenAI or xAI dictation choice is picked again the same way.",
       "area": "Voice settings defaults and onboarding",
       "files": ["Bootstrap.tsx", "firstRun.ts", "useFirstRunDictation.ts"],
       "upstream": ["apps/web/src/routes/__root.tsx"],
@@ -488,7 +488,7 @@
     {
       "id": "groq-key-import",
       "name": "Groq key import",
-      "summary": "Optional scripts import an existing Groq key from an environment file, or any speech provider's key from stdin (seed-speech-key.ts deepgram), into the app's speech settings store, printing only presence flags.",
+      "summary": "Optional scripts import an existing Groq key from an environment file, or any speech provider's key or the Slub Dictation token from stdin (seed-speech-key.ts slub), into the app's speech settings store, printing only presence flags.",
       "area": "Server settings and secret store",
       "files": [
         "scripts/seed-groq-key.ts",
@@ -1560,12 +1560,14 @@
       "keywords": ["command palette", "cmd+k", "height", "size", "search results", "file picker"]
     },
     {
-      "id": "deepgram-live-dictation",
-      "name": "Deepgram Live dictation",
-      "summary": "Deepgram Live is an opt-in voice destination for web, desktop, and mobile. It shows interim results during speech with the same engine and endpointing as Slub Keyboard, and retries the captured audio as a batch when the stream fails.",
+      "id": "slub-dictation",
+      "name": "Slub Dictation",
+      "summary": "Slub Dictation (the shared speech relay at vps.mattmurphy.ca/slub-dictation, which holds the only Deepgram and Groq keys) is the one cloud dictation engine. Live words stream through the authenticated speech socket to its /v1/live; recordings and failed streams go to its /v1/transcribe. Slub Code keeps only its app token, applies its own aliases and correction word, and Settings → Voice says plainly when the relay cannot be reached. A saved Deepgram, Groq or OpenRouter dictation choice moves to Slub Dictation.",
       "area": "Voice destination, authenticated audio stream, microphone capture",
       "files": [
-        "deepgramSpeechServer.ts",
+        "slubDictationServer.ts",
+        "slubDictationHealth.ts",
+        "SlubDictationStatus.tsx",
         "mobile/mobileLiveAudio.ts.template",
         "overrides/browserVoiceInput.ts",
         "scripts/stageUpstream.ts"
@@ -1578,6 +1580,7 @@
         "apps/web/src/components/settings/VoiceSettingsPanel.tsx",
         "packages/client-runtime/src/voice-input/environment.ts",
         "apps/mobile/src/features/voice-input/voiceDestination.ts",
+        "apps/mobile/src/features/settings/CloudVoiceSection.tsx",
         "apps/mobile/src/features/voice-input/VoiceInputProvider.tsx",
         "apps/mobile/src/features/voice-input/voiceInputSession.ts",
         "apps/mobile/src/features/voice-input/useVoiceInputController.ts",
@@ -1586,7 +1589,13 @@
         "apps/mobile/src/features/issues/IssueCommentComposer.tsx",
         "apps/mobile/src/features/settings/components/ScheduledTaskPromptField.tsx"
       ],
-      "keywords": ["deepgram", "live dictation", "streaming transcription"]
+      "keywords": [
+        "slub dictation",
+        "deepgram",
+        "live dictation",
+        "streaming transcription",
+        "speech relay"
+      ]
     },
     {
       "id": "mobile-quick-compose",

@@ -1,56 +1,71 @@
-import { CloudSpeechModelId } from "@t3tools/contracts";
-
 import type {
   CloudSpeechKeys,
   EnvironmentId,
   VoiceTranscriptionDestination,
 } from "@t3tools/contracts";
-import * as Schema from "effect/Schema";
 
 export const SLUB_IPHONE_URL = "https://testflight.apple.com/join/M9xuUJHv";
 
-/** The Whisper model OpenRouter serves when no Groq key is saved or Groq runs out of quota. */
-export const OPENROUTER_WHISPER = Schema.decodeSync(CloudSpeechModelId)(
-  "openai/whisper-large-v3-turbo",
-);
-
 /**
- * Build-time edits add Groq to the contracts, which the type checker cannot see (it reads the
- * unedited upstream source), so these two types widen the upstream ones by hand.
+ * Build-time edits add Slub Dictation to the contracts, which the type checker cannot see (it
+ * reads the unedited upstream source), so these two types widen the upstream ones by hand.
  */
-export type SlubCloudKeys = CloudSpeechKeys & { readonly groq?: boolean };
+export type SlubCloudKeys = CloudSpeechKeys & { readonly slub?: boolean };
 export type SlubDestination =
   | VoiceTranscriptionDestination
-  | { readonly kind: "cloud"; readonly provider: "groq"; readonly environmentId: EnvironmentId }
+  | { readonly kind: "cloud"; readonly provider: "slub"; readonly environmentId: EnvironmentId }
   | { readonly kind: "device" };
 
 /**
- * Zero-setup dictation choice: a saved Groq key, then a saved OpenRouter key (only when its
- * catalog lists the Whisper model), then Apple on-device speech, then any other saved key or
- * installed environment engine.
+ * Cloud dictation providers that Slub Code no longer offers. A saved choice of one of them is
+ * replaced by the first-run choice (Slub Dictation when its token is saved, else Apple Speech).
+ */
+export const RETIRED_DICTATION_PROVIDERS: readonly string[] = [
+  "deepgram",
+  "groq",
+  "openrouter",
+  "openai",
+  "xai",
+];
+
+/** True for a saved audio choice (the raw localStorage value) that names a retired provider. */
+export function isRetiredDictationChoice(raw: string | null): boolean {
+  if (!raw) return false;
+  try {
+    const choice = JSON.parse(raw) as unknown;
+    const grant =
+      choice && typeof choice === "object" && "pending" in choice
+        ? (choice as { pending: unknown }).pending
+        : choice;
+    const destination =
+      grant && typeof grant === "object" && "destination" in grant
+        ? (grant as { destination: { kind?: unknown; provider?: unknown } }).destination
+        : null;
+    return (
+      destination?.kind === "cloud" &&
+      typeof destination.provider === "string" &&
+      RETIRED_DICTATION_PROVIDERS.includes(destination.provider)
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Zero-setup dictation choice: Slub Dictation when its app token is saved, then Apple on-device
+ * speech, then an installed environment engine. Deepgram, Groq and OpenRouter keys are no longer
+ * used for dictation (Slub Dictation holds the only speech keys).
  */
 export function firstRunDestination(input: {
   appleAvailable: boolean;
   environmentId: EnvironmentId | null;
   keys?: SlubCloudKeys;
-  /** Set only when OpenRouter's transcription catalog lists `OPENROUTER_WHISPER`. */
-  openRouterWhisperListed?: boolean;
   environmentReady?: boolean;
 }): SlubDestination | null {
   const { environmentId, keys } = input;
-  if (environmentId && keys?.groq) return { kind: "cloud", provider: "groq", environmentId };
-  if (environmentId && keys?.openrouter && input.openRouterWhisperListed)
-    return {
-      kind: "cloud",
-      provider: "openrouter",
-      model: OPENROUTER_WHISPER,
-      environmentId,
-    };
+  if (environmentId && keys?.slub) return { kind: "cloud", provider: "slub", environmentId };
   if (input.appleAvailable) return { kind: "device" };
   if (!environmentId) return null;
-  for (const provider of ["openai", "xai"] as const) {
-    if (keys?.[provider]) return { kind: "cloud", provider, environmentId };
-  }
   if (input.environmentReady) return { kind: "environment", environmentId };
   return null;
 }

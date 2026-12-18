@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 77 features covering 311 upstream overrides.
+Pinned to T3 v0.1.13: 77 features covering 312 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -395,15 +395,15 @@ Adds Groq (whisper-large-v3-turbo) as a cloud speech provider with its own saved
 - **ID:** `groq-provider`
 - **Overlaps upstream:** Cloud speech providers (contracts, server CloudSpeech, voice settings)
 - **Upstream overrides:**
-  - `packages/contracts/src/speech.ts`: 11 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim; OpenRouter's HTTP 402 reads as out of credit. Hand review on every upgrade.
+  - `packages/contracts/src/speech.ts`: 11 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim; OpenRouter's HTTP 402 reads as out of credit; Slub Dictation (the shared speech relay) is the one dictation provider. Hand review on every upgrade.
   - `packages/contracts/src/settings.ts`: 19 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
-  - `apps/server/src/speech/CloudSpeech.ts`: 16 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words; HTTP 402 is out of credit, not a rejected key. Hand review on every upgrade.
-  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 12 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
+  - `apps/server/src/speech/CloudSpeech.ts`: 16 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words; HTTP 402 is out of credit, not a rejected key; Slub Dictation: recordings go to the shared relay (POST /v1/transcribe) and live words over its /v1/live socket, with only an app token here. Hand review on every upgrade.
+  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 15 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's); Settings → Voice offers one cloud engine, Slub Dictation, and says plainly when it cannot be reached. Hand review on every upgrade.
 - **Keywords the audit matches:** groq, whisper, cloud speech, speech provider
 
 ## Dictation destination fallback
 
-On destination failure, reuses saved audio with a configured Groq key, a configured OpenRouter Whisper key (skipping the failed provider), then local Apple Speech. A warning names the original failure and the destination that worked.
+On destination failure, reuses saved audio with Slub Dictation (skipping it when it was the failed destination), then local Apple Speech. A warning names the original failure and the destination that worked.
 
 - **ID:** `groq-fallback`
 - **Overlaps upstream:** Web voice input (cloud transcription errors)
@@ -445,7 +445,7 @@ The framed app shares its palette with Chrome and uses a fresh RPC ticket for it
 
 ## Dictation works on first launch
 
-On first run, picks a dictation engine automatically (saved Groq key, then OpenRouter, then Apple Speech, then any other saved key or installed engine) unless you already chose or opted out.
+On first run, picks a dictation engine automatically (Slub Dictation when its token is saved, then Apple Speech, then an installed engine) unless you already chose or opted out. A saved Deepgram, Groq, OpenRouter, OpenAI or xAI dictation choice is picked again the same way.
 
 - **ID:** `first-run-dictation`
 - **Overlaps upstream:** Voice settings defaults and onboarding
@@ -459,8 +459,8 @@ On first run, picks a dictation engine automatically (saved Groq key, then OpenR
   - `apps/web/src/speech/voiceConsent.ts`: `chooseAudioDestination`, `useAudioChoice`
   - `apps/web/src/state/environments.ts`: `usePrimaryEnvironmentId`, `useEnvironment`
   - `apps/web/src/state/session.ts`: `usePreparedConnection`
-  - `packages/client-runtime/src/voice-input/index.ts`: `getCloudSpeechKeys`, `getCloudSpeechModels`, `getEnvironmentSpeechStatus`
-  - `packages/contracts/src/index.ts`: `CloudSpeechModelId`, `CloudSpeechKeys`, `EnvironmentId`, `VoiceTranscriptionDestination`
+  - `packages/client-runtime/src/voice-input/index.ts`: `getCloudSpeechKeys`, `getEnvironmentSpeechStatus`
+  - `packages/contracts/src/index.ts`: `CloudSpeechKeys`, `EnvironmentId`, `VoiceTranscriptionDestination`
 - **Keywords the audit matches:** default dictation, dictation default, apple speech, voice consent, transcription destination, dictation setup
 
 ## Dictation keeps profanity
@@ -471,10 +471,10 @@ The dictation cleanup prompts, Apple Speech and the Groq and OpenRouter Whisper 
 - **Overlaps upstream:** Dictation cleanup prompts, the Apple Speech helper and Whisper cloud requests
 - **Slub files:** `whisperPrompt.ts`
 - **Upstream overrides:**
-  - `packages/contracts/src/speech.ts`: 11 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim; OpenRouter's HTTP 402 reads as out of credit. Hand review on every upgrade.
+  - `packages/contracts/src/speech.ts`: 11 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim; OpenRouter's HTTP 402 reads as out of credit; Slub Dictation (the shared speech relay) is the one dictation provider. Hand review on every upgrade.
   - `apps/server/src/textGeneration/TranscriptionPostProcessing.ts`: 1 exact edit. Dictation cleanup keeps profanity verbatim.
   - `native/apple-speech/AppleSpeechEngine.swift`: 2 exact edits. Apple speech keeps profanity: no etiquette replacements (applied to a staged copy at build time); adds a live stream mode (16 kHz PCM on stdin, committed/tentative JSON lines out).
-  - `apps/server/src/speech/CloudSpeech.ts`: 16 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words; HTTP 402 is out of credit, not a rejected key. Hand review on every upgrade.
+  - `apps/server/src/speech/CloudSpeech.ts`: 16 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words; HTTP 402 is out of credit, not a rejected key; Slub Dictation: recordings go to the shared relay (POST /v1/transcribe) and live words over its /v1/live socket, with only an app token here. Hand review on every upgrade.
 - **Keywords the audit matches:** profanity, censor, transcription cleanup, etiquette, whisper prompt
 
 ## Unofficial Slub name and icon
@@ -532,7 +532,7 @@ Keeps the app's Chromium profile in <T3 home>/slub-electron, so it never shares 
 
 ## Groq key import
 
-Optional scripts import an existing Groq key from an environment file, or any speech provider's key from stdin (seed-speech-key.ts deepgram), into the app's speech settings store, printing only presence flags.
+Optional scripts import an existing Groq key from an environment file, or any speech provider's key or the Slub Dictation token from stdin (seed-speech-key.ts slub), into the app's speech settings store, printing only presence flags.
 
 - **ID:** `groq-key-import`
 - **Overlaps upstream:** Server settings and secret store
@@ -1780,21 +1780,22 @@ On desktop-width windows the command palette (Cmd+K, its submenus, folder browsi
   - `apps/web/src/index.css`: 9 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and the taller question card.
 - **Keywords the audit matches:** command palette, cmd+k, height, size, search results, file picker
 
-## Deepgram Live dictation
+## Slub Dictation
 
-Deepgram Live is an opt-in voice destination for web, desktop, and mobile. It shows interim results during speech with the same engine and endpointing as Slub Keyboard, and retries the captured audio as a batch when the stream fails.
+Slub Dictation (the shared speech relay at vps.mattmurphy.ca/slub-dictation, which holds the only Deepgram and Groq keys) is the one cloud dictation engine. Live words stream through the authenticated speech socket to its /v1/live; recordings and failed streams go to its /v1/transcribe. Slub Code keeps only its app token, applies its own aliases and correction word, and Settings → Voice says plainly when the relay cannot be reached. A saved Deepgram, Groq or OpenRouter dictation choice moves to Slub Dictation.
 
-- **ID:** `deepgram-live-dictation`
+- **ID:** `slub-dictation`
 - **Overlaps upstream:** Voice destination, authenticated audio stream, microphone capture
-- **Slub files:** `deepgramSpeechServer.ts`, `mobile/mobileLiveAudio.ts.template`, `overrides/browserVoiceInput.ts`, `scripts/stageUpstream.ts`
+- **Slub files:** `slubDictationServer.ts`, `slubDictationHealth.ts`, `SlubDictationStatus.tsx`, `mobile/mobileLiveAudio.ts.template`, `overrides/browserVoiceInput.ts`, `scripts/stageUpstream.ts`
 - **Upstream overrides:**
-  - `packages/contracts/src/speech.ts`: 11 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim; OpenRouter's HTTP 402 reads as out of credit. Hand review on every upgrade.
+  - `packages/contracts/src/speech.ts`: 11 exact edits. Groq cloud speech provider; cleanup prompt keeps profanity verbatim; OpenRouter's HTTP 402 reads as out of credit; Slub Dictation (the shared speech relay) is the one dictation provider. Hand review on every upgrade.
   - `packages/contracts/src/settings.ts`: 19 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
-  - `apps/server/src/speech/CloudSpeech.ts`: 16 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words; HTTP 402 is out of credit, not a rejected key. Hand review on every upgrade.
-  - `apps/server/src/speech/stream.ts`: 3 exact edits. Stream opt-in Deepgram dictation from Slub Code.
-  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 12 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
+  - `apps/server/src/speech/CloudSpeech.ts`: 16 exact edits. Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words; HTTP 402 is out of credit, not a rejected key; Slub Dictation: recordings go to the shared relay (POST /v1/transcribe) and live words over its /v1/live socket, with only an app token here. Hand review on every upgrade.
+  - `apps/server/src/speech/stream.ts`: 3 exact edits. Stream Slub Dictation live words from Slub Code.
+  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 15 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's); Settings → Voice offers one cloud engine, Slub Dictation, and says plainly when it cannot be reached. Hand review on every upgrade.
   - `packages/client-runtime/src/voice-input/environment.ts`: 3 exact edits. Durable voice recording recovery without losing audio.
-  - `apps/mobile/src/features/voice-input/voiceDestination.ts`: 2 exact edits. Stream opt-in Deepgram dictation from Slub Code.
+  - `apps/mobile/src/features/voice-input/voiceDestination.ts`: 2 exact edits. Stream Slub Dictation live words from Slub Code.
+  - `apps/mobile/src/features/settings/CloudVoiceSection.tsx`: 1 exact edit. iPhone Settings → Voice offers one cloud engine, Slub Dictation.
   - `apps/mobile/src/features/voice-input/VoiceInputProvider.tsx`: 10 exact edits. Durable voice recording recovery without losing audio.
   - `apps/mobile/src/features/voice-input/voiceInputSession.ts`: 9 exact edits. Durable voice recording recovery without losing audio.
   - `apps/mobile/src/features/voice-input/useVoiceInputController.ts`: 1 exact edit. Stream opt-in Deepgram dictation from Slub Code.
@@ -1806,6 +1807,8 @@ Deepgram Live is an opt-in voice destination for web, desktop, and mobile. It sh
   - `apps/server/src/speech/customWords.ts`: `applySpeechAliases`, `speechRecognitionWords`
   - `apps/server/src/speech/fillerWords.ts`: `removeSpeechFillerWords`
   - `apps/server/src/speech/SpeechService.ts`: `decodeSpeechPcm`, `SpeechOperationError`, `SpeechStream`
+  - `apps/web/src/components/settings/settingsLayout.tsx`: `SettingsRow`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
   - `apps/web/src/i18n/messages.ts`: `m`
   - `apps/web/src/speech/appleSpeech.ts`: `readAppleSpeechLocales`, `resolveAppleSpeechLocale`
@@ -1814,7 +1817,7 @@ Deepgram Live is an opt-in voice destination for web, desktop, and mobile. It sh
   - `packages/client-runtime/src/voice-input/index.ts`: `getCloudSpeechKeys`, `transcribeCloudPcm`, `getEnvironmentSpeechStatus`, `getEnvironmentSpeechStreamUrl`, `openSpeechStream`, `throwIfVoiceTranscriptionAborted`, `transcribeEnvironmentPcm`, `VoiceInputErrorCode`, `VoiceTranscriptionError`, `VoiceTranscriptionOptions`
   - `packages/contracts/src/index.ts`: `SpeechStreamText`, `SpeechTranscriptionOptions`, `EnvironmentSpeechStatus`, `CloudSpeechModelId`, `CloudSpeechProvider`
   - `packages/shared/src/speech.ts`: `cloudSpeechLanguages`, `effectiveSpeechLanguage`
-- **Keywords the audit matches:** deepgram, live dictation, streaming transcription
+- **Keywords the audit matches:** slub dictation, deepgram, live dictation, streaming transcription, speech relay
 
 ## Quick compose on mobile
 
@@ -1873,7 +1876,7 @@ First run explains what needs an account and which threads are imported. Search 
   - `packages/contracts/src/agentSessions.ts`: 1 exact edit. Return optional aggregate skip reasons alongside the existing history import totals..
   - `apps/server/src/project/AgentSessionImporter.ts`: 4 exact edits. Distinguish sessions that could not be resumed or saved from those skipped during scanning..
   - `apps/server/src/mcp/toolkits/thread/tools.ts`: 9 exact edits. Settlements: carry the settle note and outcome through the server.
-  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 12 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's). Hand review on every upgrade.
+  - `apps/web/src/components/settings/VoiceSettingsPanel.tsx`: 15 exact edits. Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's); Settings → Voice offers one cloud engine, Slub Dictation, and says plainly when it cannot be reached. Hand review on every upgrade.
 - **Upstream code it imports:**
   - `apps/web/src/components/ui/button.tsx`: `Button`
   - `apps/web/src/components/ui/collapsible.tsx`: `Collapsible`, `CollapsiblePanel`, `CollapsibleTrigger`

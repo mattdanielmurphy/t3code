@@ -1,13 +1,14 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Tooling script; no Effect runtime yet.
 // Usage: <command that prints the key> | node apps/slub/scripts/seed-speech-key.ts <provider> [--base-dir <dir>]
-// e.g. python3 ~/projects/ai-os/scripts/aios_secret.py stdin deepgram-api-key | node apps/slub/scripts/seed-speech-key.ts deepgram
+// e.g. python3 ~/projects/ai-os/scripts/aios_secret.py stdin slub-dictation-token-slub-code | node apps/slub/scripts/seed-speech-key.ts slub
+// (Groq and OpenRouter keys stay for the classifiers; dictation uses only the Slub Dictation token.)
 // Reads one API key from stdin and saves it through the app's own cloud-speech store
 // (CloudSpeech.setKey, the same one Settings → Voice writes). The key is never printed or stored elsewhere.
 import * as NodePath from "node:path";
 import { createServer } from "vite-plus";
 import { slubOverlay } from "./overlay.ts";
 
-const PROVIDERS = ["groq", "deepgram", "openai", "xai", "openrouter"];
+const PROVIDERS = ["slub", "groq", "openai", "xai", "openrouter"];
 const args = process.argv.slice(2);
 const baseFlag = args.indexOf("--base-dir");
 const baseDir = baseFlag === -1 ? undefined : args[baseFlag + 1];

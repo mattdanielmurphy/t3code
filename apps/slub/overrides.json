@@ -794,7 +794,7 @@
     {
       "upstream": "packages/contracts/src/speech.ts",
       "blob": "91362cee85d89f56c44bec105865bce29e2631e4",
-      "reason": "Groq cloud speech provider; cleanup prompt keeps profanity verbatim; OpenRouter's HTTP 402 reads as out of credit",
+      "reason": "Groq cloud speech provider; cleanup prompt keeps profanity verbatim; OpenRouter's HTTP 402 reads as out of credit; Slub Dictation (the shared speech relay) is the one dictation provider",
       "loud": true,
       "edits": [
         {
@@ -819,19 +819,19 @@
         },
         {
           "before": "Schema.Literals([\"groq\", \"openai\", \"xai\", \"openrouter\"])",
-          "after": "Schema.Literals([\"groq\", \"openai\", \"xai\", \"openrouter\", \"deepgram\"])"
+          "after": "Schema.Literals([\"groq\", \"openai\", \"xai\", \"openrouter\", \"slub\"])"
         },
         {
           "before": "  groq: \"Groq Whisper\",",
-          "after": "  groq: \"Groq Whisper\",\n  deepgram: \"Deepgram Live\","
+          "after": "  groq: \"Groq Whisper\",\n  slub: \"Slub Dictation\","
         },
         {
           "before": "  groq: \"Groq\",",
-          "after": "  groq: \"Groq\",\n  deepgram: \"Deepgram\","
+          "after": "  groq: \"Groq\",\n  slub: \"Slub Dictation\","
         },
         {
           "before": "  groq: Schema.optionalKey(Schema.Boolean),",
-          "after": "  groq: Schema.optionalKey(Schema.Boolean),\n  deepgram: Schema.optionalKey(Schema.Boolean),"
+          "after": "  groq: Schema.optionalKey(Schema.Boolean),\n  slub: Schema.optionalKey(Schema.Boolean),"
         },
         {
           "before": "      \"model-unavailable\",\n      \"unavailable\",\n    ]),",
@@ -915,22 +915,22 @@
         },
         {
           "before": "provider: Schema.Literals([\"groq\", \"openai\", \"xai\"]),",
-          "after": "provider: Schema.Literals([\"groq\", \"openai\", \"xai\", \"deepgram\"]),"
+          "after": "provider: Schema.Literals([\"groq\", \"openai\", \"xai\", \"slub\"]),"
         },
         {
           "before": "  groq: CloudSpeechCredential,",
-          "after": "  groq: CloudSpeechCredential,\n  deepgram: Schema.optionalKey(CloudSpeechCredential),"
+          "after": "  groq: CloudSpeechCredential,\n  slub: Schema.optionalKey(CloudSpeechCredential),"
         },
         {
           "before": "      groq: Schema.optionalKey(SettingsSecretValue),",
-          "after": "      groq: Schema.optionalKey(SettingsSecretValue),\n      deepgram: Schema.optionalKey(SettingsSecretValue),"
+          "after": "      groq: Schema.optionalKey(SettingsSecretValue),\n      slub: Schema.optionalKey(SettingsSecretValue),"
         }
       ]
     },
     {
       "upstream": "apps/server/src/speech/CloudSpeech.ts",
       "blob": "31702c80a87eef3e1e3a1d49db7539eaf1684513",
-      "reason": "Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words; HTTP 402 is out of credit, not a rejected key",
+      "reason": "Groq Whisper endpoint on the OpenAI-style multipart path; Groq and OpenRouter Whisper requests carry an uncensored verbatim prompt plus the custom words; HTTP 402 is out of credit, not a rejected key; Slub Dictation: recordings go to the shared relay (POST /v1/transcribe) and live words over its /v1/live socket, with only an app token here",
       "loud": true,
       "edits": [
         {
@@ -967,42 +967,42 @@
         },
         {
           "before": "const endpoints = {",
-          "after": "import { DeepgramRecordingResult, deepgramUrl, startDeepgramStream } from \"../../../slub/deepgramSpeechServer.ts\";\nimport * as Scope from \"effect/Scope\";\nimport { SpeechOperationError, type SpeechStream } from \"./SpeechService.ts\";\n\nconst endpoints = {"
+          "after": "import { slubDictationFailure, slubDictationUrl, startSlubDictationStream } from \"../../../slub/slubDictationServer.ts\";\nimport * as Scope from \"effect/Scope\";\nimport { SpeechOperationError, type SpeechStream } from \"./SpeechService.ts\";\n\nconst endpoints = {"
         },
         {
           "before": "Effect.map(({ openai, xai, openrouter, groq }) => ({",
-          "after": "Effect.map(({ openai, xai, openrouter, groq, deepgram }) => ({\n        deepgram: Boolean(deepgram),"
+          "after": "Effect.map(({ openai, xai, openrouter, groq, slub }) => ({\n        slub: Boolean(slub),"
         },
         {
           "before": "    readonly configured: Effect.Effect<CloudSpeechKeys, ServerSettingsError>;",
-          "after": "    readonly configured: Effect.Effect<CloudSpeechKeys, ServerSettingsError>;\n    readonly startDeepgram: (\n      options: SpeechTranscriptionOptions,\n    ) => Effect.Effect<SpeechStream, SpeechOperationError, Scope.Scope>;"
+          "after": "    readonly configured: Effect.Effect<CloudSpeechKeys, ServerSettingsError>;\n    readonly startSlubDictation: (\n      options: SpeechTranscriptionOptions,\n    ) => Effect.Effect<SpeechStream, SpeechOperationError, Scope.Scope>;"
         },
         {
           "before": "    const execute = (request: HttpClientRequest.HttpClientRequest) =>",
-          "after": "    const startDeepgram = Effect.fn(\"CloudSpeech.startDeepgram\")(function* (options: SpeechTranscriptionOptions) {\n      const failure = () => new SpeechOperationError({ operation: \"Deepgram live transcription\", cause: \"The configured Deepgram key is unavailable\" });\n      const source = (yield* credentials.pipe(Effect.mapError(failure))).deepgram;\n      if (!source) return yield* failure();\n      if (isSecretReference(source)) yield* resolver.invalidate([source]);\n      const key = yield* requireSettingsSecret(resolver, source).pipe(Effect.mapError(failure));\n      const current = (yield* credentials.pipe(Effect.mapError(failure))).deepgram;\n      if (!isApiKey(key) || !current || !sameCredential(source, current)) return yield* failure();\n      return yield* startDeepgramStream(key, options);\n    });\n    const execute = (request: HttpClientRequest.HttpClientRequest) =>"
+          "after": "    const startSlubDictation = Effect.fn(\"CloudSpeech.startSlubDictation\")(function* (options: SpeechTranscriptionOptions) {\n      const failure = () => new SpeechOperationError({ operation: \"Slub Dictation live transcription\", cause: \"The Slub Dictation token is unavailable\" });\n      const source = (yield* credentials.pipe(Effect.mapError(failure))).slub;\n      if (!source) return yield* failure();\n      if (isSecretReference(source)) yield* resolver.invalidate([source]);\n      const key = yield* requireSettingsSecret(resolver, source).pipe(Effect.mapError(failure));\n      const current = (yield* credentials.pipe(Effect.mapError(failure))).slub;\n      if (!isApiKey(key) || !current || !sameCredential(source, current)) return yield* failure();\n      return yield* startSlubDictationStream(key, options);\n    });\n    const execute = (request: HttpClientRequest.HttpClientRequest) =>"
         },
         {
           "before": "        const request = HttpClientRequest.post(endpoints[provider].url).pipe(\n          HttpClientRequest.bearerToken(Redacted.make(key)),\n          provider === \"openrouter\"\n            ? openRouterBody(model!, audio, language, options)\n            : audioBody(provider, audio, language, options),\n        );",
-          "after": "        const request = provider === \"deepgram\"\n          ? HttpClientRequest.post(deepgramUrl(options, false)).pipe(\n              HttpClientRequest.setHeader(\"Authorization\", `Token ${key}`),\n              HttpClientRequest.bodyUint8Array(new Uint8Array(audio), \"audio/wav\"),\n            )\n          : HttpClientRequest.post(endpoints[provider].url).pipe(\n              HttpClientRequest.bearerToken(Redacted.make(key)),\n              provider === \"openrouter\"\n                ? openRouterBody(model!, audio, language, options)\n                : audioBody(provider, audio, language, options),\n            );"
-        },
-        {
-          "before": "        const { text } = yield* HttpClientResponse.schemaBodyJson(\n          EnvironmentSpeechTranscriptionResult,\n        )(response).pipe(Effect.mapError(unavailable));",
-          "after": "        const text = yield* (provider === \"deepgram\"\n          ? HttpClientResponse.schemaBodyJson(DeepgramRecordingResult)(response).pipe(\n              Effect.map(({ results }) => results.channels[0]?.alternatives[0]?.transcript ?? \"\"),\n            )\n          : HttpClientResponse.schemaBodyJson(EnvironmentSpeechTranscriptionResult)(response).pipe(\n              Effect.map((result) => result.text),\n            )).pipe(Effect.mapError(unavailable));"
+          "after": "        const request = provider === \"slub\"\n          ? HttpClientRequest.post(slubDictationUrl(options, \"transcribe\")).pipe(\n              HttpClientRequest.bearerToken(Redacted.make(key)),\n              HttpClientRequest.bodyUint8Array(new Uint8Array(audio), \"audio/wav\"),\n            )\n          : HttpClientRequest.post(endpoints[provider].url).pipe(\n              HttpClientRequest.bearerToken(Redacted.make(key)),\n              provider === \"openrouter\"\n                ? openRouterBody(model!, audio, language, options)\n                : audioBody(provider, audio, language, options),\n            );"
         },
         {
           "before": "return CloudSpeech.of({ configured, models, setKey, transcribe });",
-          "after": "return CloudSpeech.of({ configured, models, setKey, transcribe, startDeepgram });"
+          "after": "return CloudSpeech.of({ configured, models, setKey, transcribe, startSlubDictation });"
         },
         {
           "before": "                : [401, 402, 403].includes(response.status)\n                  ? \"rejected-key\"",
           "after": "                : response.status === 402\n                  ? \"out-of-credit\"\n                  : [401, 403].includes(response.status)\n                    ? \"rejected-key\""
+        },
+        {
+          "before": "        const response = yield* execute(request).pipe(Effect.mapError(unavailable));\n",
+          "after": "        const response = yield* execute(request).pipe(Effect.mapError(unavailable));\n        // The relay names each engine's failure; read it so the message says what went wrong.\n        if (provider === \"slub\" && (response.status < 200 || response.status >= 300)) {\n          const body = yield* response.text.pipe(Effect.orElseSucceed(() => \"\"));\n          return yield* new CloudSpeechError({ provider, reason: slubDictationFailure(response.status, body) });\n        }\n"
         }
       ]
     },
     {
       "upstream": "apps/web/src/components/settings/VoiceSettingsPanel.tsx",
       "blob": "2e614882d90d88bfad39e33d0ec7fe65ee398c00",
-      "reason": "Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's)",
+      "reason": "Groq logo in the Settings → Voice provider picker (otherwise it shows Grok's); Settings → Voice offers one cloud engine, Slub Dictation, and says plainly when it cannot be reached",
       "loud": true,
       "edits": [
         {
@@ -1023,7 +1023,7 @@
         },
         {
           "before": "function CloudSpeechLogo({ provider }: { provider: CloudSpeechProvider }) {",
-          "after": "function CloudSpeechLogo({ provider }: { provider: CloudSpeechProvider }) {\n  if (provider === \"deepgram\")\n    return <span aria-hidden className=\"grid size-4 shrink-0 place-items-center text-[11px] font-bold\">D</span>;"
+          "after": "function CloudSpeechLogo({ provider }: { provider: CloudSpeechProvider }) {\n  if (provider === \"slub\")\n    return <span aria-hidden className=\"grid size-4 shrink-0 place-items-center text-[11px] font-bold\">S</span>;"
         },
         {
           "before": "Names and terms to spell your way, saved on this device.",
@@ -1052,6 +1052,18 @@
         {
           "before": "                    addAlias();\n                  }}\n                />",
           "after": "                    addAlias();\n                  }}\n                />\n                <Button type=\"button\" size=\"xs\" variant=\"outline\" onClick={addAlias}\n                  disabled={disabled || !aliasValue || aliasValue.length > 50 || aliasExists}>\n                  <T>Save alias</T>\n                </Button>\n                <Button type=\"button\" size=\"xs\" variant=\"ghost-muted\" onClick={() => setAliasDraft(null)}>\n                  <T>Cancel</T>\n                </Button>\n                {aliasExists ? <span role=\"status\"><T>This spelling is already in your dictionary.</T></span> : null}\n                </>"
+        },
+        {
+          "before": "      choices: CloudSpeechProvider.literals.map((provider) => ({",
+          "after": "      // One engine for dictation: Slub Dictation holds the speech keys for every Slub app.\n      choices: CloudSpeechProvider.literals.filter((provider) => String(provider) === \"slub\").map((provider) => ({"
+        },
+        {
+          "before": "        {pendingCloud && cloudEnvironment && (",
+          "after": "        {String(destination.cloudProvider) === \"slub\" && <SlubDictationStatus />}\n        {pendingCloud && cloudEnvironment && ("
+        },
+        {
+          "before": "import { RecentVoiceRecordings } from \"../../../../slub/RecentVoiceRecordings\";",
+          "after": "import { RecentVoiceRecordings } from \"../../../../slub/RecentVoiceRecordings\";\nimport { SlubDictationStatus } from \"../../../../slub/SlubDictationStatus\";"
         }
       ]
     },
@@ -5164,7 +5176,7 @@
         },
         {
           "before": "export const getEnvironmentSpeechStreamUrl = (prepared: PreparedConnection) => {",
-          "after": "export const getEnvironmentSpeechStreamUrl = (\n  prepared: PreparedConnection,\n  cloudProvider?: \"deepgram\",\n) => {"
+          "after": "export const getEnvironmentSpeechStreamUrl = (\n  prepared: PreparedConnection,\n  cloudProvider?: \"slub\",\n) => {"
         },
         {
           "before": "      url.searchParams.set(\"wsTicket\", Redacted.value(ticket));",
@@ -7301,7 +7313,7 @@
     {
       "upstream": "apps/server/src/speech/stream.ts",
       "blob": "8eb9b9626010b897111cfa815a694dbca3ad815c",
-      "reason": "Stream opt-in Deepgram dictation from Slub Code",
+      "reason": "Stream Slub Dictation live words from Slub Code",
       "edits": [
         {
           "before": "import * as SpeechService from \"./SpeechService.ts\";",
@@ -7313,14 +7325,14 @@
         },
         {
           "before": "        yield* runSpeechSocket(socket, speech).pipe(Effect.scoped);",
-          "after": "        const deepgram = new URL(request.url, \"http://localhost\").searchParams.get(\"provider\") === \"deepgram\";\n        yield* runSpeechSocket(socket, deepgram ? { startStream: cloud.startDeepgram } : speech).pipe(Effect.scoped);"
+          "after": "        const slub = new URL(request.url, \"http://localhost\").searchParams.get(\"provider\") === \"slub\";\n        yield* runSpeechSocket(socket, slub ? { startStream: cloud.startSlubDictation } : speech).pipe(Effect.scoped);"
         }
       ]
     },
     {
       "upstream": "apps/mobile/src/features/voice-input/voiceDestination.ts",
       "blob": "1a1c1e9396175faf5c3b466fd867306bdc0691d6",
-      "reason": "Stream opt-in Deepgram dictation from Slub Code",
+      "reason": "Stream Slub Dictation live words from Slub Code",
       "edits": [
         {
           "before": "  getEnvironmentSpeechStatus,",
@@ -7328,7 +7340,18 @@
         },
         {
           "before": "  const registry = get.registry;\n  return {\n    transcriber:\n      connection &&\n      environmentTranscriber(\n        connection,\n        () => registry.get(voiceGrantAtom) === grant && registry.get(connectionAtom) === connection,\n        cloud,\n      ),\n  };",
-          "after": "  const registry = get.registry;\n  const canSend = () =>\n    registry.get(voiceGrantAtom) === grant && registry.get(connectionAtom) === connection;\n  return {\n    transcriber: connection && environmentTranscriber(connection, canSend, cloud),\n    ...(connection && cloud?.provider === \"deepgram\"\n      ? {\n          live: {\n            canSend,\n            url: (signal: AbortSignal) =>\n              runSpeech(getEnvironmentSpeechStreamUrl(connection, \"deepgram\"), signal, canSend),\n          },\n        }\n      : {}),\n  };"
+          "after": "  const registry = get.registry;\n  const canSend = () =>\n    registry.get(voiceGrantAtom) === grant && registry.get(connectionAtom) === connection;\n  return {\n    transcriber: connection && environmentTranscriber(connection, canSend, cloud),\n    ...(connection && cloud?.provider === \"slub\"\n      ? {\n          live: {\n            canSend,\n            url: (signal: AbortSignal) =>\n              runSpeech(getEnvironmentSpeechStreamUrl(connection, \"slub\"), signal, canSend),\n          },\n        }\n      : {}),\n  };"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/settings/CloudVoiceSection.tsx",
+      "blob": "1e32e2585e072c12b9f222cef73e1c314f21f03b",
+      "reason": "iPhone Settings → Voice offers one cloud engine, Slub Dictation",
+      "edits": [
+        {
+          "before": "          {CloudSpeechProvider.literals.map((provider, index) => {",
+          "after": "          {CloudSpeechProvider.literals\n            .filter((provider) => String(provider) === \"slub\")\n            .map((provider, index) => {"
         }
       ]
     },
