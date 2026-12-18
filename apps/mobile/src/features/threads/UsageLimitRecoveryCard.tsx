@@ -3,8 +3,9 @@ import { errorDisplayMessage } from "@t3tools/client-runtime/errors";
 import { AsyncResult } from "effect/reactivity";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { limitRecoveryOwnsSnooze } from "@t3tools/client-runtime/state/thread-execution";
-import type { EnvironmentId } from "@t3tools/contracts";
+import type { EnvironmentId, ModelSelection, ServerConfig } from "@t3tools/contracts";
 import {
+  alternateProviderModels,
   CHATGPT_USAGE_LIMIT_CODE,
   CHATGPT_USAGE_URL,
   CHATGPT_WORKSPACE_ADMIN_REQUEST,
@@ -14,20 +15,30 @@ import * as Clipboard from "expo-clipboard";
 import { T, useGT } from "gt-react-native";
 import { m } from "../../i18n/messages";
 import { useState } from "react";
-import { Pressable, View } from "react-native";
+import { Pressable, ScrollView, View } from "react-native";
 import { tryOpenExternalUrl } from "../../lib/openExternalUrl";
 import { ProviderIcon } from "../../components/ProviderIcon";
 import { AppText as Text } from "../../components/ui/AppText";
-import { useDeadlinePassed } from "../../lib/clock";
+import { AppActivityIndicator } from "../../components/ui/AppActivityIndicator";
+import { ListActionRow } from "../../components/ui/ListActionRow";
+import { Sheet } from "../../components/ui/Sheet";
+import { isModelSelectionUnavailable, serverConfigForCwd } from "../../lib/modelOptions";
+import { useDeadlinePassed, useNowMinuteMs } from "../../lib/clock";
 import { threadEnvironment } from "../../state/threads";
 import { useAtomCommand } from "../../state/use-atom-command";
 
 export function UsageLimitRecoveryCard({
   thread,
   environmentId,
+  serverConfig = null,
+  threadCwd = null,
+  onContinue,
 }: {
   thread: EnvironmentThreadShell;
   environmentId: EnvironmentId;
+  serverConfig?: ServerConfig | null;
+  threadCwd?: string | null;
+  onContinue?: ((selection: ModelSelection) => Promise<void>) | undefined;
 }) {
   const gt = useGT();
   const updateMetadata = useAtomCommand(threadEnvironment.updateMetadata);
@@ -54,6 +65,9 @@ export function UsageLimitRecoveryCard({
   const displayPassed = useDeadlinePassed(displayAt === null ? null : Date.parse(displayAt));
   const [copied, setCopied] = useState(false);
   const [actionPending, setActionPending] = useState(false);
+  const [choosingProvider, setChoosingProvider] = useState(false);
+  const [continuing, setContinuing] = useState(false);
+  const nowMs = useNowMinuteMs();
   const code = thread.runtime?.lastErrorCode;
   // OpenAI's partner guidelines specify the ChatGPT notice and its action.
   const workspaceLimit = code === CHATGPT_WORKSPACE_USAGE_LIMIT_CODE;
@@ -65,6 +79,20 @@ export function UsageLimitRecoveryCard({
     !runId
   )
     return null;
+  const config = serverConfigForCwd(serverConfig, threadCwd);
+  const alternatives =
+    onContinue && config
+      ? alternateProviderModels({
+          source: thread.runtime.providerInstanceId,
+          fallbackSelection: config.settings.fallbackModelSelection,
+          providers: config.providers,
+          settings: config.settings,
+          projectId: thread.projectId,
+          now: nowMs,
+        }).filter(
+          ({ selection }) => !isModelSelectionUnavailable(config, selection, thread.projectId),
+        )
+      : [];
   const resumes = canSchedule && scheduled;
   const resumesUpcoming = resumes && !displayPassed;
   const shownAt = resumesUpcoming ? displayAt : resetAt;
@@ -185,7 +213,7 @@ export function UsageLimitRecoveryCard({
                     "Usage limit reached. The provider did not report a reset time. Retry manually when your limit is available.",
                   )}
         </Text>
-        {chatGptLimit || canSchedule ? (
+        {chatGptLimit || canSchedule || alternatives.length > 0 ? (
           // The margins cancel the 44pt touch height so the links sit 8pt under the text.
           <View className="-mb-3 -mt-2 flex-row flex-wrap gap-x-4">
             {chatGptLimit ? (
@@ -216,6 +244,17 @@ export function UsageLimitRecoveryCard({
                 />
               </>
             ) : null}
+            {alternatives.length > 0 ? (
+              continuing ? (
+                <AppActivityIndicator colorClassName="accent-icon" />
+              ) : (
+                <RecoveryAction
+                  label={gt("Continue with another provider")}
+                  disabled={pending}
+                  onPress={() => setChoosingProvider(true)}
+                />
+              )
+            ) : null}
           </View>
         ) : null}
         {error ? (
@@ -224,6 +263,28 @@ export function UsageLimitRecoveryCard({
           </Text>
         ) : null}
       </View>
+      {choosingProvider && onContinue && alternatives.length > 0 ? (
+        <Sheet
+          title={gt("Continue with another provider")}
+          onClose={() => setChoosingProvider(false)}
+        >
+          <ScrollView contentInsetAdjustmentBehavior="automatic">
+            {alternatives.map(({ selection, provider, label }) => (
+              <ListActionRow
+                key={selection.instanceId}
+                label={label}
+                description={provider.displayName ?? provider.driver}
+                leading={<ProviderIcon provider={provider.driver} size={18} />}
+                onPress={() => {
+                  setChoosingProvider(false);
+                  setContinuing(true);
+                  void onContinue(selection).finally(() => setContinuing(false));
+                }}
+              />
+            ))}
+          </ScrollView>
+        </Sheet>
+      ) : null}
     </View>
   );
 }

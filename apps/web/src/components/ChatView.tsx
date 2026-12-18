@@ -10,7 +10,11 @@ import {
 } from "./chat/runtimeModeConfig";
 import { workspaceAreaProps } from "../lib/workspaceFocus";
 import { sourceControlClients } from "@t3tools/client-runtime/source-control-clients";
-import { resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
+import {
+  alternateProviderModels,
+  exhaustedUsageWindow,
+  resolveNewThreadModelSelection,
+} from "@t3tools/shared/usageLimits";
 import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
 import { ScrollToEndButton, WorkspaceFileDropOverlay } from "./chat/TimelineOverlays";
 import { usePasteToFocusComposer } from "./chat/usePasteToFocusComposer";
@@ -2702,6 +2706,11 @@ export default function ChatView(props: ChatViewProps) {
   const resumeCompactionTokens =
     activeContextWindow &&
     pendingHandoff === null &&
+    !exhaustedUsageWindow(
+      activeProviderStatus ?? undefined,
+      Date.parse(`${nowMinute}:00Z`),
+      activeUsageModel ?? undefined,
+    ) &&
     !freshSessionPending &&
     resolveIdleCompaction(
       settings,
@@ -2773,6 +2782,49 @@ export default function ChatView(props: ChatViewProps) {
     );
     return item ? [item] : [];
   });
+  const { onResume, resumeThread, isResuming } = useComposerResume({
+    environmentId,
+    routeThreadKey,
+    currentRouteThreadKeyRef,
+    activeThread,
+    resumableRunId,
+    hasHeldQueuedRuns,
+    canResume,
+    isSendBusy,
+    isRevertingCheckpoint,
+    threadDetailLoading,
+    activeEnvironmentUnavailable,
+    runtimeMode,
+    localCheckoutBranchMismatch,
+    composerRef,
+    persistThreadSettingsForNextTurn,
+    clearUsageLimitsFor,
+    scrollToEnd,
+    setThreadError,
+  });
+  const alternateResumeRun =
+    canOperateThread &&
+    limitRecoveryRun !== null &&
+    supportsProviderSwitchingViaHandoff &&
+    serverProjection !== null &&
+    canResumeThread(serverProjection, limitRecoveryRun.runId, false) &&
+    deriveResumableRunId(serverProjection, serverRuntime, { viaProviderHandoff: true }) ===
+      limitRecoveryRun.runId
+      ? limitRecoveryRun
+      : null;
+  const alternateModels =
+    alternateResumeRun && activeThreadShell
+      ? alternateProviderModels({
+          source: serverRuntime?.providerInstanceId ?? activeThreadShell.modelSelection.instanceId,
+          fallbackSelection: settings.fallbackModelSelection,
+          providers: providerInstanceEntries.flatMap((entry) =>
+            entry.enabled && entry.isAvailable && entry.snapshot ? [entry.snapshot] : [],
+          ),
+          projectId: activeThreadShell.projectId,
+          settings,
+          now: Date.parse(`${nowMinute}:00Z`),
+        })
+      : [];
   const limitRecoveryBanner = useUsageLimitRecoveryBannerItem(
     limitRecoveryRun !== null && activeThreadShell !== null
       ? {
@@ -2785,6 +2837,12 @@ export default function ChatView(props: ChatViewProps) {
           recovery: activeThreadShell.limitRecovery ?? null,
           snoozedUntil: activeThreadShell.snoozedUntil,
           timestampFormat,
+          alternatives: alternateModels,
+          isContinuing: isResuming,
+          onContinue: (modelSelection) => {
+            if (alternateResumeRun)
+              void resumeThread({ runId: alternateResumeRun.runId, modelSelection });
+          },
           onChange: async (limitRecovery) => {
             const result = await updateThreadMetadata({
               environmentId,
@@ -3131,26 +3189,6 @@ export default function ChatView(props: ChatViewProps) {
     setPendingServerThreadEnvModeEntry,
     setPendingServerThreadStartFromOriginByThreadId,
     scheduleComposerFocus: scheduleComposerFocusStable,
-  });
-  const { onResume, isResuming } = useComposerResume({
-    environmentId,
-    routeThreadKey,
-    currentRouteThreadKeyRef,
-    activeThread,
-    resumableRunId,
-    hasHeldQueuedRuns,
-    canResume,
-    isSendBusy,
-    isRevertingCheckpoint,
-    threadDetailLoading,
-    activeEnvironmentUnavailable,
-    runtimeMode,
-    localCheckoutBranchMismatch,
-    composerRef,
-    persistThreadSettingsForNextTurn,
-    clearUsageLimitsFor,
-    scrollToEnd,
-    setThreadError,
   });
   const { onSend, captureDetachedSend } = useComposerSend({
     environmentId,

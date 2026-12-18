@@ -11,6 +11,7 @@ import {
   isProviderAvailable,
   PROVIDER_DISPLAY_NAMES,
   type ServerProvider,
+  type ServerProviderModel,
   type ServerProviderUsageLimits,
   type ServerProviderUsageWindow,
   type UsageLimitSourceAccount,
@@ -72,35 +73,125 @@ export function resolveNewThreadModelSelection(input: {
   readonly now: number;
   readonly settings?: ServerSettings;
   readonly projectId?: ProjectId | null;
+  readonly preferAstra?: boolean;
 }) {
   const selection = input.explicitSelection ?? input.defaultSelection;
   const unchanged = { selection, fallback: null };
-  if (input.explicitSelection || !selection || !input.fallbackSelection) return unchanged;
+  if (input.explicitSelection || !selection) return unchanged;
   const provider = input.providers.find((entry) => entry.instanceId === selection.instanceId);
   const window = exhaustedUsageWindow(provider, input.now, selection.model);
-  const fallback = input.providers.find(
-    (entry) => entry.instanceId === input.fallbackSelection?.instanceId,
+  if (!provider || !window) return unchanged;
+  const configured = input.fallbackSelection;
+  const configuredProvider = input.providers.find(
+    (entry) => entry.instanceId === configured?.instanceId,
   );
-  if (
-    !provider ||
-    !window ||
-    !fallback?.enabled ||
-    !fallback.installed ||
-    fallback.auth.status === "unauthenticated" ||
-    !isProviderAvailable(fallback) ||
-    exhaustedUsageWindow(fallback, input.now, input.fallbackSelection.model) ||
-    (input.settings &&
-      !resolveProjectProviderInstanceEnabled(
-        input.settings,
-        input.projectId ?? null,
-        fallback.instanceId,
-      ))
-  )
-    return unchanged;
+  const fallback =
+    configured &&
+    configuredProvider &&
+    canUseProvider(configuredProvider, input) &&
+    canUseModel(configuredProvider, configured.model, input.now)
+      ? configured
+      : provider.driver === "claudeAgent"
+        ? alternateProviderModels({
+            ...input,
+            fallbackSelection: null,
+            source: provider.instanceId,
+            automaticCodexOnly: true,
+          })[0]?.selection
+        : undefined;
+  if (!fallback) return unchanged;
   return {
-    selection: input.fallbackSelection,
+    selection: fallback,
     fallback: { provider, resetsAt: window.resetsAt ?? null },
   };
+}
+
+function canUseProvider(
+  provider: ServerProvider,
+  input: {
+    readonly settings?: ServerSettings;
+    readonly projectId?: ProjectId | null;
+  },
+) {
+  return (
+    provider.enabled &&
+    provider.installed &&
+    provider.auth.status !== "unauthenticated" &&
+    isProviderAvailable(provider) &&
+    (!input.settings ||
+      resolveProjectProviderInstanceEnabled(
+        input.settings,
+        input.projectId ?? null,
+        provider.instanceId,
+      ))
+  );
+}
+
+function canUseModel(provider: ServerProvider, model: string, now: number) {
+  return (
+    !exhaustedUsageWindow(provider, now, model) &&
+    !provider.updateRequiredModels?.some((gated) => gated.slug === model)
+  );
+}
+
+export function alternateProviderModels(input: {
+  readonly source: ProviderInstanceId;
+  readonly fallbackSelection: ModelSelection | null;
+  readonly providers: readonly ServerProvider[];
+  readonly now: number;
+  readonly settings?: ServerSettings;
+  readonly projectId?: ProjectId | null;
+  readonly preferAstra?: boolean;
+  readonly automaticCodexOnly?: boolean;
+}) {
+  const options: { selection: ModelSelection; provider: ServerProvider; label: string }[] = [];
+  const family = input.preferAstra ? /\bastra\b/i : /\bsol\b/i;
+  const otherFamily = input.preferAstra ? /\bsol\b/i : /\bastra\b/i;
+  const matches = (model: ServerProviderModel, pattern: RegExp) =>
+    pattern.test(model.slug) || pattern.test(model.name);
+  const rank = (model: ServerProviderModel) =>
+    matches(model, family) ? 0 : matches(model, otherFamily) ? 1 : model.isDefault ? 2 : 3;
+  const versions = new Intl.Collator("en", { numeric: true });
+  for (const provider of input.providers) {
+    if (provider.instanceId === input.source || !canUseProvider(provider, input)) continue;
+    const configured = input.fallbackSelection;
+    if (
+      configured?.instanceId === provider.instanceId &&
+      canUseModel(provider, configured.model, input.now)
+    ) {
+      options.unshift({
+        selection: configured,
+        provider,
+        label:
+          provider.models.find((model) => model.slug === configured.model)?.name ??
+          configured.model,
+      });
+      continue;
+    }
+    if (input.automaticCodexOnly && provider.driver !== "codex") continue;
+    const hidden =
+      input.settings?.providerModelPreferences?.[provider.instanceId]?.hiddenModels ?? [];
+    const models = provider.models.filter(
+      (model) =>
+        !model.isLegacy &&
+        !hidden.includes(model.slug) &&
+        canUseModel(provider, model.slug, input.now),
+    );
+    const model =
+      provider.driver === "codex"
+        ? models.sort(
+            (left, right) => rank(left) - rank(right) || versions.compare(right.slug, left.slug),
+          )[0]
+        : (models.find((entry) => entry.isDefault) ?? models[0]);
+    if (model && (!input.automaticCodexOnly || rank(model) < 2)) {
+      options.push({
+        selection: { instanceId: provider.instanceId, model: model.slug },
+        provider,
+        label: model.name,
+      });
+    }
+  }
+  return options;
 }
 
 export const CHATGPT_USAGE_URL = "https://chatgpt.com/#settings/Usage";

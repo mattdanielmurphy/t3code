@@ -15,6 +15,7 @@ vi.mock("../useProjectTagSend", () => ({ useProjectTagSend: () => mocks.dispatch
 vi.mock("../../web/src/commandPaletteBus", () => ({ openCommandPalette: mocks.palette }));
 vi.mock("../../web/src/state/entities", () => ({
   useProjects: () => [],
+  useProject: () => null,
   useQuietThreadShell: () => ({
     title: "Original thread",
     projectId: "source",
@@ -30,7 +31,27 @@ vi.mock("../../web/src/hooks/useScratchProject", () => ({
 }));
 vi.mock("../../web/src/state/environments", () => ({
   useEnvironments: () => ({ environments: [] }),
+  useEnvironment: () => null,
+  useEnvironmentProviders: () => new Map(),
 }));
+// The side agent dialog's model is resolved from this one ready provider.
+vi.mock("../../web/src/providerInstances", () => ({
+  providerInstanceEntriesFor: () => [
+    {
+      instanceId: "claude",
+      driverKind: "claudeAgent",
+      enabled: true,
+      installed: true,
+      isAvailable: true,
+      models: [{ slug: "test-model", name: "Test model" }],
+      snapshot: { auth: { status: "authenticated" } },
+    },
+  ],
+}));
+vi.mock("../../web/src/components/chat/ProviderModelPicker", () => ({
+  ProviderModelPicker: (props: { model: string }) => <span>{props.model}</span>,
+}));
+vi.mock("../../web/src/components/chat/TraitsPicker", () => ({ TraitsPicker: () => null }));
 vi.mock("../../web/src/components/CommandPaletteLookups", () => ({
   useSortedProjectGroups: () => [],
 }));
@@ -113,19 +134,32 @@ it.each(["light", "dark"])("renders the glass toolbar in %s mode", async (theme)
   }
 });
 
-it("sends a citation and instruction to the existing side-chat sender", async () => {
+it("opens the side agent dialog and starts the agent with Enter", async () => {
   const side = vi.fn(async (_message: unknown) => true);
   await using screen = await render(<Selection onSideChat={side} />);
   await userEvent.tripleClick(screen.getByText("Please improve the search"));
   await userEvent.click(page.getByRole("button", { name: "Side agent", exact: true }));
-  expect(side).toHaveBeenCalledOnce();
-  const message = side.mock.calls[0]?.[0] as unknown as { text: string };
+  const instructions = page.getByRole("textbox", { name: "Instructions for the side agent" });
+  await expect.element(instructions).toBeVisible();
+  expect(side).not.toHaveBeenCalled();
+  await userEvent.fill(instructions, "Make it fuzzy");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(side).toHaveBeenCalledOnce());
+  const message = side.mock.calls[0]?.[0] as unknown as {
+    text: string;
+    launch: { destination: string; modelSelection: { instanceId: string; model: string } };
+  };
   expect(collectAssistantCitations(message.text)[0]?.citation).toMatchObject({
     ...threadRef,
     messageId: "answer",
     text: "Please improve the search",
   });
-  expect(message.text).toMatch(/\n\nDo this\.$/u);
+  expect(message.text).toMatch(/\n\nMake it fuzzy$/u);
+  expect(message.launch.destination).toBe("side-chat");
+  expect(message.launch.modelSelection).toMatchObject({
+    instanceId: "claude",
+    model: "test-model",
+  });
 });
 
 it("shows the same side-chat disabled reason", async () => {
@@ -133,7 +167,9 @@ it("shows the same side-chat disabled reason", async () => {
   await userEvent.tripleClick(screen.getByText("Please improve the search"));
   const button = page.getByRole("button", { name: "Side agent", exact: true });
   await expect.element(button).toBeDisabled();
-  await expect.element(button).toHaveAttribute("title", "Side chats cannot start side chats.");
+  await expect
+    .element(button)
+    .toHaveAttribute("aria-description", "Side chats cannot start side chats.");
 });
 
 it("uses the shared picker, filters projects and dispatches a new thread without navigating", async () => {

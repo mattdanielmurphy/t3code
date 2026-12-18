@@ -4,6 +4,7 @@ import { m, type MessageResolver } from "~/i18n/messages";
 import {
   type OrchestrationV2LimitRecovery,
   type OrchestrationV2LimitRecoveryUpdate,
+  type ModelSelection,
   type RunId,
 } from "@t3tools/contracts";
 import { type TimestampFormat } from "@t3tools/contracts/settings";
@@ -13,12 +14,16 @@ import {
   CHATGPT_USAGE_LIMIT_CODE,
   CHATGPT_WORKSPACE_USAGE_LIMIT_CODE,
 } from "@t3tools/shared/usageLimits";
-import { GaugeIcon } from "lucide-react";
+import { ArrowRightLeftIcon, GaugeIcon } from "lucide-react";
 import { useState } from "react";
 import { useDeadlinePassed } from "../../hooks/useDeadline";
 import { OpenAI } from "../Icons";
 import { ChatGptUsageButton } from "../settings/ChatGptUsageButton";
 import { Button, InlineButton } from "../ui/button";
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from "../ui/menu";
+import { Spinner } from "../ui/spinner";
+import { ProviderInstanceIcon } from "./ProviderInstanceIcon";
+import type { alternateProviderModels } from "@t3tools/shared/usageLimits";
 import { formatUpcomingTimestamp } from "../../timestampFormat";
 import { toastManager } from "../ui/toast";
 import type { ComposerBannerStackItem } from "./ComposerBannerStack";
@@ -36,6 +41,9 @@ type RecoveryProps = {
   timestampFormat: TimestampFormat;
   resetPassed?: boolean;
   displayPassed?: boolean;
+  alternatives?: ReturnType<typeof alternateProviderModels>;
+  isContinuing?: boolean;
+  onContinue?: (selection: ModelSelection) => void;
   onChange: (recovery: OrchestrationV2LimitRecoveryUpdate) => Promise<void>;
 };
 
@@ -95,9 +103,33 @@ export function usageLimitRecoveryBannerItem(
   const displayPassed = props.displayPassed ?? (displayAtMs !== null && displayAtMs <= Date.now());
   const workspaceLimit = errorCode === CHATGPT_WORKSPACE_USAGE_LIMIT_CODE;
   const chatGptLimit = workspaceLimit || errorCode === CHATGPT_USAGE_LIMIT_CODE;
-  const recoveryActions = canSchedule ? (
-    <RecoveryActions key={`${runId}:${resetAt}`} {...props} />
-  ) : null;
+  const recoveryActions = (
+    <>
+      {canSchedule ? <RecoveryActions key={`${runId}:${resetAt}`} {...props} /> : null}
+      {props.alternatives?.length && props.onContinue ? (
+        <Menu>
+          <MenuTrigger render={<Button size="xs" variant="ghost" disabled={props.isContinuing} />}>
+            {props.isContinuing ? <Spinner size="sm" /> : <ArrowRightLeftIcon />}
+            <T>Continue with another provider</T>
+          </MenuTrigger>
+          <MenuPopup align="end">
+            {props.alternatives.map(({ selection, provider, label }) => (
+              <MenuItem key={selection.instanceId} onClick={() => props.onContinue?.(selection)}>
+                <ProviderInstanceIcon
+                  driverKind={provider.driver}
+                  displayName={provider.displayName ?? provider.driver}
+                />
+                {label}
+                <span className="text-muted-foreground">
+                  {provider.displayName ?? provider.driver}
+                </span>
+              </MenuItem>
+            ))}
+          </MenuPopup>
+        </Menu>
+      ) : null}
+    </>
+  );
   const resumesUpcoming = resumes && !displayPassed;
   const shownAt = resumesUpcoming ? displayAt : resetAt;
   const formattedTime = shownAt

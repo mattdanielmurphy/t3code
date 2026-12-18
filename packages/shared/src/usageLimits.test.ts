@@ -99,6 +99,36 @@ describe("new thread model fallback", () => {
       expected,
     );
   });
+  it("picks an advertised Sol or Astra when Claude is exhausted and no fallback is set", () => {
+    const opus = { instanceId: fallback.instanceId, model: "source-opus" };
+    const claude = { ...available, usageLimits: limited.usageLimits };
+    const sol = { slug: "fixture-sol", name: "Sol", capabilities: null, isCustom: false };
+    const astra = { ...sol, slug: "fixture-astra", name: "Astra" };
+    const codex = { ...limited, usageLimits: undefined, models: [astra, sol] };
+    const input = {
+      defaultSelection: opus,
+      fallbackSelection: null,
+      providers: [claude, codex],
+      now,
+    };
+    expect(resolveNewThreadModelSelection(input).selection).toEqual({
+      instanceId: codex.instanceId,
+      model: sol.slug,
+    });
+    expect(resolveNewThreadModelSelection({ ...input, preferAstra: true }).selection).toEqual({
+      instanceId: codex.instanceId,
+      model: astra.slug,
+    });
+    expect(resolveNewThreadModelSelection({ ...input, explicitSelection: opus }).selection).toEqual(
+      opus,
+    );
+    expect(
+      resolveNewThreadModelSelection({
+        ...input,
+        providers: [claude, { ...codex, usageLimits: limited.usageLimits }],
+      }).selection,
+    ).toEqual(opus);
+  });
   it.each([
     { enabled: false },
     { installed: false },

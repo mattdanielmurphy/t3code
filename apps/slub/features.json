@@ -1322,7 +1322,7 @@
     {
       "id": "selection-destinations",
       "name": "Send an assistant selection to a side agent or project",
-      "summary": "The floating selection toolbar puts Comment first, adds Side agent with a citation and immediate instruction, and reuses the composer project picker for triage queue/do-now, projects and New project. Project sends carry the source title and quote, start through the project-tag dispatcher, and show a linked toast without leaving the source. Web and desktop only; mobile is outside this feature.",
+      "summary": "The floating selection toolbar puts Comment first, adds Side agent, which opens a dialog for an instruction, the destination (side chat with a thread summary, fork with full history, or a fresh thread with only the selection) and an automatic model you can override, with Enter to start, and reuses the composer project picker for triage queue/do-now, projects and New project. Project sends carry the source title and quote, start through the project-tag dispatcher, and show a linked toast without leaving the source. Web and desktop only; mobile is outside this feature.",
       "area": "Assistant selection toolbar, side-chat fork/send, project picker and project-tag send dispatch",
       "files": ["SelectionSendTarget.tsx"],
       "upstream": [

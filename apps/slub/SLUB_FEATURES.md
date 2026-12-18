@@ -423,7 +423,7 @@ The framed app shares its palette with Chrome and uses a fresh RPC ticket for it
   - `packages/client-runtime/src/connection/resolver.ts`: 2 exact edits. Authorize the Chrome sidebar's primary workspace socket with a fresh same-origin RPC ticket. Hand review on every upgrade.
   - `packages/client-runtime/src/state/threadCommands.ts`: 3 exact edits. Settlements: settle a thread with a note and outcome.
   - `packages/contracts/src/composerContext.ts`: 1 exact edit. Keep the Auto destination separate from the text and attachments people send..
-  - `apps/server/src/orchestration-v2/ProviderTurnStartService.ts`: 3 exact edits. Expand Auto routing instructions only on the provider copy, before size and slash command checks..
+  - `apps/server/src/orchestration-v2/ProviderTurnStartService.ts`: 4 exact edits. Expand Auto routing instructions only on the provider copy, before size and slash command checks..
   - `apps/server/src/orchestration-v2/ProviderTurnControlService.ts`: 2 exact edits. Give steering messages the same provider-only Chrome sidebar context..
   - `apps/web/src/components/chat/PanelLayoutControls.tsx`: 8 exact edits. Toolbar Feedback button and icon picker; thread details hidden by default; Chrome sidebar settings; reserve space for the header’s actual toolbar controls..
   - `apps/web/src/components/chat/VoiceInputErrorPill.tsx`: 12 exact edits. Durable voice recording recovery without losing audio.
@@ -1276,7 +1276,7 @@ New threads can start without a project. Auto routes work after Send. Its instru
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
   - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 11 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project; optional elapsed check-ins and deadlines for delegated work.
   - `packages/contracts/src/composerContext.ts`: 1 exact edit. Keep the Auto destination separate from the text and attachments people send..
-  - `apps/server/src/orchestration-v2/ProviderTurnStartService.ts`: 3 exact edits. Expand Auto routing instructions only on the provider copy, before size and slash command checks..
+  - `apps/server/src/orchestration-v2/ProviderTurnStartService.ts`: 4 exact edits. Expand Auto routing instructions only on the provider copy, before size and slash command checks..
   - `packages/client-runtime/src/userMessage.ts`: 2 exact edits. Unwrap legacy Auto messages in shared conversation surfaces, including the phone..
   - `apps/web/src/session-logic.ts`: 2 exact edits. Use the original user text for edits, copies and timeline actions in older Auto threads..
 - **Upstream code it imports:**
@@ -1510,7 +1510,7 @@ Hover over inline code in a chat sentence or focus its controls to reveal Run an
 
 ## Send an assistant selection to a side agent or project
 
-The floating selection toolbar puts Comment first, adds Side agent with a citation and immediate instruction, and reuses the composer project picker for triage queue/do-now, projects and New project. Project sends carry the source title and quote, start through the project-tag dispatcher, and show a linked toast without leaving the source. Web and desktop only; mobile is outside this feature.
+The floating selection toolbar puts Comment first, adds Side agent, which opens a dialog for an instruction, the destination (side chat with a thread summary, fork with full history, or a fresh thread with only the selection) and an automatic model you can override, with Enter to start, and reuses the composer project picker for triage queue/do-now, projects and New project. Project sends carry the source title and quote, start through the project-tag dispatcher, and show a linked toast without leaving the source. Web and desktop only; mobile is outside this feature.
 
 - **ID:** `selection-destinations`
 - **Overlaps upstream:** Assistant selection toolbar, side-chat fork/send, project picker and project-tag send dispatch
@@ -1524,15 +1524,29 @@ The floating selection toolbar puts Comment first, adds Side agent with a citati
   - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
 - **Upstream code it imports:**
   - `apps/web/src/commandPaletteBus.ts`: `openCommandPalette`
+  - `apps/web/src/components/chat/ProviderModelPicker.tsx`: `ProviderModelPicker`
+  - `apps/web/src/components/chat/TraitsPicker.tsx`: `TraitsPicker`
   - `apps/web/src/components/chat/useSideChat.ts`: `SideChatMessage`
   - `apps/web/src/components/ui/button.tsx`: `Button`
   - `apps/web/src/components/ui/command.tsx`: `CommandDialog`
+  - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogFooter`, `DialogHeader`, `DialogPanel`, `DialogPopup`, `DialogTitle`
+  - `apps/web/src/components/ui/select.tsx`: `Select`, `SelectItem`, `SelectPopup`, `SelectTrigger`, `SelectValue`
+  - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
+  - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
+  - `apps/web/src/components/ui/textarea.tsx`: `Textarea`
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
   - `apps/web/src/hooks/useScratchProject.ts`: `useScratchProject`
-  - `apps/web/src/state/entities.ts`: `useQuietThreadShell`
+  - `apps/web/src/providerInstances.ts`: `providerInstanceEntriesFor`
+  - `apps/web/src/state/entities.ts`: `useProject`, `useQuietThreadShell`
+  - `apps/web/src/state/environments.ts`: `useEnvironment`, `useEnvironmentProviders`
+  - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`
+  - `packages/client-runtime/src/providerSkills.ts`: `resolveProvidersForCwd`
   - `packages/client-runtime/src/state/runtime.ts`: `squashAtomCommandFailure`
-  - `packages/contracts/src/index.ts`: `AssistantCitation`, `ScopedThreadRef`, `ScopedProjectRef`
+  - `packages/client-runtime/src/state/shell.ts`: `EnvironmentThreadShell`
+  - `packages/contracts/src/index.ts`: `DEFAULT_SERVER_SETTINGS`, `AssistantCitation`, `ModelSelection`, `ScopedThreadRef`, `ScopedProjectRef`
   - `packages/shared/src/assistantCitations.ts`: `serializeAssistantCitation`
+  - `packages/shared/src/projectSettings.ts`: `resolveProjectSettings`
+  - `packages/shared/src/usageLimits.ts`: `exhaustedUsageWindow`, `resolveNewThreadModelSelection`
 - **Keywords the audit matches:** selection, cite, side agent, triage, send to
 
 ## Server-synced new-task drafts

@@ -428,6 +428,7 @@ export function deriveResumableRunId(
     "runs" | "turnItems" | "attempts" | "providerTurns" | "providerThreads" | "providerSessions"
   >,
   runtime: Pick<ThreadStructureRuntime, "lastErrorClass"> | null,
+  options?: { readonly viaProviderHandoff: boolean },
 ): RunId | null {
   const run = latestExecutedRun(projection.runs);
   const resumable =
@@ -438,6 +439,7 @@ export function deriveResumableRunId(
   if (!resumable) return null;
   // Without native resume the server can only resend a message the provider never received.
   if (
+    !options?.viaProviderHandoff &&
     runProviderSession(projection, run)?.capabilities.turns.supportsNativeResume === false &&
     unsentManualContinuationSource({ manualContinuationOfRunId: run.id }, projection) === undefined
   ) {

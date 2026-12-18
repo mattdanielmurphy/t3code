@@ -2938,19 +2938,21 @@ describe("orchestration v2 provider switching", () => {
         ["failed", false, false, false, false],
         ["failed", false, false, false, true],
         ["failed", true, true, true],
+        ["failed", false, true, false, false, true],
+        ["failed", false, true, true, false, true],
         ["interrupted", false, true, false],
         ["interrupted", true, false, true],
         ["cancelled", false, false, false],
         ["cancelled", true, true, false],
       ] as const
     ).map(
-      ([status, queued, returning, native, broken]) =>
+      ([status, queued, returning, native, broken, quota]) =>
         [
-          `${status}${broken ? " broken" : ""} context ${queued ? "through the queue" : "immediately"} to ${returning ? "a returning" : "a new"} provider via ${native ? "native history" : "text"}`,
-          { status, queued, returning, native, broken },
+          `${quota ? "quota-limited" : status}${broken ? " broken" : ""} context ${queued ? "through the queue" : "immediately"} to ${returning ? "a returning" : "a new"} provider via ${native ? "native history" : "text"}`,
+          { status, queued, returning, native, broken, quota },
         ] as const,
     ),
-  )("hands off %s", ([, { status, queued, returning, native, broken }]) =>
+  )("hands off %s", ([, { status, queued, returning, native, broken, quota }]) =>
     Effect.gen(function* () {
       const cwd = yield* checkpointWorkspace(`handoff-${status}-${queued}-${returning}`);
       const capturedTurns = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
@@ -2983,6 +2985,14 @@ describe("orchestration v2 provider switching", () => {
             ...(modelSelection.instanceId === sourceSelection.instanceId
               ? {
                   failedRunOrdinals: new Set(status === "failed" ? [sourceOrdinal] : []),
+                  ...(quota
+                    ? {
+                        failure: makeProviderFailure({
+                          class: "usage_limit",
+                          message: "Usage limit reached",
+                        }),
+                      }
+                    : {}),
                   ...(broken
                     ? {
                         brokenRunOrdinals: new Set([sourceOrdinal]),
@@ -3022,6 +3032,7 @@ describe("orchestration v2 provider switching", () => {
           text: string,
           modelSelection: ModelSelection,
           queue = false,
+          manualContinuationOfRunId?: RunId,
         ) =>
           orchestrator.dispatch({
             type: "message.dispatch",
@@ -3033,6 +3044,7 @@ describe("orchestration v2 provider switching", () => {
             text,
             attachments: [],
             modelSelection,
+            ...(manualContinuationOfRunId === undefined ? {} : { manualContinuationOfRunId }),
             dispatchMode: { type: queue ? "queue_after_active" : "start_immediately" },
           });
         yield* orchestrator.dispatch({
@@ -3065,7 +3077,10 @@ describe("orchestration v2 provider switching", () => {
         yield* Deferred.succeed(release, undefined);
         yield* waitForRun(sourceOrdinal, status);
         if (!queued) {
-          yield* dispatch("target", "Continue", targetSelection);
+          const source = quota
+            ? (yield* orchestrator.getThreadProjection(threadId)).runs.at(-1)
+            : undefined;
+          yield* dispatch("target", quota ? "" : "Continue", targetSelection, false, source?.id);
         }
         yield* waitForRun(sourceOrdinal + 1, "completed");
         const projection = yield* orchestrator.getThreadProjection(threadId);
@@ -3085,20 +3100,31 @@ describe("orchestration v2 provider switching", () => {
         const delivered = (yield* Ref.get(capturedTurns)).at(-1)!;
         const history = yield* Ref.get(injectedHistory);
         const deliveredHistory = native ? yield* encodeJson(history) : delivered.text;
+        const continuation = quota ? "Continue where you left off." : "Continue";
         assert.include(deliveredHistory, originalPrompt);
         assert.include(deliveredHistory, partialResponse);
         assert.include(deliveredHistory, `run-status=${status}`);
         if (native) {
-          assert.equal(delivered.text, "Continue");
+          assert.equal(delivered.text, continuation);
           assert.notInclude(deliveredHistory, '"text":"Continue"');
           assert.include(deliveredHistory, '"role":"assistant"');
           assert.include(deliveredHistory, '"role":"user"');
           assert.equal(handoff?.delivery?.status, "injected");
         } else {
-          assert.include(delivered.text, "User message:\nContinue");
+          assert.include(delivered.text, `User message:\n${continuation}`);
           assert.equal(handoff?.delivery?.status, "inline");
         }
         assert.notInclude(deliveredHistory, "Earlier successful request.");
+        if (quota) {
+          assert.equal(targetRun.manualContinuationOfRunId, projection.runs.at(-2)?.id);
+          assert.lengthOf(
+            (yield* Ref.get(capturedTurns)).filter(
+              (turn) => turn.modelSelection.instanceId === sourceSelection.instanceId,
+            ),
+            1,
+          );
+          return;
+        }
         yield* dispatch("back", "Finish the remaining work", sourceSelection);
         yield* waitForRun(sourceOrdinal + 2, "completed");
         const back = (yield* Ref.get(capturedTurns)).at(-1)!;

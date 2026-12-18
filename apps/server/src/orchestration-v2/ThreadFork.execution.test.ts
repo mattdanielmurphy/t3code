@@ -846,7 +846,12 @@ const createParent = (threadId: ThreadId) =>
     });
   });
 
-const forkSideChat = (commandId: string, sourceThreadId: ThreadId, targetThreadId: ThreadId) =>
+const forkSideChat = (
+  commandId: string,
+  sourceThreadId: ThreadId,
+  targetThreadId: ThreadId,
+  sourceRunId?: RunId,
+) =>
   Effect.gen(function* () {
     const orchestrator = yield* Orchestrator.OrchestratorV2;
     return yield* orchestrator.dispatch({
@@ -854,7 +859,8 @@ const forkSideChat = (commandId: string, sourceThreadId: ThreadId, targetThreadI
       commandId: CommandId.make(commandId),
       sourceThreadId,
       targetThreadId,
-      sourcePoint: { type: "latest_stable" },
+      sourcePoint:
+        sourceRunId === undefined ? { type: "latest_stable" } : { type: "run", runId: sourceRunId },
       sideChat: true,
       createdBy: "user",
       creationSource: "web",
@@ -1022,7 +1028,8 @@ it.effect.each([
       text: "Work",
       stable: true,
     });
-    yield* forkSideChat(`${key}-fork`, parentId, sideChatId);
+    // Older persisted side chats still have a fork tied to a particular run.
+    yield* forkSideChat(`${key}-fork`, parentId, sideChatId, RunId.make(`${key}-parent-run`));
     const send = (name: string, freshContext = false) =>
       orchestrator.dispatch({
         type: "message.dispatch",
@@ -1117,10 +1124,10 @@ it.effect("a side chat of a busy parent points history recovery at the parent", 
 
     const started = yield* orchestrator.getThreadProjection(sideChatId);
     assert.equal(started.contextTransfers[0]?.resolution?.strategy, "portable_context");
-    const handoff = started.contextHandoffs.find((item) => item.strategy === "full_thread_summary");
-    const coverage = handoff?.history?.coverage ?? "";
-    assert.include(coverage, `t3_thread_read({threadId:"${parentId}"`);
-    assert.notInclude(coverage, `threadId:"${sideChatId}"`);
+    const handoff = started.contextHandoffs.find((item) => item.strategy === "manual_context");
+    assert.include(handoff?.summaryText, `Use t3_thread_read on thread ${parentId}`);
+    assert.include(handoff?.summaryText, "Earlier parent history");
+    assert.include(handoff?.summaryText, "Parent work in progress");
     assert.isFalse(started.turnItems.some((item) => item.type === "handoff"));
   }).pipe(Effect.provide(forkCases[0]!.layer)),
 );
@@ -1187,7 +1194,7 @@ it.effect("a side chat of an idle parent still starts with the framing note", ()
       (yield* orchestrator.getThreadProjection(parentId)).thread.runtimeMode,
       "approval-required",
     );
-    assert.isNotNull(started.providerThreads[0]?.forkedFrom);
+    assert.isNull(started.providerThreads[0]?.forkedFrom);
     // The side chat does not show the parent's run, so it is no baseline.
     assert.isFalse(
       started.turnItems.some((item) => item.type === "user_message" && item.modelSwitch),
@@ -1197,7 +1204,7 @@ it.effect("a side chat of an idle parent still starts with the framing note", ()
     assert.isTrue(
       handoff!.summaryText.startsWith("You are in a side chat beside the main thread."),
     );
-    assert.notInclude(handoff!.summaryText, "Main thread activity");
+    assert.include(handoff!.summaryText, "Parent work");
   }).pipe(Effect.provide(forkCases[0]!.layer)),
 );
 

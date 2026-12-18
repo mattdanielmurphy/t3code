@@ -734,6 +734,13 @@ export const layer: Layer.Layer<
       }
       const manualResume =
         run.manualContinuationOfRunId !== undefined && attempt.reason !== "steering_restart";
+      const crossProviderResume =
+        manualResume &&
+        projection.runs.some(
+          (source) =>
+            source.id === run.manualContinuationOfRunId &&
+            source.providerInstanceId !== run.providerInstanceId,
+        );
       const resumeSource = manualResume
         ? unsentManualContinuationSource(run, projection)
         : undefined;
@@ -741,7 +748,15 @@ export const layer: Layer.Layer<
         resumeSource !== undefined
           ? projection.messages.find((source) => source.id === resumeSource.userMessageId)
           : undefined;
-      const providerMessage = unsentResumeMessage ?? message;
+      // The destination starts a prompted turn with the stored handoff. Native resume would
+      // continue the destination's old work when a handoff was injected instead of inlined.
+      const providerMessage =
+        unsentResumeMessage !== undefined &&
+        !(crossProviderResume && unsentResumeMessage.text.trim().toLowerCase() === "/compact")
+          ? unsentResumeMessage
+          : crossProviderResume
+            ? { ...message, text: RESUME_PROMPT }
+            : message;
       const settleStartFailure = Effect.fn("ProviderTurnStartService.settleStartFailure")(
         function* (failed: {
           readonly signal: string;
@@ -2095,6 +2110,7 @@ export const layer: Layer.Layer<
       // Pending context turns the resume into a prompted turn, which needs no native resume.
       if (
         manualResume &&
+        !crossProviderResume &&
         unsentResumeMessage === undefined &&
         session.resumeTurn === undefined &&
         !carriesPendingContext
@@ -2453,7 +2469,7 @@ export const layer: Layer.Layer<
               .filter((turn) => turn.providerThreadId === providerThread.id)
               .map((turn) => turn.ordinal),
           ) + 1,
-        resume: manualResume && unsentResumeMessage === undefined,
+        resume: manualResume && !crossProviderResume && unsentResumeMessage === undefined,
         nativeThreadHasTurns:
           nativeInputRunIds.size > 0 ||
           (legacyInputRunIds.size > 0 &&

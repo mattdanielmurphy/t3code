@@ -6200,13 +6200,14 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       });
     }
 
-    const sourceRun = runForSourcePoint(sourceProjection, command.sourcePoint);
+    // A side chat gets a bounded digest without cloning the parent's provider session.
+    const summarySideChat =
+      command.sideChat === true && command.sourcePoint.type === "latest_stable";
+    const sourceRun = summarySideChat
+      ? null
+      : runForSourcePoint(sourceProjection, command.sourcePoint);
 
-    // A side chat may open during the parent's first turn; it starts from a digest instead.
-    if (
-      sourceRun === null &&
-      !(command.sideChat === true && command.sourcePoint.type === "latest_stable")
-    ) {
+    if (sourceRun === null && !summarySideChat) {
       return yield* new OrchestratorDispatchError({
         commandId: command.commandId,
         commandType: command.type,

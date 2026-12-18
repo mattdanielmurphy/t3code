@@ -33,6 +33,7 @@ import {
   isProviderNativeSubagentThread,
   MessageId,
   ThreadId,
+  type ModelSelection,
   type ProjectScript,
 } from "@t3tools/contracts";
 import {
@@ -704,21 +705,27 @@ function ThreadRouteContent(
     });
   };
 
-  const handleResumeQueue = async () => {
-    if (!selectedThread) return;
+  const resumeInFlight = useRef(false);
+  const handleResumeQueue = async (alternate?: ModelSelection) => {
+    if (!selectedThread || !canOperateThread || resumeInFlight.current) return;
+    const runId = alternate ? composer.alternateResumeRunId : composer.resumableRunId;
+    if (alternate && runId === null) return;
+    resumeInFlight.current = true;
     const result = await resumeThread({
       thread: selectedThread,
-      resumableRunId: composer.resumableRunId,
+      resumableRunId: runId,
       queueHeld: composer.queueHeld,
       runtimeMode: composer.runtimeMode ?? selectedThread.runtimeMode,
       interactionMode: composer.interactionMode ?? selectedThread.interactionMode,
-      modelSelection: composer.modelSelection,
+      modelSelection: alternate ?? composer.modelSelection,
       messageId: MessageId.make(uuidv4()),
       createdAt: new Date().toISOString(),
       setRuntimeMode: setThreadRuntimeMode,
       setInteractionMode: setThreadInteractionMode,
       startTurn: continueThreadRun,
       resumeQueue: resumeThreadQueue,
+    }).finally(() => {
+      resumeInFlight.current = false;
     });
     if (result._tag === "Failure" && !isAtomCommandInterrupted(result)) {
       const error = squashAtomCommandFailure(result);
@@ -1140,6 +1147,11 @@ function ThreadRouteContent(
         serverConfig={serverConfig}
         onStopThread={awaitingBootstrapTurn ? handleCancelWorktreeSetup : handleStopThread}
         onResumeQueue={composer.canResume ? handleResumeQueue : null}
+        onContinueWithProvider={
+          canOperateThread && composer.alternateResumeRunId === selectedThread.latestRun?.runId
+            ? handleResumeQueue
+            : undefined
+        }
         onSendMessage={composer.onSendMessage}
         offersSideChat={composer.sideChatUnavailableReason === null}
         onSendCommand={composer.onSendCommand}

@@ -439,6 +439,19 @@ export function useThreadComposerState(input: {
   const canResume = selectedThreadProjection
     ? canResumeThread(selectedThreadProjection.projection, resumableRunId, queueHeld)
     : queueHeld;
+  const alternateResumeRunId = (() => {
+    if (
+      !canSwitchThreadProvider ||
+      selectedThreadRuntime?.lastErrorClass !== "usage_limit" ||
+      !selectedThreadProjection
+    )
+      return null;
+    const projection = selectedThreadProjection.projection;
+    const runId = deriveResumableRunId(projection, selectedThreadRuntime, {
+      viaProviderHandoff: true,
+    });
+    return canResumeThread(projection, runId, false) ? runId : null;
+  })();
 
   const runlessWorkStartedAt = selectedThreadProjection
     ? deriveRunlessWorkStartedAt(selectedThreadProjection.projection)
@@ -1104,6 +1117,7 @@ export function useThreadComposerState(input: {
     canSteerActiveTurn,
     queueHeld,
     resumableRunId,
+    alternateResumeRunId,
     canResume,
     queuedRunEdit,
     isSavingQueuedEdit,

@@ -357,7 +357,7 @@
     },
     {
       "upstream": "apps/mobile/src/state/use-thread-composer-state.ts",
-      "blob": "4b9385d9820f8b0af8ef471e7ee7050665b3b640",
+      "blob": "dbe8c490884259cc713cf150781e3ea1251f4bab",
       "reason": "Build project-tag outbox entries alongside the normal iPhone message",
       "edits": [
         {
@@ -3018,7 +3018,7 @@
     },
     {
       "upstream": "apps/server/src/orchestration-v2/Orchestrator.ts",
-      "blob": "cb0981623d47c74defc6810f7908fba662e6d7ba",
+      "blob": "454834c2017f7e3954a7aeaded44d25c5c41b74e",
       "reason": "Settlements: carry the settle note and outcome through the server; Auto thinking level: a send with Auto resolves to a level here, before the provider turn, from a small fast model's tier pick (with its reason); the thread keeps its Auto/lock mode; effort locks: every thread write keeps only Auto or a person's lock (no run, default or agent level can lock), and a send reads the project lock; optional elapsed check-ins and deadlines for delegated work",
       "edits": [
         {
@@ -3286,7 +3286,7 @@
     },
     {
       "upstream": "packages/client-runtime/src/operations/commands.ts",
-      "blob": "4fca774b834eb3f5c8eeab34328ea0c6a87b7180",
+      "blob": "090628891f79825af09239d7508a06377a642f91",
       "reason": "Settlements: settle a thread with a note and outcome",
       "edits": [
         {
@@ -5066,7 +5066,7 @@
     },
     {
       "upstream": "apps/mobile/src/features/threads/ThreadRouteScreen.tsx",
-      "blob": "8f111fc2c69c8287644d24365c2cebabac27f015",
+      "blob": "5cab39946af5df2d21b5fe941c5bb691aa172f5f",
       "reason": "The thread header needs the thread's project to find its Asana board",
       "edits": [
         {
@@ -5731,7 +5731,7 @@
     },
     {
       "upstream": "apps/web/src/components/ChatView.tsx",
-      "blob": "77a98aa69d5acea3949b9f722fd80ce65ff312b4",
+      "blob": "95e86feec2f1f2d6b343def83d5d396655690fa4",
       "reason": "Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft",
       "edits": [
         {
@@ -7328,7 +7328,7 @@
     },
     {
       "upstream": "apps/mobile/src/features/threads/ThreadDetailScreen.tsx",
-      "blob": "33ec4c0e9df7aff1eebdcf161afbb8dcbcad90d5",
+      "blob": "6d33e1a643797d96335e31499ed60ab857d675b1",
       "reason": "Allow an agent to clear obsolete reply-form questions on its own thread",
       "edits": [
         {
@@ -8488,7 +8488,7 @@
     },
     {
       "upstream": "apps/server/src/orchestration-v2/ProviderTurnStartService.ts",
-      "blob": "7fcd9ce50b602a37cae866e08cefef180f131283",
+      "blob": "89966cd74ce137ce9906267c0a8ea6f239b362a8",
       "reason": "Expand Auto routing instructions only on the provider copy, before size and slash command checks.",
       "edits": [
         {
@@ -8496,8 +8496,12 @@
           "after": "import { forAutoIntakeProvider } from \"../../../slub/autoIntake.ts\";\nimport { withExtensionTabForProvider } from \"../../../slub/extensionTabContext.ts\";\nimport { projectComposerContextForProvider }"
         },
         {
-          "before": "      const providerMessage = unsentResumeMessage ?? message;",
-          "after": "      const providerMessage = forAutoIntakeProvider(unsentResumeMessage ?? message);"
+          "before": "      const providerMessage =\n        unsentResumeMessage !== undefined &&",
+          "after": "      const providerMessage = forAutoIntakeProvider(\n        unsentResumeMessage !== undefined &&"
+        },
+        {
+          "before": "            ? { ...message, text: RESUME_PROMPT }\n            : message;",
+          "after": "            ? { ...message, text: RESUME_PROMPT }\n            : message,\n      );"
         },
         {
           "before": "      const messageText = withMessageSenderNote(\n        providerMessage,\n        projectComposerContextForProvider({\n          text: providerMessage.text,\n          records: providerMessage.context?.records ?? [],\n        }),\n      );",

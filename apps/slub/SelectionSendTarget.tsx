@@ -1,18 +1,59 @@
-import type { AssistantCitation, ScopedThreadRef, ScopedProjectRef } from "@t3tools/contracts";
+import {
+  DEFAULT_SERVER_SETTINGS,
+  type AssistantCitation,
+  type ModelSelection,
+  type ScopedThreadRef,
+  type ScopedProjectRef,
+} from "@t3tools/contracts";
 import { serializeAssistantCitation } from "@t3tools/shared/assistantCitations";
+import { resolveProvidersForCwd } from "@t3tools/client-runtime/providerSkills";
+import { resolveProjectSettings } from "@t3tools/shared/projectSettings";
+import { exhaustedUsageWindow, resolveNewThreadModelSelection } from "@t3tools/shared/usageLimits";
+import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import { squashAtomCommandFailure } from "@t3tools/client-runtime/state/runtime";
 import { useRef, useState } from "react";
 import { useGT } from "gt-react";
-import { ChevronDownIcon, ListPlusIcon, PlayIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  GitForkIcon,
+  ListPlusIcon,
+  MessageSquareIcon,
+  PlayIcon,
+  PlusIcon,
+} from "lucide-react";
 import { Button } from "../web/src/components/ui/button";
 import { CommandDialog } from "../web/src/components/ui/command";
+import {
+  Dialog,
+  DialogFooter,
+  DialogHeader,
+  DialogPanel,
+  DialogPopup,
+  DialogTitle,
+} from "../web/src/components/ui/dialog";
+import {
+  Select,
+  SelectItem,
+  SelectPopup,
+  SelectTrigger,
+  SelectValue,
+} from "../web/src/components/ui/select";
+import { SharedTooltipTrigger } from "../web/src/components/ui/shared-tooltip";
+import { Spinner } from "../web/src/components/ui/spinner";
+import { Textarea } from "../web/src/components/ui/textarea";
 import { openCommandPalette } from "../web/src/commandPaletteBus";
 import { useScratchProject } from "../web/src/hooks/useScratchProject";
-import { useQuietThreadShell } from "../web/src/state/entities";
+import { useProject, useQuietThreadShell } from "../web/src/state/entities";
+import { useEnvironment, useEnvironmentProviders } from "../web/src/state/environments";
+import { providerInstanceEntriesFor } from "../web/src/providerInstances";
+import { ProviderModelPicker } from "../web/src/components/chat/ProviderModelPicker";
+import { TraitsPicker } from "../web/src/components/chat/TraitsPicker";
 import type { SideChatMessage } from "../web/src/components/chat/useSideChat";
 import { toastManager } from "../web/src/components/ui/toast";
 import { SendTargetPicker } from "./SlubSendTarget";
 import { useProjectTagSend } from "./useProjectTagSend";
+import { modelEffortChoicesFor, resolveSendSelection, scoreAutoEffort } from "./thinkingEffort";
 
 // The overlay adds this callback to the existing add-project intent.
 const openSelectionProjectPicker = openCommandPalette as (detail: {
@@ -44,12 +85,12 @@ export function SelectionSendTarget(props: {
     props.threadRef.environmentId,
     thread?.runtimeMode ?? "approval-required",
   );
-  const [open, setOpen] = useState(false);
+  const [menu, setMenu] = useState<"agent" | "project" | null>(null);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
-  const setMenuOpen = (value: boolean) => {
-    props.onOpenChange(value);
-    setOpen(value);
+  const setMenuOpen = (value: typeof menu) => {
+    props.onOpenChange(value !== null);
+    setMenu(value);
   };
   const report = (error: unknown) => {
     toastManager.add({
@@ -97,61 +138,80 @@ export function SelectionSendTarget(props: {
     }
   };
   const triage = async (queue: boolean) => {
-    setMenuOpen(false);
+    setMenuOpen(null);
     await send(null, queue);
   };
   const sideReason =
     props.sideChatDisabledReason ?? (!props.onSideChat ? gt("Side chats are unavailable.") : null);
   return (
     <>
-      <Button
-        type="button"
-        size="xs"
-        variant="ghost"
-        disabled={props.disabled || busy || sideReason !== null}
-        title={sideReason ?? gt("Start a side agent with this selection")}
-        onPointerDown={(event) => event.preventDefault()}
-        onClick={() => {
-          if (!props.onSideChat || pending.current) return;
-          pending.current = true;
-          setBusy(true);
-          void props
-            .onSideChat({
-              text: `${serializeAssistantCitation(props.citation)}\n\nDo this.`,
-              attachments: [],
-              titleSeed: props.citation.text.slice(0, 120),
-            })
-            .then((sent) => {
-              if (sent) props.onSent();
-            })
-            .catch(report)
-            .finally(() => {
-              pending.current = false;
-              setBusy(false);
-            });
-        }}
+      <SharedTooltipTrigger
+        label={sideReason ?? gt("Start a side agent with this selection")}
+        render={
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            aria-haspopup="dialog"
+            aria-expanded={menu === "agent"}
+            aria-description={sideReason ?? undefined}
+            disabled={props.disabled || busy || !thread || sideReason !== null}
+            onPointerDown={(event) => event.preventDefault()}
+            onClick={() => setMenuOpen("agent")}
+          />
+        }
       >
         {gt("Side agent")}
-      </Button>
+        <ChevronDownIcon aria-hidden="true" className="size-3.5" />
+      </SharedTooltipTrigger>
+      {menu === "agent" && thread && props.onSideChat ? (
+        <SelectionAgentPicker
+          citation={props.citation}
+          thread={thread}
+          busy={busy}
+          onClose={() => {
+            if (!pending.current) setMenuOpen(null);
+          }}
+          onLaunch={async (message) => {
+            if (!props.onSideChat || pending.current) return;
+            pending.current = true;
+            setBusy(true);
+            try {
+              if (await props.onSideChat(message)) {
+                setMenuOpen(null);
+                props.onSent();
+              }
+            } catch (error) {
+              report(error);
+            } finally {
+              pending.current = false;
+              setBusy(false);
+            }
+          }}
+        />
+      ) : null}
       <Button
         type="button"
         size="xs"
         variant="ghost"
         disabled={props.disabled || busy || !thread}
         aria-haspopup="dialog"
-        aria-expanded={open}
+        aria-expanded={menu === "project"}
         onPointerDown={(event) => event.preventDefault()}
-        onClick={() => setMenuOpen(true)}
+        onClick={() => setMenuOpen("project")}
       >
         {gt("Send to")}
         <ChevronDownIcon aria-hidden="true" className="size-3.5" />
       </Button>
-      <CommandDialog open={open} onOpenChange={setMenuOpen}>
-        {open ? (
+      <CommandDialog
+        open={menu === "project"}
+        onOpenChange={(open) => setMenuOpen(open ? "project" : null)}
+      >
+        {menu === "project" ? (
           <SendTargetPicker
             environmentId={props.threadRef.environmentId}
             chosenProjectId={null}
-            onClose={() => setMenuOpen(false)}
+            onClose={() => setMenuOpen(null)}
             onPick={(choice) => {
               void send(choice.kind === "project" ? (choice.project as ScopedProjectRef) : null);
             }}
@@ -183,5 +243,193 @@ export function SelectionSendTarget(props: {
         ) : null}
       </CommandDialog>
     </>
+  );
+}
+
+type SideDestination = NonNullable<SideChatMessage["launch"]>["destination"];
+
+function SelectionAgentPicker(props: {
+  readonly citation: AssistantCitation;
+  readonly thread: EnvironmentThreadShell;
+  readonly busy: boolean;
+  readonly onClose: () => void;
+  readonly onLaunch: (message: SideChatMessage) => Promise<void>;
+}) {
+  const gt = useGT();
+  const { thread } = props;
+  const [destination, setDestination] = useState<SideDestination>("side-chat");
+  const [instruction, setInstruction] = useState("");
+  const [override, setOverride] = useState<ModelSelection | null>(null);
+  // The dialog is short-lived, so the usage check reads the time it opened.
+  const [openedAt] = useState(() => Date.now());
+  const settings =
+    useEnvironment(thread.environmentId)?.serverConfig?.settings ?? DEFAULT_SERVER_SETTINGS;
+  const project = useProject(scopeProjectRef(thread.environmentId, thread.projectId));
+  const providers = resolveProvidersForCwd(
+    useEnvironmentProviders().get(thread.environmentId) ?? [],
+    thread.worktreePath ?? project?.workspaceRoot ?? null,
+  );
+  const entries = providerInstanceEntriesFor(providers, settings, thread.projectId);
+  const modelOptions = new Map(
+    entries.map((entry) => [
+      entry.instanceId,
+      entry.models.filter(
+        (model) =>
+          !settings.providerModelPreferences?.[entry.instanceId]?.hiddenModels.includes(model.slug),
+      ),
+    ]),
+  );
+  const task = instruction.trim() || props.citation.text;
+  const score = scoreAutoEffort({ text: task });
+  const defaultSelection =
+    resolveProjectSettings(settings, thread.projectId, project ?? undefined).settings
+      .defaultModelSelection ?? thread.modelSelection;
+  const selected =
+    resolveNewThreadModelSelection({
+      defaultSelection,
+      explicitSelection: override,
+      fallbackSelection: settings.fallbackModelSelection,
+      providers,
+      settings,
+      projectId: thread.projectId,
+      now: openedAt,
+      preferAstra: score.tier === "high" || score.tier === "top",
+    }).selection ?? defaultSelection;
+  const entry = entries.find((candidate) => candidate.instanceId === selected.instanceId);
+  const choices = modelEffortChoicesFor(entry?.models, selected.model, entry?.driverKind ?? "");
+  const selection = entry
+    ? resolveSendSelection({
+        driver: entry.driverKind,
+        sent: selected,
+        thread: selected,
+        text: task,
+        tier: score.tier,
+        reason: score.reasons.join(", "),
+        choices,
+      }).selection
+    : selected;
+  const selectionAvailable =
+    entry?.enabled &&
+    entry.isAvailable &&
+    entry.installed &&
+    entry.snapshot.auth.status !== "unauthenticated" &&
+    !entry.snapshot.updateRequiredModels?.some((model) => model.slug === selected.model) &&
+    !exhaustedUsageWindow(entry.snapshot, openedAt, selected.model);
+  const destinations = [
+    { id: "side-chat", label: gt("Side chat · Thread summary"), icon: MessageSquareIcon },
+    { id: "fork", label: gt("Fork · Conversation history"), icon: GitForkIcon },
+    { id: "new", label: gt("Fresh thread · Selection only"), icon: PlusIcon },
+  ] as const;
+
+  const launch = () => {
+    if (props.busy || !selectionAvailable) return;
+    void props.onLaunch({
+      text: `${serializeAssistantCitation(props.citation)}\n\n${instruction.trim() || gt("Help me with this selection.")}`,
+      attachments: [],
+      titleSeed: props.citation.text.trim().slice(0, 120),
+      launch: { destination, modelSelection: selection },
+    });
+  };
+
+  return (
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) props.onClose();
+      }}
+    >
+      <DialogPopup>
+        <DialogHeader>
+          <DialogTitle>{gt("Side agent")}</DialogTitle>
+        </DialogHeader>
+        <DialogPanel>
+          <blockquote className="line-clamp-3 break-words text-sm text-muted-foreground">
+            {props.citation.text}
+          </blockquote>
+          <Textarea
+            aria-label={gt("Instructions for the side agent")}
+            placeholder={gt("What should the agent do with this selection?")}
+            value={instruction}
+            disabled={props.busy}
+            onChange={(event) => setInstruction(event.currentTarget.value)}
+            onKeyDown={(event) => {
+              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+              event.preventDefault();
+              launch();
+            }}
+          />
+          <p className="text-muted-foreground text-xs">
+            {gt("Enter starts the agent · Shift+Enter adds a line")}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              value={destination}
+              disabled={props.busy}
+              onValueChange={(value) => {
+                if (value !== null) setDestination(value);
+              }}
+            >
+              <SelectTrigger size="sm" aria-label={gt("Thread context")}>
+                <SelectValue>
+                  {destinations.find(({ id }) => id === destination)?.label}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectPopup>
+                {destinations.map(({ id, label, icon: Icon }) => (
+                  <SelectItem key={id} value={id}>
+                    <Icon />
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+            <ProviderModelPicker
+              environmentId={thread.environmentId}
+              activeInstanceId={selected.instanceId}
+              model={selected.model}
+              lockedProvider={null}
+              instanceEntries={entries}
+              modelOptionsByInstance={modelOptions}
+              triggerAriaLabel={gt("Side agent model")}
+              disabled={props.busy}
+              onInstanceModelChange={(instanceId, model) => setOverride({ instanceId, model })}
+            />
+            {entry ? (
+              <TraitsPicker
+                provider={entry.driverKind}
+                models={entry.models}
+                model={selected.model}
+                modelOptions={selected.options ?? []}
+                disabled={props.busy}
+                allowPromptInjectedEffort={false}
+                onModelOptionsChange={(options) =>
+                  setOverride({
+                    instanceId: selected.instanceId,
+                    model: selected.model,
+                    ...(options ? { options } : {}),
+                  })
+                }
+              />
+            ) : null}
+            {override ? (
+              <Button
+                size="xs"
+                variant="ghost"
+                disabled={props.busy}
+                onClick={() => setOverride(null)}
+              >
+                {gt("Use automatic model")}
+              </Button>
+            ) : null}
+          </div>
+        </DialogPanel>
+        <DialogFooter>
+          <Button disabled={props.busy || !selectionAvailable} onClick={launch}>
+            {props.busy ? <Spinner size="sm" /> : <PlayIcon />}
+            {gt("Start agent")}
+          </Button>
+        </DialogFooter>
+      </DialogPopup>
+    </Dialog>
   );
 }
