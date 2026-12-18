@@ -231,18 +231,18 @@ it.each([
     .toBe("That's *really*" + period);
 });
 
-it("includes short words inside a typed phrase without changing names or acronyms", async () => {
+it("includes short words inside a typed phrase, gives capitalized names their casing and keeps acronyms", async () => {
   const { app, environment } = await openIdleThread("caps-phrase");
   await using _app = app;
   using _environment = environment;
   await userEvent.click(editor);
   await userEvent.keyboard(
-    "For WORDS it is THAT easy. A word OR A SENTENCE FRAGMENT in UI UX HUD API NASA AI US HDMI. Ask MATT to TRY{Enter}",
+    "For WORDS it is THAT easy. A word OR A SENTENCE FRAGMENT in UI UX HUD API NASA AI US HDMI. Ask MATT if OPUS can TRY{Enter}",
   );
   await expect
     .poll(() => sentMessages()[0]?.text)
     .toBe(
-      "For *words* it is *that* easy. A word *or a sentence* *fragment* in UI UX HUD API NASA AI US HDMI. Ask MATT to *try*",
+      "For *words* it is *that* easy. A word *or a sentence* *fragment* in UI UX HUD API NASA AI US HDMI. Ask *Matt* if *Opus* can *try*",
     );
 });
 

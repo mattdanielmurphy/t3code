@@ -1,5 +1,16 @@
 import { vocabulary } from "./predictionTable";
 
+// Names typed in ALL CAPS are emphasis, not acronyms (Matt, 2026-12-18: "I'm clearly talking about
+// Claude Opus, which is not an acronym. It's a name."): OPUS becomes *Opus*, MATT *Matt*. Only names
+// that aren't also everyday words; MARK, APPLE, SLACK, CHROME and the like stay as typed. The model
+// names win over their everyday meanings (opus, sonnet, haiku, fable): in Slub they mean the models.
+const names =
+  "Opus Sonnet Haiku Fable Claude Codex Gemini ChatGPT OpenAI Hootie " +
+  "Matt Matthew Tyler Kristy Alice Andrew Anna Anthony Charlie Chris Daniel David Emma James Jessica John Joseph Lisa Mary Michael Peter Robert Sarah Steve Thomas William " +
+  "London Paris Edmonton Alberta Vancouver Canada America Europe England India Japan " +
+  "Google Microsoft Android iPhone iPad Facebook Instagram Twitter YouTube";
+export const nameCasing = new Map(names.split(" ").map((name) => [name.toLowerCase(), name]));
+
 // The same lists are embedded in the native editor at staging time. Never
 // downcase an unfamiliar capitalized identifier on the strength of its shape.
 const protectedWords = new Set(
@@ -12,7 +23,8 @@ const protectedWords = new Set(
     "AAA AAC ABC ACLU ADB ADC ADHD AFAIK AGI AGP AOL APR APY ASL ASM ATMS ATP ATT ATX AVG AVI BBB BBQ BCE BDSM BMI BMW BOFA BPM BRB BSD BSOD BTC CBBC CBC CBS CBT CCS CCTV CDC CDS CEOS CGI CMOS CMS CMV CNC CNN CPA CPI CPP CPR CPUS CRA CRM CRT CRUD CSI CSR CTA CTRL CUDA CVE CVS DDOS DDR DEA DHCP DLC DLL DMCA DMT DMV DNA DNC DND DOA DOI DPI DSL DSLR DUI DVD DVDS DVI ECC ECG ECS EDM EDU EMA EMT EPA EPS ERP ESATA ESC ESG ESL ESPN ESRB ETF ETFS EULA EVGA FAFSA FCC FDA FDIC FHA FIFA FLAC FML FPS FSB FSM FTC FTFY FTL FTW FWB FWIW GBA GCC GDP GDPR GFX GFY GHZ GMO GOP GPA GPL GPUS GSM GTA GTFO GTK GTS GTX HBO HCL HDD HDDS HDMI HDR HDTV HFCS HIPAA HIV HOA HPV HSA HSBC HTC HTPC HVAC IBM IBS IDK IEEE IELTS IGN III IIRC IIS IMDB IMF IMHO IMO IOT IPA IPO IRL IRS ISP ISPS ITT ITU ITV ITX IUD JFK JPEG JRPG JSX JVM KBPS KDE KFC KPI KPIS LCD LGBT LGBTQ LMAO LMFAO LPT LSD LSTM LTD LTE LVL MBA MBP MBPS MBTI MCQ MCQS MDMA MGS MHZ MIDI MKV MLA MLB MMA MMO MMOS MPG MPH MRI MSC MSG MSI MSN MTV MVC MYSQL NATO NBA NBC NCAA NFL NFT NHL NHS NLP NPC NPCS NPM NPR NSA NTFS NVM NYC NYT OCD OCR OEM OMFG ORM OSX OTC OTOH PBS PCB PCI PCIE PCP PCS PCT PDFS PHD PHP PMS POV PPL PPT PSA PSN PSP PSU PSUS PTSD PVC PVP RFID RMA RNA ROFL RPG RPGS RPM RSA RSI RTS RTX SATA SCOTUS SDL SDLC SFW SLI SMH SNES SNL SSD SSDS SSN STDS STFU SVN TBH TFSA THC TLDR TMNT TSA TSX UCLA UDP UEFI UFC UFO UML USAA USC USDT USPS USR USSR UTF VBA VGA VHS VII VIII VLC VMS VOIP VPNS VRAM WASM WAV WPF WRT WSL WWE WWI WWII WWW XBL XBMC XKCD XLR XLSX XOR XXX YMMV YNAB YOLO ZFS"
   )
     .toLowerCase()
-    .split(" "),
+    .split(" ")
+    .concat([...nameCasing.keys()]),
 );
 export const literalWords = new Set([
   ...protectedWords,
@@ -103,7 +115,10 @@ export function proseEdit(line: string, spelling?: string, typedLength?: number)
   const word = proseWord(line);
   if (!word) return null;
   const lower = word.toLowerCase();
-  const emphasis = word === word.toUpperCase() && emphasisWords.has(lower.replaceAll("’", "'"));
+  const name = word.length > 1 && word === word.toUpperCase() ? nameCasing.get(lower) : undefined;
+  const emphasis =
+    name !== undefined ||
+    (word === word.toUpperCase() && emphasisWords.has(lower.replaceAll("’", "'")));
   if (!emphasis && !/^[a-z][a-z'’]*$|^[A-Z][a-z'’]+$/.test(word)) return null;
   const prefix = line.slice(0, -word.length);
   if (emphasis && (word.length > (typedLength ?? word.length) || literalPrefix.test(line)))
@@ -112,9 +127,14 @@ export function proseEdit(line: string, spelling?: string, typedLength?: number)
   const lead = candidate.length + word.length <= (typedLength ?? 0) ? candidate : "";
   const start = sentenceStart(line.slice(0, -word.length - lead.length));
   if (lower === "lets" && !start && !emphasis) return null;
-  let text = contractions.get(lower) ?? (emphasis ? lower : spelling || word);
+  let text = contractions.get(lower) ?? name ?? (emphasis ? lower : spelling || word);
   if (lead) text = lead.toLowerCase() + text;
-  if (start || (!emphasis && /^[A-Z]/.test(word)) || /^i(?:['’](?:m|d|ve|ll))?$/i.test(text)) {
+  // A name keeps its own casing (iPhone stays iPhone at the start of a sentence).
+  if (
+    (start && (lead || !name)) ||
+    (!emphasis && /^[A-Z]/.test(word)) ||
+    /^i(?:['’](?:m|d|ve|ll))?$/i.test(text)
+  ) {
     text = text[0]!.toUpperCase() + text.slice(1);
   }
   return emphasis || text !== word ? { length: lead.length + word.length, text, emphasis } : null;

@@ -31,10 +31,9 @@ it("formats only the newly typed parts of uppercase phrases", () => {
     "UI OR API",
     "Use OR A HUD",
     "Our US",
-    "Ask MATT",
-    "Ask TYLER",
-    "In LONDON",
     "Use APPLE",
+    "MARK it",
+    "Some SLACK",
     "[label OR A SENTENCE",
     "He said “OR A SENTENCE",
     "Use **bold OR A SENTENCE",
@@ -43,6 +42,23 @@ it("formats only the newly typed parts of uppercase phrases", () => {
   ])
     expect(typed(line), line).toBeNull();
   expect(typed("Use **bold** OR A SENTENCE")?.text).toBe("or a sentence");
+});
+
+it("emphasizes names typed in capitals with their own casing", () => {
+  const typed = (value: string) => proseEdit(value, undefined, value.length);
+  // Matt, 2026-12-18: "I'm clearly talking about Claude Opus, which is not an acronym. It's a name."
+  expect(typed("Why can OPUS")).toEqual({ length: 4, text: "Opus", emphasis: true });
+  expect(typed("OPUS")).toEqual({ length: 4, text: "Opus", emphasis: true });
+  expect(typed("Ask MATT")?.text).toBe("Matt");
+  expect(typed("Ask TYLER")?.text).toBe("Tyler");
+  expect(typed("In LONDON")?.text).toBe("London");
+  expect(typed("Try FABLE")?.text).toBe("Fable");
+  expect(typed("IPHONE")?.text).toBe("iPhone");
+  expect(typed("Use OR AN IPHONE")?.text).toBe("or an iPhone");
+  expect(typed("AN IPHONE")?.text).toBe("An iPhone");
+  // Mixed or lower case names are left alone; spelling never touches them.
+  expect(proseEdit("Ask Opus")).toBeNull();
+  expect(spellingWord("Ask opus")).toBeNull();
 });
 
 it("limits spelling to ordinary typed words", () => {

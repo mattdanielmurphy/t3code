@@ -92,7 +92,9 @@ class SlubPairingTextView: UITextView {
     let lower = word.lowercased()
     let normalized = lower.replacingOccurrences(of: "’", with: "'")
     guard !Self.rejected.contains(lower) else { return false }
-    let emphasis = word == word.uppercased() && emphasisWords.contains(normalized[...])
+    // ALL-CAPS names are emphasis with their own casing: OPUS becomes *Opus* (composerProse.ts nameCasing).
+    let name = word.count > 1 && word == word.uppercased() ? nameCasing[lower] : nil
+    let emphasis = name != nil || (word == word.uppercased() && emphasisWords.contains(normalized[...]))
     guard emphasis || (word.dropFirst() == lower.dropFirst() && (word.count > 1 || word == lower)) else { return false }
     var prefix = NSRange(location: line.location, length: range.location - line.location)
     var lead = ""
@@ -106,9 +108,9 @@ class SlubPairingTextView: UITextView {
     let start = Self.sentence.firstMatch(in: source as String, range: prefix) != nil
     if lower == "lets" && !start && !emphasis { return false }
     let corrected = !emphasis && (word == lower || start) && contractions[lower] == nil ? spelling(lower) : nil
-    var replacement = contractions[lower] ?? corrected ?? (emphasis ? lower : word)
+    var replacement = contractions[lower] ?? corrected ?? name ?? (emphasis ? lower : word)
     replacement = lead.lowercased() + replacement
-    if start || (!emphasis && word.first?.isUppercase == true) || ["i", "i'm", "i'd", "i'll", "i've"].contains(normalized) {
+    if (start && (!lead.isEmpty || name == nil)) || (!emphasis && word.first?.isUppercase == true) || ["i", "i'm", "i'd", "i'll", "i've"].contains(normalized) {
       replacement = replacement.prefix(1).uppercased() + replacement.dropFirst()
     }
     guard emphasis || replacement != word else { return false }

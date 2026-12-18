@@ -9,6 +9,7 @@ import {
   emphasisWords,
   literalPrefix,
   literalWords,
+  nameCasing,
 } from "../composerProse.ts";
 import manifest from "../overrides.json" with { type: "json" };
 import { applyEdits, type Override } from "./overlay.ts";
@@ -99,6 +100,7 @@ private let literalPrefix = try! NSRegularExpression(pattern: #"${literalPrefix.
 private let emphasisLead = try! NSRegularExpression(pattern: #"${emphasisLead.source}"#)
 private let literalWords = Set("${[...literalWords].join(" ")}".split(separator: " "))
 private let emphasisWords = Set("${[...emphasisWords].join(" ")}".split(separator: " "))
+private let nameCasing = Dictionary(uniqueKeysWithValues: "${[...nameCasing.values()].join(" ")}".split(separator: " ").map { ($0.lowercased(), String($0)) })
 ` +
         `private let contractions = Dictionary(uniqueKeysWithValues: "${[...contractions.values()].join(" ")}".split(separator: " ").map { ($0.lowercased().replacingOccurrences(of: "'", with: ""), String($0)) })
 `,

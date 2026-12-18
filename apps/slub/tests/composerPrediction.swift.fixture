@@ -115,10 +115,10 @@ do {
   let view = makeEditor("")
   let editor = view.editor as! SlubPairingTextView
   editor.resetProse(true)
-  for key in "For WORDS it is THAT easy. A word OR A SENTENCE FRAGMENT in UI UX HUD API NASA AI US HDMI. Ask MATT to TRY" {
+  for key in "For WORDS it is THAT easy. A word OR A SENTENCE FRAGMENT in UI UX HUD API NASA AI US HDMI. Ask MATT if OPUS can TRY" {
     editor.insertText(String(key))
   }
-  let expected = "For *words* it is *that* easy. A word *or a sentence* *fragment* in UI UX HUD API NASA AI US HDMI. Ask MATT to *try*"
+  let expected = "For *words* it is *that* easy. A word *or a sentence* *fragment* in UI UX HUD API NASA AI US HDMI. Ask *Matt* if *Opus* can *try*"
   check(view.readState()["value"] as? String == expected, "Wrong phrase on send: \(view.text)")
   check(editor.selectedRange.location == expected.utf16.count, "Caret drifted after phrase")
   let lead = (expected as NSString).range(of: "or a sentence")
