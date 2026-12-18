@@ -917,6 +917,22 @@ The / command menu in answer fields (queued 2026-12-17, left out on purpose): Ho
 
 2026-12-18 status: built in 661d18ac6b and merged with the iPhone fixes (fdb510f5fc): the / menu lists the provider's own commands only and inserts `/name ` as text. Browser tests 8 of 8.
 
+## 2026-12-18 · Answer field / menu: recheck with Claude's long command list
+
+**Idea (tester, from the built-app check of 661d18ac6b):** The check ran with only Codex signed in, so the menu listed 3 commands. A thread on Claude lists many more; check the list scrolls and filters well in an answer field.
+
+**Take:** Low risk; it's the composer's own list component and search, already used with Claude's commands in the main composer. Worth a glance next time you answer a Claude question, no separate run needed.
+
+**Size:** small
+
+## 2026-12-18 · Answer fields: say on the card that answers go to the agent as instructions
+
+**Idea (tester):** Answering "Please run /goal" made Codex start a real goal run. A short note on the question card could say answers are read as instructions, not run as commands.
+
+**Take:** Weak; leave it. An answer is meant to be read and acted on: "please run /goal" doing what it says is the feature working. The runaway was a test that sent a real instruction, now covered by a proposed rule that test text sent to a real agent asks for nothing.
+
+**Size:** small
+
 ## 2026-12-18 · iPhone: scroll-to-end button can sit over the next question's Skip
 
 **Idea (builder, from fdb510f5fc):** The scroll-to-end button is back while questions are open, and a focused answer now scrolls clear of it, so Send and the answer you're typing are never covered. But with the keyboard up, the button can float over the next question's Skip or a timestamp row, and a tap there hits the button instead.
@@ -925,13 +941,15 @@ The / command menu in answer fields (queued 2026-12-17, left out on purpose): Ho
 
 **Size:** small
 
-## 2026-12-18 · Answer field / menu: check dark mode and the installed app
+## 2026-12-18 · Answer field / menu: check dark mode and the installed app (done 2026-12-18)
 
 **Idea (from the / menu build, 661d18ac6b):** The / menu passed its browser tests (8 of 8) in light mode only, in the test harness. Still to check: dark mode, and the installed app after the merge (type / in a reply-box answer, pick a command, confirm Enter doesn't send).
 
 **Take:** Low risk: it reuses the popup the @ and $ menus use, which already passed in dark mode and in a built app. Do it right after the merge, together with the iPhone fixes.
 
 **Size:** small
+
+**Done 2026-12-18:** all six steps passed in a real built app (hidden, throwaway home), light and dark, system and app setting; / and @ menus have identical colours. Only Codex was signed in there, so its 3 commands were the list.
 
 ## 2026-12-18 · Answer field / menu: the composer's app commands (left out on purpose)
 
