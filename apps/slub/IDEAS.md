@@ -6,6 +6,8 @@
 
 **Take:** Worth doing in that order; each field is a small swap now that the component exists. CodeMirror only for code mode is the low-risk first step; rebuilding prose editing on it is a big job and should wait for proof that the feel is right. Separate small bug found: quoted paragraphs in "## Reactions" get a stray space before punctuation after inline code (`MAX_WIDTH) , so`); the inline-replies browser test already fails on it.
 
+**Also check by hand once installed:** a paragraph comment and a selection comment in the real app and on a real iPhone, including real dictation into a paragraph comment (only tested with fake connections so far).
+
 ## 2026-12-18 · Check the silent-microphone picker with a real microphone
 
 **Idea (builder, from the dictation mic check 91bccf9083):** The early "no sound" check and the microphone list were tested only with a simulated silent input in Chromium. Check them in the installed app with real hardware: mute the input (Sound settings → Input volume to zero, or pick a virtual input like BlackHole as System default), start dictation, and confirm that within about 6 s the pill shows "No sound" with the list open; then pick the real microphone, talk, and confirm the words land and the pick stays first in Settings → Voice. Also stop a recording after saying nothing and confirm the "No speech" list opens with "Record again" readable.
