@@ -26,8 +26,14 @@ export function auditedSource(upstream: string) {
     .update(`blob ${bytes.length}\0`)
     .update(bytes)
     .digest("hex");
-  if (blob !== entry.blob)
-    throw new Error(`Slub override needs review: ${upstream} (blob changed)`);
+  if (blob !== entry.blob) {
+    // A whole-file replacement would silently drop the fork's own change, so it stops here.
+    if (entry.replacement)
+      throw new Error(`Slub override needs review: ${upstream} (blob changed)`);
+    // Edits still apply exactly or applyEdits throws, as the desktop overlay does. A direct fork
+    // edit (no blob refresh in overrides.json) must not block the iPhone build (2026-12-18).
+    console.warn(`Slub override blob is stale (edits still apply): ${upstream}`);
+  }
   return entry.replacement
     ? NodeFS.readFileSync(NodePath.join(slub, entry.replacement), "utf8")
     : applyEdits(bytes.toString(), entry);

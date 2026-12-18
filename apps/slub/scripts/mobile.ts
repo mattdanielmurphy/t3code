@@ -7,8 +7,19 @@ import { stageUpstream } from "./stageUpstream.ts";
 import { slub } from "./paths.ts";
 
 const action = process.argv[2] ?? "prebuild";
-if (!["prebuild", "archive", "upload", "metro", "embed", "simulator", "device"].includes(action))
-  throw new Error("Use prebuild, archive, upload, metro, embed, simulator or device");
+if (
+  ![
+    "prebuild",
+    "archive",
+    "upload",
+    "testflight",
+    "metro",
+    "embed",
+    "simulator",
+    "device",
+  ].includes(action)
+)
+  throw new Error("Use prebuild, archive, upload, testflight, metro, embed, simulator or device");
 if (action === "metro" || action === "embed" || action === "simulator") {
   // Node-run, worker-capped Metro, a one-shot release bundle, or a Release simulator build, each
   // under a memory watchdog that only touches the processes it started.
@@ -57,7 +68,8 @@ const authFlags = () => {
     values.SLUB_ASC_ISSUER_ID!,
   ];
 };
-if (action === "upload") {
+// One upload of the exported IPA. `testflight` runs it right after its own archive and export.
+function uploadIpa() {
   authFlags();
   const ipa = NodeFS.readdirSync(release).filter((file) => file.endsWith(".ipa"));
   if (ipa.length !== 1) throw new Error("Expected exactly one exported .ipa in release/ios");
@@ -90,6 +102,9 @@ if (action === "upload") {
     // A copied signing key must not linger, least of all in the Trash: delete it.
     NodeFS.rmSync(keys, { recursive: true, force: true });
   }
+}
+if (action === "upload") {
+  uploadIpa();
 } else {
   // `device`: check the phone, the build slot and the signing key before the long build.
   const deviceDir = NodePath.join(slub, "tmp/device-build");
@@ -112,10 +127,26 @@ if (action === "upload") {
     if (!isBuildNumber(build)) throw new Error(`--build-number must be digits only, got ${build}`);
     values.SLUB_IOS_BUILD_NUMBER = build;
   }
+  if (action === "testflight") {
+    // Archive, export and upload in one go; the build number is UTC time, so it always rises.
+    const { buildNumberFor, isBuildNumber } = await import("./mobileDevice.ts");
+    const { otherSlubXcodebuilds } = await import("./mobileMetro.ts");
+    const others = otherSlubXcodebuilds();
+    if (others.length > 0) {
+      throw new Error(
+        `Another SlubCode xcodebuild is running; wait for it (two builds at once can exhaust memory):\n${others.join("\n")}`,
+      );
+    }
+    authFlags();
+    const build = flag("--build-number") ?? buildNumberFor(new Date());
+    if (!isBuildNumber(build)) throw new Error(`--build-number must be digits only, got ${build}`);
+    values.SLUB_IOS_BUILD_NUMBER = build;
+    console.log(`TestFlight build number ${build}`);
+  }
   loadSlubPublicEnvironment(values);
   process.env.SLUB_IOS_BUILD_NUMBER = values.SLUB_IOS_BUILD_NUMBER || "1";
   // Assign once, before Expo evaluates both the native plist and the JS manifest.
-  if (device || action === "archive") {
+  if (device || action === "archive" || action === "testflight") {
     const kit = process.env.HUD_KIT ?? NodePath.resolve(slub, "../../../hud-kit");
     const name = NodeChildProcess.execFileSync(
       "python3",
@@ -171,9 +202,17 @@ if (action === "upload") {
   );
   const { sourceRevision, stageRevisionFile } = await import("./mobileMetro.ts");
   NodeFS.writeFileSync(NodePath.join(mobile, stageRevisionFile), `${sourceRevision()}\n`);
-  if (action === "archive") {
+  if (action === "archive" || action === "testflight") {
     const auth = authFlags();
     run("pod", ["install"], ios);
+    const build = process.env.SLUB_IOS_BUILD_NUMBER;
+    run(
+      "/usr/libexec/PlistBuddy",
+      ["-c", `Set :CFBundleVersion ${build}`, NodePath.join(scheme, "Info.plist")],
+      ios,
+    );
+    // Rebuildable output; a stale IPA would make `upload` ambiguous or send the old build.
+    NodeFS.rmSync(release, { recursive: true, force: true });
     NodeFS.mkdirSync(release, { recursive: true });
     const archive = NodePath.join(release, "SlubCode.xcarchive");
     run(
@@ -193,6 +232,7 @@ if (action === "upload") {
         ...auth,
         "DEVELOPMENT_TEAM=457ZKWNUB2",
         "CODE_SIGN_STYLE=Automatic",
+        `CURRENT_PROJECT_VERSION=${build}`,
         "archive",
       ],
       ios,
@@ -217,6 +257,13 @@ if (action === "upload") {
       ],
       ios,
     );
+    if (action === "testflight") {
+      uploadIpa();
+      console.log(
+        `Uploaded Slub Code ${process.env.SLUB_BUILD_NAME} (build ${build}) to TestFlight. ` +
+          "Apple processes it next; the Internal group gets every build automatically.",
+      );
+    }
   }
   if (device) {
     const build = process.env.SLUB_IOS_BUILD_NUMBER!;

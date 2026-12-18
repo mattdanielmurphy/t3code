@@ -14,7 +14,8 @@ function dataDir() {
     : NodePath.join(NodeOS.homedir(), ".slub");
 }
 
-function updateScript(dataHome: string) {
+/** The Slub Code checkout this app updates from: owner.json's repo, else ~/projects/slub-code. */
+function slubRepo(dataHome: string) {
   let repo = NodePath.join(NodeOS.homedir(), "projects/slub-code");
   try {
     const owner: unknown = JSON.parse(
@@ -32,7 +33,22 @@ function updateScript(dataHome: string) {
   } catch {
     // The owner marker is optional on machines using the conventional checkout path.
   }
-  return NodePath.join(repo, "apps/slub/scripts/self-update.sh");
+  return repo;
+}
+
+function updateScript(dataHome: string) {
+  return NodePath.join(slubRepo(dataHome), "apps/slub/scripts/self-update.sh");
+}
+
+function launchDetached(command: string, args: string[]) {
+  return new Promise<void>((resolve, reject) => {
+    const child = NodeChildProcess.spawn(command, args, { detached: true, stdio: "ignore" });
+    child.once("error", reject);
+    child.once("spawn", () => {
+      child.unref();
+      resolve();
+    });
+  });
 }
 
 /** Installs the newest prebuilt update as soon as it exists; the updater builds it first if needed. */
@@ -51,22 +67,7 @@ export const updateNowFromMenu = Effect.fn("slub.updateNowFromMenu")(function* (
     return;
   }
   yield* Effect.tryPromise({
-    try: () =>
-      new Promise<void>((resolve, reject) => {
-        const child = NodeChildProcess.spawn(
-          "/bin/zsh",
-          [script, "--home", home, "--install-now"],
-          {
-            detached: true,
-            stdio: "ignore",
-          },
-        );
-        child.once("error", reject);
-        child.once("spawn", () => {
-          child.unref();
-          resolve();
-        });
-      }),
+    try: () => launchDetached("/bin/zsh", [script, "--home", home, "--install-now"]),
     catch: (cause) => ({ _tag: "UpdateLaunchError" as const, cause }),
   }).pipe(
     Effect.catch(() =>
@@ -74,6 +75,54 @@ export const updateNowFromMenu = Effect.fn("slub.updateNowFromMenu")(function* (
         type: "error",
         message: "Could not start the update",
         detail: `Check ${script} and ${NodePath.join(home, "self-update.log")}.`,
+        buttons: ["OK"],
+      }),
+    ),
+  );
+}, Effect.asVoid);
+
+/**
+ * Builds the checkout's iPhone app and uploads it to TestFlight in the background. The Internal
+ * group (you and Tyler) gets every build automatically once Apple has processed it.
+ */
+export const sendToTestFlightFromMenu = Effect.fn("slub.sendToTestFlightFromMenu")(function* (
+  dialog: Pick<ElectronDialog["Service"], "showMessageBox">,
+) {
+  const home = dataDir();
+  const repo = slubRepo(home);
+  const script = NodePath.join(repo, "apps/slub/scripts/testflight.sh");
+  const log = NodePath.join(home, "testflight.log");
+  if (!NodeFS.existsSync(script)) {
+    yield* dialog.showMessageBox({
+      type: "error",
+      message: "TestFlight script not found",
+      detail: script,
+      buttons: ["OK"],
+    });
+    return;
+  }
+  const choice = yield* dialog.showMessageBox({
+    type: "question",
+    message: "Send the current iPhone build to TestFlight?",
+    detail:
+      `Builds Slub Code for iPhone from ${repo} and uploads it to TestFlight. ` +
+      "It runs in the background for about 15 minutes; a notification says when it is uploaded. " +
+      "You and Tyler get it in TestFlight once Apple finishes processing it." +
+      `\n\nLog: ${log}`,
+    buttons: ["Send to TestFlight", "Cancel"],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (choice.response !== 0) return;
+  yield* Effect.tryPromise({
+    try: () => launchDetached("/bin/zsh", [script, "--home", home]),
+    catch: (cause) => ({ _tag: "TestFlightLaunchError" as const, cause }),
+  }).pipe(
+    Effect.catch(() =>
+      dialog.showMessageBox({
+        type: "error",
+        message: "Could not start the TestFlight upload",
+        detail: `Check ${script} and ${log}.`,
         buttons: ["OK"],
       }),
     ),

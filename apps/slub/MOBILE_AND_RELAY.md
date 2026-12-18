@@ -256,7 +256,19 @@ In a separate worktree, link `apps/slub/relay/.env` to the main checkout's
 bun apps/slub/scripts/mobile.ts upload
 ```
 
-Only this explicit action invokes xcrun altool with --apiKey/--apiIssuer. It copies
+To archive, export and upload in one step (what Tyler's TestFlight copy needs):
+
+```sh
+bun apps/slub/scripts/mobile.ts testflight [--build-number <n>]
+```
+
+The build number defaults to UTC `yyyyMMddHHmm`, so it always rises past earlier uploads.
+The desktop app menu's **Send iPhone Build to TestFlight…** runs the same thing in the
+background through `apps/slub/scripts/testflight.sh` (one run at a time, log in
+`~/.slub/testflight.log`, a notification when it finishes). The Internal TestFlight
+group has access to all builds, so you and Tyler get each upload once Apple has processed it.
+
+Only `upload` and `testflight` invoke xcrun altool with --apiKey/--apiIssuer. It copies
 the ASC key to a mode-0600 temporary key directory and moves that copy to Trash
 afterward; empty Trash according to your key-retention policy. Wait for Apple's
 processing, add yourself as a TestFlight tester and install through TestFlight.

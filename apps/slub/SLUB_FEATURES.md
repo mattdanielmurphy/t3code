@@ -454,6 +454,7 @@ The framed app shares its palette with Chrome and uses a fresh RPC ticket for it
   - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
   - `apps/web/src/hooks/useHandleNewThread.ts`: `useHandleNewThread`
+  - `apps/web/src/hooks/useScratchProject.ts`: `useScratchProject`
   - `apps/web/src/hooks/useSettings.ts`: `useClientSettings`
   - `apps/web/src/i18n/messages.ts`: `m`
   - `apps/web/src/lib/chatThreadActions.ts`: `startNewThreadFromContext`
@@ -649,7 +650,7 @@ Local Xcode builds with production APNs, own Clerk identity and Cloudflare relay
 
 - **ID:** `mobile-relay`
 - **Overlaps upstream:** iOS identity, agent awareness registration, relay provisioning and build-time public configuration
-- **Slub files:** `scripts/relayEnv.ts`, `scripts/stageUpstream.ts`, `scripts/mobile.ts`, `scripts/mobileMetro.ts`, `scripts/mobileDevice.ts`, `scripts/relay.ts`, `relay/alchemy.run.ts.template`, `relay/db.ts.template`, `relay/observability.ts.template`, `relay/.env.example`, `assets/mobile-icon.png`, `assets/launch-cloth.jpg`
+- **Slub files:** `scripts/relayEnv.ts`, `scripts/stageUpstream.ts`, `scripts/mobile.ts`, `scripts/testflight.sh`, `scripts/mobileMetro.ts`, `scripts/mobileDevice.ts`, `scripts/relay.ts`, `relay/alchemy.run.ts.template`, `relay/db.ts.template`, `relay/observability.ts.template`, `relay/.env.example`, `assets/mobile-icon.png`, `assets/launch-cloth.jpg`
 - **Upstream overrides:**
   - `apps/mobile/app.config.ts`: 12 exact edits. Slub mobile and relay ownership; review capabilities and infrastructure on upgrades; Expose the shared build label to About and the signed app. Hand review on every upgrade.
   - `apps/mobile/src/features/settings/SettingsAboutRouteScreen.tsx`: 2 exact edits. Show the shared iOS build label in About while keeping the native version numeric.

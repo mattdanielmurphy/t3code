@@ -621,6 +621,7 @@
         "scripts/relayEnv.ts",
         "scripts/stageUpstream.ts",
         "scripts/mobile.ts",
+        "scripts/testflight.sh",
         "scripts/mobileMetro.ts",
         "scripts/mobileDevice.ts",
         "scripts/relay.ts",

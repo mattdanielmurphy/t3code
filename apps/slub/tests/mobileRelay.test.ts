@@ -18,6 +18,18 @@ it("audits every mobile and relay override against the upstream blob", () => {
   }
 });
 
+it("stages every shared package edit the iPhone build copies, even after direct fork edits", () => {
+  // A fork commit that edits an overridden file without refreshing its blob once stopped the
+  // TestFlight build; the edits still applying is what matters, as in the desktop overlay.
+  for (const entry of manifest.overrides.filter(
+    (entry) =>
+      /^packages\/(contracts|client-runtime|shared)\//.test(entry.upstream) &&
+      !("replacement" in entry),
+  )) {
+    expect(auditedSource(entry.upstream)).toBeTruthy();
+  }
+});
+
 it("builds Slub public config without passing secrets to client builds", () => {
   const config = publicEnvironment({
     SLUB_RELAY_URL: "https://relay.slub.cc",
