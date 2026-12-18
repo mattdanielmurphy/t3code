@@ -1,5 +1,23 @@
 # Ideas
 
+## Screenshot blocks in the composer (2026-12-18)
+
+Matt: > The way that `#project` gives a dedicated part of the textarea that's clearly like, in reference to the project (although I'd like it redesigned)... I want the same thing for when you drag screenshots in. Then one doesn't feel like they necessarily have to insert like, a colon or think that there's any kind of possible ambiguity.
+
+So a dropped or pasted screenshot starts its own block, the way `#project` does: the thumbnail sits at the head, what you type next belongs to it, Enter continues the block, Enter on an empty line leaves it. The agent gets the same grouping, so text outside the block is clearly about something else. The `#project` block's look gets redesigned at the same time, so both blocks share one design.
+
+Honest take: strong. Today a screenshot sits inline as a small token and nothing marks where its comment ends; this thread's first message showed exactly that ambiguity. The project-tag block code (continuation lines, left rule, Enter rules) already does most of the work, and Claude already receives images at their place in the text. Open questions: the order when one line carries both a screenshot and a `#project`, and whether a block can hold several screenshots.
+
+Size: medium
+
+## One shortcut: screenshot straight into Slub Code (2026-12-18)
+
+Matt: a dedicated, easy, one-hand shortcut (not ⌘⇧4, not double Shift) that takes an area screenshot meant for Slub Code: it lands in the composer right away, ready to send, and the agent says what looks wrong without being asked.
+
+Honest take: strong and cheap. The capture part exists (`stealth_shot.lua` runs `screencapture -i`); what's missing is a way to hand the file to Slub Code's composer (a deep link or IPC call that attaches it to the current thread's draft) and the "bare screenshot = say what's wrong" rule already applies once it arrives. Which thread it lands in (front thread vs. a picker) is the main decision.
+
+Size: small-medium
+
 ## Hootie routes every request (2026-12-17)
 
 Matt: Hootie (the ChatGPT Dot) becomes the coordinator for all projects. Every request goes to Hootie first under the hood, including messages typed straight into a thread. Hootie decides: start a new thread, hand the request to an existing one, or file it away if now isn't the time. It also picks the model and thinking level, and what to hold back or split off. It follows strict routing rules, never does the work itself, and always acts through Slub Code threads. His answers: the Dot itself routes every message, with a fallback when ChatGPT is unavailable. Direct messages get a setting; by default Hootie may adjust the model but asks before splitting text off.

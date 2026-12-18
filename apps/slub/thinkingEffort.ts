@@ -140,8 +140,16 @@ export interface ModelEffortChoices {
 }
 
 /**
+ * The server keeps a level above the user's effort cap (Claude's `maxEffortLevel`) as an option
+ * labelled "… (capped to …)" so stored picks stay valid. It would only run as the cap, so the
+ * menu and Auto skip it; a stored pick of it clamps to the nearest level left.
+ */
+const CAPPED_LABEL = / \(capped to [^)]+\)$/;
+
+/**
  * Reads a model's effort descriptor. Auto is not a level, and neither is Claude's "default"
  * (it sends no effort), so a model whose default is "default" has no concrete default level.
+ * Levels above the user's effort cap are left out.
  */
 export function modelEffortChoices(
   capabilities: ModelCapabilities | null | undefined,
@@ -152,7 +160,9 @@ export function modelEffortChoices(
     (candidate) => candidate.id === optionId && candidate.type === "select",
   );
   if (descriptor?.type !== "select") return { available: [] };
-  const levels = descriptor.options.filter((option) => rankOf(option.id) !== null);
+  const levels = descriptor.options.filter(
+    (option) => rankOf(option.id) !== null && !CAPPED_LABEL.test(option.label),
+  );
   const defaultLevel = levels.find((option) => option.isDefault)?.id;
   return {
     available: levels.map((option) => option.id),
@@ -474,7 +484,7 @@ export function needsAutoEffort(driver: string, sent: SelectionLike): boolean {
   return asked === undefined || asked === AUTO_EFFORT;
 }
 
-const clampLevel = (level: string, available: ReadonlyArray<string> | undefined) => {
+export const clampLevel = (level: string, available: ReadonlyArray<string> | undefined) => {
   const levels = available?.filter((id) => rankOf(id) !== null);
   if (!levels || levels.length === 0 || levels.includes(level) || rankOf(level) === null)
     return level;

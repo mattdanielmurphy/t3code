@@ -6,6 +6,7 @@ import {
   effortOptionValue,
   isAutoRun,
   modelEffortChoicesFor,
+  clampLevel,
   resolveAutoEffort,
   resolveSendSelection,
   scoreAutoEffort,
@@ -628,4 +629,27 @@ it("asks for an Auto tier only when Auto picks the level", () => {
   expect(needsAutoEffort("claudeAgent", claude())).toBe(true);
   expect(needsAutoEffort("claudeAgent", claude("high"))).toBe(false);
   expect(needsAutoEffort("cursor", { instanceId: "cursor", model: "m" })).toBe(false);
+});
+
+it("leaves levels above the user's effort cap out of the menu and clamps a stored pick of one", () => {
+  // The server keeps a capped level as an option labelled "(capped to …)" (see capClaudeCatalogEffort).
+  const capped = catalogModel("opus-capped", "high", ["low", "medium", "high", "xhigh", "max"]);
+  const descriptor = capped.capabilities.optionDescriptors[0]!;
+  const model = {
+    ...capped,
+    capabilities: {
+      optionDescriptors: [
+        {
+          ...descriptor,
+          options: descriptor.options.map((option) =>
+            option.id === "max" ? { ...option, label: "Max (capped to Extra High)" } : option,
+          ),
+        },
+      ],
+    },
+  };
+  const choices = modelEffortChoicesFor([model], "opus-capped", "claudeAgent");
+  expect(choices.available).toEqual(["low", "medium", "high", "xhigh"]);
+  expect(clampLevel("max", choices.available)).toBe("xhigh");
+  expect(clampLevel(AUTO_EFFORT, choices.available)).toBe(AUTO_EFFORT);
 });

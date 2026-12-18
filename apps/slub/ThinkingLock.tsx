@@ -54,6 +54,7 @@ import { useAtomCommand } from "../web/src/state/use-atom-command";
 import { useOrchestrationCommand } from "../web/src/state/use-orchestration-command";
 import {
   AUTO_EFFORT,
+  clampLevel,
   type EffortLockLayer,
   effortDefaultLevel,
   effortLockState,
@@ -191,7 +192,8 @@ export function ThinkingLock(props: {
   const levels = [AUTO_EFFORT, ...choices.available];
   const manualLocks = settings.slubEffortManualLocksThread === true;
 
-  const nextMode = pick ?? lock?.level ?? AUTO_EFFORT;
+  // A level above the user's effort cap runs as the nearest level left, so it shows as that one.
+  const nextMode = clampLevel(pick ?? lock?.level ?? AUTO_EFFORT, choices.available);
 
   const releasePick = () => {
     const held = draft.activeProvider ? draft.modelSelectionByProvider[draft.activeProvider] : null;
