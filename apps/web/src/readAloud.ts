@@ -105,6 +105,14 @@ export function startReadAloud(
   useReadAloud.setState({ phase: "loading", messageId, error: null });
   void playParagraph(current);
 }
+/** Auto-read honours the "Stop after the first paragraph" setting; off reads the whole reply. */
+export function startAutoReadAloud(
+  prepared: PreparedConnection,
+  messageId: string,
+  markdown: string,
+) {
+  startReadAloud(prepared, messageId, markdown, getClientSettings().readAloudFirstParagraphOnly);
+}
 export function continueReadAloud() {
   if (playback && useReadAloud.getState().phase === "paused-after-first-paragraph")
     void playParagraph(playback);

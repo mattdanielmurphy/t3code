@@ -9,16 +9,19 @@ import {
   autoReadPaused,
   rememberReadAloudSend,
   consumeReadAloudSend,
+  startAutoReadAloud,
 } from "./readAloud";
 import { runEnvironmentSpeech } from "./speech/runEnvironmentSpeech";
 vi.mock("./speech/runEnvironmentSpeech", () => ({ runEnvironmentSpeech: vi.fn() }));
+const clientSettings = vi.hoisted(() => ({ current: null as null | Record<string, unknown> }));
 vi.mock("./hooks/useSettings", () => ({
-  getClientSettings: () => DEFAULT_CLIENT_SETTINGS,
+  getClientSettings: () => clientSettings.current ?? DEFAULT_CLIENT_SETTINGS,
   persistClientSettingsPatch: vi.fn(),
 }));
 vi.mock("./i18n/messages", () => ({ m: (message: string) => message }));
 const prepared = {} as PreparedConnection;
 afterEach(() => {
+  clientSettings.current = null;
   stopReadAloud();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
@@ -162,4 +165,63 @@ it("finishes every chunk of the first paragraph before asking to continue", asyn
   audio.onended();
   expect(useReadAloud.getState().phase).toBe("paused-after-first-paragraph");
   expect(audio.play).toHaveBeenCalledTimes(2);
+});
+
+function fakeAudio() {
+  const plays: Array<PromiseWithResolvers<void>> = [];
+  const audio = {
+    src: "",
+    onended: () => {},
+    onerror: () => {},
+    pause: vi.fn(),
+    load: vi.fn(),
+    removeAttribute: vi.fn(),
+    play: vi.fn(() => {
+      plays.at(-1)?.resolve();
+      return Promise.resolve();
+    }),
+  };
+  vi.stubGlobal(
+    "Audio",
+    vi.fn(function Audio() {
+      return audio;
+    }),
+  );
+  vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+  vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:chunk");
+  vi.mocked(runEnvironmentSpeech).mockResolvedValue(new Uint8Array([1]));
+  const nextPlay = async () => {
+    const played = Promise.withResolvers<void>();
+    plays.push(played);
+    return played.promise.then(() => Promise.resolve());
+  };
+  return { audio, nextPlay };
+}
+
+it("auto-read reads every paragraph when Stop after the first paragraph is off (the default)", async () => {
+  expect(DEFAULT_CLIENT_SETTINGS.readAloudFirstParagraphOnly).toBe(false);
+  const { audio, nextPlay } = fakeAudio();
+  let played = nextPlay();
+  startAutoReadAloud(prepared, "reply", "One.\n\nTwo.\n\nThree.");
+  for (let index = 0; index < 3; index++) {
+    await played;
+    await Promise.resolve();
+    expect(useReadAloud.getState().phase).toBe("playing");
+    played = nextPlay();
+    audio.onended();
+  }
+  expect(useReadAloud.getState().phase).toBe("idle");
+  expect(audio.play).toHaveBeenCalledTimes(3);
+});
+
+it("auto-read pauses after the first paragraph when the setting is on", async () => {
+  clientSettings.current = { ...DEFAULT_CLIENT_SETTINGS, readAloudFirstParagraphOnly: true };
+  const { audio, nextPlay } = fakeAudio();
+  const played = nextPlay();
+  startAutoReadAloud(prepared, "reply", "One.\n\nTwo.");
+  await played;
+  await Promise.resolve();
+  audio.onended();
+  expect(useReadAloud.getState().phase).toBe("paused-after-first-paragraph");
+  expect(audio.play).toHaveBeenCalledTimes(1);
 });

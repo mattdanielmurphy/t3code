@@ -7,7 +7,12 @@ import { useEnvironmentPresentation } from "../state/presentation";
 import { usePreparedConnection } from "../state/session";
 import { environmentThreadDetails } from "../state/threads";
 import { appAtomRegistry } from "../rpc/atomRegistry";
-import { consumeReadAloudSend, startReadAloud, useReadAloud, stopReadAloud } from "../readAloud";
+import {
+  consumeReadAloudSend,
+  startAutoReadAloud,
+  useReadAloud,
+  stopReadAloud,
+} from "../readAloud";
 
 export function useAutoReadAloud(
   environmentId: EnvironmentId | null,
@@ -60,6 +65,6 @@ export function useAutoReadAloud(
       document.visibilityState === "visible" &&
       document.hasFocus()
     )
-      startReadAloud(prepared, reply.messageId, reply.text, true);
+      startAutoReadAloud(prepared, reply.messageId, reply.text);
   }, [environmentId, threadId, run, messages, prepared, active, completion, configured]);
 }

@@ -587,6 +587,10 @@ export const ClientSettingsSchema = Schema.Struct({
     Schema.withDecodingDefault(Effect.succeed([])),
   ),
   readAloudAutomatically: Schema.Boolean.pipe(Schema.withDecodingDefault(Effect.succeed(true))),
+  // Off reads the whole reply; on pauses automatic reading after the first paragraph.
+  readAloudFirstParagraphOnly: Schema.Boolean.pipe(
+    Schema.withDecodingDefault(Effect.succeed(false)),
+  ),
   readAloudSnoozedUntil: Schema.NullOr(Schema.Finite).pipe(
     Schema.withDecodingDefault(Effect.succeed(null)),
   ),
@@ -2212,6 +2216,7 @@ export const ClientSettingsPatch = Schema.Struct({
   voiceMicrophone: Schema.optionalKey(Schema.String),
   voiceMicrophones: Schema.optionalKey(Schema.Array(VoiceMicrophoneEntry)),
   readAloudAutomatically: Schema.optionalKey(Schema.Boolean),
+  readAloudFirstParagraphOnly: Schema.optionalKey(Schema.Boolean),
   readAloudSnoozedUntil: Schema.optionalKey(Schema.NullOr(Schema.Finite)),
   voiceShortcutMode: Schema.optionalKey(VoiceShortcutMode),
   speechLanguage: Schema.optionalKey(SpeechLanguage),

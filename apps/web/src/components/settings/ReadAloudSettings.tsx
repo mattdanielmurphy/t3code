@@ -142,6 +142,19 @@ export function ReadAloudControls({ environmentId }: { environmentId: Environmen
           }}
         />
       </div>
+      <div className="flex items-center justify-between gap-3">
+        <Label htmlFor={`${id}-first`}>
+          <T>Stop after the first paragraph</T>
+        </Label>
+        <Switch
+          id={`${id}-first`}
+          checked={client.readAloudFirstParagraphOnly}
+          disabled={!client.readAloudAutomatically}
+          onCheckedChange={(value) => {
+            void persistClientSettingsPatch({ readAloudFirstParagraphOnly: value });
+          }}
+        />
+      </div>
       <ReadAloudSnooze />
     </>
   );
