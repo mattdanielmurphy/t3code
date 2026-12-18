@@ -12,9 +12,20 @@ Size: large
 
 Matt: clicking a #project chip offers "open this in a new thread right now". The default moves the chip's block out of the current draft and leaves nothing behind. The other option keeps a copy for the current thread. The new thread opens with the block as an unsent draft, so he keeps typing there, and the rest of the draft travels along as context. What Send does with #tag blocks today stays unchanged.
 
-Honest take: strong and small. It catches the moment a side thought outgrows the message. The design question is showing the carried context without cluttering the draft. Brief queued in `tmp/briefs/chip-open-now.md`; the Mac's agent cap (memory) blocked the first start.
+Honest take: strong and small. It catches the moment a side thought outgrows the message. The design question is showing the carried context without cluttering the draft.
 
 Size: small-medium
+
+**Status (2026-12-18):** Built for desktop and web in f3161682b1. Clicking the chip opens a menu: Move to a new thread (first), Open in a new thread, keep a copy here, and Change project. The new draft keeps the model and effort. The rest of the message rides along as a folded Context banner you can remove, and the first send appends it as context. Screenshots inside the block move with it. A failed open leaves the message untouched and shows an error.
+
+Left:
+
+- iPhone: the composer has #project tags but no chip menu, so neither action exists there, and a kept copy made on the Mac shows as an ordinary tag.
+- Undo in the original message does not bring a moved block back.
+- Screenshots in the rest of the message travel only as their names in the context.
+- In the empty new-thread layout the Context banner sits below the composer, where that layout puts every banner.
+- No keyboard shortcut for the chip menu.
+- Tested in the browser test harness in light and dark; not yet tried in the installed app.
 
 ## Acronyms the composer italicized
 
