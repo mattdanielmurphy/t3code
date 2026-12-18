@@ -851,6 +851,6 @@ Honest take: all four are obvious follow-ups, not new ideas. (1) iPhone: the ans
 
 Size: small (3, 4) · big (1, 2)
 
-2026-12-17 status: Matt picked "Build all four now". (3) done in b1a2e6ad6b. (1), (2) and (4) in progress.
+2026-12-17 status: Matt picked "Build all four now". (2) done: @ and $ menus merged in 8836c1721e and checked in a real built app in light and dark. (3) done in b1a2e6ad6b (feature entry dcf07dab12). (4) done: installed app (6e8f03ce) passed growth, Tab prediction and pasted-picture checks in a hidden window with throwaway data. (1) iPhone in progress.
 
 The / command menu in answer fields (queued 2026-12-17, left out on purpose): Honest take: probably not worth it. An answer goes back to the agent as text, so a /command typed there would never run; it would only insert the command's name. Build it only if Matt wants answers to mention commands by name. Small once (2) lands, because it reuses the same menu.

@@ -1,6 +1,8 @@
 # Ideas
 
-## Answer field @ / $ menus: check dark mode and the real app (queued 2026-12-17)
+## Answer field @ / $ menus: check dark mode and the real app (queued 2026-12-17, closed 2026-12-17)
+
+Closed: checked in a real built desktop app (hidden window, throwaway data, a real question card from one Codex Luna run). @ and $ menus, Escape, Enter-picks-not-sends, Shift+Tab, a sent answer, light and dark (system dark and the app's own dark setting), windows down to 360 px tall: all pass. The menu matches the main composer's menu colours exactly. Observation, not a bug here: in the black theme with the blue accent, the highlighted row is white at 4% opacity, which is faint; it is the main composer's own menu style, so any fix belongs there.
 
 Left over from the answer-field menus build (commit d865efeace): the popup was checked by screenshot only in light mode and only in the browser test harness. Still to do: open a thread with a reply-box question in the installed app, type `@` and `$` in the Other answer, and look at the popup in light and dark mode.
 
