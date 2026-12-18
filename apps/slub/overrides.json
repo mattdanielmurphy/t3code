@@ -3438,7 +3438,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
-      "blob": "b64fd4686eb2757b99d4d742fae223958620d184",
+      "blob": "9207980bcf822521bb19bd2c47fb0bf6e645e2fb",
       "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply",
       "edits": [
         {
@@ -3534,8 +3534,12 @@
           "after": "  // Recheck a revised reply so it cannot inherit confirmation for an earlier draft.\n  const openQuestionsKey = JSON.stringify([\n    composerDraftTargetKey,\n    openQuestions.map((question) => question.id),\n  ]);\n  const [questionHold, setQuestionHold] = useState<{ key: string; draft: string; since: number } | null>(null);\n  const holdOpenQuestions = () => {\n    const draft = promptRef.current;\n    const since = performance.now();\n    setQuestionHold((current) => current?.key === openQuestionsKey && current.draft === draft\n      ? current\n      : { key: openQuestionsKey, draft, since });\n  };\n"
         },
         {
-          "before": "      options?: { readonly afterDictation?: boolean },\n    ) => void\n  >(() => {});\n  const submitComposer = (\n    event?: { preventDefault: () => void },\n    dispatchMode?: ComposerDispatchMode,\n    submissionIntent?: ComposerSubmissionIntent,\n    options?: { readonly afterDictation?: boolean },\n",
-          "after": "      options?: { readonly afterDictation?: boolean; readonly confirmQuestionReply?: boolean },\n    ) => void\n  >(() => {});\n  const submitComposer = (\n    event?: { preventDefault: () => void },\n    dispatchMode?: ComposerDispatchMode,\n    submissionIntent?: ComposerSubmissionIntent,\n    options?: { readonly afterDictation?: boolean; readonly confirmQuestionReply?: boolean },\n"
+          "before": "      options?: { readonly afterDictation?: boolean; readonly sendAnsweredQuestions?: boolean },\n    ) => void\n  >(() => {});\n  const submitComposer = (\n    event?: { preventDefault: () => void },\n    dispatchMode?: ComposerDispatchMode,\n    submissionIntent?: ComposerSubmissionIntent,\n    options?: { readonly afterDictation?: boolean; readonly sendAnsweredQuestions?: boolean },\n",
+          "after": "      options?: { readonly afterDictation?: boolean; readonly sendAnsweredQuestions?: boolean; readonly confirmQuestionReply?: boolean },\n    ) => void\n  >(() => {});\n  const submitComposer = (\n    event?: { preventDefault: () => void },\n    dispatchMode?: ComposerDispatchMode,\n    submissionIntent?: ComposerSubmissionIntent,\n    options?: { readonly afterDictation?: boolean; readonly sendAnsweredQuestions?: boolean; readonly confirmQuestionReply?: boolean },\n"
+        },
+        {
+          "before": "    if (options?.sendAnsweredQuestions && questionSend.kind === \"hold\") {\n      event?.preventDefault();\n      setHeldQuestionsKey(openQuestionsKey);",
+          "after": "    if (options?.sendAnsweredQuestions && questionSend.kind === \"hold\") {\n      event?.preventDefault();\n      holdOpenQuestions();"
         },
         {
           "before": "    setHeldQuestionsKey(null);",
@@ -5537,7 +5541,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/ComposerQuestions.tsx",
-      "blob": "4b4add7e5c19d0634bbf46ebd5961c984c8ec9e8",
+      "blob": "f87c13f2a317fa02d26709d8f401a910b3d5a9c4",
       "reason": "Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it; answer fields type like the thread composer (predictions, typing fixes, dictation, pasted pictures) and grow with the text",
       "edits": [
         {

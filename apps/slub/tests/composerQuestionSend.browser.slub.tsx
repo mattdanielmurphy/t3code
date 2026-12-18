@@ -185,6 +185,89 @@ const sentMessages = () =>
 
 const waitForConfirmation = () => new Promise((resolve) => setTimeout(resolve, 1100));
 
+it("reveals the send arrow on hover and immediately sends a selected option", async () => {
+  const style = document.createElement("style");
+  style.textContent = appCss;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
+  await page.viewport(1280, 900);
+  const { app, environment, shellRpc, checkInputs } = await openThreadWithQuestion("option-arrow");
+  await using _app = app;
+  using _environment = environment;
+  using _shellRpc = shellRpc;
+
+  const option = page.getByRole("button", { name: "JSON", exact: true });
+  const arrow = page.getByRole("button", { name: "Send JSON", exact: true });
+  const icon = arrow.element().querySelector("svg")!;
+  expect(getComputedStyle(icon).opacity).toBe("0");
+  const optionBounds = option.element().getBoundingClientRect();
+  expect(arrow.element().getBoundingClientRect().left).toBeGreaterThanOrEqual(optionBounds.right);
+
+  await userEvent.hover(option);
+  expect(getComputedStyle(icon).opacity).toBe("1");
+  expect(option.element().getBoundingClientRect().toJSON()).toEqual(optionBounds.toJSON());
+  await option.click();
+  await expect.element(option).toHaveAttribute("aria-pressed", "true");
+  expect(sentMessages()).toHaveLength(0);
+
+  await arrow.click();
+  await vi.waitFor(() => expect(sentMessages()).toHaveLength(1));
+  expect(sentMessages()[0]).toMatchObject({
+    context: { questionAnswers: [{ questionId: "format", selections: ["JSON"], skipped: false }] },
+  });
+  expect(checkInputs).toHaveLength(0);
+});
+
+it("adds the clicked option to a multi-select answer and leaves unanswered optional questions open", async () => {
+  const { app, environment, shellRpc } = await openThreadWithQuestion(
+    "option-arrow-multi",
+    false,
+    UNCHECKED,
+    [
+      { ...QUESTION, multiSelect: true },
+      { id: "details", text: "Anything else?" },
+    ],
+  );
+  await using _app = app;
+  using _environment = environment;
+  using _shellRpc = shellRpc;
+
+  await userEvent.click(page.getByRole("button", { name: "JSON", exact: true }));
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await userEvent.keyboard("Use both for the export.");
+  const arrow = page.getByRole("button", { name: "Send CSV", exact: true });
+  (arrow.element() as HTMLButtonElement).focus();
+  await userEvent.keyboard("{Enter}");
+
+  await vi.waitFor(() => expect(sentMessages()).toHaveLength(1));
+  expect(sentMessages()[0]).toMatchObject({
+    text: expect.stringContaining("Use both for the export."),
+    context: {
+      questionAnswers: [{ questionId: "format", selections: ["JSON", "CSV"], skipped: false }],
+    },
+  });
+});
+
+it("keeps the clicked answer selected when another required question still needs an answer", async () => {
+  const { app, environment, shellRpc, checkInputs } = await openThreadWithQuestion(
+    "option-arrow-required",
+    false,
+    UNCHECKED,
+    [QUESTION, { id: "details", text: "Anything else?", required: true }],
+  );
+  await using _app = app;
+  using _environment = environment;
+  using _shellRpc = shellRpc;
+
+  await userEvent.click(page.getByRole("button", { name: "Send JSON", exact: true }));
+  await expect.element(page.getByText("1 question unanswered")).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "JSON", exact: true }))
+    .toHaveAttribute("aria-pressed", "true");
+  expect(sentMessages()).toHaveLength(0);
+  expect(checkInputs).toHaveLength(0);
+});
+
 it("keeps the submit button visible while typing an answer in the reply form", async () => {
   const style = document.createElement("style");
   style.textContent = appCss;

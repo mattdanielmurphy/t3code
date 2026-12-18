@@ -2410,15 +2410,28 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     (
       dispatchMode?: ComposerDispatchMode,
       submissionIntent?: ComposerSubmissionIntent,
-      options?: { readonly afterDictation?: boolean },
+      options?: { readonly afterDictation?: boolean; readonly sendAnsweredQuestions?: boolean },
     ) => void
   >(() => {});
   const submitComposer = (
     event?: { preventDefault: () => void },
     dispatchMode?: ComposerDispatchMode,
     submissionIntent?: ComposerSubmissionIntent,
-    options?: { readonly afterDictation?: boolean },
+    options?: { readonly afterDictation?: boolean; readonly sendAnsweredQuestions?: boolean },
   ) => {
+    const questionSend = resolveQuestionSend({
+      // An explicit answer can ship without dismissing other optional questions.
+      questions: options?.sendAnsweredQuestions
+        ? openQuestions.filter((question) => question.required)
+        : openQuestions,
+      answers: formAnswersRef.current[composerDraftTargetKey],
+      held: heldQuestions,
+    });
+    if (options?.sendAnsweredQuestions && questionSend.kind === "hold") {
+      event?.preventDefault();
+      setHeldQuestionsKey(openQuestionsKey);
+      return false;
+    }
     if (voiceInputActive && !options?.afterDictation) {
       event?.preventDefault();
       const queuedOwnerKey = attachmentTargetKey;
@@ -2440,7 +2453,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         const stillLive =
           composerMountedRef.current && attachmentTargetKeyRef.current === queuedOwnerKey;
         if (stillLive) {
-          submitComposerRef.current(dispatchMode, submissionIntent, { afterDictation: true });
+          submitComposerRef.current(dispatchMode, submissionIntent, {
+            ...options,
+            afterDictation: true,
+          });
           return;
         }
         if (
@@ -2497,7 +2513,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     if (
       activeThreadId &&
       questionAttachmentTarget &&
-      submitAfterPreparingImages(() => submitComposerRef.current(dispatchMode, submissionIntent))
+      submitAfterPreparingImages(() =>
+        submitComposerRef.current(dispatchMode, submissionIntent, options),
+      )
     ) {
       event?.preventDefault();
       return false;
@@ -2518,11 +2536,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       onResume();
       return true;
     }
-    const questionSend = resolveQuestionSend({
-      questions: openQuestions,
-      answers: formAnswersRef.current[composerDraftTargetKey],
-      held: heldQuestions,
-    });
     if (questionSend.kind === "hold") {
       event?.preventDefault();
       setHeldQuestionsKey(openQuestionsKey);
@@ -3638,7 +3651,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             : undefined,
         questionAnswers: openQuestions.flatMap((question) => {
           const answer = formAnswersRef.current[composerDraftTargetKey]?.[question.id];
-          return answer ? [answer] : [];
+          return answer && questionHasAnswer(answer) ? [answer] : [];
         }),
         answeringPendingUserInput: activePendingProgress !== null,
         shownPendingApprovalIds: pendingApprovals
@@ -3861,6 +3874,15 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             disabled={!canOperateThread}
             held={heldQuestions}
             onChange={changeQuestionAnswer}
+            sendAnswerDisabled={
+              activePendingProgress !== null || submissionBlocked || composerSendHeld || isSendBusy
+            }
+            onSendAnswer={(answer) => {
+              changeQuestionAnswer(answer);
+              submitComposerStable(undefined, undefined, undefined, {
+                sendAnsweredQuestions: true,
+              });
+            }}
             environmentId={environmentId}
             projectId={activeProjectId}
             onSendAnyway={() => {

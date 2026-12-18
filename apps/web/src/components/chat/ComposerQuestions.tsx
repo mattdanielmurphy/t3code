@@ -6,12 +6,14 @@ import {
   type ThreadQuestionAnswer,
 } from "@t3tools/contracts";
 import { useGT } from "gt-react";
+import { ArrowUpIcon } from "lucide-react";
 import { useRef } from "react";
 import { hasCommandForKeyDown } from "~/shortcuts/dispatcher";
 import { TextFieldSpeechControls, useTextFieldSpeech } from "~/speech/useTextFieldSpeech";
 import { Button } from "../ui/button";
 import { Input } from "../ui/input";
 import { CheckboxMark } from "../ui/checkbox";
+import { ButtonGroup } from "../ui/group";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { ComposerBanner } from "./ComposerBanner";
 
@@ -26,6 +28,8 @@ export function ComposerQuestions({
   environmentId,
   projectId,
   onChange,
+  onSendAnswer,
+  sendAnswerDisabled,
   onSendAnyway,
 }: {
   questions: readonly ThreadQuestion[];
@@ -35,6 +39,8 @@ export function ComposerQuestions({
   environmentId: EnvironmentId;
   projectId?: ProjectId | null | undefined;
   onChange: (answer: ThreadQuestionAnswer) => void;
+  onSendAnswer?: (answer: ThreadQuestionAnswer) => void;
+  sendAnswerDisabled?: boolean;
   onSendAnyway: () => void;
 }) {
   const gt = useGT();
@@ -59,6 +65,8 @@ export function ComposerQuestions({
                   question={question}
                   answer={answer}
                   disabled={disabled}
+                  onSendAnswer={onSendAnswer}
+                  sendAnswerDisabled={sendAnswerDisabled}
                   environmentId={environmentId}
                   projectId={projectId}
                   onChange={onChange}
@@ -122,6 +130,8 @@ function QuestionFieldset({
   question,
   answer,
   disabled,
+  onSendAnswer,
+  sendAnswerDisabled,
   environmentId,
   projectId,
   onChange,
@@ -129,6 +139,8 @@ function QuestionFieldset({
   question: ThreadQuestion;
   answer: ThreadQuestionAnswer;
   disabled: boolean;
+  onSendAnswer: ((answer: ThreadQuestionAnswer) => void) | undefined;
+  sendAnswerDisabled: boolean | undefined;
   environmentId: EnvironmentId;
   projectId?: ProjectId | null | undefined;
   onChange: (answer: ThreadQuestionAnswer) => void;
@@ -154,46 +166,67 @@ function QuestionFieldset({
       </legend>
       <div className="flex flex-wrap items-center gap-1.5">
         {question.options?.map((option) => {
+          const selected = answer.selections.includes(option.label);
+          const variant = !question.multiSelect && selected ? "default" : "outline";
+          const selections = question.multiSelect
+            ? selected
+              ? answer.selections
+              : [...answer.selections, option.label]
+            : [option.label];
           const chip = (
             <Button
-              key={option.label}
-              size="sm"
-              variant={
-                !question.multiSelect && answer.selections.includes(option.label)
-                  ? "default"
-                  : "outline"
+              size="sm-multiline"
+              variant={variant}
+              className={
+                onSendAnswer ? "min-w-0 shrink pointer-coarse:after:hidden" : "min-w-0 shrink"
               }
-              aria-pressed={answer.selections.includes(option.label)}
+              aria-pressed={selected}
               data-question-option
               onPointerDown={(event) => event.preventDefault()}
               onClick={() =>
                 onChange({
                   ...answer,
                   skipped: false,
-                  selections: question.multiSelect
-                    ? answer.selections.includes(option.label)
-                      ? answer.selections.filter((value) => value !== option.label)
-                      : [...answer.selections, option.label]
-                    : answer.selections.includes(option.label)
-                      ? []
-                      : [option.label],
+                  selections: selected
+                    ? answer.selections.filter((value) => value !== option.label)
+                    : selections,
                 })
               }
             >
-              {question.multiSelect && (
-                <CheckboxMark checked={answer.selections.includes(option.label)} />
-              )}
-              {option.label}
+              {question.multiSelect && <CheckboxMark checked={selected} />}
+              <span className="min-w-0 wrap-anywhere text-start">{option.label}</span>
             </Button>
           );
-          if (!option.description) return chip;
           return (
-            <Tooltip key={option.label}>
-              <TooltipTrigger delay={OPTION_DESCRIPTION_DELAY_MS} render={chip} />
-              <TooltipPopup side="bottom" variant="prose">
-                {option.description}
-              </TooltipPopup>
-            </Tooltip>
+            <ButtonGroup key={option.label} className="group/answer max-w-full min-w-0">
+              {option.description ? (
+                <Tooltip>
+                  <TooltipTrigger delay={OPTION_DESCRIPTION_DELAY_MS} render={chip} />
+                  <TooltipPopup side="bottom" variant="prose">
+                    {option.description}
+                  </TooltipPopup>
+                </Tooltip>
+              ) : (
+                chip
+              )}
+              {onSendAnswer && (
+                <Button
+                  type="button"
+                  size="icon-sm"
+                  variant={variant}
+                  className="h-auto pointer-coarse:after:hidden"
+                  aria-label={gt("Send {answer}", { answer: option.label })}
+                  disabled={sendAnswerDisabled}
+                  onPointerDown={(event) => event.preventDefault()}
+                  onClick={() => onSendAnswer({ ...answer, selections, skipped: false })}
+                >
+                  <ArrowUpIcon
+                    aria-hidden="true"
+                    className="opacity-0 group-hover/answer:opacity-100 group-focus-within/answer:opacity-100 [@media(hover:none)]:opacity-100"
+                  />
+                </Button>
+              )}
+            </ButtonGroup>
           );
         })}
         {!question.required && (
