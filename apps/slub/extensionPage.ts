@@ -3,10 +3,13 @@ import type { OrchestrationMessageContext } from "@t3tools/contracts";
 import { extensionMessage, extensionParentOrigin } from "./extensionFrame";
 
 type ExtensionPage = { readonly title: string; readonly url: string };
+type LinkedPage = ExtensionPage & { readonly tabId: number };
 type ExtensionTools = { readonly cli: string; readonly host: string };
 type MicPermission = "granted" | "prompt" | "denied";
 
 let page: ExtensionPage | null = null;
+// Tabs opened from links in the thread's tab: they stay attached alongside the current one.
+let linkedPages: ReadonlyArray<LinkedPage> = [];
 let tools: ExtensionTools | null = null;
 let pageExcluded = false;
 let mic: MicPermission = "prompt";
@@ -33,6 +36,22 @@ function parsePage(value: unknown): ExtensionPage | null {
   return { url, title };
 }
 
+function parseLinkedPages(value: unknown): ReadonlyArray<LinkedPage> {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, 8).flatMap((entry: unknown) => {
+    const parsed = parsePage(entry);
+    if (
+      !parsed ||
+      typeof entry !== "object" ||
+      entry === null ||
+      !("tabId" in entry) ||
+      !Number.isSafeInteger(entry.tabId)
+    )
+      return [];
+    return [{ ...parsed, tabId: entry.tabId as number }];
+  });
+}
+
 function parseTools(value: unknown): ExtensionTools | null {
   if (
     typeof value !== "object" ||
@@ -57,6 +76,7 @@ export function receiveExtensionMessage(event: MessageEvent): void {
   if (message?.type === "page") {
     pageExcluded = message.pageExcluded === true;
     page = parsePage(message.page);
+    linkedPages = parseLinkedPages(message.linkedPages);
     tools = parseTools(message.tools);
     if (message.mic === "granted" || message.mic === "prompt" || message.mic === "denied") {
       mic = message.mic;
@@ -85,11 +105,25 @@ function commandPath(path: string): string {
 export function prepareExtensionTurn<
   T extends { readonly message: { readonly context?: OrchestrationMessageContext | undefined } },
 >(input: T): T {
-  if (extensionParentOrigin() === null || pageExcluded) return input;
+  if (extensionParentOrigin() === null || (pageExcluded && linkedPages.length === 0)) return input;
   const opening = "Sent from the Slub sidebar in Chrome.";
-  const tab = page
-    ? `At send time: ${page.title || "Untitled"} — ${page.url} (may have changed).`
-    : "The current tab is not a web page the tools can use.";
+  const current = pageExcluded
+    ? ""
+    : page
+      ? `At send time: ${page.title || "Untitled"} — ${page.url} (may have changed).`
+      : "The current tab is not a web page the tools can use.";
+  const linked =
+    linkedPages.length === 0
+      ? ""
+      : `Also attached to this thread, opened from links in its tab: ${linkedPages
+          .map(
+            (linkedPage) =>
+              `${linkedPage.title || "Untitled"} — ${linkedPage.url} (tab ${linkedPage.tabId})`,
+          )
+          .join(
+            "; ",
+          )}.${tools ? " Pass --tab ID to read, scroll or click to use one of those." : ""}`;
+  const tab = [current, linked].filter(Boolean).join(" ");
   const cli = tools && commandPath(tools.cli);
   const guidance =
     tools && cli

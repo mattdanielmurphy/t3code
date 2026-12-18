@@ -214,6 +214,43 @@ it("omits the page and live tool note from a composer send after removing page c
   expect(withExtensionTabForProvider(sent.context, sent.text)).toBe("Leave the page out");
 });
 
+it("carries a tab opened from a link beside the current tab", async () => {
+  frame.framed = true;
+  const { app, environment } = await openThread("extension-sidebar-linked-tab");
+  using _environment = environment;
+  await using _app = app;
+  const linkedPages = [{ tabId: 12, title: "Licence", url: "https://news.test/licence" }];
+  fromPanel({
+    type: "page",
+    page: { tabId: 9, title: "Repo", url: "https://news.test/repo", key: "9:x", loading: false },
+    linkedPages,
+    tools,
+    mic: "prompt",
+  });
+  await typeMessage("Compare them");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(messages()).toHaveLength(1), { timeout: 8_000 });
+  const both = withExtensionTabForProvider(messages()[0]!.context, messages()[0]!.text);
+  expect(both).toContain(
+    "At send time: Repo — https://news.test/repo (may have changed). Also attached to this thread, opened from links in its tab: Licence — https://news.test/licence (tab 12). Pass --tab ID to read, scroll or click to use one of those.",
+  );
+});
+
+it("still carries the linked tab after the current page is removed", async () => {
+  frame.framed = true;
+  const { app, environment } = await openThread("extension-sidebar-linked-only");
+  using _environment = environment;
+  await using _app = app;
+  const linkedPages = [{ tabId: 12, title: "Licence", url: "https://news.test/licence" }];
+  fromPanel({ type: "page", page: null, pageExcluded: true, linkedPages, tools, mic: "prompt" });
+  await typeMessage("Only the licence");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(messages()).toHaveLength(1), { timeout: 8_000 });
+  const linkedOnly = withExtensionTabForProvider(messages()[0]!.context, messages()[0]!.text);
+  expect(linkedOnly).toContain("Licence — https://news.test/licence (tab 12)");
+  expect(linkedOnly).not.toContain("news.test/repo");
+});
+
 it("leaves the same composer send alone outside the extension frame", async () => {
   frame.framed = false;
   const { app, environment } = await openThread("standalone-send");
