@@ -411,3 +411,58 @@ it("Escape closes only the menu, and Tab with no menu still takes the prediction
   await userEvent.keyboard("{Tab}");
   expect(answerText()).toBe("Can you take a look at ");
 });
+
+const COMMANDED_CODEX = {
+  ...CODEX_PROVIDER,
+  slashCommands: [
+    { name: "review", description: "Review the current changes" },
+    { name: "compact", description: "Summarize the conversation" },
+    { name: "usage-limits", description: "Show this provider's usage limits" },
+  ],
+};
+
+it("/ lists the provider's own commands, and Enter writes one in without sending", async () => {
+  await using _app = await openThreadWithQuestion("answer-commands", {
+    providers: [COMMANDED_CODEX],
+  });
+  await userEvent.click(answer);
+  await userEvent.keyboard("Run /");
+  await expect.element(page.getByRole("option", { name: /\/review/ })).toBeVisible();
+  await expect.element(page.getByRole("option", { name: /\/compact/ })).toBeVisible();
+  // The composer's own commands act on the composer, so an answer leaves them out.
+  for (const builtIn of [/\/model/, /\/clear/, /\/side/, /\/btw/, /\/usage-limits/]) {
+    expect(page.getByRole("option", { name: builtIn }).elements()).toHaveLength(0);
+  }
+  await page.screenshot({ path: "../../slub/tmp/question-answer-command-menu.png" });
+
+  await userEvent.keyboard("rev");
+  await vi.waitFor(() =>
+    expect(page.getByRole("option", { name: /\/compact/ }).elements()).toHaveLength(0),
+  );
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(answerMenu()).toBeNull());
+  expect(sentMessages()).toHaveLength(0);
+  expect(answerText()).toBe("Run /review ");
+  await expect.element(answer).toHaveFocus();
+  await userEvent.keyboard("first");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(sentMessages()).toHaveLength(1));
+  expect(sentMessages()[0]).toMatchObject({
+    context: { questionAnswers: [{ questionId: "typed", text: "Run /review first" }] },
+  });
+});
+
+it("Escape closes the / menu and leaves the typed text", async () => {
+  await using _app = await openThreadWithQuestion("answer-commands-escape", {
+    providers: [COMMANDED_CODEX],
+  });
+  await userEvent.click(answer);
+  await userEvent.keyboard("/com");
+  await expect.element(page.getByRole("option", { name: /\/compact/ })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(answerMenu()).toBeNull());
+  await expect.element(card).toBeVisible();
+  await expect.element(answer).toHaveFocus();
+  expect(answerText()).toBe("/com");
+  expect(sentMessages()).toHaveLength(0);
+});

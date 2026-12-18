@@ -1,6 +1,12 @@
-import type { EnvironmentId, ProviderDriverKind, ServerProviderSkill } from "@t3tools/contracts";
+import type {
+  EnvironmentId,
+  ProviderDriverKind,
+  ServerProviderSkill,
+  ServerProviderSlashCommand,
+} from "@t3tools/contracts";
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
 import { formatProviderSkillDisplayName } from "@t3tools/shared/inlineSkills";
+import { USAGE_LIMITS_COMMAND } from "@t3tools/shared/usageLimits";
 import { useGT, useMessages } from "gt-react";
 import { useId, useLayoutEffect, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -10,6 +16,7 @@ import {
   type ComposerCommandItem,
 } from "~/components/chat/ComposerCommandMenu";
 import { resolveComposerMenuActiveItemId } from "~/components/chat/composerMenuHighlight";
+import { searchSlashCommandItems } from "~/components/chat/composerSlashCommandSearch";
 import { useComposerTriggerState } from "~/components/chat/useComposerTriggerState";
 import {
   detectComposerTrigger,
@@ -23,22 +30,34 @@ import { basenameOfPath } from "~/pierre-icons";
 import { searchProviderSkills } from "~/providerSkillSearch";
 import { useComposerPathSearch } from "~/state/queries";
 
-/** What the thread composer offers in its @ and $ menus, handed to an answer field. */
+/** What the thread composer offers in its @, $ and / menus, handed to an answer field. */
 export type ComposerAnswerMenuSource = {
   /** The folder the @ file search reads: the thread's worktree or project root. */
   readonly cwd: string | null;
   readonly provider: ProviderDriverKind;
   readonly skills: ReadonlyArray<ServerProviderSkill>;
+  readonly slashCommands: ReadonlyArray<ServerProviderSlashCommand>;
 };
 
-// No `/` menu: an answer is text sent back to the agent, so a command typed there never runs.
-function answerTrigger(text: string, expandedCursor: number) {
+/**
+ * An answer is text sent back to the agent, so a command in it never runs: `/` only names one of
+ * the provider's commands, anywhere in the answer. The composer's own commands (/model, /clear,
+ * /side, /usage-limits) act on the composer, so the answer menu leaves them out.
+ */
+function answerSlashCommands(source: ComposerAnswerMenuSource | undefined) {
+  return (source?.slashCommands ?? []).filter(
+    (command) => command.name !== USAGE_LIMITS_COMMAND.name,
+  );
+}
+
+function answerTrigger(text: string, expandedCursor: number, offersCommands: boolean) {
   const trigger = detectComposerTrigger(text, expandedCursor);
+  if (trigger?.kind === "slash-command") return offersCommands ? trigger : null;
   return trigger?.kind === "path" || trigger?.kind === "skill" ? trigger : null;
 }
 
 /**
- * The thread composer's @ file and $ skill menus for a field built on its editor. Picks insert
+ * The thread composer's @ file, $ skill and / command menus for a field built on its editor. Picks insert
  * the same text the composer would. The field reports editor changes and keys, and applies the
  * replacement to its own value.
  */
@@ -68,8 +87,9 @@ export function useComposerAnswerMenu({
   const messages = useMessages();
   const { resolvedTheme } = useTheme();
   const listId = `${useId()}-answer-suggestions`;
+  const slashCommands = answerSlashCommands(source);
   const detect = (text: string, expandedCursor: number) =>
-    source ? answerTrigger(text, expandedCursor) : null;
+    source ? answerTrigger(text, expandedCursor, slashCommands.length > 0) : null;
   const { trigger, setTrigger, followCaret, resolveTrigger, dismissTrigger } =
     useComposerTriggerState(() => null);
   const [highlightedItemId, setHighlightedItemId] = useState<string | null>(null);
@@ -109,6 +129,19 @@ export function useComposerAnswerMenu({
           (skill.scope ? gt("{scope} skill", { scope: skill.scope }) : gt("Run provider skill")),
       }));
     }
+    if (trigger?.kind === "slash-command" && source) {
+      return searchSlashCommandItems(
+        slashCommands.map((command) => ({
+          id: `provider-slash-command:${source.provider}:${command.name}`,
+          type: "provider-slash-command" as const,
+          provider: source.provider,
+          command,
+          label: `/${command.name}`,
+          description: command.description ?? command.input?.hint ?? gt("Run provider command"),
+        })),
+        trigger.query.trim().toLowerCase(),
+      );
+    }
     return [];
   })();
   const searchKey = trigger ? `${trigger.kind}:${trigger.query.trim().toLowerCase()}` : null;
@@ -138,6 +171,8 @@ export function useComposerAnswerMenu({
       replacement = `${serializeComposerFileLink(item.path)} `;
     } else if (item.type === "skill" && active.kind === "skill") {
       replacement = `$${item.skill.name} `;
+    } else if (item.type === "provider-slash-command" && active.kind === "slash-command") {
+      replacement = `/${item.command.name} `;
     } else {
       return;
     }
@@ -209,7 +244,9 @@ export function useComposerAnswerMenu({
           emptyStateText={
             trigger?.kind === "skill"
               ? gt("No matching skills.")
-              : (pathSearch.error ?? gt("No matching files or folders."))
+              : trigger?.kind === "slash-command"
+                ? gt("No matching command.")
+                : (pathSearch.error ?? gt("No matching files or folders."))
           }
           activeItemId={activeItem?.id ?? null}
           onHighlightedItemChange={highlight}
