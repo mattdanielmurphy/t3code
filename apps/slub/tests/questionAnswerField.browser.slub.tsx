@@ -19,6 +19,7 @@ import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
 import { appAtomRegistry } from "../../web/src/rpc/atomRegistry";
 import { getRouter } from "../../web/src/router";
 import {
+  CODEX_PROVIDER,
   ENVIRONMENT_ID,
   PROJECT_ID,
   answerRpc,
@@ -49,7 +50,10 @@ const QUESTION: ThreadQuestion = {
 beforeEach(() => appAtomRegistry.reset());
 
 /** Opens a thread whose shell carries an open question, like composerQuestionSend does. */
-async function openThreadWithQuestion(name: string) {
+async function openThreadWithQuestion(
+  name: string,
+  options?: { readonly providers?: ReadonlyArray<unknown> },
+) {
   const base = threadWithHistory(name, 1);
   const thread = {
     ...base,
@@ -59,7 +63,10 @@ async function openThreadWithQuestion(name: string) {
         : item,
     ),
   };
-  const environment = installFakeEnvironment([thread], { acceptCommands: true });
+  const environment = installFakeEnvironment([thread], {
+    acceptCommands: true,
+    ...(options?.providers ? { providers: options.providers } : {}),
+  });
   const model = thread.modelSelection ?? {
     instanceId: ProviderInstanceId.make("codex"),
     model: "",
@@ -291,3 +298,116 @@ async function pngFile(name: string): Promise<File> {
   const blob = await new Promise<Blob>((resolve) => canvas.toBlob((b) => resolve(b!), "image/png"));
   return new File([blob], name, { type: "image/png" });
 }
+
+const answerMenu = () => document.querySelector<HTMLElement>("[data-slub-answer-menu]");
+const card = page.getByRole("group", { name: QUESTION.text });
+const SKILLED_CODEX = {
+  ...CODEX_PROVIDER,
+  skills: [
+    {
+      name: "review",
+      description: "Review the current diff",
+      path: "/skills/review",
+      enabled: true,
+    },
+    {
+      name: "release-notes",
+      description: "Draft release notes",
+      path: "/skills/notes",
+      enabled: true,
+    },
+  ],
+};
+
+/** Serves the project file search the @ menu runs. */
+function serveFiles(paths: ReadonlyArray<string>): Disposable {
+  return answerRpc(WS_METHODS.projectsSearchEntries, (input: { readonly query: string }) =>
+    Effect.succeed({
+      entries: paths
+        .filter((path) => path.toLowerCase().includes(input.query.toLowerCase()))
+        .map((path) => ({ path, kind: "file" })),
+      truncated: false,
+    }),
+  );
+}
+
+it("@ opens the file menu over the card, and Enter picks a file instead of sending", async () => {
+  using _files = serveFiles(["src/render.ts", "src/router.ts", "README.md"]);
+  await using _app = await openThreadWithQuestion("answer-files");
+  await userEvent.click(answer);
+  await userEvent.keyboard("See @rend");
+  const option = page.getByRole("option", { name: /render\.ts/ });
+  await expect.element(option).toBeVisible();
+  expect(page.getByRole("option", { name: /README/ }).elements()).toHaveLength(0);
+  // The popup floats on the page, outside the scrolling card, and stays on screen.
+  const menu = answerMenu()!;
+  expect(menu.parentElement).toBe(document.body);
+  const box = menu.getBoundingClientRect();
+  expect(box.top).toBeGreaterThanOrEqual(0);
+  expect(box.bottom).toBeLessThanOrEqual(window.innerHeight);
+  await page.screenshot({ path: "../../slub/tmp/question-answer-file-menu.png" });
+
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(answerMenu()).toBeNull());
+  expect(sentMessages()).toHaveLength(0);
+  await expect.element(answer).toHaveFocus();
+  await userEvent.keyboard("please");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(sentMessages()).toHaveLength(1));
+  expect(sentMessages()[0]).toMatchObject({
+    context: {
+      questionAnswers: [{ questionId: "typed", text: "See [render.ts](src/render.ts) please" }],
+    },
+  });
+});
+
+it("$ opens the skill menu, arrows move, and Tab picks the skill", async () => {
+  await using _app = await openThreadWithQuestion("answer-skills", {
+    providers: [SKILLED_CODEX],
+  });
+  await userEvent.click(answer);
+  await userEvent.keyboard("Use $");
+  await expect.element(page.getByRole("option", { name: /review/i }).first()).toBeVisible();
+  await expect.element(page.getByRole("option", { name: /release/i })).toBeVisible();
+  const active = () =>
+    document.getElementById(answer.element().getAttribute("aria-activedescendant") ?? "");
+  await vi.waitFor(() => expect(active()?.textContent).toMatch(/review|release/i));
+  const first = active()!.textContent;
+  await userEvent.keyboard("{ArrowDown}");
+  await vi.waitFor(() => expect(active()?.textContent).not.toBe(first));
+  const picked = /release/i.test(active()!.textContent ?? "") ? "release-notes" : "review";
+  await page.screenshot({ path: "../../slub/tmp/question-answer-skill-menu.png" });
+  await userEvent.keyboard("{Tab}");
+  await vi.waitFor(() => expect(answerMenu()).toBeNull());
+  await userEvent.keyboard("now");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(() => expect(sentMessages()).toHaveLength(1));
+  expect(sentMessages()[0]).toMatchObject({
+    context: { questionAnswers: [{ questionId: "typed", text: `Use $${picked} now` }] },
+  });
+});
+
+it("Escape closes only the menu, and Tab with no menu still takes the prediction", async () => {
+  using _files = serveFiles(["src/render.ts"]);
+  await using _app = await openThreadWithQuestion("answer-escape");
+  await userEvent.click(answer);
+  await userEvent.keyboard("@ren");
+  await expect.element(page.getByRole("option", { name: /render\.ts/ })).toBeVisible();
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(answerMenu()).toBeNull());
+  await expect.element(card).toBeVisible();
+  await expect.element(answer).toHaveFocus();
+  expect(answerText()).toBe("@ren");
+  // More typing in the dismissed mention keeps the menu closed.
+  await userEvent.keyboard("d");
+  expect(answerMenu()).toBeNull();
+  expect(sentMessages()).toHaveLength(0);
+
+  await userEvent.keyboard("{Backspace}{Backspace}{Backspace}{Backspace}{Backspace}");
+  expect(answerText()).toBe("");
+  await userEvent.keyboard("Can you take a look");
+  expect(answerMenu()).toBeNull();
+  expect(prediction()?.dataset.slubPrediction).toBe(" at this?");
+  await userEvent.keyboard("{Tab}");
+  expect(answerText()).toBe("Can you take a look at ");
+});

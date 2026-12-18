@@ -1212,9 +1212,9 @@
     {
       "id": "question-answer-composer",
       "name": "Question answers type like the composer",
-      "summary": "The free-text answer under each agent question uses the thread composer's editor. It offers the same inline predictions and typing fixes, pairs quotes, keeps dictation, and grows from one line to about ten before scrolling. Enter sends the reply like the composer and Shift+Enter adds a line. A picture pasted into an answer joins the reply as an attachment, because an answer holds only text.",
+      "summary": "The free-text answer under each agent question uses the thread composer's editor. It offers the same inline predictions and typing fixes, pairs quotes, keeps dictation, opens the same @ file and $ skill menus (no / commands, since an answer is only text), and grows from one line to about ten before scrolling. Enter sends the reply like the composer and Shift+Enter adds a line. A picture pasted into an answer joins the reply as an attachment, because an answer holds only text.",
       "area": "Desktop and web question cards",
-      "files": ["ComposerAnswerField.tsx"],
+      "files": ["ComposerAnswerField.tsx", "ComposerAnswerMenu.tsx"],
       "alsoTouches": ["apps/slub/tests/questionAnswerField.browser.slub.tsx"],
       "upstream": [
         "apps/web/src/components/chat/ComposerQuestions.tsx",
