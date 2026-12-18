@@ -912,3 +912,13 @@ Size: small (3, 4) · big (1, 2)
 2026-12-17 status: Matt picked "Build all four now". (2) done: @ and $ menus merged in 8836c1721e and checked in a real built app in light and dark. (3) done in b1a2e6ad6b (feature entry dcf07dab12). (4) done: installed app (6e8f03ce) passed growth, Tab prediction and pasted-picture checks in a hidden window with throwaway data. (1) done: iPhone answer field 714ffce5ae, scrolling and first-tap Send 9246028346, simulator-checked; real phone still open.
 
 The / command menu in answer fields (queued 2026-12-17, left out on purpose): Honest take: probably not worth it. An answer goes back to the agent as text, so a /command typed there would never run; it would only insert the command's name. Build it only if Matt wants answers to mention commands by name. Small once (2) lands, because it reuses the same menu.
+
+2026-12-18 status: Matt picked "Build the / menu now"; a helper is building it with the provider's own commands only.
+
+## 2026-12-18 · Answer field / menu: the composer's app commands (left out on purpose)
+
+**Idea (from the / menu build):** The answer field's / menu lists only the agent's own commands. The composer's app commands (/model, /clear, /side, /btw, usage limits) are left out.
+
+**Take:** Weak; leave it. Those commands act on the composer (open the model picker, start a fresh session, open a side chat), so in an answer they would do nothing or insert a name the agent can't use. Revisit only if you want answers to name them.
+
+**Size:** small
