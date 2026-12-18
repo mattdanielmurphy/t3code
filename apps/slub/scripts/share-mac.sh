@@ -29,7 +29,12 @@ zsystem flock -t 0 -f share_fd "$SLUB_HOME/share-mac.lock" || { notify "A Mac bu
 # Each run logs a full build; keep this run and the one before it only.
 [[ -f "$LOG" ]] && mv -f "$LOG" "$SLUB_HOME/share-mac.previous.log"
 exec >>"$LOG" 2>&1
-TRAPEXIT() { (( $? == 0 )) || notify "The Mac build for Tyler failed. See $LOG"; }
+TRAPEXIT() {
+  local result=$?
+  (( result == 0 )) && return
+  echo "Failed (exit $result)."
+  notify "The Mac build for Tyler failed. See $LOG"
+}
 
 COMMIT=$(git -C "$REPO" rev-parse --verify 'refs/heads/slub^{commit}')
 echo "=== $(date '+%Y-%m-%d %H:%M:%S') Mac build for Tyler from slub at ${COMMIT:0:10}"
@@ -96,7 +101,8 @@ NOTES="$SLUB_HOME/share-mac-notes.md"
   if [[ "$PREV" =~ '^[0-9a-f]{40}$' ]] && git -C "$REPO" merge-base --is-ancestor "$PREV" "$COMMIT" 2>/dev/null; then
     print -r -- ""
     print -r -- "Changes since ${LATEST% *}:"
-    git -C "$REPO" log --no-merges --format='- %s' "$PREV..$COMMIT" | head -40
+    # --max-count, not `| head`: under pipefail, head closing the pipe killed the whole publish.
+    git -C "$REPO" log --no-merges --max-count=40 --format='- %s' "$PREV..$COMMIT"
   fi
 } >"$NOTES"
 gh release create "$TAG" "$DMG" --repo "$GH_REPO" --target "$COMMIT" --prerelease \
