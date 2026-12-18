@@ -141,11 +141,21 @@ const restText = (lines: ReadonlyArray<TagLine>, start: number, end: number) =>
     .join("\n")
     .trim();
 
-export const CONTEXT_HEADING = "[Context from the rest of the message]";
+// Matt, 2026-12-18, on a routed message whose rest read like part of the request: "What I'm seeing
+// above here is not formatted properly because it's confusing me. It makes me think that you're doing
+// the wrong action." The rest now sits under a rule, a plain label and a quote, so the bubble and the
+// agent both read it as background, never as the ask.
+export const CONTEXT_HEADING =
+  "**Background only, not a request:** the rest of the message this was split from.";
 
 /** How a routed block carries the rest of its message; an empty context adds nothing. */
 export function withContext(text: string, context: string): string {
-  return context ? `${text}\n\n${CONTEXT_HEADING}\n${context}` : text;
+  if (!context) return text;
+  const quoted = context
+    .split("\n")
+    .map((line) => (line.trim() ? `> ${line}` : ">"))
+    .join("\n");
+  return `${text}\n\n---\n\n${CONTEXT_HEADING}\n\n${quoted}`;
 }
 
 /** The serialized chips are draft data; bare hashtags, headings and issue refs stay literal. */

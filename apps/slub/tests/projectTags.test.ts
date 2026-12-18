@@ -8,6 +8,7 @@ import {
   searchTagProjects,
   splitTagBlock,
   stripProjectTags,
+  withContext,
 } from "../projectTags";
 import {
   carryIntoSendPlan,
@@ -52,15 +53,15 @@ it("routes only the tagged line between existing lines, with the rest as context
     projectId: "music",
     thinkingLevel: "high",
     modelSelection: selection,
-    text: "fix audio\n\n[Context from the rest of the message]\nbefore\nafter",
+    text: withContext("fix audio", "before\nafter"),
   });
 });
 
 it("groups extended lines but keeps separate blocks in the same project separate", () => {
   const components = plan(`${tag("one")}first\n${tag("one")}second\n\n${tag("two")}third`);
   expect(components).toHaveLength(3);
-  expect(components[1]?.text).toMatch(/^first\nsecond\n\n\[Context/);
-  expect(components[2]?.text).toMatch(/^third\n\n\[Context/);
+  expect(components[1]?.text).toMatch(/^first\nsecond\n\n---\n\n\*\*Background only/);
+  expect(components[2]?.text).toMatch(/^third\n\n---\n\n\*\*Background only/);
   expect(components[0]?.text).not.toContain("slub-project");
 });
 
@@ -136,7 +137,7 @@ it("continues the phone's tagged block, retargets every line, and exits on an em
   });
   expect(plan(retargeted)[1]).toMatchObject({
     projectId: "photos",
-    text: "first line\nsecond line\n\n[Context from the rest of the message]\nback in this thread",
+    text: withContext("first line\nsecond line", "back in this thread"),
   });
   expect(continueProjectTag("before", "before\n", { start: 7, end: 7 })).toBeNull();
 });
@@ -146,9 +147,7 @@ it("splits a draft around the pressed block the way a send would route it", () =
   const split = splitTagBlock(draft, 1)!;
   expect(split.tag).toMatchObject({ blockId: "one", projectId: "music" });
   // The new draft and its context match what Send would have routed.
-  expect(`${split.block}\n\n[Context from the rest of the message]\n${split.context}`).toBe(
-    plan(draft)[1]?.text,
-  );
+  expect(withContext(split.block, split.context)).toBe(plan(draft)[1]?.text);
   expect(split.block).toBe("fix audio\nand levels");
   expect(split.context).toBe("before\n\n\nafter");
   // Moving leaves nothing of the block behind, and no doubled gap where it was.
@@ -199,13 +198,11 @@ it("carries context to one draft, sends it once with the draft's own part, and l
 
   const components = plan(`mine\n${tag("one")}theirs`);
   const carried = carryIntoSendPlan(components, readCarriedContext("draft-a"));
-  expect(carried[0]?.text).toBe(
-    `${components[0]?.text}\n\n[Context from the rest of the message]\nbefore\nafter`,
-  );
+  expect(carried[0]?.text).toBe(withContext(components[0]?.text ?? "", "before\nafter"));
   expect(carried[1]).toBe(components[1]);
   expect(carryIntoSendPlan(components, null)).toEqual(components);
   expect(carryIntoSendPlan([{ text: "" }], readCarriedContext("draft-b"))[0]?.text).toBe(
-    "[Context from the rest of the message]\nother",
+    withContext("", "other").trimStart(),
   );
 
   // Opening another block forgets what was carried to drafts that are gone.
@@ -217,4 +214,13 @@ it("carries context to one draft, sends it once with the draft's own part, and l
   // Nothing to carry means no banner and no heading on send.
   setCarriedContext("draft-d", "");
   expect(readCarriedContext("draft-d")).toBeNull();
+});
+
+it("carries the rest of a message as a labeled quote, never as more of the request", () => {
+  expect(
+    withContext("Why can Opus do that?", "I don't see the overlay.\n\nYou're stealing my focus."),
+  ).toBe(
+    "Why can Opus do that?\n\n---\n\n**Background only, not a request:** the rest of the message this was split from.\n\n> I don't see the overlay.\n>\n> You're stealing my focus.",
+  );
+  expect(withContext("Just this", "")).toBe("Just this");
 });

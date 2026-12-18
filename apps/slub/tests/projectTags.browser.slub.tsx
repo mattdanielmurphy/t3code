@@ -29,7 +29,7 @@ import {
 } from "../../web/test/fakeEnvironment";
 import { render } from "../../web/test/render";
 import { readCarriedContext, resetCarriedContextForTests } from "../carriedContext";
-import { projectTagTokens, stripProjectTags } from "../projectTags";
+import { projectTagTokens, stripProjectTags, withContext } from "../projectTags";
 import { DEFAULT_TYPING_HOLD_TIMINGS } from "../typingHold";
 
 vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
@@ -176,7 +176,7 @@ it("sends the tagged part to a new thread in its project and marks it in the cur
   expect(launches[0]).toMatchObject({
     projectId: "project-music",
     initialMessage: {
-      text: "Fix audio\n\n[Context from the rest of the message]\nHello there\nBye",
+      text: withContext("Fix audio", "Hello there\nBye"),
     },
   });
 });
@@ -225,7 +225,7 @@ it("moves a tagged block to a new thread as an unsent draft and carries the rest
   expect(launches[0]).toMatchObject({
     projectId: "project-music",
     initialMessage: {
-      text: "Fix audio\nAnd levels. Now.\n\n[Context from the rest of the message]\nHello there\nBye",
+      text: withContext("Fix audio\nAnd levels. Now.", "Hello there\nBye"),
     },
   });
   // The context went with that one send.
