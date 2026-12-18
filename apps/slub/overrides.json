@@ -5646,6 +5646,17 @@
       ]
     },
     {
+      "upstream": "apps/web/src/components/chat/ComposerQuestions.dictation.browser.test.tsx",
+      "blob": "233a58d0a5f23dc388806a716c8c1a6a5b9cc914",
+      "reason": "Slub's voice session reports recording status through the platform, so the fake recorder needs updateRecording.",
+      "edits": [
+        {
+          "before": "    cancelRecording() {},\n    deleteRecording() {},",
+          "after": "    cancelRecording() {},\n    deleteRecording() {},\n    updateRecording() {},"
+        }
+      ]
+    },
+    {
       "upstream": "apps/web/src/components/sidebar/SidebarFolderDrop.tsx",
       "blob": "6ac65f0f32fa2667bfd95b75e676a26e91420d9a",
       "reason": "Stable semantic hooks for accessibility and the feedback picker",
