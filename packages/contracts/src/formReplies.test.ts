@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 import * as Schema from "effect/Schema";
-import { ThreadQuestion, ThreadQuestionsInput, ThreadQuestionAnswer } from "./formReplies.ts";
+import {
+  questionRunStamp,
+  ThreadQuestion,
+  ThreadQuestionsInput,
+  ThreadQuestionAnswer,
+} from "./formReplies.ts";
 const decode = Schema.decodeUnknownSync(ThreadQuestionsInput);
 const decodeAnswer = Schema.decodeUnknownSync(ThreadQuestionAnswer);
 const decodeStored = Schema.decodeUnknownSync(ThreadQuestion);
@@ -38,5 +43,16 @@ describe("reply form wire validation", () => {
       expect(decodeStored(question)).toEqual(question);
     }
     expect(() => decodeStored({ id: "x".repeat(101), text: "Which inbox?" })).toThrow();
+  });
+
+  it("stamps long run ids so older clients can read them and runs stay apart", () => {
+    const runId = (ordinal: number) =>
+      `run:thread:${encodeURIComponent(`mcp:launch:${"0f".repeat(32)}`)}:ordinal:${ordinal}`;
+    expect(questionRunStamp(runId(9))).toBe(runId(9));
+    const stamps = [10, 11, 100, 110, 1000, 1001].map((ordinal) =>
+      questionRunStamp(runId(ordinal)),
+    );
+    expect(new Set(stamps).size).toBe(stamps.length);
+    for (const stamp of stamps) expect(stamp.length).toBe(100);
   });
 });

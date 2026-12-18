@@ -1,4 +1,4 @@
-import type { ThreadQuestion } from "@t3tools/contracts";
+import { questionRunStamp, type ThreadQuestion } from "@t3tools/contracts";
 
 /**
  * Inline replies: questions are answered inside the agent message that asked them, and any
@@ -144,7 +144,11 @@ export function anchorQuestions(
   for (const message of messages) {
     if (message.role !== "assistant") continue;
     lastAssistant = message.id;
-    if (message.runId) lastByRun.set(message.runId, message.id);
+    // Questions store a shortened stamp for long run ids; keep the full id for older stamps.
+    if (message.runId) {
+      lastByRun.set(message.runId, message.id);
+      lastByRun.set(questionRunStamp(message.runId), message.id);
+    }
   }
   const byMessageId = new Map<string, ThreadQuestion[]>();
   const trailing: ThreadQuestion[] = [];

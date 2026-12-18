@@ -18,6 +18,7 @@ import {
   ProviderSessionId,
   ProviderThreadId,
   ProviderTurnId,
+  questionRunStamp,
   RunAttemptId,
   RunId,
   RuntimeRequestId,
@@ -231,12 +232,18 @@ it.effect(
       yield* questions.ask(threadId, { questions: [{ id: "early", text: "Keep the filter?" }] });
       yield* addRun(10, "running");
       assert.isAbove(runId(10).length, 100);
+      // Older clients refuse a stamp over 100 characters, so long run ids are stored shortened.
+      assert.equal(questionRunStamp(runId(10)).length, 100);
       yield* questions.ask(threadId, {
         questions: [{ id: "probe-plain-q-1218", text: "Which inbox?" }],
       });
       const expected = [
         { id: "early", text: "Keep the filter?", askedInRunId: runId(9) },
-        { id: "probe-plain-q-1218", text: "Which inbox?", askedInRunId: runId(10) },
+        {
+          id: "probe-plain-q-1218",
+          text: "Which inbox?",
+          askedInRunId: questionRunStamp(runId(10)),
+        },
       ];
       assert.deepEqual((yield* projections.getThreadShell(threadId))?.openQuestions, expected);
       assert.deepEqual(

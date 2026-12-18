@@ -1,4 +1,4 @@
-import type { ThreadQuestion } from "@t3tools/contracts";
+import { questionRunStamp, type ThreadQuestion } from "@t3tools/contracts";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -153,5 +153,25 @@ describe("anchorQuestions", () => {
     ]);
     expect(anchored.byMessageId.get("a2")?.map((q) => q.id)).toEqual(["old"]);
     expect(anchored.trailing.map((q) => q.id)).toEqual(["live"]);
+  });
+
+  it("matches a launched thread's long run ids by their stored stamp", () => {
+    const runId = (ordinal: number) =>
+      `run:thread:${encodeURIComponent(`mcp:launch:${"0f".repeat(32)}`)}:ordinal:${ordinal}`;
+    const anchored = anchorQuestions(
+      [
+        { id: "a9", role: "assistant", runId: runId(9) },
+        { id: "a10", role: "assistant", runId: runId(10) },
+        { id: "a110", role: "assistant", runId: runId(110) },
+      ],
+      [9, 10, 110].map((ordinal) => ({
+        id: `q${ordinal}`,
+        text: "Which inbox?",
+        askedInRunId: questionRunStamp(runId(ordinal)),
+      })),
+    );
+    expect(anchored.byMessageId.get("a9")?.map((q) => q.id)).toEqual(["q9"]);
+    expect(anchored.byMessageId.get("a10")?.map((q) => q.id)).toEqual(["q10"]);
+    expect(anchored.byMessageId.get("a110")?.map((q) => q.id)).toEqual(["q110"]);
   });
 });

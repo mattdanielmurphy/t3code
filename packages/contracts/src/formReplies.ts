@@ -5,9 +5,23 @@ const Text = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(500))
 /**
  * Run ids embed their thread's id, URL-encoded, so a launched thread's (`mcp:launch:<64 hex>`)
  * run id passes 100 characters from its tenth run. Under the question-id cap every later question
- * was refused (2026-12-18), so run ids get the room other stored ids have.
+ * was refused (2026-12-18), so the stamp has its own, roomier limit.
  */
 const AskedInRunId = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(4_096));
+
+/** Clients built before 2026-12-18 refuse the whole thread list if any stamp is longer. */
+const COMPATIBLE_RUN_STAMP_LENGTH = 100;
+
+/**
+ * What a question stores as `askedInRunId` for the run that asked it. Run ids end in
+ * `:ordinal:<n>`, so their last 100 characters still tell one thread's runs apart, and older
+ * clients keep reading the thread list. Match a message's run with `questionRunStamp(runId)`.
+ */
+export function questionRunStamp(runId: string): string {
+  return runId.length <= COMPATIBLE_RUN_STAMP_LENGTH
+    ? runId
+    : runId.slice(-COMPATIBLE_RUN_STAMP_LENGTH);
+}
 
 const AskedThreadQuestionFields = {
   id: Id,

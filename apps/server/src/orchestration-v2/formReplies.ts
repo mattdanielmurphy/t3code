@@ -1,5 +1,6 @@
 import {
   questionHasAnswer,
+  questionRunStamp,
   type ThreadQuestion,
   type ThreadQuestionAnswer,
 } from "@t3tools/contracts";
@@ -28,9 +29,10 @@ export function addThreadQuestions(
   askedInRunId?: string | null,
 ): readonly ThreadQuestion[] {
   const result = new Map(open.map((question) => [question.id, question]));
+  const stamp = askedInRunId ? questionRunStamp(askedInRunId) : null;
   for (const incoming of questions) {
-    const question: ThreadQuestion = askedInRunId
-      ? { ...withoutRun(incoming), askedInRunId }
+    const question: ThreadQuestion = stamp
+      ? { ...withoutRun(incoming), askedInRunId: stamp }
       : withoutRun(incoming);
     if (!question.id.trim() || !question.text.trim()) {
       throw new ThreadQuestionRejectedError({
