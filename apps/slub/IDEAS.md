@@ -915,7 +915,15 @@ Size: small (3, 4) · big (1, 2)
 
 The / command menu in answer fields (queued 2026-12-17, left out on purpose): Honest take: probably not worth it. An answer goes back to the agent as text, so a /command typed there would never run; it would only insert the command's name. Build it only if Matt wants answers to mention commands by name. Small once (2) lands, because it reuses the same menu.
 
-2026-12-18 status: Matt picked "Build the / menu now"; a helper is building it with the provider's own commands only.
+2026-12-18 status: built in 661d18ac6b and merged with the iPhone fixes (fdb510f5fc): the / menu lists the provider's own commands only and inserts `/name ` as text. Browser tests 8 of 8.
+
+## 2026-12-18 · iPhone: scroll-to-end button can sit over the next question's Skip
+
+**Idea (builder, from fdb510f5fc):** The scroll-to-end button is back while questions are open, and a focused answer now scrolls clear of it, so Send and the answer you're typing are never covered. But with the keyboard up, the button can float over the next question's Skip or a timestamp row, and a tap there hits the button instead.
+
+**Take:** Minor; the button floats over feed content everywhere in the thread, this is just the one spot you'd tap often. Cheapest fix: while an answer has focus, hide the button (you're typing, not scrolling). Check with a real finger first; it may never bother you.
+
+**Size:** small
 
 ## 2026-12-18 · Answer field / menu: check dark mode and the installed app
 
