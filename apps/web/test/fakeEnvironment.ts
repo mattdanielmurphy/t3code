@@ -247,6 +247,8 @@ export interface FakeThread {
   readonly runs: ReadonlyArray<OrchestrationV2Run>;
   readonly items: ReadonlyArray<OrchestrationV2TurnItem>;
   readonly runtimeRequests?: OrchestrationV2ThreadProjection["runtimeRequests"];
+  /** Questions an agent left open with `t3_ask_questions`. */
+  readonly openQuestions?: OrchestrationV2ThreadShell["openQuestions"];
 }
 
 /** A thread of `turns` user prompts, each answered in markdown with a list and inline code. */
@@ -335,6 +337,7 @@ function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
     activeProviderThreadId: thread.providerThreads?.[0]?.id ?? null,
     ...(thread.issues === undefined ? {} : { issues: thread.issues }),
     ...(thread.pullRequests === undefined ? {} : { pullRequests: thread.pullRequests }),
+    ...(thread.openQuestions === undefined ? {} : { openQuestions: thread.openQuestions }),
     lineage: {
       rootThreadId: parentOf(thread) ?? thread.id,
       parentThreadId: parentOf(thread) ?? null,
@@ -387,6 +390,7 @@ function projectionOf(thread: FakeThread): OrchestrationV2ThreadProjection {
       branch: shell.branch,
       worktreePath: shell.worktreePath,
       activeProviderThreadId: shell.activeProviderThreadId,
+      ...(shell.openQuestions === undefined ? {} : { openQuestions: shell.openQuestions }),
       lineage: shell.lineage,
       forkedFrom: null,
       createdBy: shell.createdBy,

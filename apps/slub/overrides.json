@@ -2893,7 +2893,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/MessagesTimeline.tsx",
-      "blob": "07e42d0a6542e480a996fcc21b277ea871c1f356",
+      "blob": "147d597f31a8cb7bf860b675b4dd65586d89b726",
       "reason": "Persist timeline anchors and expanded disclosures across restart and web reload",
       "edits": [
         {
@@ -3138,8 +3138,8 @@
           "after": "    const openQuestions = thread.openQuestions ?? [];\n    const idsToRemove = command.type === \"thread.metadata.update\" ? command.removeQuestionIds : undefined;\n    const removedQuestionIds = idsToRemove?.length ? new Set(idsToRemove) : null;\n    const remainingQuestions = removedQuestionIds === null\n      ? openQuestions\n      : openQuestions.filter((question) => !removedQuestionIds.has(question.id));\n    const updatedQuestions ="
         },
         {
-          "before": "try: () => addThreadQuestions(thread.openQuestions ?? [], command.addQuestions!),",
-          "after": "try: () => addThreadQuestions(remainingQuestions, command.addQuestions!),"
+          "before": "addThreadQuestions(thread.openQuestions ?? [], command.addQuestions!, askingRunId),",
+          "after": "addThreadQuestions(remainingQuestions, command.addQuestions!, askingRunId),"
         },
         {
           "before": "        : undefined;\n    const updatedThread: OrchestrationV2AppThread = (() => {",
@@ -3462,7 +3462,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
-      "blob": "9207980bcf822521bb19bd2c47fb0bf6e645e2fb",
+      "blob": "a185e7138cf75abc40c6435a55096998212c52e7",
       "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in",
       "edits": [
         {
@@ -4116,7 +4116,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/TimelineAssistantRows.tsx",
-      "blob": "3cb2c8db96ef8dc3e1a9265f3af88b7cd4b42c6d",
+      "blob": "7fbcab5eeadd8368af93653a5c5b823d57aae38e",
       "reason": "/new: the handoff brief folds into one line while it streams and once it is done",
       "edits": [
         {
@@ -4713,7 +4713,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/useComposerSend.ts",
-      "blob": "83301605361cbcbb0521fb9bab1c47892a27872f",
+      "blob": "0303f852c59efad261cd970feb2a4b4a12062422",
       "reason": "thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message; project-tags: open a tagged block in a new thread from its chip; the new draft sends the rest of the original message as context once",
       "edits": [
         {
@@ -4745,8 +4745,8 @@
           "after": "    const projectSendPlan = planSend({ text: messageTextForSend, projectId: activeProject.id, modelSelection: ctxSelectedModelSelection, thinkingLevel: ctxSelectedPromptEffort ?? null });\n    const requestedDestination = isLocalDraftThread && activeProjectIsScratch && draftId !== null\n      ? readDraftSendTarget(draftId)\n      : null;\n    if (requestedDestination?.kind === \"project\") {\n      setThreadError(threadIdForSend, m(msg(\"The selected project is no longer available.\")));\n      return;\n    }\n    const autoIntake = requestedDestination?.kind === \"auto\";\n    if ((projectSendPlan.length > 1 || autoIntake) && multipleModelSelections !== null) {\n      setThreadError(threadIdForSend, m(msg(\"Choose one model before sending to Auto or using project tags.\")));\n      return;\n    }\n    const outgoingMessageText = formatOutgoingPrompt({"
         },
         {
-          "before": "        appendDesignAnswers(messageTextForSend, includedDesignAnswers) ||\n        (sendCtx?.questionAnswers?.length ? \"\" : ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),",
-          "after": "        appendDesignAnswers(projectSendPlan[0]!.text, includedDesignAnswers) ||\n        (sendCtx?.questionAnswers?.length ? \"\" : ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),"
+          "before": "          appendDesignAnswers(messageTextForSend, includedDesignAnswers),\n",
+          "after": "          appendDesignAnswers(projectSendPlan[0]!.text, includedDesignAnswers),\n"
         },
         {
           "before": "        acceptDesignAnswers();",
@@ -4786,7 +4786,7 @@
         },
         {
           "before": "    if (failure === null && turnAttachmentsResult._tag === \"Failure\") {\n      failure = turnAttachmentsResult;\n    }\n\n    if (failure === null && compactBeforeSend) {\n",
-          "after": "    if (failure === null && turnAttachmentsResult._tag === \"Failure\") {\n      failure = turnAttachmentsResult;\n    }\n\n    // Slub: a new turn waits while the user keeps typing, and messages sent meanwhile fold into it.\n    const slubLeadPart =\n      failure === null && turnAttachmentsResult._tag === \"Success\"\n        ? {\n            messageId: messageIdForSend,\n            text: projectSendPlan[0]?.text || includedDesignAnswers ? outgoingMessageText : \"\",\n            attachments: turnAttachmentsResult.value,\n            context: buildOutgoingMessageContext(\n              boundAttachmentIds(turnAttachmentsResult.value, composerAttachmentsSnapshot),\n            ),\n          }\n        : null;\n    const slubTypingHold =\n      slubLeadPart === null\n        ? NO_TYPING_HOLD\n        : await enterTypingHold<\n            (typeof slubLeadPart.attachments)[number],\n            NonNullable<typeof slubLeadPart.context>,\n            AtomCommandResult<unknown, unknown>\n          >({\n            threadKey: routeThreadKey,\n            foldable:\n              isServerThread &&\n              !isLocalDraftThread &&\n              phase !== \"running\" &&\n              dispatchMode === \"auto\" &&\n              turnDispatchMode === \"auto\" &&\n              !shouldQueueBehindActiveRun &&\n              !compactBeforeSend &&\n              !baseBranchForWorktree &&\n              !sendQueuesBehindSetup &&\n              submissionIntent === \"foreground\" &&\n              freshArm === undefined &&\n              !directAnnotation &&\n              !autoIntake &&\n              projectSendPlan.length === 1 &&\n              projectSendPlan[0]?.target === \"current\" &&\n              !sendCtx?.questionAnswers?.length &&\n              approvalsToDecline.length === 0 &&\n              approvalFeedbackTarget === undefined,\n            part: slubLeadPart,\n            activity: composerActivity(composerDraftTarget),\n            // While it waits the composer can send again, so a follow-up can join it.\n            pause: () => {\n              sendInFlightRef.current = false;\n              if (isCurrentRouteThread()) resetLocalDispatch();\n            },\n            resume: () => {\n              sendInFlightRef.current = true;\n              if (isCurrentRouteThread()) beginLocalDispatch({ submissionIntent: \"foreground\" });\n            },\n          });\n    const slubHeld =\n      slubLeadPart === null\n        ? null\n        : foldTypingHoldParts(\n            slubLeadPart,\n            slubTypingHold.kind === \"lead\" ? slubTypingHold.followers : [],\n            outgoingMessageText,\n          );\n\n    if (failure === null && compactBeforeSend) {\n"
+          "after": "    if (failure === null && turnAttachmentsResult._tag === \"Failure\") {\n      failure = turnAttachmentsResult;\n    }\n\n    // Slub: a new turn waits while the user keeps typing, and messages sent meanwhile fold into it.\n    const slubLeadPart =\n      failure === null && turnAttachmentsResult._tag === \"Success\"\n        ? {\n            messageId: messageIdForSend,\n            text:\n              projectSendPlan[0]?.text || includedDesignAnswers || sendCtx?.reactions?.length\n                ? outgoingMessageText\n                : \"\",\n            attachments: turnAttachmentsResult.value,\n            context: buildOutgoingMessageContext(\n              boundAttachmentIds(turnAttachmentsResult.value, composerAttachmentsSnapshot),\n            ),\n          }\n        : null;\n    const slubTypingHold =\n      slubLeadPart === null\n        ? NO_TYPING_HOLD\n        : await enterTypingHold<\n            (typeof slubLeadPart.attachments)[number],\n            NonNullable<typeof slubLeadPart.context>,\n            AtomCommandResult<unknown, unknown>\n          >({\n            threadKey: routeThreadKey,\n            foldable:\n              isServerThread &&\n              !isLocalDraftThread &&\n              phase !== \"running\" &&\n              dispatchMode === \"auto\" &&\n              turnDispatchMode === \"auto\" &&\n              !shouldQueueBehindActiveRun &&\n              !compactBeforeSend &&\n              !baseBranchForWorktree &&\n              !sendQueuesBehindSetup &&\n              submissionIntent === \"foreground\" &&\n              freshArm === undefined &&\n              !directAnnotation &&\n              !autoIntake &&\n              projectSendPlan.length === 1 &&\n              projectSendPlan[0]?.target === \"current\" &&\n              !sendCtx?.questionAnswers?.length &&\n              approvalsToDecline.length === 0 &&\n              approvalFeedbackTarget === undefined,\n            part: slubLeadPart,\n            activity: composerActivity(composerDraftTarget),\n            // While it waits the composer can send again, so a follow-up can join it.\n            pause: () => {\n              sendInFlightRef.current = false;\n              if (isCurrentRouteThread()) resetLocalDispatch();\n            },\n            resume: () => {\n              sendInFlightRef.current = true;\n              if (isCurrentRouteThread()) beginLocalDispatch({ submissionIntent: \"foreground\" });\n            },\n          });\n    const slubHeld =\n      slubLeadPart === null\n        ? null\n        : foldTypingHoldParts(\n            slubLeadPart,\n            slubTypingHold.kind === \"lead\" ? slubTypingHold.followers : [],\n            outgoingMessageText,\n          );\n\n    if (failure === null && compactBeforeSend) {\n"
         },
         {
           "before": "      const startPromise = dispatchProjectPlan({\n",
@@ -5593,8 +5593,8 @@
     },
     {
       "upstream": "apps/web/src/components/chat/ComposerQuestions.tsx",
-      "blob": "f87c13f2a317fa02d26709d8f401a910b3d5a9c4",
-      "reason": "Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it; answer fields type like the thread composer (predictions, typing fixes, dictation, pasted pictures) and grow with the text; answer fields open the composer's @ file and $ skill menus",
+      "blob": "1362b0e71518a5cd198ce3232ad8f2d874b9737d",
+      "reason": "Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it; answer fields type like the thread composer (predictions, typing fixes, dictation, pasted pictures) and grow with the text; answer fields open the composer's @ file and $ skill menus; the answer fields drawn in the thread get the same extras",
       "edits": [
         {
           "before": "<div data-composer-questions>",
@@ -5655,6 +5655,10 @@
         {
           "before": "      <div className=\"flex flex-wrap items-center gap-1.5\">\n        <Input\n          ref={inputRef}\n          className=\"min-w-40 flex-1\"\n          maxLength={4000}\n          value={answer.text}\n          readOnly={speech.freezesEditor}\n          placeholder={gt(\"Other answer\")}\n          aria-label={gt(\"Other answer for: {question}\", { question: question.text })}\n          onChange={(event) => onChange({ ...answer, text: event.target.value, skipped: false })}\n          // Keep typing out of the composer's key handling, but let bound app shortcuts through.\n          onKeyDown={(event) => {\n            if (!hasCommandForKeyDown(event.nativeEvent)) event.stopPropagation();\n          }}\n        />\n        <TextFieldSpeechControls speech={speech} disabled={disabled} />\n      </div>",
           "after": "      <ComposerAnswerField\n        handleRef={answerField}\n        value={answer.text}\n        onChange={(text) => onChange({ ...answer, text, skipped: false })}\n        maxLength={4000}\n        placeholder={gt(\"Other answer\")}\n        ariaLabel={gt(\"Other answer for: {question}\", { question: question.text })}\n        disabled={disabled}\n        environmentId={environmentId}\n        projectId={projectId}\n        ownerKey={JSON.stringify([\"thread-question\", environmentId, question.id])}\n        predictionHistory={predictionHistory}\n        onPasteImages={onPasteImages}\n        menus={answerMenus}\n      />"
+        },
+        {
+          "before": "  usePublishInlineFieldExtras(inline ? replyKey : undefined, {});\n",
+          "after": "  usePublishInlineFieldExtras(inline ? replyKey : undefined, {\n    predictionHistory,\n    onPasteImages,\n    answerMenus,\n  });\n"
         }
       ]
     },

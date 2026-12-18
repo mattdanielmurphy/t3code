@@ -40,10 +40,9 @@ export type ComposerAnswerFieldHandle = {
 };
 
 /**
- * An answer field built on the thread composer's own editor, so its features arrive here too.
- * Enter follows the composer's send setting and submits the surrounding form. Pasted pictures
- * go to `onPasteImages`, because an answer holds only text. With `menus`, `@` and `$` open the
- * composer's file and skill menus.
+ * An answer field built on the thread composer's own editor. Enter submits the surrounding form,
+ * or the thread's composer when the field sits in the thread. Pasted pictures go to
+ * `onPasteImages`; with `menus`, `@` and `$` open the composer's file and skill menus.
  */
 export function ComposerAnswerField({
   value,
@@ -147,7 +146,12 @@ export function ComposerAnswerField({
 
   const submit = () => {
     if (onSubmit) onSubmit();
-    else shellRef.current?.closest("form")?.requestSubmit();
+    // An answer drawn inside the thread sends with the thread's composer.
+    else
+      (
+        shellRef.current?.closest("form") ??
+        document.querySelector<HTMLFormElement>('form[data-chat-composer-form="true"]')
+      )?.requestSubmit();
   };
 
   return (

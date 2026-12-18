@@ -29,6 +29,15 @@ import type { WorkflowOpening } from "@t3tools/client-runtime/state/subagentRunt
 import { observeResize } from "~/lib/observeResize";
 import { preserveReadingPosition } from "~/lib/preserveReadingPosition";
 import { useStableCallback } from "~/hooks/useStableCallback";
+import type { ThreadQuestion } from "@t3tools/contracts";
+import { anchorQuestions } from "@t3tools/client-runtime/inline-replies";
+import { useThreadShell } from "../../state/entities";
+import { InlineQuestions } from "./InlineReplies";
+import { InlineReplySlotTarget } from "./InlineReplySlot";
+import { focusQuestionField, REVEAL_INLINE_QUESTION_EVENT } from "./inlineQuestionReveal";
+
+const EMPTY_QUESTIONS: readonly ThreadQuestion[] = [];
+const EMPTY_ANCHORED_QUESTIONS: ReadonlyMap<string, readonly ThreadQuestion[]> = new Map();
 
 const NOOP_USE_ARTIFACT_TEMPLATE = () => {};
 const EMPTY_PENDING_APPROVALS: ReadonlyArray<PendingApproval> = [];
@@ -782,6 +791,50 @@ const ConversationTimeline = memo(function ConversationTimeline({
     revealedMessageId,
   });
   const rows = useStableRows(rawRows, listIdentityKey);
+  // Open questions sit inside the agent message that asked them.
+  const questionThreadShell = useThreadShell(parseScopedThreadKey(routeThreadKey));
+  const openQuestions = questionThreadShell?.openQuestions ?? EMPTY_QUESTIONS;
+  const anchoredQuestions =
+    openQuestions.length === 0
+      ? null
+      : anchorQuestions(
+          rows.flatMap((row) => (row.kind === "message" ? [row.message] : [])),
+          openQuestions,
+        );
+  const inlineQuestionRowIndex = (questionId: string) => {
+    for (const [messageId, questions] of anchoredQuestions?.byMessageId ?? []) {
+      if (questions.some((question) => question.id === questionId)) {
+        return rows.findIndex((row) => row.kind === "message" && row.message.id === messageId);
+      }
+    }
+    return -1;
+  };
+  const revealInlineQuestionRow = useStableCallback((questionId: string) => {
+    const index = inlineQuestionRowIndex(questionId);
+    if (index >= 0) {
+      void listRef.current?.scrollToIndex({ index, animated: false, viewPosition: 0.3 });
+    } else {
+      void listRef.current?.scrollToEnd({ animated: false });
+    }
+    // The row mounts once the list has moved to it.
+    window.requestAnimationFrame(() =>
+      window.requestAnimationFrame(() => {
+        const field = document.querySelector<HTMLElement>(
+          `[data-inline-questions] fieldset[data-question-id="${CSS.escape(questionId)}"]`,
+        );
+        if (field) focusQuestionField(field);
+      }),
+    );
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- the composer asks the virtualized list to bring a question's row into view
+  useEffect(() => {
+    const onReveal = (event: Event) => {
+      const questionId = (event as CustomEvent<{ questionId?: string }>).detail?.questionId;
+      if (questionId) revealInlineQuestionRow(questionId);
+    };
+    window.addEventListener(REVEAL_INLINE_QUESTION_EVENT, onReveal);
+    return () => window.removeEventListener(REVEAL_INLINE_QUESTION_EVENT, onReveal);
+  }, [revealInlineQuestionRow]);
   const matchedApprovalRequestIds = new Set<string>();
   for (const row of pendingApprovalRequestIds.size > 0 ? rows : []) {
     const entries =
@@ -1129,6 +1182,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
       .map((approval) => [approval.requestId, approval]),
   );
   const sharedState: TimelineRowSharedState = {
+    inlineQuestions: anchoredQuestions?.byMessageId ?? EMPTY_ANCHORED_QUESTIONS,
+    inlineReplyKey: routeThreadKey,
+    inlineQuestionProjectId: questionThreadShell?.projectId ?? null,
     pendingApprovals: pendingApprovalsByRequestId,
     respondingRequestIds,
     canOperateThread,
@@ -1430,6 +1486,24 @@ const ConversationTimeline = memo(function ConversationTimeline({
       onGrow={onFooterGrow}
     >
       {footer}
+      {anchoredQuestions && anchoredQuestions.trailing.length > 0 ? (
+        <div className="messages-timeline-row-frame">
+          <div className="chat-content-lane overflow-x-clip px-1" data-timeline-root="true">
+            <InlineQuestions
+              questions={anchoredQuestions.trailing}
+              replyKey={routeThreadKey}
+              environmentId={activeThreadEnvironmentId}
+              projectId={questionThreadShell?.projectId ?? null}
+              disabled={!canOperateThread}
+            />
+          </div>
+        </div>
+      ) : null}
+      <div className="messages-timeline-row-frame">
+        <div className="chat-content-lane overflow-x-clip px-1" data-timeline-root="true">
+          <InlineReplySlotTarget slotKey={routeThreadKey} />
+        </div>
+      </div>
       {unmatchedPendingApprovals.length > 0 ? (
         <TimelineRowCtx value={sharedState}>
           <div className="messages-timeline-row-frame">

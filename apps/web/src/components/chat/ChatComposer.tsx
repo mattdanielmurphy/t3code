@@ -124,6 +124,9 @@ import {
   useComposerDraftStore,
   useComposerThreadDraft,
 } from "../../composerDraftStore";
+import type { ParagraphReaction } from "@t3tools/client-runtime/inline-replies";
+import { readInlineReplyDraft, useInlineReplyDraft, useInlineReplyStore } from "./inlineReplyStore";
+import { InlineReplySlot } from "./InlineReplySlot";
 import { buildDraftThreadRouteParams, buildThreadRouteParams } from "../../threadRoutes";
 import { ComposerSaveDraftButton } from "./ComposerSaveDraftButton";
 import { ComposerStashBadge } from "./ComposerStashBadge";
@@ -379,6 +382,9 @@ export interface ChatComposerHandle {
   }) => void;
   addTerminalContext: (selection: TerminalContextSelection) => void;
   getSendContext: () => {
+    /** Where this composer's inline answers and reactions are kept. */
+    inlineReplyKey?: string;
+    reactions?: readonly ParagraphReaction[];
     questionAnswers?: readonly ThreadQuestionAnswer[];
     designRoundSubmission?: DesignRoundSubmission | undefined;
     answeringPendingUserInput: boolean;
@@ -658,27 +664,22 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   });
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const composerDraftTargetKey = composerTargetKey(composerDraftTarget);
-  const [formAnswers, setFormAnswers] = useState<
-    Record<string, Record<string, ThreadQuestionAnswer>>
-  >({});
-  const formAnswersRef = useRef(formAnswers);
+  // Answers live in the thread (inside the agent message that asked) and leave with the next Send.
+  const inlineReply = useInlineReplyDraft(composerDraftTargetKey);
+  const inlineReactions = Object.values(inlineReply.reactions);
+  const formAnswersRef = {
+    get current(): Readonly<Record<string, Readonly<Record<string, ThreadQuestionAnswer>>>> {
+      return { [composerDraftTargetKey]: readInlineReplyDraft(composerDraftTargetKey).answers };
+    },
+  };
   const openQuestions = activeThread?.openQuestions ?? [];
   // Keyed by the open question ids so a hold never carries over to a different set of questions.
   const openQuestionsKey = openQuestions.map((question) => question.id).join("\0");
   const [heldQuestionsKey, setHeldQuestionsKey] = useState<string | null>(null);
   const heldQuestions = heldQuestionsKey === openQuestionsKey;
-  const questionAnswers = formAnswers[composerDraftTargetKey] ?? {};
-  const changeQuestionAnswer = (answer: ThreadQuestionAnswer) => {
-    const next = {
-      ...formAnswersRef.current,
-      [composerDraftTargetKey]: {
-        ...formAnswersRef.current[composerDraftTargetKey],
-        [answer.questionId]: answer,
-      },
-    };
-    formAnswersRef.current = next;
-    setFormAnswers(next);
-  };
+  const questionAnswers = inlineReply.answers;
+  const changeQuestionAnswer = (answer: ThreadQuestionAnswer) =>
+    useInlineReplyStore.getState().setAnswer(composerDraftTargetKey, answer);
   const {
     heldRequestIds,
     onDraftChange: onTypingGuardDraftChange,
@@ -1438,7 +1439,10 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }
     : null;
   const hasMessageToSend =
-    composerSendState.hasSendableContent || messageHasPreparingImages || openQuestions.length > 0;
+    composerSendState.hasSendableContent ||
+    messageHasPreparingImages ||
+    openQuestions.length > 0 ||
+    inlineReactions.length > 0;
   const hasSendableMessage = hasMessageToSend || includeDesignAnswers;
   const showResumeAction =
     openQuestions.length === 0 &&
@@ -2547,7 +2551,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       }
     }
     const submission = submitComposerDraft({
-      prompt: promptRef.current || (openQuestions.length ? "Answers" : ""),
+      prompt:
+        promptRef.current ||
+        (openQuestions.length ? "Answers" : inlineReactions.length ? "Reactions" : ""),
       submissionTarget,
       event,
       onSend: (sendEvent) => {
@@ -2569,12 +2575,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     setComposerSubmissionError(submission.validationMessage);
     if (!submission.didDispatch) return false;
     setHeldQuestionsKey(null);
-    if (formAnswersRef.current[composerDraftTargetKey]) {
-      const rest = { ...formAnswersRef.current };
-      delete rest[composerDraftTargetKey];
-      formAnswersRef.current = rest;
-      setFormAnswers(rest);
-    }
+    // The answers and reactions leave the thread now; a send that fails puts them back.
+    useInlineReplyStore.getState().beginSend(composerDraftTargetKey);
     onTypingGuardSend();
     if (shouldBlurMobileComposerOnSubmit()) {
       blurMobileComposerAfterSend();
@@ -3649,6 +3651,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           designRoundKey !== null && designRound
             ? readDesignRoundSubmission(designRoundKey, designRound)
             : undefined,
+        inlineReplyKey: composerDraftTargetKey,
+        reactions: Object.values(readInlineReplyDraft(composerDraftTargetKey).reactions),
         questionAnswers: openQuestions.flatMap((question) => {
           const answer = formAnswersRef.current[composerDraftTargetKey]?.[question.id];
           return answer && questionHasAnswer(answer) ? [answer] : [];
@@ -3869,6 +3873,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           <ReadAloudPausedIndicator />
           <ComposerBannerStack items={shelfItems} />
           <ComposerQuestions
+            inline
+            replyKey={composerDraftTargetKey}
             questions={openQuestions}
             answers={questionAnswers}
             disabled={!canOperateThread}
@@ -3897,28 +3903,28 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
             }}
           />
           {showComposerTopDrawer ? (
-            <ComposerBanner.Attachment>
-              <ComposerBanner.Root data-chat-composer-top-drawer="true" variant="info">
-                {pendingUserInputs.length > 0 ? (
-                  <ComposerPendingUserInputPanel
-                    pendingUserInputs={pendingUserInputs}
-                    cwd={gitCwd ?? undefined}
-                    threadRef={routeThreadRef}
-                    disabled={!canOperateThread}
-                    respondingRequestIds={
-                      activePendingIsResponding && activePendingUserInput
-                        ? [...respondingRequestIds, activePendingUserInput.requestId]
-                        : respondingRequestIds
-                    }
-                    answers={activePendingDraftAnswers}
-                    questionIndex={activePendingQuestionIndex}
-                    onToggleOption={onSelectActivePendingUserInputOption}
-                    onAdvance={onAdvanceActivePendingUserInput}
-                    onDismiss={onDismissActivePendingUserInput}
-                  />
-                ) : null}
-              </ComposerBanner.Root>
-            </ComposerBanner.Attachment>
+            // A provider's own question sits at the end of the thread, after the message that
+            // asked it; the composer keeps it only while the thread isn't showing.
+            <InlineReplySlot slotKey={composerDraftTargetKey}>
+              {pendingUserInputs.length > 0 ? (
+                <ComposerPendingUserInputPanel
+                  pendingUserInputs={pendingUserInputs}
+                  cwd={gitCwd ?? undefined}
+                  threadRef={routeThreadRef}
+                  disabled={!canOperateThread}
+                  respondingRequestIds={
+                    activePendingIsResponding && activePendingUserInput
+                      ? [...respondingRequestIds, activePendingUserInput.requestId]
+                      : respondingRequestIds
+                  }
+                  answers={activePendingDraftAnswers}
+                  questionIndex={activePendingQuestionIndex}
+                  onToggleOption={onSelectActivePendingUserInputOption}
+                  onAdvance={onAdvanceActivePendingUserInput}
+                  onDismiss={onDismissActivePendingUserInput}
+                />
+              ) : null}
+            </InlineReplySlot>
           ) : null}
         </ComposerBanner.Column>
         <ComposerStashBadge

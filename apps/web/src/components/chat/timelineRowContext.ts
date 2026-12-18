@@ -2,8 +2,10 @@ import type { ToolCallDiffTarget } from "../../diffPanelStore";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import type { ThreadRunSummary } from "@t3tools/client-runtime/state/models";
 import type {
+  ProjectId,
   ProviderApprovalDecision,
   ResponseContextRecord,
+  ThreadQuestion,
   RuntimeRequestId,
   WorktreeSetupSnapshot,
 } from "@t3tools/contracts";
@@ -47,6 +49,11 @@ export interface TurnItemSource {
 }
 
 export interface TimelineRowSharedState {
+  /** Open questions to draw inside each agent message, by the id of the message that asked. */
+  inlineQuestions: ReadonlyMap<string, readonly ThreadQuestion[]>;
+  /** Where answers and reactions typed in this thread wait for the next Send. */
+  inlineReplyKey: string;
+  inlineQuestionProjectId: ProjectId | null;
   pendingApprovals: ReadonlyMap<RuntimeRequestId, PendingApproval>;
   respondingRequestIds: ReadonlyArray<RuntimeRequestId>;
   canOperateThread: boolean;

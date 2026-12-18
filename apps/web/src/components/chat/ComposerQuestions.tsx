@@ -16,11 +16,18 @@ import { CheckboxMark } from "../ui/checkbox";
 import { ButtonGroup } from "../ui/group";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { ComposerBanner } from "./ComposerBanner";
+import {
+  revealInlineQuestion,
+  useInlineQuestionsInView,
+  usePublishInlineFieldExtras,
+} from "./inlineQuestionReveal";
 
 // Option descriptions carry the context a choice needs, so they open faster than the app default.
 const OPTION_DESCRIPTION_DELAY_MS = 150;
 
 export function ComposerQuestions({
+  inline = false,
+  replyKey,
   questions,
   answers,
   disabled,
@@ -32,6 +39,13 @@ export function ComposerQuestions({
   sendAnswerDisabled,
   onSendAnyway,
 }: {
+  /**
+   * The questions are answered inside the thread, in the agent message that asked them; the
+   * composer only points to them while they are out of view, and holds a send that skips them.
+   */
+  inline?: boolean;
+  /** The thread's inline-reply key, so the fields in the thread get the composer's extras. */
+  replyKey?: string | undefined;
   questions: readonly ThreadQuestion[];
   answers: Readonly<Record<string, ThreadQuestionAnswer>>;
   disabled: boolean;
@@ -46,13 +60,33 @@ export function ComposerQuestions({
   const gt = useGT();
   const unanswered = questions.filter((question) => !questionHasAnswer(answers[question.id]));
   const required = unanswered.some((question) => question.required);
+  const inThreadInView = useInlineQuestionsInView(inline && questions.length > 0);
+  // The per-option send arrow works in the thread too: it sends that answer with the reply.
+  usePublishInlineFieldExtras(inline ? replyKey : undefined, { onSendAnswer, sendAnswerDisabled });
   if (!questions.length) return null;
+  if (inline && !held && (inThreadInView || unanswered.length === 0)) return null;
   return (
     <ComposerBanner.Attachment>
       <ComposerBanner.Root variant="info">
         <div data-composer-questions>
           <div className="max-h-64 space-y-3 overflow-y-auto px-3 py-2">
-            {questions.map((question) => {
+            {inline ? (
+              <button
+                type="button"
+                className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                data-inline-questions-pointer
+                onClick={() => {
+                  const first = unanswered[0] ?? questions[0];
+                  if (first) revealInlineQuestion(first.id);
+                }}
+              >
+                {gt(
+                  "{count, plural, one {{count} question open in the thread ↑} other {{count} questions open in the thread ↑}}",
+                  { count: unanswered.length },
+                )}
+              </button>
+            ) : null}
+            {(inline ? [] : questions).map((question) => {
               const answer = answers[question.id] ?? {
                 questionId: question.id,
                 selections: [],
@@ -99,6 +133,11 @@ export function ComposerQuestions({
                   size="xs"
                   variant="secondary"
                   onClick={(event) => {
+                    if (inline) {
+                      const first = unanswered[0];
+                      if (first) revealInlineQuestion(first.id);
+                      return;
+                    }
                     const fields = event.currentTarget
                       .closest("[data-composer-questions]")
                       ?.querySelectorAll("fieldset");
@@ -126,7 +165,7 @@ export function ComposerQuestions({
   );
 }
 
-function QuestionFieldset({
+export function QuestionFieldset({
   question,
   answer,
   disabled,

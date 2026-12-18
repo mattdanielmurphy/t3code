@@ -10,6 +10,8 @@ import * as Equal from "effect/Equal";
 import { msg } from "gt-react";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { m } from "~/i18n/messages";
+import { composeInlineReplyText } from "@t3tools/client-runtime/inline-replies";
+import { useInlineReplyStore } from "./inlineReplyStore";
 import { isClearComposerCommand, parseSideChatCommand } from "@t3tools/shared/composerTrigger";
 import { readWorktreeBaseBranch } from "../../worktreeRepositoryChoiceStore";
 import { armFreshSession, disarmFreshSession, readFreshSessionArm } from "./freshSessionArms";
@@ -891,6 +893,7 @@ export function useComposerSend(input: ComposerSendInput) {
       terminalContexts: composerTerminalContexts,
       elementContextCount:
         (sendCtx?.questionAnswers?.length ?? 0) +
+        (sendCtx?.reactions?.length ?? 0) +
         (includedDesignAnswers ? 1 : 0) +
         composerPreviewAnnotations.length +
         composerReviewComments.length +
@@ -1139,8 +1142,10 @@ export function useComposerSend(input: ComposerSendInput) {
       models: ctxSelectedProviderModels,
       effort: ctxSelectedPromptEffort,
       text:
-        appendDesignAnswers(messageTextForSend, includedDesignAnswers) ||
-        (sendCtx?.questionAnswers?.length ? "" : ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),
+        composeInlineReplyText(
+          appendDesignAnswers(messageTextForSend, includedDesignAnswers),
+          sendCtx?.reactions ?? [],
+        ) || (sendCtx?.questionAnswers?.length ? "" : ATTACHMENT_ONLY_BOOTSTRAP_PROMPT),
     });
     if (
       isCurrentRouteThread() &&
@@ -1669,6 +1674,8 @@ export function useComposerSend(input: ComposerSendInput) {
       } else {
         turnStartSucceeded = true;
         acceptDesignAnswers();
+        if (sendCtx?.inlineReplyKey)
+          useInlineReplyStore.getState().markSent(sendCtx.inlineReplyKey);
         if (checkoutPullRequestUrl) {
           linkCheckoutPullRequest(
             scopeThreadRef(environmentId, threadIdForSend),
@@ -1871,6 +1878,17 @@ export function useComposerSend(input: ComposerSendInput) {
   };
   const sendWithEnvironmentRefreshLatest = useStableCallback(sendWithEnvironmentRefresh);
   const onSendWithRouting = async (...args: Parameters<typeof onSend>) => {
+    const inlineReplyKey = composerTargetKey(composerDraftTarget);
+    try {
+      return await routeSend(...args);
+    } finally {
+      // The composer takes the thread's answers and reactions just after this send starts; let it,
+      // then put them back if the message didn't go through (an accepted send already dropped them).
+      await Promise.resolve();
+      useInlineReplyStore.getState().settleSend(inlineReplyKey);
+    }
+  };
+  const routeSend = async (...args: Parameters<typeof onSend>) => {
     args[0]?.preventDefault();
     const workspaceDefault =
       draftId && !sendInFlightRef.current ? readPendingWorkspaceDefault(draftId) : null;

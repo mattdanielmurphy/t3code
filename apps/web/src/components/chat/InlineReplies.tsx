@@ -1,0 +1,400 @@
+import {
+  type EnvironmentId,
+  type ProjectId,
+  type ThreadQuestion,
+  type ThreadQuestionAnswer,
+} from "@t3tools/contracts";
+import type {
+  ParagraphReaction,
+  ParagraphReactionKind,
+} from "@t3tools/client-runtime/inline-replies";
+import { useGT } from "gt-react";
+import {
+  HelpCircleIcon,
+  MessageSquareIcon,
+  ThumbsDownIcon,
+  ThumbsUpIcon,
+  XIcon,
+} from "lucide-react";
+import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { hasCommandForKeyDown } from "~/shortcuts/dispatcher";
+import { cn } from "~/lib/utils";
+import { observeResize } from "~/lib/observeResize";
+import { Button } from "../ui/button";
+import { Input } from "../ui/input";
+import { QuestionFieldset } from "./ComposerQuestions";
+import {
+  paragraphReactionKey,
+  useInFlightQuestionIds,
+  useInlineFieldExtras,
+  useInlineReplyDraft,
+  useInlineReplyStore,
+} from "./inlineReplyStore";
+
+const emptyAnswer = (question: ThreadQuestion): ThreadQuestionAnswer => ({
+  questionId: question.id,
+  selections: [],
+  text: "",
+  skipped: false,
+});
+
+/**
+ * The agent's open questions, drawn inside the message that asked them. Answers wait here until
+ * the next Send, which carries them together with anything typed in the composer.
+ */
+export function InlineQuestions({
+  questions,
+  replyKey,
+  environmentId,
+  projectId,
+  disabled,
+}: {
+  questions: readonly ThreadQuestion[];
+  replyKey: string;
+  environmentId: EnvironmentId;
+  projectId?: ProjectId | null | undefined;
+  disabled: boolean;
+}) {
+  const gt = useGT();
+  const draft = useInlineReplyDraft(replyKey);
+  const sending = useInFlightQuestionIds(replyKey);
+  const extras = useInlineFieldExtras(replyKey) as
+    | Partial<ComponentProps<typeof QuestionFieldset>>
+    | undefined;
+  const shown = questions.filter((question) => !sending.has(question.id));
+  if (shown.length === 0) return null;
+  const onChange = (answer: ThreadQuestionAnswer) =>
+    useInlineReplyStore.getState().setAnswer(replyKey, answer);
+  return (
+    <div
+      role="group"
+      aria-label={gt("Questions for you")}
+      data-inline-questions
+      className="mt-3 space-y-4 border-s-2 border-primary/50 ps-3"
+    >
+      {shown.map((question) => (
+        <QuestionFieldset
+          key={question.id}
+          question={question}
+          answer={draft.answers[question.id] ?? emptyAnswer(question)}
+          disabled={disabled}
+          onSendAnswer={undefined}
+          sendAnswerDisabled={undefined}
+          // The composer lends its send arrow (and, in Slub, predictions and menus).
+          environmentId={environmentId}
+          projectId={projectId}
+          {...extras}
+          onChange={onChange}
+        />
+      ))}
+      <p className="text-xs text-muted-foreground">
+        {gt("Your answers go with your next message. Press Send when you're ready.")}
+      </p>
+    </div>
+  );
+}
+
+const BLOCK_SELECTOR = "p, li, pre, blockquote, table, h1, h2, h3, h4, h5, h6";
+
+/** The outermost paragraph-like block of an agent message that contains `target`. */
+function blockFor(root: HTMLElement, target: EventTarget | null): HTMLElement | null {
+  if (!(target instanceof Element) || !root.contains(target)) return null;
+  // Controls inside the message (copy buttons, inline cards) are not reactable text.
+  if (target.closest("button, input, textarea, [contenteditable='true'], [data-inline-questions]"))
+    return null;
+  let found: HTMLElement | null = null;
+  for (let node: Element | null = target; node && node !== root; node = node.parentElement) {
+    if (node.matches(BLOCK_SELECTOR) && node instanceof HTMLElement) found = node;
+  }
+  return found;
+}
+
+function isOutermostBlock(root: HTMLElement, element: HTMLElement) {
+  for (let node = element.parentElement; node && node !== root; node = node.parentElement) {
+    if (node.matches(BLOCK_SELECTOR) || node.hasAttribute("data-inline-questions")) return false;
+  }
+  return true;
+}
+
+/** The message's reactable blocks in reading order; a reaction names one by its index. */
+function blocksOf(root: HTMLElement): HTMLElement[] {
+  return [...root.querySelectorAll<HTMLElement>(BLOCK_SELECTOR)].filter((element) =>
+    isOutermostBlock(root, element),
+  );
+}
+
+interface Placement {
+  readonly top: number;
+  readonly height: number;
+}
+
+function placementOf(root: HTMLElement, element: HTMLElement): Placement {
+  const rootRect = root.getBoundingClientRect();
+  const rect = element.getBoundingClientRect();
+  return { top: rect.top - rootRect.top, height: rect.height };
+}
+
+const REACTIONS: readonly {
+  kind: Exclude<ParagraphReactionKind, "comment">;
+  icon: ReactNode;
+}[] = [
+  { kind: "up", icon: <ThumbsUpIcon /> },
+  { kind: "down", icon: <ThumbsDownIcon /> },
+  { kind: "why", icon: <HelpCircleIcon /> },
+];
+
+/**
+ * Hover any paragraph of an agent message to react to it: 👍, 👎, "Why?" or a comment. Reactions
+ * wait beside their paragraph and go with the next Send, each quoting its paragraph.
+ */
+export function ParagraphReactions({
+  messageId,
+  replyKey,
+  disabled,
+  children,
+}: {
+  messageId: string;
+  replyKey: string | null;
+  disabled: boolean;
+  children: ReactNode;
+}) {
+  const gt = useGT();
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const [hovered, setHovered] = useState<{ index: number; placement: Placement } | null>(null);
+  const [commenting, setCommenting] = useState<number | null>(null);
+  const draft = useInlineReplyDraft(replyKey);
+  const mine = Object.values(draft.reactions).filter(
+    (reaction) => reaction.messageId === messageId,
+  );
+  const [placements, setPlacements] = useState<ReadonlyMap<number, Placement>>(new Map());
+  const reactedKey = mine
+    .map((reaction) => reaction.paragraphIndex)
+    .concat(commenting ?? [])
+    .join(",");
+
+  // Reacted paragraphs keep a marker beside them; re-measure as the message reflows.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures rendered paragraph positions so markers sit beside them
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const commentingIndex = commenting;
+    if (!root) return;
+    if (reactedKey === "") {
+      for (const block of root.querySelectorAll<HTMLElement>("[data-paragraph-reacted]")) {
+        delete block.dataset.paragraphReacted;
+      }
+      return;
+    }
+    const measure = () => {
+      const blocks = blocksOf(root);
+      const indices = reactedKey.split(",").map(Number);
+      for (const [index, block] of blocks.entries()) {
+        if (index === commentingIndex) block.dataset.paragraphReacted = "comment";
+        else if (indices.includes(index)) block.dataset.paragraphReacted = "";
+        else delete block.dataset.paragraphReacted;
+      }
+      setPlacements(
+        new Map(
+          indices.flatMap((index) => {
+            const block = blocks[index];
+            return block ? [[index, placementOf(root, block)] as const] : [];
+          }),
+        ),
+      );
+    };
+    // The first callback arrives before paint; marking a paragraph resizes the message again.
+    return observeResize(root, measure);
+  }, [reactedKey, commenting]);
+
+  if (!replyKey) return <>{children}</>;
+
+  const react = (index: number, kind: ParagraphReactionKind, comment = "") => {
+    const root = rootRef.current;
+    const block = root ? blocksOf(root)[index] : undefined;
+    if (!block) return;
+    const reaction: ParagraphReaction = {
+      messageId,
+      paragraphIndex: index,
+      paragraph: block.innerText,
+      kind,
+      comment,
+    };
+    useInlineReplyStore.getState().setReaction(replyKey, reaction);
+  };
+  const remove = (index: number) =>
+    useInlineReplyStore.getState().removeReaction(replyKey, messageId, index);
+
+  const onPointerOver = (event: React.PointerEvent | React.FocusEvent) => {
+    if (disabled) return;
+    const root = rootRef.current;
+    if (!root) return;
+    const block = blockFor(root, event.target);
+    if (!block) return;
+    const index = blocksOf(root).indexOf(block);
+    if (index < 0 || hovered?.index === index) return;
+    setHovered({ index, placement: placementOf(root, block) });
+  };
+
+  const current = (index: number) =>
+    draft.reactions[paragraphReactionKey(messageId, index)] ?? null;
+
+  return (
+    <div
+      ref={rootRef}
+      className={cn(
+        "relative",
+        // A reacted paragraph makes room under itself for its reaction, like a reply.
+        "[&_[data-paragraph-reacted]]:rounded-sm [&_[data-paragraph-reacted]]:bg-primary/6 [&_[data-paragraph-reacted]]:pb-7",
+        "[&_[data-paragraph-reacted=comment]]:pb-10",
+      )}
+      data-paragraph-reactions
+      onPointerOver={onPointerOver}
+      onPointerLeave={() => setHovered(null)}
+    >
+      {children}
+      {hovered && commenting === null ? (
+        <div
+          role="toolbar"
+          aria-label={gt("React to this paragraph")}
+          className="absolute end-0 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-md border bg-popover p-0.5 shadow-xs"
+          style={{ top: hovered.placement.top }}
+        >
+          {REACTIONS.map(({ kind, icon }) => {
+            const active = current(hovered.index)?.kind === kind;
+            const label =
+              kind === "up" ? gt("Agree") : kind === "down" ? gt("Disagree") : gt("Ask why");
+            return (
+              <Button
+                key={kind}
+                size="icon-xs"
+                variant={active ? "secondary" : "ghost"}
+                aria-label={label}
+                aria-pressed={active}
+                onClick={() => (active ? remove(hovered.index) : react(hovered.index, kind))}
+              >
+                {icon}
+              </Button>
+            );
+          })}
+          <Button
+            size="icon-xs"
+            variant={current(hovered.index)?.kind === "comment" ? "secondary" : "ghost"}
+            aria-label={gt("Comment on this paragraph")}
+            onClick={() => setCommenting(hovered.index)}
+          >
+            <MessageSquareIcon />
+          </Button>
+        </div>
+      ) : null}
+      {mine.map((reaction) => {
+        const placement = placements.get(reaction.paragraphIndex);
+        if (!placement || commenting === reaction.paragraphIndex) return null;
+        return (
+          <ReactionMarker
+            key={reaction.paragraphIndex}
+            reaction={reaction}
+            placement={placement}
+            onEdit={() => setCommenting(reaction.paragraphIndex)}
+            onRemove={() => remove(reaction.paragraphIndex)}
+          />
+        );
+      })}
+      {commenting !== null && placements.get(commenting) ? (
+        <CommentField
+          placement={placements.get(commenting)!}
+          initial={current(commenting)?.kind === "comment" ? current(commenting)!.comment : ""}
+          onDone={(text) => {
+            if (text.trim()) react(commenting, "comment", text);
+            else if (current(commenting)?.kind === "comment") remove(commenting);
+            setCommenting(null);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+function ReactionMarker({
+  reaction,
+  placement,
+  onEdit,
+  onRemove,
+}: {
+  reaction: ParagraphReaction;
+  placement: Placement;
+  onEdit: () => void;
+  onRemove: () => void;
+}) {
+  const gt = useGT();
+  const label =
+    reaction.kind === "up"
+      ? "👍"
+      : reaction.kind === "down"
+        ? "👎"
+        : reaction.kind === "why"
+          ? gt("Why?")
+          : reaction.comment;
+  return (
+    <div
+      data-paragraph-reaction={reaction.kind}
+      className="absolute start-1 z-[5] flex max-w-[calc(100%-0.5rem)] items-center gap-0.5 rounded-full border bg-background ps-2 pe-0.5 text-xs text-foreground"
+      style={{ top: placement.top + placement.height - 24 }}
+    >
+      <button
+        type="button"
+        className="min-w-0 truncate py-0.5"
+        aria-label={gt("Your reaction: {reaction}. Edit", { reaction: label })}
+        onClick={reaction.kind === "comment" ? onEdit : undefined}
+      >
+        {reaction.kind === "comment" ? `💬 ${label}` : label}
+      </button>
+      <Button
+        size="icon-tiny"
+        variant="ghost"
+        aria-label={gt("Remove reaction")}
+        onClick={onRemove}
+      >
+        <XIcon />
+      </Button>
+    </div>
+  );
+}
+
+function CommentField({
+  placement,
+  initial,
+  onDone,
+}: {
+  placement: Placement;
+  initial: string;
+  onDone: (text: string) => void;
+}) {
+  const gt = useGT();
+  const [text, setText] = useState(initial);
+  return (
+    <div
+      className="absolute inset-x-1 z-10 flex items-center gap-1.5"
+      style={{ top: placement.top + placement.height - 36 }}
+    >
+      <Input
+        autoFocus
+        size="sm"
+        className="flex-1"
+        maxLength={2000}
+        value={text}
+        placeholder={gt("Comment on this paragraph")}
+        aria-label={gt("Comment on this paragraph")}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={() => onDone(text)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && !event.shiftKey) {
+            event.preventDefault();
+            onDone(text);
+          } else if (event.key === "Escape") {
+            event.preventDefault();
+            onDone(initial);
+          } else if (!hasCommandForKeyDown(event.nativeEvent)) event.stopPropagation();
+        }}
+      />
+    </div>
+  );
+}
