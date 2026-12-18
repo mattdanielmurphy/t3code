@@ -7365,11 +7365,7 @@
         },
         {
           "before": "        onInputFocusChange={handleOwnedInputFocusChange}\n        onSend={sendFromThread}",
-          "after": "        onInputFocusChange={handleOwnedInputFocusChange}\n        predictionEntries={selectedThreadFeed}\n        threadKey={selectedThreadKey}\n        feed={{\n          listRef,\n          contentInsetEndAdjustment: combinedContentInsetEndAdjustment,\n          keyboardOffset: composerKeyboardOffset,\n        }}\n        onSend={sendFromThread}"
-        },
-        {
-          "before": "  const showScrollToEndButton = !props.draftMode && contentPresentationKind === \"ready\" && !isAtEnd;",
-          "after": "  // An open questions card is the feed's end; a point short of it, the button floats over Send answers.\n  const showScrollToEndButton =\n    !props.draftMode && contentPresentationKind === \"ready\" && !isAtEnd && !openQuestions.length;"
+          "after": "        onInputFocusChange={handleOwnedInputFocusChange}\n        predictionEntries={selectedThreadFeed}\n        threadKey={selectedThreadKey}\n        feed={{\n          listRef,\n          contentInsetEndAdjustment: combinedContentInsetEndAdjustment,\n          keyboardOffset: composerKeyboardOffset,\n          composerHeight: contentInsetEndAdjustment,\n        }}\n        onSend={sendFromThread}"
         }
       ]
     },
@@ -7380,7 +7376,7 @@
       "edits": [
         {
           "before": "import { AppText as Text, AppTextInput } from \"../../components/ui/AppText\";",
-          "after": "import { AppText as Text } from \"../../components/ui/AppText\";\nimport type { ThreadFeedEntry } from \"../../lib/threadActivity\";\nimport {\n  ComposerAnswerField,\n  type AnswerFieldFeed,\n  type ComposerAnswerFieldHandle,\n} from \"../../slub/ComposerAnswerField\";\nimport { answerOwnerKey } from \"../../slub/answerField\";\nimport { useGlobalVoiceInput } from \"../voice-input/VoiceInputProvider\";"
+          "after": "import { AppText as Text } from \"../../components/ui/AppText\";\nimport type { ThreadFeedEntry } from \"../../lib/threadActivity\";\nimport {\n  ComposerAnswerField,\n  revealInFeed,\n  type AnswerFieldFeed,\n  type ComposerAnswerFieldHandle,\n} from \"../../slub/ComposerAnswerField\";\nimport { HOLD_NOTE_REVEAL_DELAY_MS, answerOwnerKey } from \"../../slub/answerField\";\nimport { useBarOverlap } from \"../../components/ui/useBarInset\";\nimport { useGlobalVoiceInput } from \"../voice-input/VoiceInputProvider\";"
         },
         {
           "before": "  readonly onInputFocusChange?: (focused: boolean) => void;\n}) {",
@@ -7388,7 +7384,7 @@
         },
         {
           "before": "  const focusedRef = useRef(false);\n",
-          "after": "  const focusedRef = useRef(false);\n  const answerFields = useRef<Record<string, ComposerAnswerFieldHandle | null>>({});\n  // Sending while an answer is still being dictated would drop the words being transcribed.\n  const voiceInput = useGlobalVoiceInput();\n  const dictating =\n    voiceInput.isBusy &&\n    props.questions.some(\n      (question) => voiceInput.ownerKey === answerOwnerKey(props.threadKey, question.id),\n    );\n"
+          "after": "  const focusedRef = useRef(false);\n  const answerFields = useRef<Record<string, ComposerAnswerFieldHandle | null>>({});\n  // Sending while an answer is still being dictated would drop the words being transcribed.\n  const voiceInput = useGlobalVoiceInput();\n  const dictating =\n    voiceInput.isBusy &&\n    props.questions.some(\n      (question) => voiceInput.ownerKey === answerOwnerKey(props.threadKey, question.id),\n    );\n  const heldNote = useRef<ViewInstance>(null);\n  const barOverlap = useBarOverlap();\n  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scrolls the native feed so the hold note shows above the keyboard\n  useEffect(() => {\n    if (!props.held) return;\n    // A held Send first scrolls to the open questions; the note follows once that scroll has run.\n    const reveal = setTimeout(\n      () => revealInFeed(heldNote.current, props.feed, barOverlap),\n      HOLD_NOTE_REVEAL_DELAY_MS,\n    );\n    return () => clearTimeout(reveal);\n    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- only a new hold scrolls; the feed and header are read when it runs\n  }, [props.held]);\n"
         },
         {
           "before": "            <AppTextInput\n              accessibilityLabel={gt(\"Other answer for {question}\", { question: question.text })}\n              placeholder={gt(\"Other\")}\n              value={answer.text}\n              maxLength={4000}\n              multiline\n              editable={!disabled}\n              onFocus={() => {\n                focusedRef.current = true;\n                props.onInputFocusChange?.(true);\n              }}\n              onBlur={() => {\n                focusedRef.current = false;\n                props.onInputFocusChange?.(false);\n              }}\n              onChangeText={(text) => props.onChange({ ...answer, text, skipped: false })}\n            />",
@@ -7397,6 +7393,14 @@
         {
           "before": "                onPress={() =>\n                  props.onChange(\n                    answer.skipped\n                      ? { ...answer, skipped: false }\n                      : skippedQuestionAnswer(question),\n                  )\n                }",
           "after": "                onPress={() => {\n                  if (!answer.skipped) answerFields.current[question.id]?.cancelDictation();\n                  props.onChange(\n                    answer.skipped\n                      ? { ...answer, skipped: false }\n                      : skippedQuestionAnswer(question),\n                  );\n                }}"
+        },
+        {
+          "before": "import { Pressable, View } from \"react-native\";",
+          "after": "import { Pressable, View, type ViewInstance } from \"react-native\";"
+        },
+        {
+          "before": "      {props.held ? (\n        <Text accessibilityRole=\"alert\" className=\"text-sm text-foreground-secondary\">\n          {requiredUnanswered\n            ? gt(\"Answer the required questions before sending.\")\n            : gt(\"Answer the open questions, or tap Send again to skip the optional ones.\")}\n        </Text>\n      ) : null}",
+          "after": "      {props.held ? (\n        <View ref={heldNote}>\n          <Text accessibilityRole=\"alert\" className=\"text-sm text-foreground-secondary\">\n            {requiredUnanswered\n              ? gt(\"Answer the required questions before sending.\")\n              : gt(\"Answer the open questions, or tap Send again to skip the optional ones.\")}\n          </Text>\n        </View>\n      ) : null}"
         }
       ]
     },
@@ -7563,6 +7567,14 @@
         {
           "before": "                    if (!isSubmissionLocked) props.onChangeDraftMessage(text);",
           "after": "                    setEnterHold(null);\n                    if (!isSubmissionLocked) props.onChangeDraftMessage(text);"
+        },
+        {
+          "before": "import { inlinePrediction, predictionHistory, sentWord, unfinishedCompletion } from \"../../slub/inlinePrediction\";",
+          "after": "import { inlinePrediction, predictionHistory, sentWord, unfinishedCompletion } from \"../../slub/inlinePrediction\";\nimport { flushAnswerFields } from \"../../slub/ComposerAnswerField\";"
+        },
+        {
+          "before": "    if (!keyboard) await inputRef.current?.flushPendingInput();\n",
+          "after": "    // A question answer typed in the thread can hold its own pending autocorrection.\n    if (!keyboard) await Promise.all([inputRef.current?.flushPendingInput(), flushAnswerFields()]);\n"
         }
       ]
     },

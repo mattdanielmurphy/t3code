@@ -9,6 +9,7 @@ import {
   answerOwnerKey,
   answerRevealScroll,
   clampAnswer,
+  feedEndCover,
 } from "../mobile/answerField";
 import { auditedSource } from "../scripts/stageUpstream";
 
@@ -56,6 +57,73 @@ it("scrolls a focused answer into the room between the header and the keyboard",
   expect(answerRevealScroll({ top: 600, bottom: 652 }, { top: 300, bottom: 310 })).toBe(0);
 });
 
+it("lets only the answer that has focus now scroll the feed", () => {
+  // Moving to another answer shows the keyboard again while the old field still subscribes; it
+  // pulled the feed back to itself and hid the new answer behind the keyboard.
+  const reveal = answerFieldSource.slice(answerFieldSource.indexOf("const reveal = () => {"));
+  expect(reveal.slice(0, reveal.indexOf("\n  };"))).toContain(
+    "if (focusedAnswer === self.current) {\n      revealInFeed(",
+  );
+  expect(answerFieldSource).toContain(
+    "focusedAnswer = self.current;\n              setFocused(true);",
+  );
+  expect(answerFieldSource).toContain(
+    "if (focusedAnswer === self.current) focusedAnswer = null;\n              setFocused(false);",
+  );
+  // The keyboard's show event waits a frame, so the new answer's focus has landed first.
+  expect(answerFieldSource).toContain("frame = requestAnimationFrame(() => reveal());");
+});
+
+it("keeps a revealed answer clear of the floating control row above the composer", () => {
+  const cover = { keyboard: 336, keyboardOffset: 34, composer: 60, controlRow: 48.5 };
+  // Nothing floating: the feed is told only composer plus its end gap, so the button's row wins.
+  expect(feedEndCover({ ...cover, feedInset: 72 })).toBe(336 - 34 + 60 + 48.5);
+  // A working status already reserves its row in the feed's inset; nothing is counted twice.
+  expect(feedEndCover({ ...cover, feedInset: 60 + 48.5 })).toBe(336 - 34 + 60 + 48.5);
+  // Keyboard down: the composer's own bottom padding covers no keyboard.
+  expect(feedEndCover({ ...cover, keyboard: 0, feedInset: 72 })).toBe(60 + 48.5);
+  // A taller card the feed reserves beyond the row (an iOS input card) still counts in full.
+  expect(feedEndCover({ ...cover, keyboard: 0, feedInset: 300 })).toBe(300);
+});
+
+it("holds a focused answer's height through the gap between one prediction and the next", () => {
+  // Each keystroke clears the inline prediction, whose wrapped lines count toward the height,
+  // before the next one shows; shrinking at once made the field jump on every key.
+  const measure = answerFieldSource.slice(answerFieldSource.indexOf("const measureContent"));
+  const body = measure.slice(0, measure.indexOf("\n  };\n"));
+  expect(body).toContain("if (height >= contentHeight || !focused)");
+  expect(body).toContain("ANSWER_FIELD_SHRINK_DELAY_MS");
+  expect(answerFieldSource).toContain(
+    "onContentSizeChange={(size) => measureContent(size.height)}",
+  );
+});
+
+it("lands a pending autocorrection in every answer before the composer's Send reads them", () => {
+  const composer = auditedSource("apps/mobile/src/features/threads/ThreadComposer.tsx");
+  // Same spot, same reason as the composer's own editor flush.
+  expect(composer).toContain(
+    "if (!keyboard) await Promise.all([inputRef.current?.flushPendingInput(), flushAnswerFields()]);",
+  );
+  expect(composer).toContain('import { flushAnswerFields } from "../../slub/ComposerAnswerField";');
+  expect(answerFieldSource).toMatch(/export async function flushAnswerFields\b/);
+  expect(answerFieldSource).toContain("answerFieldFlushes.add(flush)");
+  expect(answerFieldSource).toContain("answerFieldFlushes.delete(flush)");
+  // A hardware Return in the answer flushes its own editor before sending.
+  const submit = answerFieldSource.slice(answerFieldSource.indexOf("const submit = async"));
+  expect(submit.slice(0, submit.indexOf("};"))).toContain(
+    "await editorRef.current?.flushPendingInput();",
+  );
+});
+
+it("scrolls the held Send's note above the keyboard after the scroll to the questions", () => {
+  const held = card.slice(card.indexOf("{props.held ? ("));
+  expect(held.slice(0, held.indexOf(") : null}"))).toContain("<View ref={heldNote}>");
+  const effect = card.slice(card.indexOf("if (!props.held) return;"));
+  expect(effect.slice(0, effect.indexOf("}, [props.held]);"))).toContain(
+    "revealInFeed(heldNote.current, props.feed, barOverlap)",
+  );
+});
+
 it("puts the composer-backed field inside each question in the thread", () => {
   expect(card).not.toContain("AppTextInput");
   const questions = card.indexOf("props.questions.map(");
@@ -72,11 +140,17 @@ it("puts the composer-backed field inside each question in the thread", () => {
   expect(card).toContain("answerFields.current[question.id]?.cancelDictation()");
   // Every name the override imports from the overlay is one the overlay exports.
   for (const [names, source] of [
-    [["ComposerAnswerField", "ComposerAnswerFieldHandle", "AnswerFieldFeed"], answerFieldSource],
+    [
+      ["ComposerAnswerField", "ComposerAnswerFieldHandle", "AnswerFieldFeed", "revealInFeed"],
+      answerFieldSource,
+    ],
     [["answerOwnerKey"], answerHelpersSource],
   ] as const) {
     for (const name of names)
       expect(source).toMatch(new RegExp(`export (?:function|type) ${name}\\b`));
+  }
+  for (const name of ["HOLD_NOTE_REVEAL_DELAY_MS", "ANSWER_FIELD_SHRINK_DELAY_MS"]) {
+    expect(answerHelpersSource).toMatch(new RegExp(`export const ${name}\\b`));
   }
 });
 
@@ -98,6 +172,11 @@ it("feeds the card the thread's wording and key, and the field the composer's pr
     );
     expect(feedUse).toContain(`${name}={${value}}`);
   }
+  // The composer's own height, so a revealed field can clear the control row above it.
+  expect(cardUse.slice(0, cardUse.indexOf("onSend="))).toContain(
+    "composerHeight: contentInsetEndAdjustment,",
+  );
+  expect(screen).toContain("contentInsetEndAdjustment.set(event.nativeEvent.layout.height);");
   expect(answerFieldSource).toContain("predictionScope: props.ownerKey");
   expect(answerFieldSource).toContain("inlinePrediction(props.value, history)");
   expect(auditedSource("apps/mobile/src/native/T3ComposerEditor.ios.tsx")).toContain(
@@ -105,12 +184,13 @@ it("feeds the card the thread's wording and key, and the field the composer's pr
   );
 });
 
-it("trades the scroll-to-end button for the open-questions pill while questions are open", () => {
-  // Questions sit inside the agent's message now; while any are open, the pill that scrolls to
-  // them stands in for scroll-to-end, so the two never stack.
+it("keeps the scroll-to-end button while questions are open, under the open-questions pill", () => {
+  // A revealed answer stays clear of the button's row (feedEndCover), so the button no longer
+  // needs hiding while questions are open; the pill already sits above it.
   const screen = auditedSource("apps/mobile/src/features/threads/ThreadDetailScreen.tsx");
   const shown = screen.slice(screen.indexOf("const showScrollToEndButton ="));
-  expect(shown.slice(0, shown.indexOf(";"))).toContain("&& !isAtEnd && !openQuestions.length");
+  expect(shown.slice(0, shown.indexOf(";"))).toContain("&& !isAtEnd");
+  expect(shown.slice(0, shown.indexOf(";"))).not.toContain("openQuestions");
   expect(screen).toContain("showScrollToEnd={showScrollToEndButton}");
   expect(screen).toContain("<OpenQuestionsPill count={openQuestions.length}");
   expect(screen).not.toContain("<ThreadQuestionsCard");

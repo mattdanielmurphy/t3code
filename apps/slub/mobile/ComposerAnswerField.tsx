@@ -11,6 +11,7 @@ import {
 import { useComposerTextStyle } from "../components/ComposerSurface";
 import { useBarOverlap } from "../components/ui/useBarInset";
 import { useComposerTextRole } from "../features/settings/appearance/useScaledTextRole";
+import { FLOATING_WORKING_CONTROL_COVERAGE } from "../features/threads/floating-working-control";
 import {
   ComposerDictationCancelAction,
   ComposerDictationError,
@@ -24,10 +25,12 @@ import { resolveVoiceComposerPresentation } from "../features/voice-input/voiceI
 import { cn } from "../lib/cn";
 import type { ThreadFeedEntry } from "../lib/threadActivity";
 import {
+  ANSWER_FIELD_SHRINK_DELAY_MS,
   answerFieldHeight,
   answerFieldInset,
   answerRevealScroll,
   clampAnswer,
+  feedEndCover,
 } from "./answerField";
 import { inlinePrediction, predictionHistory, sentWord } from "./inlinePrediction";
 
@@ -43,7 +46,57 @@ export type AnswerFieldFeed = {
   readonly contentInsetEndAdjustment: SharedValue<number>;
   /** The part of the keyboard the composer's own bottom padding already covers. */
   readonly keyboardOffset: number;
+  /** The composer's own height, without the gap or control row above it. */
+  readonly composerHeight: SharedValue<number>;
 };
+
+/**
+ * Scrolls the feed by just enough to bring a view into the room between the header and what
+ * covers the feed's end (keyboard, composer and the floating control row).
+ */
+export function revealInFeed(
+  view: ViewInstance | null,
+  feed: AnswerFieldFeed | undefined,
+  barOverlap: number,
+): void {
+  const list = feed?.listRef.current;
+  if (!feed || !list || !view) return;
+  view.measureInWindow((_x, top, _width, height) => {
+    // A row the list has not laid out measures empty.
+    if (height <= 0) return;
+    const scrollView: ViewInstance | null = list.getNativeScrollRef();
+    scrollView?.measureInWindow((_listX, listTop, _listWidth, listHeight) => {
+      const covered = feedEndCover({
+        keyboard: Keyboard.isVisible() ? (Keyboard.metrics()?.height ?? 0) : 0,
+        keyboardOffset: feed.keyboardOffset,
+        feedInset: feed.contentInsetEndAdjustment.get(),
+        composer: feed.composerHeight.get(),
+        controlRow: FLOATING_WORKING_CONTROL_COVERAGE,
+      });
+      const scroll = answerRevealScroll(
+        { top, bottom: top + height },
+        { top: Math.max(listTop, barOverlap), bottom: listTop + listHeight - covered },
+      );
+      if (scroll === 0) return;
+      void list
+        .scrollToOffset({ offset: list.getState().scroll + scroll, animated: true })
+        .catch(() => {});
+    });
+  });
+}
+
+const answerFieldFlushes = new Set<() => Promise<void>>();
+// Moving to another answer shows the keyboard again before the old field hears of its blur, so
+// only the answer that took focus last may scroll the feed.
+let focusedAnswer: object | null = null;
+
+/**
+ * Lands every answer field's last native edit before a send reads the answers. Tapping Send makes
+ * iOS accept a pending autocorrection, and that edit can reach JS after Send has read the reply.
+ */
+export async function flushAnswerFields(): Promise<void> {
+  await Promise.all([...answerFieldFlushes].map((flush) => flush()));
+}
 
 /**
  * An answer field on the thread composer's native editor, so its typing arrives here too: inline
@@ -80,7 +133,9 @@ export function ComposerAnswerField(props: {
     end: props.value.length,
   }));
   const [contentHeight, setContentHeight] = useState(0);
+  const shrinkTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [focused, setFocused] = useState(false);
+  const self = useRef({});
   const boxRef = useRef<ViewInstance>(null);
   const boxHeight = useRef(0);
   const barOverlap = useBarOverlap();
@@ -109,38 +164,47 @@ export function ComposerAnswerField(props: {
   // The feed only follows the bottom on its own, so a field tapped higher up stays behind the
   // keyboard and a tall card's first field slides under the header.
   const reveal = () => {
-    const feed = latest.current.feed;
-    const list = feed?.listRef.current;
-    const box = boxRef.current;
-    if (!feed || !list || !box) return;
-    box.measureInWindow((_x, top, _width, height) => {
-      const scrollView: ViewInstance | null = list.getNativeScrollRef();
-      scrollView?.measureInWindow((_listX, listTop, _listWidth, listHeight) => {
-        const keyboard = Keyboard.isVisible() ? (Keyboard.metrics()?.height ?? 0) : 0;
-        const covered =
-          Math.max(0, keyboard - feed.keyboardOffset) + feed.contentInsetEndAdjustment.get();
-        const scroll = answerRevealScroll(
-          { top, bottom: top + height },
-          { top: Math.max(listTop, barOverlap), bottom: listTop + listHeight - covered },
-        );
-        if (scroll === 0) return;
-        void list
-          .scrollToOffset({ offset: list.getState().scroll + scroll, animated: true })
-          .catch(() => {});
-      });
-    });
+    if (focusedAnswer === self.current) {
+      revealInFeed(boxRef.current, latest.current.feed, barOverlap);
+    }
   };
   useEffect(() => {
     if (!focused) return;
-    const opened = Keyboard.addListener("keyboardDidShow", () => reveal());
-    // Moving between answers keeps the keyboard up, so no show event comes.
-    const frame = Keyboard.isVisible() ? requestAnimationFrame(() => reveal()) : null;
+    // A frame later, so the focus change that showed the keyboard has reached every field.
+    let frame = Keyboard.isVisible() ? requestAnimationFrame(() => reveal()) : null;
+    const opened = Keyboard.addListener("keyboardDidShow", () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => reveal());
+    });
     return () => {
       opened.remove();
       if (frame !== null) cancelAnimationFrame(frame);
     };
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- reveal reads the latest props and layout when it runs
   }, [focused]);
+  useEffect(() => {
+    const flush = async () => {
+      await editorRef.current?.flushPendingInput();
+    };
+    answerFieldFlushes.add(flush);
+    return () => {
+      answerFieldFlushes.delete(flush);
+      if (focusedAnswer === self.current) focusedAnswer = null;
+      if (shrinkTimer.current !== null) clearTimeout(shrinkTimer.current);
+    };
+  }, []);
+  const measureContent = (height: number) => {
+    if (shrinkTimer.current !== null) clearTimeout(shrinkTimer.current);
+    shrinkTimer.current = null;
+    if (height >= contentHeight || !focused) {
+      setContentHeight(height);
+      return;
+    }
+    shrinkTimer.current = setTimeout(() => {
+      shrinkTimer.current = null;
+      setContentHeight(height);
+    }, ANSWER_FIELD_SHRINK_DELAY_MS);
+  };
 
   const history = predictionHistory(props.predictionEntries ?? []);
   const inset = answerFieldInset(bodyText.lineHeight);
@@ -196,12 +260,14 @@ export function ComposerAnswerField(props: {
               if (!locked) change(text);
             }}
             onSelectionChange={setSelection}
-            onContentSizeChange={(size) => setContentHeight(size.height)}
+            onContentSizeChange={(size) => measureContent(size.height)}
             onFocus={() => {
+              focusedAnswer = self.current;
               setFocused(true);
               props.onFocusChange?.(true);
             }}
             onBlur={() => {
+              if (focusedAnswer === self.current) focusedAnswer = null;
               setFocused(false);
               props.onFocusChange?.(false);
             }}
