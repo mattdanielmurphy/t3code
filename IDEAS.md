@@ -1,5 +1,29 @@
 # Ideas
 
+## Check the first real install keeps one rollback copy (queued 2026-12-17)
+
+Left over from the Trash fix (commit 641575c10d): switch-over.sh now keeps the replaced app in `~/.slub/rollback` and deletes older copies, but only the test fixtures have run it. The pending update is the first real install. After it, check `~/.slub/rollback` holds exactly one app, `~/.slub/self-update/last-previous-app` points at it, and nothing new is in the Trash. Also check that the main checkout's next `bun run package` deletes its stale `release/1796998223337`.
+
+Honest take: low risk, a look-and-confirm. The fixture covers the same commands; the real difference is that /Applications and ~/.slub sit on one volume, so the move stays a rename.
+
+Size: small
+
+## Turn on Slub's built-in worktree cleanup (queued 2026-12-17, waiting on Matt)
+
+~/.slub/worktrees holds 112 worktrees, about 290 GB by du (APFS clones may overcount). 98 have a settled thread and are merged or pushed (about 221 GB). Slub's Settings → Storage already has worktree cleanup, which is off. Proposed rules: remove after a thread has been settled for 2 days, when its pull request is merged, or when the thread is deleted; keep any worktree with uncommitted changes. 5 settled branches have unpushed commits (28 GB: prebuild-self-updates, fast-mode-effort-picker, add-alpha-window-lane, preserve-delegated-results, icloud-device-pairing); push them first if they should go.
+
+Honest take: strong, and cheap because the feature exists with careful safety checks (unpushed commits and detached HEADs block removal; branches survive). It deletes for good, so Matt decides.
+
+Size: small
+
+## Older worktrees still trash build output until they rebase (queued 2026-12-17)
+
+Worktrees branched before 641575c10d still have the old build, package and mobile scripts, so builds there keep moving output to the Trash (seen 2026-12-17 20:46: `slub-mobile-*`). The updater cannot read the Trash under launchd, so it can't flag them.
+
+Honest take: fades on its own as threads rebase or their worktrees are cleaned up; the worktree cleanup above removes most of them. Not worth a migration.
+
+Size: small
+
 ## Answer field @ / $ menus: check dark mode and the real app (queued 2026-12-17, closed 2026-12-17)
 
 Closed: checked in a real built desktop app (hidden window, throwaway data, a real question card from one Codex Luna run). @ and $ menus, Escape, Enter-picks-not-sends, Shift+Tab, a sent answer, light and dark (system dark and the app's own dark setting), windows down to 360 px tall: all pass. The menu matches the main composer's menu colours exactly. Observation, not a bug here: in the black theme with the blue accent, the highlighted row is white at 4% opacity, which is faint; it is the main composer's own menu style, so any fix belongs there.
