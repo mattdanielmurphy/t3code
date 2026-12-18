@@ -1,4 +1,9 @@
-import { type DesignRound, type EnvironmentId, type ScopedThreadRef } from "@t3tools/contracts";
+import {
+  type DesignRound,
+  type EnvironmentId,
+  type ProjectId,
+  type ScopedThreadRef,
+} from "@t3tools/contracts";
 import {
   HTML_RENDER_COLUMN_WIDTH,
   htmlRenderFileName,
@@ -14,17 +19,18 @@ import {
   MessageSquareIcon,
   SquareDashedMousePointerIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { useLongLivedAssetUrl } from "~/assets/longLivedAssetUrls";
 import { observeResize } from "~/lib/observeResize";
 import { cn } from "~/lib/utils";
 import { HtmlRenderDocument } from "../files/BrowserDocumentFrame";
 import { Button } from "../ui/button";
-import { Textarea } from "../ui/textarea";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
+import { DesignCommentField } from "./DesignCommentField";
 import { HtmlRenderCanvas } from "./HtmlRenderCanvas";
 import { HtmlRenderDialog } from "./HtmlRenderDialog";
+import { focusThreadComposer, threadComposerForm } from "./threadComposerFocus";
 
 import {
   designRoundScope,
@@ -46,6 +52,9 @@ export function DesignRoundCard(props: {
   environmentId: EnvironmentId;
   threadRef?: ScopedThreadRef | undefined;
   canOperateThread?: boolean | undefined;
+  /** The thread's inline-reply key and project, so a comment gets the composer's extras. */
+  replyKey?: string | undefined;
+  projectId?: ProjectId | null | undefined;
 }) {
   const gt = useGT();
   const storageKey = designRoundStorageKey(
@@ -125,6 +134,8 @@ export function DesignRoundCard(props: {
                   picked={answer === label}
                   environmentId={props.environmentId}
                   threadRef={props.threadRef}
+                  replyKey={props.replyKey ?? null}
+                  projectId={props.projectId ?? null}
                   disabled={disabled}
                   onPick={() => pick(step, label)}
                   onComment={(text) =>
@@ -192,6 +203,8 @@ function DesignOption(props: {
   environmentId: EnvironmentId;
   threadRef?: ScopedThreadRef | undefined;
   disabled: boolean;
+  replyKey: string | null;
+  projectId: ProjectId | null;
   onPick: () => void;
   onComment: (text: string) => void;
   onHate: () => void;
@@ -208,7 +221,9 @@ function DesignOption(props: {
   });
   const [expanded, setExpanded] = useState(false);
   const [commenting, setCommenting] = useState(false);
-  const [comment, setComment] = useState("");
+  const rootRef = useRef<HTMLDivElement>(null);
+  // A comment closed without saving is still there when the field opens again.
+  const [draft, setDraft] = useState("");
   const [markup, setMarkup] = useState(false);
   const [box, setBox] = useState<Box | null>(null);
   const [start, setStart] = useState<{ x: number; y: number } | null>(null);
@@ -222,12 +237,22 @@ function DesignOption(props: {
       if (entry) setWidth(entry.contentRect.width);
     });
   };
-  const sendComment = () => {
-    const text = `${comment}${box ? `\nBox (fractions of the option): ${JSON.stringify(box)}` : ""}`;
-    props.onComment(text);
-    setComment("");
+  const saveComment = (typed: string, options?: { send?: boolean }) => {
+    const comment = typed.trim();
+    if (props.disabled || !comment) return;
+    props.onComment(
+      `${comment}${box ? `\nBox (fractions of the option): ${JSON.stringify(box)}` : ""}`,
+    );
+    setDraft("");
     setCommenting(false);
     setBox(null);
+    // The comment waits with the round's answers, so the caret goes to the message box that sends
+    // them (⌘/Ctrl+Enter sends right away). Next frame: the composer can be folded while this is open.
+    const from = rootRef.current;
+    requestAnimationFrame(() => {
+      if (options?.send) threadComposerForm(from)?.requestSubmit();
+      else focusThreadComposer(from);
+    });
   };
   const tools = [
     [gt("Comment"), MessageSquareIcon, () => setCommenting(true)],
@@ -248,7 +273,7 @@ function DesignOption(props: {
     />
   ) : null;
   return (
-    <div className={cn("group/option min-w-0 space-y-1", props.className)}>
+    <div ref={rootRef} className={cn("group/option min-w-0 space-y-1", props.className)}>
       <p className="text-xs font-medium">
         {props.label} · {option.title}
       </p>
@@ -368,27 +393,20 @@ function DesignOption(props: {
       </div>
       {commenting ? (
         <div className="space-y-1">
-          <Textarea
-            aria-label={gt("Comment on {option}", { option: props.label })}
-            value={comment}
-            onChange={(event) => setComment(event.target.value)}
-            autoFocus
+          <DesignCommentField
+            label={gt("Comment on {option}", { option: props.label })}
+            initial={draft}
+            onDraftChange={setDraft}
+            replyKey={props.replyKey}
+            environmentId={props.environmentId}
+            projectId={props.projectId}
+            disabled={props.disabled}
+            onSave={saveComment}
+            onCancel={() => {
+              setCommenting(false);
+              setBox(null);
+            }}
           />
-          <div className="flex gap-1">
-            <Button size="xs" disabled={props.disabled || !comment.trim()} onClick={sendComment}>
-              <T>Add comment</T>
-            </Button>
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={() => {
-                setCommenting(false);
-                setBox(null);
-              }}
-            >
-              <T>Cancel</T>
-            </Button>
-          </div>
         </div>
       ) : null}
       {expanded && asset._tag === "Success" ? (

@@ -406,6 +406,8 @@ export function HtmlRenderTimelineRow({
           environmentId={ctx.activeThreadEnvironmentId}
           threadRef={ctx.threadRef ?? undefined}
           canOperateThread={ctx.canOperateThread}
+          replyKey={ctx.inlineReplyKey}
+          projectId={ctx.inlineQuestionProjectId}
         />
       </div>
     );

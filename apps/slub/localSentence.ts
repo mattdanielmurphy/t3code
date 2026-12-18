@@ -5,6 +5,9 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 import * as NodeReadline from "node:readline";
 
+import { spellingMemory } from "./spellingMemory";
+import { techWords } from "./techWords";
+
 type Request = { text: string; resolve: (suffix: string) => void };
 
 // One generation in flight, at most one waiting. We never queue a backlog
@@ -25,13 +28,34 @@ export function localSentence(app: string, home = NodeOS.homedir()) {
     [helper, NodePath.join(model, "model.safetensors")],
   );
   const spelling = lineWorker(home, NodePath.join(app, "ComposerSpelling"), [], []);
+  // What this profile has taught Slub. A test or source launch has its own home, so it never reads
+  // the installed app's words, and only the installed app's own profile may teach the Mac: the
+  // Mac's dictionary belongs to the person, not to a profile.
+  const memory = spellingMemory(NodePath.join(profile, "spelling.json"), techWords);
+  const teachesMac = profile === NodePath.join(home, ".slub");
+  const known = (word: unknown): word is string =>
+    typeof word === "string" && /^[a-z]{3,24}$/.test(word);
   return {
     complete: inference.complete,
     correct(word: unknown) {
-      return typeof word === "string" && /^(?:[a-z]{3,24})?$/.test(word)
-        ? spelling.complete(word)
-        : Promise.resolve("");
+      if (word === "") return spelling.complete(word);
+      // A word the person put back, a learned word or a tech word is never changed.
+      return known(word) && !memory.leaves(word) ? spelling.complete(word) : Promise.resolve("");
     },
+    /**
+     * `putBack`: the person restored a word Slub had changed. `used`: they finished typing a word.
+     * `undo`: they took back a teaching. The answer says what the Mac's dictionary must do, if
+     * anything; the caller owns that dictionary.
+     */
+    remember(action: unknown, word: unknown): { learn?: string; unlearn?: string } {
+      if (!known(word)) return {};
+      if (action === "putBack") memory.putBack(word);
+      else if (action === "used" && memory.used(word)) return teachesMac ? { learn: word } : {};
+      else if (action === "undo" && memory.decline(word))
+        return teachesMac ? { unlearn: word } : {};
+      return {};
+    },
+    teachesMac,
     stop() {
       spelling.stop();
       inference.stop();

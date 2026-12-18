@@ -90,6 +90,21 @@ it("keeps picks and notes on the card and points to the composer", async () => {
     .element(screen.getByRole("button", { name: /^Send (answers|changes)$/ }))
     .not.toBeInTheDocument();
   expect(pendingText(design)).toContain("Color · Color: Comment on Y · Second: Use a warmer color");
+
+  // Enter saves a comment too; an empty one stays open, and Escape keeps the words for next time.
+  await userEvent.click(screen.getByRole("button", { name: "Comment · X", exact: true }).last());
+  const field = screen.getByRole("textbox", { name: "Comment on X" });
+  await expect.element(field).toHaveFocus();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(field).toBeVisible();
+  await userEvent.keyboard("Too plain{Escape}");
+  await expect.element(field).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Comment · X", exact: true }).last());
+  await expect.element(field).toHaveValue("Too plain");
+  await userEvent.keyboard(" for me{Shift>}{Enter}{/Shift}really  {Enter}");
+  await expect.element(field).not.toBeInTheDocument();
+  await expect.element(screen.getByText("2 notes go with your answers")).toBeVisible();
+  expect(pendingText(design)).toContain("Comment on X · First: Too plain for me\nreally\n");
 });
 
 it("keeps the mockup and its comment box aligned through expansion, zoom and fit", async () => {

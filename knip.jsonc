@@ -133,7 +133,10 @@
         // The shared comment text area: imported only by override edits and a replacement.
         "TextArea.tsx",
         "ParagraphCommentEditor.tsx",
+        "StudioCommentEditor.tsx",
         "composerTextRules.ts",
+        // Run by hand to rebuild techWords.ts (needs the network and swiftc); nothing imports it.
+        "scripts/techWords.ts",
       ],
       "ignoreDependencies": ["@tiptap/core", "@tiptap/pm", "@tiptap/react"],
     },

@@ -10,17 +10,18 @@ Source request: Matt's Slub Code feedback on 2026-12-18 (two Comment buttons, di
 
 ## Migrated (verified 2026-12-18)
 
-| Field | Where | Status |
-|---|---|---|
-| Question answers | `ComposerAnswerField` → `SlubTextArea` | Done (alias kept for the question card overrides) |
-| Selection comment | `CitationComposer.tsx` | Done: shared field, comment frame, now gets prose fixes and pairs (was literal) |
-| Paragraph comment | `InlineReplies.tsx` → `InlineCommentField` (Slub replaces it with `ParagraphCommentEditor.tsx`) | Done: same editor and frame as selection comments |
-| Main composer | `ComposerPromptEditorTiptap` | Gets smart symbols and revert; its own `/` menu is unchanged (it runs real commands) |
+| Field                        | Where                                                                                           | Status                                                                                                                                              |
+| ---------------------------- | ----------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Question answers             | `ComposerAnswerField` → `SlubTextArea`                                                          | Done (alias kept for the question card overrides)                                                                                                   |
+| Selection comment            | `CitationComposer.tsx`                                                                          | Done: shared field, comment frame, now gets prose fixes and pairs (was literal)                                                                     |
+| Paragraph comment            | `InlineReplies.tsx` → `InlineCommentField` (Slub replaces it with `ParagraphCommentEditor.tsx`) | Done: same editor and frame as selection comments                                                                                                   |
+| Design Studio option comment | `DesignRoundCard.tsx` → `DesignCommentField` (Slub replaces it with `StudioCommentEditor.tsx`)  | Done: same editor and frame. Enter saves and moves the caret to the thread's message box (`threadComposerFocus.ts`); Cmd/Ctrl+Enter saves and sends |
+| Main composer                | `ComposerPromptEditorTiptap`                                                                    | Gets smart symbols and revert; its own `/` menu is unchanged (it runs real commands)                                                                |
 
 ## Still to migrate (not done; don't call the migration complete)
 
 1. **Slub's own multiline fields** (same app, easiest): `SelectionSendTarget.tsx` (side agent instructions), `SettlementLines.tsx`, `ConversationHelp.tsx`, `SlubFeedback.tsx`. Swap the `<Textarea>` for `SlubTextArea` with `enter="submit"` or `"send-setting"` as each needs.
-2. **Design Studio comment** `web/src/components/chat/DesignRoundCard.tsx:371`: a comment like the two above; use `SlubCommentField` through a swappable module, as `InlineCommentField` does.
+2. ~~Design Studio comment~~ Done 2026-12-18 (see the table). `tests/plainTextAreas.test.ts` now fails when a new plain `<textarea>` appears in web or Slub code; the fields in items 1 and 3 are listed there as not migrated yet, item 4's as plain on purpose. Take a file off its list when you migrate it.
 3. **Writing fields in upstream web**: `IssueCommentComposer.tsx`, `PullRequestMarkdownTextarea.tsx`, `GitActionsControl.tsx` (commit message), `ScheduledTasksSettings.tsx` (task prompt), `ThreadTitleInstructionsSettings.tsx`, `BranchNamingSettings.tsx`, `SourceControlWritingSettings.tsx` (3 prompts), `ProviderSettingsForm.tsx` (2). Prose fields: `SlubTextArea`. Commit messages and prompts that hold code: `defaultMode="plain"`.
 4. **Leave as plain textareas** (data, not writing): `ThemeCssEditor.tsx`, `ThemeImportDialog.tsx`, `projectScriptEditor.tsx`, `AuthorizedClientsSettings.tsx`, `VoiceSettingsPanel.tsx` (vocabulary lists), `ServerBrowserSurface.tsx`, `GuestPage.tsx`. At most `bindTextArea(textarea, { mode: () => "code" })` for wrapping.
 5. **iPhone**: the native composer editor (`apps/mobile/modules/t3-composer-editor`) has pairs, prose fixes and italics but not the HUD Kit symbols or `/` basics. Port `smartSymbolEdit` into `ComposerPairs.swift` (or stage it like `composerProse.ts`), using the same table.

@@ -415,3 +415,175 @@ it("keeps the same sentence as a fast typist crosses the space after 'I want to'
   await userEvent.keyboard("{Alt>}{Tab}{/Alt}");
   expect(editor.element().textContent).toBe(typed + suffix!.slice(4));
 });
+
+// Spelling memory. Each test uses its own made-up words: put-backs last for the whole session.
+function spellingHelper(
+  fixes: Record<string, string>,
+  learnsOn?: (word: string, uses: number) => boolean,
+) {
+  const uses = new Map<string, number>();
+  const remember = vi.fn(async (action: string, word: string) => {
+    if (action !== "used") return false;
+    uses.set(word, (uses.get(word) ?? 0) + 1);
+    return learnsOn?.(word, uses.get(word)!) ?? false;
+  });
+  const correct = vi.fn(async (word: string) => fixes[word] ?? "");
+  vi.stubGlobal("slubSentence", { complete: async () => "", correct, remember });
+  const calls = (action: string) =>
+    remember.mock.calls.filter(([name]) => name === action).map(([, word]) => word);
+  return { remember, calls };
+}
+const text = () => editor.element().textContent;
+
+it("remembers a word put back with Backspace, and counts its later uses", async () => {
+  const helper = spellingHelper({ wurdone: "wordone" });
+  try {
+    const { app, environment } = await openIdleThread("spelling-backspace");
+    await using _app = app;
+    using _environment = environment;
+    await userEvent.click(editor);
+    await userEvent.keyboard("An wurdone ");
+    await expect.poll(text).toBe("An wordone ");
+    expect(helper.calls("putBack")).toEqual([]);
+    await userEvent.keyboard("{Backspace}");
+    expect(text()).toBe("An wurdone");
+    expect(helper.calls("putBack")).toEqual(["wurdone"]);
+    // Typed again, it stands. The put back was its first use; each later finished word is one more
+    // ("wurdone." then a space is one use, and the space after the put-back word is none).
+    await userEvent.keyboard(" wurdone. wurdone ");
+    expect(text()).toBe("An wurdone wurdone. wurdone ");
+    await expect
+      .poll(() => helper.calls("used").filter((word) => word === "wurdone"))
+      .toHaveLength(2);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    expect(helper.calls("used").filter((word) => word === "wurdone")).toHaveLength(2);
+    expect(helper.calls("putBack")).toEqual(["wurdone"]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("remembers a word put back with Undo", async () => {
+  const helper = spellingHelper({ wurdtwo: "wordtwo" });
+  try {
+    const { app, environment } = await openIdleThread("spelling-undo");
+    await using _app = app;
+    using _environment = environment;
+    await userEvent.click(editor);
+    await userEvent.keyboard("An wurdtwo ");
+    await expect.poll(text).toBe("An wordtwo ");
+    await userEvent.keyboard("{Meta>}z{/Meta}");
+    expect(text()).toBe("An wurdtwo");
+    // Still at the end of the word: the put back is settled once the caret moves on.
+    expect(helper.calls("putBack")).toEqual([]);
+    await userEvent.keyboard(" is fine wurdtwo ");
+    expect(text()).toBe("An wurdtwo is fine wurdtwo ");
+    expect(helper.calls("putBack")).toEqual(["wurdtwo"]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("remembers a word changed back by hand, in place", async () => {
+  const helper = spellingHelper({ wurdthree: "wordthree" });
+  try {
+    const { app, environment } = await openIdleThread("spelling-by-hand");
+    await using _app = app;
+    using _environment = environment;
+    await userEvent.click(editor);
+    await userEvent.keyboard("An wurdthree and more ");
+    await expect.poll(text).toBe("An wordthree and more ");
+    // Back into the word: replace the changed letter, then carry on at the end.
+    await userEvent.keyboard("{ArrowLeft>17/}{Backspace}u");
+    expect(text()).toBe("An wurdthree and more ");
+    // The caret is still inside the word, so nothing is settled yet.
+    expect(helper.calls("putBack")).toEqual([]);
+    await userEvent.keyboard("{End}");
+    expect(helper.calls("putBack")).toEqual(["wurdthree"]);
+    await userEvent.keyboard("wurdthree ");
+    expect(text()).toBe("An wurdthree and more wurdthree ");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("remembers a word deleted and typed again where it was changed", async () => {
+  const helper = spellingHelper({ wurdfour: "wordfour" });
+  try {
+    const { app, environment } = await openIdleThread("spelling-retyped");
+    await using _app = app;
+    using _environment = environment;
+    await userEvent.click(editor);
+    await userEvent.keyboard("An wurdfour x");
+    await expect.poll(text).toBe("An wordfour x");
+    // Ordinary Backspaces (the fix is no longer the last thing typed), then the word again.
+    await userEvent.keyboard("{Backspace>10/}");
+    expect(text()).toBe("An ");
+    await userEvent.keyboard("wurdfour ");
+    expect(text()).toBe("An wurdfour ");
+    expect(helper.calls("putBack")).toEqual(["wurdfour"]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("learns nothing from a typo that is simply fixed again", async () => {
+  const helper = spellingHelper({ wurdfive: "wordfive" });
+  try {
+    const { app, environment } = await openIdleThread("spelling-typo");
+    await using _app = app;
+    using _environment = environment;
+    await userEvent.click(editor);
+    await userEvent.keyboard("An wurdfive and wurdfive again ");
+    await expect.poll(text).toBe("An wordfive and wordfive again ");
+    // Deleting a fixed word and writing something else there is not a put back either.
+    await userEvent.keyboard("{Backspace>15/}other words ");
+    expect(text()).toBe("An wordfive and other words ");
+    expect(helper.calls("putBack")).toEqual([]);
+    expect(helper.calls("used")).not.toContain("wurdfive");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("says so when the third use teaches the Mac a word, with a way back", async () => {
+  const helper = spellingHelper(
+    { wurdsix: "wordsix" },
+    (word, uses) => word === "wurdsix" && uses === 2,
+  );
+  try {
+    const { app, environment } = await openIdleThread("spelling-learned");
+    await using _app = app;
+    using _environment = environment;
+    await userEvent.click(editor);
+    await userEvent.keyboard("An wurdsix ");
+    await expect.poll(text).toBe("An wordsix ");
+    await userEvent.keyboard("{Backspace} wurdsix ");
+    await expect.element(page.getByText("Learned “wurdsix”")).not.toBeInTheDocument();
+    await userEvent.keyboard("wurdsix ");
+    await expect.element(page.getByText("Learned “wurdsix”")).toBeVisible();
+    await userEvent.click(page.getByRole("button", { name: "Undo", exact: true }));
+    await expect.poll(() => helper.calls("undo")).toEqual(["wurdsix"]);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("keeps the Mac's capitals for a same-letter fix, and lowercase once that is put back", async () => {
+  const helper = spellingHelper({ macos: "macOS", github: "GitHub" });
+  try {
+    const { app, environment } = await openIdleThread("spelling-capitals");
+    await using _app = app;
+    using _environment = environment;
+    await userEvent.click(editor);
+    await userEvent.keyboard("macos runs it. github ");
+    await expect.poll(text).toBe("macOS runs it. GitHub ");
+    await userEvent.keyboard("{Backspace}");
+    expect(text()).toBe("macOS runs it. github");
+    expect(helper.calls("putBack")).toEqual(["github"]);
+    await userEvent.keyboard(" and github on macos ");
+    expect(text()).toBe("macOS runs it. github and github on macOS ");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});

@@ -90,13 +90,26 @@ export function proseWord(line: string) {
   return word;
 }
 
+// Literal words are still looked up: the Mac may know their capitals (ios is iOS, iphone iPhone).
+// `spellingFix` then refuses anything but a change of case for them.
 export function spellingWord(line: string) {
   const word = proseWord(line);
   if (!word || !/^[A-Za-z][a-z]{2,23}$/.test(word)) return null;
   const lower = word.toLowerCase();
-  if (literalWords.has(lower) || contractions.has(lower) || lower === "lets") return null;
+  if (contractions.has(lower) || lower === "lets") return null;
   if (word !== lower && !sentenceStart(line.slice(0, -word.length))) return null;
   return lower;
+}
+
+/**
+ * What the spelling helper may change `lower` to. Different letters must come back all lowercase,
+ * and never for a literal word. Capitals are kept only when the letters are the same (macos to
+ * macOS, github to GitHub), so a name keeps the Mac's own casing.
+ */
+export function spellingFix(lower: string, spelling: string | undefined) {
+  if (!spelling || spelling === lower) return undefined;
+  if (spelling.toLowerCase() === lower) return /^[A-Za-z]+$/.test(spelling) ? spelling : undefined;
+  return /^[a-z]+$/.test(spelling) && !literalWords.has(lower) ? spelling : undefined;
 }
 
 export function sentenceStart(prefix: string) {
@@ -127,13 +140,17 @@ export function proseEdit(line: string, spelling?: string, typedLength?: number)
   const lead = candidate.length + word.length <= (typedLength ?? 0) ? candidate : "";
   const start = sentenceStart(line.slice(0, -word.length - lead.length));
   if (lower === "lets" && !start && !emphasis) return null;
-  let text = contractions.get(lower) ?? name ?? (emphasis ? lower : spelling || word);
+  const fix = emphasis || contractions.has(lower) ? undefined : spellingFix(lower, spelling);
+  // The Mac's capitals for the same letters stand as they are, like a name's.
+  const cased = fix !== undefined && fix !== fix.toLowerCase();
+  let text = contractions.get(lower) ?? name ?? (emphasis ? lower : fix || word);
   if (lead) text = lead.toLowerCase() + text;
   // A name keeps its own casing (iPhone stays iPhone at the start of a sentence).
   if (
-    (start && (lead || !name)) ||
-    (!emphasis && /^[A-Z]/.test(word)) ||
-    /^i(?:['’](?:m|d|ve|ll))?$/i.test(text)
+    !cased &&
+    ((start && (lead || !name)) ||
+      (!emphasis && /^[A-Z]/.test(word)) ||
+      /^i(?:['’](?:m|d|ve|ll))?$/i.test(text))
   ) {
     text = text[0]!.toUpperCase() + text.slice(1);
   }

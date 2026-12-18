@@ -1,5 +1,5 @@
 import { expect, it } from "vite-plus/test";
-import { insideCode, proseEdit, spellingWord } from "../composerProse";
+import { insideCode, proseEdit, spellingFix, spellingWord } from "../composerProse";
 
 it("uses sentence case and missing apostrophes for ordinary prose", () => {
   for (const [line, expected] of [
@@ -56,9 +56,36 @@ it("emphasizes names typed in capitals with their own casing", () => {
   expect(typed("IPHONE")?.text).toBe("iPhone");
   expect(typed("Use OR AN IPHONE")?.text).toBe("or an iPhone");
   expect(typed("AN IPHONE")?.text).toBe("An iPhone");
-  // Mixed or lower case names are left alone; spelling never touches them.
+  // Mixed or lower case names are left alone; spelling never changes their letters.
   expect(proseEdit("Ask Opus")).toBeNull();
-  expect(spellingWord("Ask opus")).toBeNull();
+  expect(spellingWord("Ask opus")).toBe("opus");
+  expect(spellingFix("opus", "opes")).toBeUndefined();
+  expect(proseEdit("Ask opus", "opes")).toBeNull();
+});
+
+it("keeps the Mac's capitals when a fix only changes case", () => {
+  // macos is macOS, github GitHub, ios iOS: the same letters, so the Mac's casing stands.
+  expect(proseEdit("on macos", "macOS")).toEqual({ length: 5, text: "macOS", emphasis: false });
+  expect(proseEdit("push to github", "GitHub")?.text).toBe("GitHub");
+  // Also at the start of a sentence, and when the word was typed with a capital there.
+  expect(proseEdit("macos", "macOS")?.text).toBe("macOS");
+  expect(proseEdit("Done. macos", "macOS")?.text).toBe("macOS");
+  expect(proseEdit("Macos", "macOS")?.text).toBe("macOS");
+  expect(proseEdit("Iphone", "iPhone")?.text).toBe("iPhone");
+  // Literal words take a change of case and nothing else.
+  expect(spellingWord("on ios")).toBe("ios");
+  expect(proseEdit("on ios", "iOS")?.text).toBe("iOS");
+  expect(proseEdit("the aws", "was")).toBeNull();
+  expect(proseEdit("He said fucking", "ducking")).toBeNull();
+  // Capitals with different letters are never a fix, nor is anything but letters.
+  expect(spellingFix("jhon", "John")).toBeUndefined();
+  expect(proseEdit("ask jhon", "John")).toBeNull();
+  expect(spellingFix("wifi", "Wi-Fi")).toBeUndefined();
+  expect(spellingFix("webhook", "web hook")).toBeUndefined();
+  // An ordinary fix is unchanged: lowercase, capitalised at the start of a sentence.
+  expect(spellingFix("absoltute", "absolute")).toBe("absolute");
+  expect(proseEdit("An absoltute", "absolute")?.text).toBe("absolute");
+  expect(proseEdit("Absoltute", "absolute")?.text).toBe("Absolute");
 });
 
 it("limits spelling to ordinary typed words", () => {
@@ -70,7 +97,6 @@ it("limits spelling to ordinary typed words", () => {
     "An `absoltute",
     "Try FooBar",
     "API",
-    "He said fucking",
     "use foo_bar",
     "Test Slub",
   ]) {

@@ -6,11 +6,11 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 79 features covering 316 upstream overrides.
+Pinned to T3 v0.1.13: 80 features covering 317 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
-Typing an opening quote, backtick or bracket in a message puts the cursor between the pair. Typing its closing mark moves past it. Backspace removes an empty pair. Inside backticks, quotes and brackets are literal. Typed prose gets sentence capitals, missing apostrophes and italics for recognized all-caps words. Mac and iPhone use system spelling corrections. Backspace restores the word and remembers the rejection for the session.
+Typing an opening quote, backtick or bracket in a message puts the cursor between the pair. Typing its closing mark moves past it. Backspace removes an empty pair. Inside backticks, quotes and brackets are literal. Typed prose gets sentence capitals, missing apostrophes and italics for recognized all-caps words. Mac and iPhone use system spelling corrections. Backspace restores the word; on the Mac that is remembered for good (see Spelling that learns your words), on iPhone for the session.
 
 - **ID:** `composer-pairs`
 - **Overlaps upstream:** Desktop, web and iOS composers
@@ -21,6 +21,19 @@ Typing an opening quote, backtick or bracket in a message puts the cursor betwee
   - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 4 exact edits. Compile Slub presentation and layout in the native composer test harness.
 - **Also touches:** `apps/slub/mobile/ComposerPairs.swift`, `apps/slub/tests/composerFormatting.swift.fixture`, `apps/slub/tests/composerPairs.browser.slub.tsx` (outside overrides.json)
 - **Keywords the audit matches:** brackets, quotes, backticks, auto-pairing
+
+## Spelling that learns your words
+
+On the Mac, a word you put back after Slub changed it is never changed again, in any thread, after one put back: Backspace right after the change, Undo, editing the word back where it stands, or deleting it and typing it again in the same spot. Typing the same slip somewhere else is not a put back, so a typo that gets fixed every time teaches nothing. About 2,900 software and web words the Mac's dictionary does not know (textarea, worktree, changelog, webhook) are never changed in the first place. The Mac's own capitals are kept when a fix only changes letter case (macos becomes macOS, github GitHub, ios iOS). The third time you use a word Slub leaves alone, Slub adds it to the Mac's own dictionary, so the red underline goes away there and in every other Mac app, and a small note says so with Undo. Undo takes the word out of the Mac's dictionary and never teaches it again; Slub still leaves it alone. The memory is one file per profile (spelling.json); only the installed app's profile writes to the Mac's dictionary, so test and development profiles never do.
+
+- **ID:** `spelling-memory`
+- **Overlaps upstream:** Mac composer and every shared text area
+- **Slub files:** `spellingMemory.ts`, `techWords.ts`, `scripts/techWords.ts`, `scripts/spellProbe.swift`
+- **Upstream overrides:**
+  - `apps/desktop/src/main.ts`: 3 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).
+  - `apps/desktop/src/preload.ts`: 4 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).
+- **Also touches:** `apps/slub/InlinePredictionExtension.ts`, `apps/slub/localSentence.ts`, `apps/slub/composerProse.ts`, `apps/slub/assets/ComposerSpelling.swift`, `apps/slub/TECH-WORDS-LICENSE.md`, `apps/slub/tests/spellingMemory.test.ts`, `apps/slub/tests/inlinePrediction.browser.slub.tsx` (outside overrides.json)
+- **Keywords the audit matches:** spelling, autocorrect, dictionary, learned words, red underline, textarea, macOS, capitals, tech words
 
 ## Delegated task check-ins and deadlines
 
@@ -64,6 +77,8 @@ Typing offers sentence continuations from recent human prompts in the open threa
   - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 44 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
   - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 4 exact edits. Compile Slub presentation and layout in the native composer test harness.
 - **Also touches:** `apps/slub/PREDICTION-LICENSE.md`, `apps/slub/mobile/ComposerPrediction.swift`, `apps/slub/tests/composerPrediction.swift.fixture` (outside overrides.json)
+- **Upstream code it imports:**
+  - `apps/web/src/components/ui/toast.tsx`: `toastManager`
 - **Keywords the audit matches:** inline completion, predictive text, ghost text, autocomplete
 
 ## Inline formatting in the iOS composer
@@ -1976,17 +1991,19 @@ Connector results, Copy thread and copied thread chips hand out https://open.slu
 
 ## One shared text area for everything you write
 
-Question answers, selection comments and paragraph comments use one Slub text area built on the thread composer's editor, so they type the same way: predictions, spelling and all-caps emphasis, quote and bracket pairs, wrapping a selection, dictation, growing with the text. HUD Kit's text area rules (hud-kit web/textarea, copied into hudkit/) add smart symbols (-> becomes →, <- ←, => ⇒, >= ≥, != ≠, a spaced -- an em dash) in every composer field; Backspace or Undo right after brings back what was typed, and code spans, fences, links, paths and command lines stay literal. Every field's / menu offers local commands that edit the field and send nothing (/code, /quote, /todo, /date, /time, /plain to type literally, /prose to switch back); the answer field keeps the provider's commands after them. Both Comment entry points open the same editor: Enter saves, Cmd/Ctrl+Enter saves and sends, Shift+Enter adds a line, Escape cancels. Only one Comment shows at a time: the paragraph toolbar steps aside while text is selected, and both toolbars share an opaque, non-glass look.
+Question answers, selection comments, paragraph comments and Design Studio comments use one Slub text area built on the thread composer's editor, so they type the same way: predictions, spelling and all-caps emphasis, quote and bracket pairs, wrapping a selection, dictation, growing with the text. HUD Kit's text area rules (hud-kit web/textarea, copied into hudkit/) add smart symbols (-> becomes →, <- ←, => ⇒, >= ≥, != ≠, a spaced -- an em dash) in every composer field; Backspace or Undo right after brings back what was typed, and code spans, fences, links, paths and command lines stay literal. Every field's / menu offers local commands that edit the field and send nothing (/code, /quote, /todo, /date, /time, /plain to type literally, /prose to switch back); the answer field keeps the provider's commands after them. Both Comment entry points open the same editor: Enter saves, Cmd/Ctrl+Enter saves and sends, Shift+Enter adds a line, Escape cancels. A Design Studio option's Comment opens it too: Enter saves the comment with the round's answers and moves the caret to the thread's message box, an empty Enter saves nothing, and Escape keeps what was typed for next time. Only one Comment shows at a time: the paragraph toolbar steps aside while text is selected, and both toolbars share an opaque, non-glass look.
 
 - **ID:** `shared-text-area`
-- **Overlaps upstream:** Answer fields, selection and paragraph comments, composer typing rules
-- **Slub files:** `TextArea.tsx`, `composerTextRules.ts`, `ParagraphCommentEditor.tsx`
+- **Overlaps upstream:** Answer fields, selection, paragraph and Design Studio comments, composer typing rules
+- **Slub files:** `TextArea.tsx`, `composerTextRules.ts`, `ParagraphCommentEditor.tsx`, `StudioCommentEditor.tsx`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/InlineCommentField.tsx`: replaced by `ParagraphCommentEditor.tsx`. Paragraph comments use the same shared Slub comment editor as selection comments..
+  - `apps/web/src/components/chat/DesignCommentField.tsx`: replaced by `StudioCommentEditor.tsx`. Design Studio comments use the same shared Slub comment editor as selection and paragraph comments..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/components/chat/AssistantSelectionToolbar.tsx`: 29 exact edits. Selection toolbar destinations reuse side chats and project sending; the toolbar matches the paragraph toolbar (opaque popover, same Comment icon), no glass.
 - **Also touches:** `apps/slub/hudkit/hudTextArea.ts`, `apps/web/src/components/chat/InlineReplies.tsx`, `apps/web/src/components/chat/actionToolbar.ts`, `apps/slub/tests/sharedTextArea.browser.slub.tsx`, `apps/slub/tests/composerTextRules.browser.slub.tsx` (outside overrides.json)
 - **Upstream code it imports:**
+  - `apps/web/src/components/chat/DesignCommentField.tsx`: `DesignCommentFieldProps`
   - `apps/web/src/components/chat/InlineCommentField.tsx`: `InlineCommentFieldProps`
   - `apps/web/src/components/chat/inlineReplyStore.ts`: `useInlineFieldExtras`
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: `ComposerPromptEditorTiptap`, `ComposerPromptEditorHandle`
@@ -2001,7 +2018,7 @@ Question answers, selection comments and paragraph comments use one Slub text ar
   - `apps/web/src/speech/useTextFieldSpeech.tsx`: `TextFieldSpeechControls`
   - `apps/web/src/state/server.ts`: `primaryServerKeybindingsAtom`
   - `packages/contracts/src/index.ts`: `EnvironmentId`, `ProjectId`
-- **Keywords the audit matches:** text area, comment, smart symbols, slash commands, plain mode
+- **Keywords the audit matches:** text area, comment, design studio comment, smart symbols, slash commands, plain mode
 
 ## Tooling (not features)
 

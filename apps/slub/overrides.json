@@ -6215,7 +6215,7 @@
         },
         {
           "before": "@source \"../../slub/CitationComposer.tsx\";",
-          "after": "@source \"../../slub/CitationComposer.tsx\";\n@source \"../../slub/ComposerAnswerField.tsx\";\n@source \"../../slub/TextArea.tsx\";\n@source \"../../slub/ParagraphCommentEditor.tsx\";\n@source \"../../slub/ComposerAnswerMenu.tsx\";"
+          "after": "@source \"../../slub/CitationComposer.tsx\";\n@source \"../../slub/ComposerAnswerField.tsx\";\n@source \"../../slub/TextArea.tsx\";\n@source \"../../slub/ParagraphCommentEditor.tsx\";\n@source \"../../slub/StudioCommentEditor.tsx\";\n@source \"../../slub/ComposerAnswerMenu.tsx\";"
         },
         {
           "before": "px-0.5 sticky top-0 z-10 bg-sidebar\");",
@@ -6643,7 +6643,7 @@
         },
         {
           "before": "import * as Electron from \"electron\";",
-          "after": "import * as Electron from \"electron\";\nimport { localSentence } from \"../../slub/localSentence\";\nconst sentences = localSentence(Electron.app.getAppPath());\nElectron.app.once(\"will-quit\", sentences.stop);\nElectron.ipcMain.handle(\"slub:sentence\", (event, text: unknown, spelling?: boolean) => {\n  const frame = event.senderFrame;\n  if (!frame || event.sender.mainFrame !== frame || !/^t3code:\\/\\/(?:app|alpha)\\//.test(frame.url)) return \"\";\n  return spelling ? sentences.correct(text) : sentences.complete(text);\n});"
+          "after": "import * as Electron from \"electron\";\nimport { localSentence } from \"../../slub/localSentence\";\nconst sentences = localSentence(Electron.app.getAppPath());\nElectron.app.once(\"will-quit\", sentences.stop);\nElectron.ipcMain.handle(\"slub:sentence\", (event, text: unknown, spelling?: boolean) => {\n  const frame = event.senderFrame;\n  if (!frame || event.sender.mainFrame !== frame || !/^t3code:\\/\\/(?:app|alpha)\\//.test(frame.url)) return \"\";\n  return spelling ? sentences.correct(text) : sentences.complete(text);\n});\n// Spelling memory: a word put back, a word finished, or a teaching undone. Slub's own memory says\n// when the Mac's dictionary should learn or forget a word; Electron writes it (system-wide on macOS).\nElectron.ipcMain.handle(\"slub:spelling\", (event, action: unknown, word: unknown) => {\n  const frame = event.senderFrame;\n  if (!frame || event.sender.mainFrame !== frame || !/^t3code:\\/\\/(?:app|alpha)\\//.test(frame.url)) return false;\n  const { learn, unlearn } = sentences.remember(action, word);\n  if (unlearn) event.sender.session.removeWordFromSpellCheckerDictionary(unlearn);\n  return learn ? event.sender.session.addWordToSpellCheckerDictionary(learn) : false;\n});"
         },
         {
           "before": "import * as Electron from \"electron\";\n",
@@ -6666,7 +6666,7 @@
         },
         {
           "before": "contextBridge.exposeInMainWorld(\"desktopBridge\", {",
-          "after": "if (process.platform === \"darwin\") {\n  contextBridge.exposeInMainWorld(\"slubSentence\", {\n    complete: (text: string) => ipcRenderer.invoke(\"slub:sentence\", text),\n    correct: (word: string) => ipcRenderer.invoke(\"slub:sentence\", word, true),\n  });\n}\n\ncontextBridge.exposeInMainWorld(\"desktopBridge\", {"
+          "after": "if (process.platform === \"darwin\") {\n  contextBridge.exposeInMainWorld(\"slubSentence\", {\n    complete: (text: string) => ipcRenderer.invoke(\"slub:sentence\", text),\n    correct: (word: string) => ipcRenderer.invoke(\"slub:sentence\", word, true),\n    remember: (action: string, word: string) => ipcRenderer.invoke(\"slub:spelling\", action, word),\n  });\n}\n\ncontextBridge.exposeInMainWorld(\"desktopBridge\", {"
         },
         {
           "before": "contextBridge.exposeInMainWorld(\"desktopBridge\", {",
@@ -8281,7 +8281,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/DesignRoundCard.tsx",
-      "blob": "254dcc2cbbbaeed29edb7343577ffc42d6c94321",
+      "blob": "6a8d2c801a7aa03c55c90adba96b73b53e5bf1c1",
       "reason": "Fold the thread composer while a Design Studio option comment is open.",
       "edits": [
         {
@@ -8866,6 +8866,12 @@
       "blob": "cab64986490426d464dace0fc0ce2b81d814bfeb",
       "reason": "Paragraph comments use the same shared Slub comment editor as selection comments.",
       "replacement": "ParagraphCommentEditor.tsx"
+    },
+    {
+      "upstream": "apps/web/src/components/chat/DesignCommentField.tsx",
+      "blob": "27d31f1961c23a1848419f794cb2dcfc80c4b044",
+      "reason": "Design Studio comments use the same shared Slub comment editor as selection and paragraph comments.",
+      "replacement": "StudioCommentEditor.tsx"
     }
   ]
 }

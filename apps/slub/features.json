@@ -4,7 +4,7 @@
     {
       "id": "composer-pairs",
       "name": "Automatic quote and bracket pairs",
-      "summary": "Typing an opening quote, backtick or bracket in a message puts the cursor between the pair. Typing its closing mark moves past it. Backspace removes an empty pair. Inside backticks, quotes and brackets are literal. Typed prose gets sentence capitals, missing apostrophes and italics for recognized all-caps words. Mac and iPhone use system spelling corrections. Backspace restores the word and remembers the rejection for the session.",
+      "summary": "Typing an opening quote, backtick or bracket in a message puts the cursor between the pair. Typing its closing mark moves past it. Backspace removes an empty pair. Inside backticks, quotes and brackets are literal. Typed prose gets sentence capitals, missing apostrophes and italics for recognized all-caps words. Mac and iPhone use system spelling corrections. Backspace restores the word; on the Mac that is remembered for good (see Spelling that learns your words), on iPhone for the session.",
       "area": "Desktop, web and iOS composers",
       "files": ["composerPairs.ts", "composerProse.ts", "assets/ComposerSpelling.swift"],
       "alsoTouches": [
@@ -18,6 +18,39 @@
         "apps/mobile/modules/t3-composer-editor/tests/run-ios.sh"
       ],
       "keywords": ["brackets", "quotes", "backticks", "auto-pairing"]
+    },
+    {
+      "id": "spelling-memory",
+      "name": "Spelling that learns your words",
+      "summary": "On the Mac, a word you put back after Slub changed it is never changed again, in any thread, after one put back: Backspace right after the change, Undo, editing the word back where it stands, or deleting it and typing it again in the same spot. Typing the same slip somewhere else is not a put back, so a typo that gets fixed every time teaches nothing. About 2,900 software and web words the Mac's dictionary does not know (textarea, worktree, changelog, webhook) are never changed in the first place. The Mac's own capitals are kept when a fix only changes letter case (macos becomes macOS, github GitHub, ios iOS). The third time you use a word Slub leaves alone, Slub adds it to the Mac's own dictionary, so the red underline goes away there and in every other Mac app, and a small note says so with Undo. Undo takes the word out of the Mac's dictionary and never teaches it again; Slub still leaves it alone. The memory is one file per profile (spelling.json); only the installed app's profile writes to the Mac's dictionary, so test and development profiles never do.",
+      "area": "Mac composer and every shared text area",
+      "files": [
+        "spellingMemory.ts",
+        "techWords.ts",
+        "scripts/techWords.ts",
+        "scripts/spellProbe.swift"
+      ],
+      "alsoTouches": [
+        "apps/slub/InlinePredictionExtension.ts",
+        "apps/slub/localSentence.ts",
+        "apps/slub/composerProse.ts",
+        "apps/slub/assets/ComposerSpelling.swift",
+        "apps/slub/TECH-WORDS-LICENSE.md",
+        "apps/slub/tests/spellingMemory.test.ts",
+        "apps/slub/tests/inlinePrediction.browser.slub.tsx"
+      ],
+      "upstream": ["apps/desktop/src/main.ts", "apps/desktop/src/preload.ts"],
+      "keywords": [
+        "spelling",
+        "autocorrect",
+        "dictionary",
+        "learned words",
+        "red underline",
+        "textarea",
+        "macOS",
+        "capitals",
+        "tech words"
+      ]
     },
     {
       "id": "delegated-task-elapsed",
@@ -1722,9 +1755,14 @@
     {
       "id": "shared-text-area",
       "name": "One shared text area for everything you write",
-      "summary": "Question answers, selection comments and paragraph comments use one Slub text area built on the thread composer's editor, so they type the same way: predictions, spelling and all-caps emphasis, quote and bracket pairs, wrapping a selection, dictation, growing with the text. HUD Kit's text area rules (hud-kit web/textarea, copied into hudkit/) add smart symbols (-> becomes →, <- ←, => ⇒, >= ≥, != ≠, a spaced -- an em dash) in every composer field; Backspace or Undo right after brings back what was typed, and code spans, fences, links, paths and command lines stay literal. Every field's / menu offers local commands that edit the field and send nothing (/code, /quote, /todo, /date, /time, /plain to type literally, /prose to switch back); the answer field keeps the provider's commands after them. Both Comment entry points open the same editor: Enter saves, Cmd/Ctrl+Enter saves and sends, Shift+Enter adds a line, Escape cancels. Only one Comment shows at a time: the paragraph toolbar steps aside while text is selected, and both toolbars share an opaque, non-glass look.",
-      "area": "Answer fields, selection and paragraph comments, composer typing rules",
-      "files": ["TextArea.tsx", "composerTextRules.ts", "ParagraphCommentEditor.tsx"],
+      "summary": "Question answers, selection comments, paragraph comments and Design Studio comments use one Slub text area built on the thread composer's editor, so they type the same way: predictions, spelling and all-caps emphasis, quote and bracket pairs, wrapping a selection, dictation, growing with the text. HUD Kit's text area rules (hud-kit web/textarea, copied into hudkit/) add smart symbols (-> becomes →, <- ←, => ⇒, >= ≥, != ≠, a spaced -- an em dash) in every composer field; Backspace or Undo right after brings back what was typed, and code spans, fences, links, paths and command lines stay literal. Every field's / menu offers local commands that edit the field and send nothing (/code, /quote, /todo, /date, /time, /plain to type literally, /prose to switch back); the answer field keeps the provider's commands after them. Both Comment entry points open the same editor: Enter saves, Cmd/Ctrl+Enter saves and sends, Shift+Enter adds a line, Escape cancels. A Design Studio option's Comment opens it too: Enter saves the comment with the round's answers and moves the caret to the thread's message box, an empty Enter saves nothing, and Escape keeps what was typed for next time. Only one Comment shows at a time: the paragraph toolbar steps aside while text is selected, and both toolbars share an opaque, non-glass look.",
+      "area": "Answer fields, selection, paragraph and Design Studio comments, composer typing rules",
+      "files": [
+        "TextArea.tsx",
+        "composerTextRules.ts",
+        "ParagraphCommentEditor.tsx",
+        "StudioCommentEditor.tsx"
+      ],
       "alsoTouches": [
         "apps/slub/hudkit/hudTextArea.ts",
         "apps/web/src/components/chat/InlineReplies.tsx",
@@ -1734,10 +1772,18 @@
       ],
       "upstream": [
         "apps/web/src/components/chat/InlineCommentField.tsx",
+        "apps/web/src/components/chat/DesignCommentField.tsx",
         "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
         "apps/web/src/components/chat/AssistantSelectionToolbar.tsx"
       ],
-      "keywords": ["text area", "comment", "smart symbols", "slash commands", "plain mode"]
+      "keywords": [
+        "text area",
+        "comment",
+        "design studio comment",
+        "smart symbols",
+        "slash commands",
+        "plain mode"
+      ]
     }
   ]
 }

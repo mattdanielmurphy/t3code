@@ -15,6 +15,12 @@ declare global {
   interface Window {
     slubSentence?: {
       correct?(word: string): Promise<string>;
+      /**
+       * Spelling memory. `putBack`: the person restored a word Slub had changed. `used`: they
+       * finished typing a word. `undo`: they took back a teaching. Resolves true when the Mac was
+       * just taught the word.
+       */
+      remember?(action: "putBack" | "used" | "undo", word: string): Promise<boolean>;
       complete(text: string): Promise<string>;
     };
   }

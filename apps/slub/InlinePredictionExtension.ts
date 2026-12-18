@@ -3,12 +3,55 @@ import { closeHistory, isHistoryTransaction } from "@tiptap/pm/history";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { sentenceEngine, sentenceRequests } from "./sentenceCompletion";
-import { insideCode, proseEdit, proseWord, sentenceStart, spellingWord } from "./composerProse";
+import { toastManager } from "../web/src/components/ui/toast";
+import {
+  insideCode,
+  proseEdit,
+  proseWord,
+  sentenceStart,
+  spellingFix,
+  spellingWord,
+} from "./composerProse";
 import { inlinePrediction, sentWord } from "./inlinePrediction";
 import "./overrides/inlinePrediction.css";
 
 const rejected = new Set<string>();
 const key = new PluginKey<DecorationSet>("slub-inline-prediction");
+
+// A spelling fix still on the page: where its word starts, what was typed and what it became.
+// Restoring the typed word at that spot (Backspace, Undo, or by hand) is a "put back".
+type Fix = { anchor: number; word: string; original: string; fixed: string };
+const MAX_FIXES = 24;
+
+function remember(view: EditorView, action: "putBack" | "used" | "undo", word: string) {
+  return (
+    view.dom.ownerDocument.defaultView?.slubSentence?.remember?.(action, word).catch(() => false) ??
+    Promise.resolve(false)
+  );
+}
+
+// The person put `word` back after a fix: never change it again, in this session or the next.
+function putBack(view: EditorView, word: string) {
+  rejected.add(word);
+  void remember(view, "putBack", word);
+}
+
+// The person finished typing a word Slub leaves alone. The third deliberate use teaches the Mac,
+// which clears its red underline everywhere; say so quietly, with a way back.
+function used(view: EditorView, word: string) {
+  void remember(view, "used", word).then((learned) => {
+    if (!learned) return;
+    toastManager.add({
+      type: "success",
+      title: `Learned “${word}”`,
+      description: "Your Mac now treats it as a word.",
+      actionProps: {
+        children: "Undo",
+        onClick: () => void remember(view, "undo", word),
+      },
+    });
+  });
+}
 
 function accept(view: EditorView, suffix: string, whole = true) {
   const { state } = view;
@@ -90,6 +133,75 @@ export function predictionExtension(history: () => string | undefined) {
         emphasis?: { text: string; standalone: boolean };
       };
       let revert: Correction | undefined;
+      let fixes: Fix[] = [];
+      // The document the fixes' positions belong to. Another draft's state drops them.
+      let tracked: unknown;
+      const watch = (fix: Fix) => {
+        fixes = [...fixes.filter((item) => item.anchor !== fix.anchor), fix].slice(-MAX_FIXES);
+        tracked = editor.view.state.doc;
+      };
+
+      // Follows each fix through an edit, then asks whether its typed word is back.
+      function trackFixes(tr: Transaction) {
+        const stale = tr.before !== tracked;
+        tracked = tr.doc;
+        if (!fixes.length) return;
+        // A sent, cleared or swapped draft takes its fixes with it.
+        if (stale || tr.getMeta("preventUpdate") || !tr.doc.textContent.trim()) {
+          fixes = [];
+          return;
+        }
+        if (tr.docChanged)
+          fixes = fixes.flatMap((fix) => {
+            let anchor = fix.anchor;
+            for (const [index, step] of tr.steps.entries()) {
+              const map = step.getMap();
+              // An edit that removes text on both sides of the word's start took the word with it.
+              let swallowed = false;
+              map.forEach((start, end) => {
+                if (start < anchor && end > anchor) swallowed = true;
+              });
+              if (swallowed) return [];
+              const before = tr.docs[index]!;
+              const next = before.textBetween(
+                Math.min(anchor, before.content.size),
+                Math.min(anchor + 1, before.content.size),
+                "\n",
+                "\n",
+              );
+              // Text typed just before a word that is still there is not part of it. Typed where
+              // the word used to be, it is the word.
+              anchor = map.map(anchor, /[A-Za-z]/.test(next) ? 1 : -1);
+            }
+            return [{ ...fix, anchor }];
+          });
+        const { empty, from: caret } = tr.selection;
+        fixes = fixes.filter((fix) => {
+          if (fix.anchor < 1 || fix.anchor > tr.doc.content.size) return false;
+          const $anchor = tr.doc.resolve(fix.anchor);
+          if (!$anchor.parent.isTextblock) return false;
+          const text = $anchor.parent.textBetween(0, $anchor.parent.content.size, "\n", "\n");
+          const offset = $anchor.parentOffset;
+          // Joined to letters before it: not a word of its own right now.
+          if (/[A-Za-z'’]/.test(text[offset - 1] ?? "")) return true;
+          // A space deleted with the word and typed again sits between the spot and the word.
+          const gap = /^ {0,2}/.exec(text.slice(offset))![0].length;
+          const typed = /^[A-Za-z]+/.exec(text.slice(offset + gap))?.[0] ?? "";
+          const end = offset + gap + typed.length;
+          const back =
+            typed !== fix.fixed &&
+            typed.toLowerCase() === fix.word &&
+            // A fix that only changed capitals is undone only by the exact capitals typed before.
+            (fix.fixed.toLowerCase() !== fix.word || typed === fix.original) &&
+            !/['’]/.test(text[end] ?? "");
+          if (!back) return true;
+          // Still being typed: wait until the caret has left the word.
+          const start = $anchor.start();
+          if (empty && caret >= start + offset && caret <= start + end) return true;
+          putBack(editor.view, fix.word);
+          return false;
+        });
+      }
 
       // Only extend the emphasis we just created. A second mark can turn
       // a sentence question ("today?") into an emphatic reaction ("what?!").
@@ -144,9 +256,29 @@ export function predictionExtension(history: () => string | undefined) {
         const period = line.endsWith(".") ? "." : "";
         const source = period ? line.slice(0, -1) : line;
         const word = proseWord(source);
-        if (!word || rejected.has(word.toLowerCase())) return false;
+        if (!word) return false;
+        const lower = word.toLowerCase();
         const start = from - word.length - period.length;
+        // Typed again where Slub had just changed it: the person wants their word.
+        const again = fixes.find((fix) => fix.anchor === start && fix.word === lower);
+        if (again && word !== again.fixed) {
+          fixes = fixes.filter((fix) => fix !== again);
+          putBack(view, lower);
+        }
+        const plain = spellingWord(source);
+        // The first boundary after a word counts it once ("word." then a space is still one use).
+        const counts = boundary !== "" && !period && plain !== null;
+        if (rejected.has(lower)) {
+          if (counts) used(view, plain);
+          return false;
+        }
         const lookup = sentWord(source, history() ?? "") ? undefined : checkSpelling(view, source);
+        // A word that stands as typed counts as a use of it (the helper says so with no fix).
+        if (counts) {
+          if (lookup)
+            void lookup.pending.then((result) => (result ? undefined : used(view, plain)));
+          else used(view, plain);
+        }
         // The final keystroke can beat the spelling helper. Replay only this
         // editor's action, and only while its original draft is still current.
         if (submit && lookup && lookup.result === undefined) {
@@ -208,6 +340,9 @@ export function predictionExtension(history: () => string | undefined) {
               ),
             );
             revert = { start, original: word + period, word: lookup.word, boundary };
+            const fix = spellingFix(lookup.word, result);
+            if (fix)
+              watch({ anchor: start, word: lookup.word, original: word, fixed: corrected.text });
           });
         }
         typedEnd = -1;
@@ -234,7 +369,9 @@ export function predictionExtension(history: () => string | undefined) {
           from,
         );
         view.dispatch(tr.scrollIntoView());
-        if (edit) revert = { start, original: word + period, word: word.toLowerCase(), boundary };
+        if (edit) revert = { start, original: word + period, word: lower, boundary };
+        if (edit && lookup?.result && spellingFix(lower, lookup.result))
+          watch({ anchor: start, word: lower, original: word, fixed: edit.text });
         return true;
       }
       return [
@@ -244,6 +381,7 @@ export function predictionExtension(history: () => string | undefined) {
             init: () => DecorationSet.empty,
             apply(tr, previous, old) {
               if (tr.docChanged || tr.selectionSet || tr.getMeta("blur")) revert = undefined;
+              trackFixes(tr);
               if (
                 (tr.docChanged || tr.selectionSet) &&
                 (tr.selection.from !== typedEnd ||
@@ -441,7 +579,14 @@ export function predictionExtension(history: () => string | undefined) {
                   event.preventDefault();
                   if (revert.emphasis && /^[!?]{2,}$/.test(revert.boundary))
                     return emphasize(view, revert, revert.boundary.slice(0, -1));
-                  rejected.add(revert.word);
+                  // Backspace on a spelling fix is a put back; on emphasis it lasts for the session.
+                  const undone = revert;
+                  if (
+                    fixes.some((fix) => fix.anchor === undone.start && fix.word === undone.word)
+                  ) {
+                    fixes = fixes.filter((fix) => fix.anchor !== undone.start);
+                    putBack(view, undone.word);
+                  } else rejected.add(undone.word);
                   view.dispatch(
                     closeHistory(view.state.tr).insertText(
                       revert.original,

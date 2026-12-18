@@ -11,7 +11,10 @@ while let line = readLine() {
        !checker.hasLearnedWord(word),
        let correction = checker.correction(forWordRange: NSRange(location: 0, length: word.utf16.count),
                                            in: word, language: "en_US", inSpellDocumentWithTag: 0),
-       correction.range(of: "^[a-z]{2,25}$", options: .regularExpression) != nil {
+       correction.range(of: "^[a-z]{2,25}$", options: .regularExpression) != nil
+        // The same letters with Apple's capitals (macos to macOS, github to GitHub) are a fix too.
+        || (correction != word && correction.lowercased() == word
+          && correction.range(of: "^[A-Za-z]{3,24}$", options: .regularExpression) != nil) {
       result = correction
     }
     print("\"\(result)\"")

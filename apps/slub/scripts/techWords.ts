@@ -1,0 +1,131 @@
+// @effect-diagnostics nodeBuiltinImport:off -- Dev tool: rebuilds techWords.ts on a Mac, by hand.
+// Run from apps/slub: `bun scripts/techWords.ts`. It needs the network and Xcode's swiftc, so it is
+// never part of a build; the list it writes is checked in.
+import * as NodeChildProcess from "node:child_process";
+import * as NodeFS from "node:fs";
+import * as NodePath from "node:path";
+
+import { slub } from "./paths.ts";
+
+// MIT-licensed dictionaries from cspell-dicts, pinned to one commit (see TECH-WORDS-LICENSE.md).
+const COMMIT = "04b42068da706e029e7bb20539ccceace7d5216a";
+const SOURCES = [
+  "software-terms/dict/softwareTerms.txt",
+  "software-terms/dict/webServices.txt",
+  "html/dict/html.txt",
+  "css/dict/css.txt",
+  "typescript/dict/typescript.txt",
+  "fullstack/dict/fullstack.txt",
+];
+
+// Words the dictionaries miss or the one-slip rule below would drop. Each is a term people who
+// work with coding agents type on purpose.
+const EXTRA =
+  "textarea textareas worktree worktrees changelog changelogs webhook webhooks openai nodejs graphql " +
+  "oauth figma vercel tiptap navbar navbars rerender rerenders serverless cloudflare prosemirror " +
+  "monorepo monorepos subagent subagents subthread subthreads hammerspoon tailscale supabase " +
+  "posthog pnpm vitest oxlint zustand tanstack shadcn launchd launchctl xcodebuild simctl " +
+  "autocorrects readthrough readthroughs keybinding keybindings repos " +
+  // Short ones, which the five-letter floor below would otherwise leave out.
+  "argv ajax jsx sdk uri uris utf noop lgtm grpc rxjs impl intl attr abbr dhcp hmac rbac srgb vuln pkgs dirs";
+
+/** One slip (a changed, missing, extra or swapped letter) apart. */
+function oneSlip(a: string, b: string) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let start = 0;
+  while (start < a.length && start < b.length && a[start] === b[start]) start++;
+  let endA = a.length;
+  let endB = b.length;
+  while (endA > start && endB > start && a[endA - 1] === b[endB - 1]) {
+    endA--;
+    endB--;
+  }
+  const restA = a.slice(start, endA);
+  const restB = b.slice(start, endB);
+  return (
+    restA.length + restB.length <= 1 ||
+    (restA.length === 1 && restB.length === 1) ||
+    (restA.length === 2 && restB.length === 2 && restA[0] === restB[1] && restA[1] === restB[0])
+  );
+}
+
+/** The American spelling of a British one, so `anonymise` still becomes `anonymize`. */
+const american = (word: string) =>
+  word
+    .replace(/is(e|es|ed|er|ers|ing|ation|ations)$/, "iz$1")
+    .replace(/ys(e|es|ed|er|ing)$/, "yz$1")
+    .replace(/our(s|ed|ing)?$/, "or$1");
+
+const work = NodePath.join(slub, "tmp", "tech-words");
+NodeFS.mkdirSync(work, { recursive: true });
+const probe = NodePath.join(work, "spellProbe");
+NodeChildProcess.execFileSync("swiftc", [
+  "-O",
+  NodePath.join(slub, "scripts/spellProbe.swift"),
+  "-o",
+  probe,
+]);
+
+const candidates = new Set<string>();
+for (const source of SOURCES) {
+  const response = await fetch(
+    `https://raw.githubusercontent.com/streetsidesoftware/cspell-dicts/${COMMIT}/dictionaries/${source}`,
+  );
+  if (!response.ok) throw new Error(`Could not fetch ${source}: ${response.status}`);
+  // Only entries already written in lowercase: `GitHub` in a list says nothing about `github`.
+  for (const line of (await response.text()).split("\n"))
+    // Short tokens are mostly entity names and abbreviations, and the likeliest to be a typo.
+    if (/^[a-z]{5,24}$/.test(line)) candidates.add(line);
+}
+
+function ask(words: readonly string[]) {
+  const output = NodeChildProcess.execFileSync(probe, [], {
+    input: words.join("\n") + "\n",
+    // The probe never shows a window; this tells the focus guard so.
+    env: { ...process.env, CLAUDE_NO_FOCUS: "1" },
+    stdio: ["pipe", "pipe", "ignore"],
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  return output
+    .toString()
+    .trimEnd()
+    .split("\n")
+    .map((line) => {
+      const [word = "", flagged = "0", fix = ""] = line.split("\t");
+      return { word, flagged: flagged === "1", fix };
+    });
+}
+
+const extra = EXTRA.split(" ");
+const kept = new Set<string>();
+let caseOnly = 0;
+let slips = 0;
+for (const { word, flagged, fix } of ask([...candidates].toSorted())) {
+  // Words the Mac already accepts need no help.
+  if (!flagged && !fix) continue;
+  // The Mac knows the capitals (macos is macOS): let that fix through instead.
+  if (fix && fix.toLowerCase() === word) caseOnly++;
+  // One slip from another word could be a typo of it. Those wait for the person to put them back.
+  else if (/^[a-z]+$/.test(fix) && (oneSlip(word, fix) || oneSlip(american(word), fix))) slips++;
+  else kept.add(word);
+}
+for (const { word, flagged, fix } of ask(extra)) {
+  if (fix && fix.toLowerCase() === word) throw new Error(`${word}: the Mac has capitals (${fix})`);
+  if (flagged || fix) kept.add(word);
+}
+
+const words = [...kept].toSorted();
+NodeFS.writeFileSync(
+  NodePath.join(slub, "techWords.ts"),
+  `// Generated by scripts/techWords.ts from cspell-dicts ${COMMIT.slice(0, 12)} (MIT, see\n` +
+    `// TECH-WORDS-LICENSE.md) plus that script's short extra list. Software and web words the Mac's\n` +
+    `// spell checker flags or would change. Slub never auto-corrects them. Do not edit by hand.\n` +
+    `export const techWords: ReadonlySet<string> = new Set(\n` +
+    `  // prettier-ignore\n` +
+    `  ${JSON.stringify(words.join(" "))}.split(" "),\n` +
+    `);\n`,
+);
+console.log(
+  `${words.length} tech words from ${candidates.size} candidates ` +
+    `(${caseOnly} left to the Mac's capitals, ${slips} one slip from another word).`,
+);

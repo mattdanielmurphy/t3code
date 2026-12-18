@@ -169,7 +169,7 @@ export function AssistantCitationCommentEditor({
 }
 
 /**
- * The frame every comment editor shares (selection and paragraph comments): the composer's
+ * The frame every comment editor shares (selection, paragraph and Design Studio comments): the composer's
  * surface, pictures above the field, notices under it.
  */
 export function CommentEditorShell({
@@ -187,6 +187,7 @@ export function CommentEditorShell({
   className?: string | undefined;
   "data-citation-comment-editor"?: string;
   "data-paragraph-comment-editor"?: string;
+  "data-studio-comment-editor"?: string;
 }) {
   return (
     <ComposerSurface.Shell ref={shellRef} className={className} {...rest}>
