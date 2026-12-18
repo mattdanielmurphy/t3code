@@ -256,7 +256,7 @@
     {
       "id": "long-dictation",
       "name": "Recoverable voice dictation",
-      "summary": "Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes ordered 30–45-second background segments, keeps completed words and audio across failures and dismissal, retries only missing segments, never uploads audio under 0.1 s, reopens a microphone that goes silent or ends mid-recording (Bluetooth headsets switching profile) and says so if it stays silent, and offers a seven-day Recent recordings list. Failed destinations try saved Groq, saved OpenRouter Whisper, then Apple Speech; mobile failures retain the recorded file.",
+      "summary": "Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes ordered 30–45-second background segments, keeps completed words and audio across failures and dismissal, retries only missing segments, never uploads audio under 0.1 s, reopens a microphone that goes silent or ends mid-recording (Bluetooth headsets switching profile) and says so if it stays silent, restarts an input that sends only flat audio after 3 s and then asks for a microphone while it keeps recording (the No speech error offers the same list to record again), and offers a seven-day Recent recordings list. Failed destinations try saved Groq, saved OpenRouter Whisper, then Apple Speech; mobile failures retain the recorded file.",
       "area": "Web voice input (apps/web/src/speech) and its translations",
       "files": [
         "overrides/browserPcmCapture.ts",
@@ -270,7 +270,10 @@
         "RecentVoiceRecordings.tsx",
         "useVoiceRecordingRecovery.ts",
         "voiceRecordingCopy.ts",
-        "dictationFormatContract.ts"
+        "dictationFormatContract.ts",
+        "microphoneCheck.ts",
+        "MicrophonePicker.tsx",
+        "MicrophoneCheckPill.tsx"
       ],
       "upstream": [
         "apps/web/src/speech/browserPcmCapture.ts",

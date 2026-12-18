@@ -5264,6 +5264,30 @@
         {
           "before": "            if (openSettings) {",
           "after": "            if (extensionMicBlocked) {\n              postToExtension({ type: \"mic-blocked\" });\n            } else if (openSettings) {"
+        },
+        {
+          "before": "import { VoiceInputPill } from \"./VoiceInputPill\";\n",
+          "after": "import { VoiceInputPill } from \"./VoiceInputPill\";\nimport { EndedMicrophonePicker } from \"../../../../slub/MicrophoneCheckPill\";\n"
+        },
+        {
+          "before": "  const compact = props.size === \"compact\";\n",
+          "after": "  const compact = props.size === \"compact\";\n  // Heard nothing, or lost the microphone, with no audio kept: pick a microphone to record again.\n  const micPicker =\n    props.errorAction === \"retry\" &&\n    props.hasRecording !== true &&\n    (props.errorCode === \"no-speech\" ||\n      props.errorCode === \"microphone-disconnected\" ||\n      props.errorCode === \"microphone-failed\");\n  const noSpeech = props.errorCode === \"no-speech\";\n"
+        },
+        {
+          "before": "<span className=\"truncate\">{errorLabel ? m(errorLabel) : gt(\"Transcription failed\")}</span>",
+          "after": "<span className={micPicker ? \"whitespace-nowrap\" : \"truncate\"}>{errorLabel ? m(errorLabel) : gt(\"Transcription failed\")}</span>"
+        },
+        {
+          "before": "      <SharedTooltipTrigger label={gt(\"Open recordings\")} render={",
+          "after": "      {noSpeech ? null : <SharedTooltipTrigger label={gt(\"Open recordings\")} render={"
+        },
+        {
+          "before": "          <HistoryIcon />\n        </Button>\n      } />\n      {props.errorAction ? (",
+          "after": "          <HistoryIcon />\n        </Button>\n      } />}\n      {micPicker ? (\n        <EndedMicrophonePicker\n          required={noSpeech}\n          compact={compact}\n          disabled={props.disabled ?? false}\n          title={noSpeech ? gt(\"No speech was detected\") : message}\n          onRecordAgain={props.onRetry}\n        />\n      ) : props.errorAction ? ("
+        },
+        {
+          "before": "className=\"flex min-w-0 items-center gap-1.5 rounded-sm text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset\"",
+          "after": "className={`flex ${micPicker ? \"shrink-0\" : \"min-w-0\"} items-center gap-1.5 rounded-sm text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset`}"
         }
       ]
     },
@@ -5283,6 +5307,14 @@
         {
           "before": "        onRetry={props.onStart}",
           "after": "        onRetry={\n          \"hasRecording\" in props.state && props.state.hasRecording === true && props.onRetry\n            ? props.onRetry\n            : props.onStart\n        }"
+        },
+        {
+          "before": "import { VoiceInputErrorPill } from \"./VoiceInputErrorPill\";\n",
+          "after": "import { VoiceInputErrorPill } from \"./VoiceInputErrorPill\";\nimport { MicrophoneCheckStatus } from \"../../../../slub/MicrophoneCheckPill\";\n"
+        },
+        {
+          "before": "            <RecordingStatus\n              preparing={starting}\n              level={starting ? 0 : props.level}\n              recordingStartedAt={props.recordingStartedAt}\n              recordingLimitSeconds={props.recordingLimitSeconds}\n            />",
+          "after": "            <MicrophoneCheckStatus recording={recording} compact={compact}>\n              <RecordingStatus\n                preparing={starting}\n                level={starting ? 0 : props.level}\n                recordingStartedAt={props.recordingStartedAt}\n                recordingLimitSeconds={props.recordingLimitSeconds}\n              />\n            </MicrophoneCheckStatus>"
         }
       ]
     },
@@ -6192,6 +6224,10 @@
         {
           "before": "@source \"../../slub/ProjectTagExtension.tsx\";",
           "after": "@source \"../../slub/ProjectTagExtension.tsx\";\n@source \"../../slub/CarriedContextBanner.tsx\";"
+        },
+        {
+          "before": "@source \"../../slub/InlineCode.tsx\";\n",
+          "after": "@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/MicrophonePicker.tsx\";\n@source \"../../slub/MicrophoneCheckPill.tsx\";\n"
         }
       ]
     },

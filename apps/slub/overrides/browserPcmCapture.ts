@@ -16,6 +16,13 @@ import workletUrl from "./pcmWorklet.ts?worker&url";
 import { voiceRecordings, type VoiceRecording } from "../voiceRecordingStore";
 import type { StartLiveTranscription } from "../appleSpeechLive";
 import { createMicrophoneWatchdog, type MicrophoneWatchdog } from "../microphoneWatchdog";
+import {
+  createSilenceCheck,
+  microphoneCheckStore,
+  microphoneName,
+  type MicrophoneDevice,
+} from "../microphoneCheck";
+import { isSystemDefaultDeviceId } from "../../web/src/speech/microphoneOrder";
 import { msg } from "gt-react";
 import { m } from "../../web/src/i18n/messages";
 
@@ -53,6 +60,10 @@ export function createBrowserPcmCapture(
   let microphoneId = "";
   let watchdog: MicrophoneWatchdog | undefined;
   let watchdogTimer: ReturnType<typeof setInterval> | undefined;
+  const silence = createSilenceCheck();
+  let device: MicrophoneDevice | null = null;
+  // The watchdog, the silence check and a picked microphone all reopen the graph; one at a time.
+  let graphChain: Promise<void> = Promise.resolve();
 
   const stopWatchdog = () => {
     watchdog?.stop();
@@ -93,6 +104,16 @@ export function createBrowserPcmCapture(
       captureSignal.throwIfAborted();
     }
     stream = captured;
+    const track = captured.getAudioTracks()[0];
+    if (track && recordingId) {
+      const actual = track.getSettings().deviceId ?? microphoneId;
+      device = {
+        // A device that could not open falls back to the system default (requestMicrophone).
+        deviceId: !microphoneId || isSystemDefaultDeviceId(actual) ? "" : actual,
+        label: microphoneName(track.label),
+      };
+      microphoneCheckStore.device(recordingId, device);
+    }
     const context = new AudioContext();
     audioContext = context;
     await context.audioWorklet.addModule(workletUrl);
@@ -112,6 +133,8 @@ export function createBrowserPcmCapture(
         input.onLevel(data);
         return;
       }
+      if (silence.add(data) === "heard" && recordingId)
+        microphoneCheckStore.update(recordingId, null);
       if (feed) feed(data);
     };
     node.onprocessorerror = () => {
@@ -135,26 +158,78 @@ export function createBrowserPcmCapture(
     await context.resume();
     captureSignal.throwIfAborted();
   };
+  /** Replaces the microphone graph, optionally on another device, while the recording carries on. */
+  const restartGraph = (
+    captureSignal: AbortSignal,
+    isCurrent: () => boolean,
+    nextMicrophoneId?: string,
+  ) => {
+    const run = graphChain.then(async () => {
+      captureSignal.throwIfAborted();
+      if (!isCurrent() || stopping) return;
+      if (nextMicrophoneId !== undefined) microphoneId = nextMicrophoneId;
+      closeGraph();
+      try {
+        await openGraph(captureSignal);
+      } catch (error) {
+        closeGraph();
+        throw error;
+      }
+      // Stopped while the microphone reopened: the recording already ended without this graph.
+      if (!isCurrent() || stopping) {
+        closeGraph();
+        return;
+      }
+      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- AudioWorklet MessagePorts do not accept a target origin
+      worklet?.port.postMessage("start");
+    });
+    graphChain = run.catch(() => {});
+    return run;
+  };
+  const askForMicrophone = (id: string) =>
+    microphoneCheckStore.update(id, { state: "silent", device });
+  // After a restart or a switch, sound clears the problem; a flat line asks again.
+  const settled = (id: string, isCurrent: () => boolean) => ({
+    opened: () => {
+      silence.opened();
+      if (isCurrent() && !stopping) microphoneCheckStore.update(id, null);
+    },
+    failed: () => {
+      silence.opened();
+      if (isCurrent() && !stopping) askForMicrophone(id);
+    },
+  });
+  const checkSilence = (captureSignal: AbortSignal, isCurrent: () => boolean) => {
+    const id = recordingId;
+    if (!id || stopping) return;
+    const action = silence.check();
+    if (action === "ask") askForMicrophone(id);
+    if (action !== "restart") return;
+    silence.settle();
+    microphoneCheckStore.update(id, { state: "fixing", device });
+    const done = settled(id, isCurrent);
+    void (async () => {
+      // Pick again: the preferred microphone may be back, or the system default may have moved.
+      const next = await Promise.resolve(input.getMicrophoneId()).catch(() => microphoneId);
+      await restartGraph(captureSignal, isCurrent, next);
+    })().then(done.opened, done.failed);
+  };
+  const switchMicrophone = (deviceId: string) => {
+    const id = recordingId;
+    const captureSignal = signal;
+    const current = watchdog;
+    if (!id || !captureSignal || captureSignal.aborted || stopping || !current) return;
+    const isCurrent = () => watchdog === current;
+    silence.settle();
+    microphoneCheckStore.update(id, { state: "fixing", device: { deviceId, label: "" } });
+    const done = settled(id, isCurrent);
+    void restartGraph(captureSignal, isCurrent, deviceId).then(done.opened, done.failed);
+  };
   const startWatchdog = (captureSignal: AbortSignal) => {
     stopWatchdog();
-    const current = createMicrophoneWatchdog({
-      reopen: async () => {
-        captureSignal.throwIfAborted();
-        closeGraph();
-        try {
-          await openGraph(captureSignal);
-        } catch (error) {
-          closeGraph();
-          throw error;
-        }
-        // Stopped while the microphone reopened: the recording already ended without this graph.
-        if (watchdog !== current || stopping) {
-          closeGraph();
-          return;
-        }
-        // oxlint-disable-next-line unicorn/require-post-message-target-origin -- AudioWorklet MessagePorts do not accept a target origin
-        worklet?.port.postMessage("start");
-      },
+    const isCurrent = () => watchdog === current;
+    const current: MicrophoneWatchdog = createMicrophoneWatchdog({
+      reopen: () => restartGraph(captureSignal, isCurrent),
       fail: () => {
         if (watchdog !== current) return;
         stopWatchdog();
@@ -169,7 +244,10 @@ export function createBrowserPcmCapture(
       },
     });
     watchdog = current;
-    watchdogTimer = setInterval(() => current.check(), 500);
+    watchdogTimer = setInterval(() => {
+      current.check();
+      checkSilence(captureSignal, isCurrent);
+    }, 500);
   };
 
   const cleanupCapture = () => {
@@ -187,6 +265,7 @@ export function createBrowserPcmCapture(
     stopAcceptingAudio = undefined;
     feed = undefined;
     input.onLevel(0);
+    if (recordingId) microphoneCheckStore.end(recordingId);
   };
 
   const recorder: VoiceRecorder & { readonly hasAudio: boolean } = {
@@ -213,6 +292,8 @@ export function createBrowserPcmCapture(
     record: () => {
       // oxlint-disable-next-line unicorn/require-post-message-target-origin -- AudioWorklet MessagePorts do not accept a target origin
       worklet?.port.postMessage("start");
+      silence.reset();
+      if (recordingId) microphoneCheckStore.update(recordingId, null);
       if (signal && worklet) startWatchdog(signal);
     },
     stop: () => {
@@ -279,6 +360,8 @@ export function createBrowserPcmCapture(
             destination: "Voice input",
           },
         );
+        device = null;
+        microphoneCheckStore.begin(recordingId, switchMicrophone);
         let acceptingAudio = true;
         stopAcceptingAudio = () => {
           acceptingAudio = false;

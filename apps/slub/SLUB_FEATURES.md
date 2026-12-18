@@ -106,7 +106,7 @@ The Check wording icon appears beside Attach for a nonempty draft. It reads the 
 - **Slub files:** `AmbiguityReview.tsx`, `ambiguityCheck.ts`, `ambiguityCheckServer.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ChatComposer.tsx`: 47 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in.
-  - `apps/web/src/index.css`: 10 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
+  - `apps/web/src/index.css`: 11 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
   - `apps/server/src/ws.ts`: 21 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 8 exact edits. Slub's settings-defaults methods are traced as server methods.
   - `packages/client-runtime/src/state/server.ts`: 8 exact edits. Slub's settings-defaults commands on the environment server atoms.
@@ -185,7 +185,7 @@ Open your signed-in ChatGPT Dot as Hootie from the desktop thread list, command 
   - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone ChatGPT Voice and Dot tabs are never attached to a Slub thread..
   - `apps/web/src/components/Sidebar.tsx`: 33 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
   - `apps/web/src/router.ts`: 3 exact edits. Restore the saved workspace route and register the desktop-only Hootie thread..
-  - `apps/web/src/index.css`: 10 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
+  - `apps/web/src/index.css`: 11 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
 - **Upstream code it imports:**
   - `apps/web/src/browser/BrowserSurfaceSlot.tsx`: `BrowserSurfaceSlot`
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: `HostedBrowserWebview`
@@ -311,11 +311,11 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
 
 ## Recoverable voice dictation
 
-Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes ordered 30–45-second background segments, keeps completed words and audio across failures and dismissal, retries only missing segments, never uploads audio under 0.1 s, reopens a microphone that goes silent or ends mid-recording (Bluetooth headsets switching profile) and says so if it stays silent, and offers a seven-day Recent recordings list. Failed destinations try saved Groq, saved OpenRouter Whisper, then Apple Speech; mobile failures retain the recorded file.
+Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes ordered 30–45-second background segments, keeps completed words and audio across failures and dismissal, retries only missing segments, never uploads audio under 0.1 s, reopens a microphone that goes silent or ends mid-recording (Bluetooth headsets switching profile) and says so if it stays silent, restarts an input that sends only flat audio after 3 s and then asks for a microphone while it keeps recording (the No speech error offers the same list to record again), and offers a seven-day Recent recordings list. Failed destinations try saved Groq, saved OpenRouter Whisper, then Apple Speech; mobile failures retain the recorded file.
 
 - **ID:** `long-dictation`
 - **Overlaps upstream:** Web voice input (apps/web/src/speech) and its translations
-- **Slub files:** `overrides/browserPcmCapture.ts`, `overrides/browserVoiceInput.ts`, `overrides/pcmWorklet.ts`, `overrides/voiceInputSession.ts`, `overrides/segmentedTranscription.ts`, `microphoneWatchdog.ts`, `voiceRecordingStore.ts`, `recordingRecovery.ts`, `RecentVoiceRecordings.tsx`, `useVoiceRecordingRecovery.ts`, `voiceRecordingCopy.ts`, `dictationFormatContract.ts`
+- **Slub files:** `overrides/browserPcmCapture.ts`, `overrides/browserVoiceInput.ts`, `overrides/pcmWorklet.ts`, `overrides/voiceInputSession.ts`, `overrides/segmentedTranscription.ts`, `microphoneWatchdog.ts`, `voiceRecordingStore.ts`, `recordingRecovery.ts`, `RecentVoiceRecordings.tsx`, `useVoiceRecordingRecovery.ts`, `voiceRecordingCopy.ts`, `dictationFormatContract.ts`, `microphoneCheck.ts`, `MicrophonePicker.tsx`, `MicrophoneCheckPill.tsx`
 - **Upstream overrides:**
   - `apps/web/src/speech/browserPcmCapture.ts`: replaced by `overrides/browserPcmCapture.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
@@ -334,8 +334,8 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
   - `packages/client-runtime/src/voice-input/controller.ts`: 21 exact edits. Durable voice recording recovery and final dictation spelling.
   - `packages/client-runtime/src/voice-input/transcription.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
   - `packages/client-runtime/src/voice-input/environment.ts`: 3 exact edits. Durable voice recording recovery without losing audio.
-  - `apps/web/src/components/chat/VoiceInputErrorPill.tsx`: 12 exact edits. Durable voice recording recovery without losing audio.
-  - `apps/web/src/components/chat/ComposerSpeechButton.tsx`: 3 exact edits. Durable voice recording recovery without losing audio.
+  - `apps/web/src/components/chat/VoiceInputErrorPill.tsx`: 18 exact edits. Durable voice recording recovery without losing audio.
+  - `apps/web/src/components/chat/ComposerSpeechButton.tsx`: 5 exact edits. Durable voice recording recovery without losing audio.
   - `apps/web/src/speech/useEnvironmentSpeechInput.ts`: 1 exact edit. Durable voice recording recovery without losing audio.
   - `apps/web/src/speech/useTextFieldSpeech.tsx`: 1 exact edit. Durable voice recording recovery without losing audio.
   - `apps/web/src/components/chat/GlobalVoiceInputIndicator.tsx`: 1 exact edit. Durable voice recording recovery without losing audio.
@@ -344,11 +344,16 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
 - **Upstream code it imports:**
   - `apps/web/src/components/settings/settingsLayout.tsx`: `SettingsSection`
   - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/popover.tsx`: `Popover`, `PopoverPopup`, `PopoverTrigger`
+  - `apps/web/src/components/ui/skeleton.tsx`: `Skeleton`
+  - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
-  - `apps/web/src/hooks/useSettings.ts`: `useClientSettings`
+  - `apps/web/src/hooks/useSettings.ts`: `useClientSettings`, `getClientSettings`
   - `apps/web/src/i18n/messages.ts`: `m`
+  - `apps/web/src/lib/utils.ts`: `cn`
   - `apps/web/src/speech/appleSpeech.ts`: `readAppleSpeechLocales`, `resolveAppleSpeechLocale`
-  - `apps/web/src/speech/browserMicrophones.ts`: `chooseRecordingMicrophone`
+  - `apps/web/src/speech/browserMicrophones.ts`: `chooseRecordingMicrophone`, `BrowserMicrophone`, `listBrowserMicrophones`, `updateMicrophoneOrder`
+  - `apps/web/src/speech/microphoneOrder.ts`: `isSystemDefaultDeviceId`, `microphoneOrder`, `preferMicrophone`
   - `apps/web/src/speech/pcmResampler.ts`: `PcmResampler`
   - `apps/web/src/speech/requestMicrophone.ts`: `requestMicrophone`
   - `apps/web/src/speech/runEnvironmentSpeech.ts`: `runEnvironmentSpeech`
@@ -426,7 +431,7 @@ The framed app shares its palette with Chrome and uses a fresh RPC ticket for it
   - `apps/server/src/orchestration-v2/ProviderTurnStartService.ts`: 4 exact edits. Expand Auto routing instructions only on the provider copy, before size and slash command checks..
   - `apps/server/src/orchestration-v2/ProviderTurnControlService.ts`: 2 exact edits. Give steering messages the same provider-only Chrome sidebar context..
   - `apps/web/src/components/chat/PanelLayoutControls.tsx`: 8 exact edits. Toolbar Feedback button and icon picker; thread details hidden by default; Chrome sidebar settings; reserve space for the header’s actual toolbar controls..
-  - `apps/web/src/components/chat/VoiceInputErrorPill.tsx`: 12 exact edits. Durable voice recording recovery without losing audio.
+  - `apps/web/src/components/chat/VoiceInputErrorPill.tsx`: 18 exact edits. Durable voice recording recovery without losing audio.
   - `apps/web/src/state/threads.ts`: 2 exact edits. Capture the active Chrome tab when a framed web turn is sent..
 - **Upstream code it imports:**
   - `apps/web/src/components/ui/button.tsx`: `Button`
@@ -894,7 +899,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
   - `apps/web/src/components/chat/ChatComposer.tsx`: 47 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in.
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 14 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
-  - `apps/web/src/index.css`: 10 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
+  - `apps/web/src/index.css`: 11 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerControl.tsx`: `ComposerControl`, `ComposerControlIcon`
   - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
@@ -1353,7 +1358,7 @@ Selected assistant text offers a light Comment affordance. Clicking it or typing
   - `apps/web/src/components/chat/DesignRoundCard.tsx`: 1 exact edit. Fold the thread composer while a Design Studio option comment is open..
   - `apps/web/src/components/chat/ChatComposer.tsx`: 47 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in.
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
-  - `apps/web/src/index.css`: 10 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
+  - `apps/web/src/index.css`: 11 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerSurface.tsx`: `ComposerSurface`
   - `apps/web/src/components/composerContextActions.ts`: `ComposerContextActionsContext`
@@ -1381,7 +1386,7 @@ The free-text answer under each agent question uses the thread composer's editor
   - `apps/web/src/components/chat/ComposerQuestions.browser.test.tsx`: 2 exact edits. Run the same question card checks with the Slub answer field; option tooltips render outside the card, so look them up on the page.
   - `apps/web/src/components/chat/ComposerQuestions.dictation.browser.test.tsx`: 1 exact edit. Slub's voice session reports recording status through the platform, so the fake recorder needs updateRecording.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 47 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in.
-  - `apps/web/src/index.css`: 10 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
+  - `apps/web/src/index.css`: 11 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
 - **Also touches:** `apps/slub/tests/questionAnswerField.browser.slub.tsx`, `apps/slub/tests/mobileAnswerField.slub.ts` (outside overrides.json)
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerCommandMenu.tsx`: `ComposerCommandMenu`, `composerSuggestionOptionId`, `ComposerCommandItem`
@@ -1437,7 +1442,7 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
   - `apps/web/src/components/chat/useComposerSend.ts`: 26 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message; project-tags: open a tagged block in a new thread from its chip; the new draft sends the rest of the original message as context once.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 47 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in.
   - `apps/web/src/components/ChatView.tsx`: 33 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
-  - `apps/web/src/index.css`: 10 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
+  - `apps/web/src/index.css`: 11 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
   - `apps/mobile/src/features/threads/use-composer-command-menu.ts`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/threads/ComposerCommandPopover.tsx`: 10 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 24 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
@@ -1498,7 +1503,7 @@ Hover over inline code in a chat sentence or focus its controls to reveal Run an
   - `apps/web/src/components/chat/MarkdownCodeBlock.tsx`: 5 exact edits. Run explicitly fenced Python and JavaScript in the existing user-invoked terminal surface..
   - `apps/web/src/components/chat/useChatTerminalActions.ts`: 8 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/components/terminal/useThreadTerminalActions.ts`: 3 exact edits. Keep chat command terminal IDs unique and scoped to the launch thread.
-  - `apps/web/src/index.css`: 10 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
+  - `apps/web/src/index.css`: 11 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
   - `apps/web/src/lib/sideChatPane.ts`: 2 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/markdown-clipboard.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
   - `packages/shared/src/composerTrigger.ts`: 1 exact edit. Inline code copy and runnable commands; preserve code selections and project tag triggers.
@@ -1818,7 +1823,7 @@ On desktop-width windows the command palette (Cmd+K, its submenus, folder browsi
 - **Upstream overrides:**
   - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/files/ProjectFilePicker.tsx`: 2 exact edits. File search fills the taller, steady-size palette.
-  - `apps/web/src/index.css`: 10 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
+  - `apps/web/src/index.css`: 11 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
 - **Keywords the audit matches:** command palette, cmd+k, height, size, search results, file picker
 
 ## Slub Dictation
@@ -1911,7 +1916,7 @@ First run explains what needs an account and which threads are imported. Search 
   - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 3 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
   - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 6 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
-  - `apps/web/src/index.css`: 10 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
+  - `apps/web/src/index.css`: 11 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
   - `apps/web/src/components/settings/settingsSearch.ts`: 2 exact edits. Settings search finds the Slub toolbar icon picker..
   - `apps/server/src/project/AgentSessionScanner.ts`: 9 exact edits. Classify each skipped local history file without sending a path or message to the client..
   - `packages/contracts/src/agentSessions.ts`: 1 exact edit. Return optional aggregate skip reasons alongside the existing history import totals..
@@ -1971,7 +1976,7 @@ The Working shelf leads the thread list, opens by default and stays stuck to the
   - `apps/mobile/src/features/threads/threadListV2.test.ts`: 2 exact edits. Working threads lead the thread list and stay stuck to its top while the rest scrolls.
   - `apps/mobile/src/features/threads/use-thread-list-v2-shelf-preferences.ts`: 2 exact edits. Working threads lead the thread list and stay stuck to its top while the rest scrolls.
   - `apps/mobile/src/features/home/HomeScreen.tsx`: 14 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
-  - `apps/web/src/index.css`: 10 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
+  - `apps/web/src/index.css`: 11 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
 - **Keywords the audit matches:** working, running threads, sticky, pinned to top, sidebar order
 
 ## Thread links open through open.slub.cc
