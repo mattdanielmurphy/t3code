@@ -845,7 +845,7 @@
     },
     {
       "upstream": "packages/contracts/src/settings.ts",
-      "blob": "ee913881e5a6ff0c0ac5e176e2aab5e525d86743",
+      "blob": "a1edc4b36095e82c79ff5d95e9f985b44acb900e",
       "reason": "Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.",
       "loud": true,
       "edits": [

@@ -1,6 +1,10 @@
 import { expect, it } from "vite-plus/test";
 import { ComposerContextId } from "@t3tools/contracts";
-import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
+import { inlineClaudeImagePlacements } from "../inlineClaudeImages";
+import {
+  collectComposerContextReferences,
+  projectComposerContextForProvider,
+} from "@t3tools/shared/composerContextReferences";
 import { contextForSyncedDraft, textForDraftSync } from "../mobile/draftAttachments";
 import { autoIntakeContext, autoIntakeUserText, forAutoIntakeProvider } from "../autoIntake";
 import { withUploadedTaskDraftAttachments } from "../taskDraftBridge";
@@ -44,6 +48,16 @@ it("round-trips two same-named screenshots by id through upload, edit, deletion 
     "upload-b",
     "upload-a",
   ]);
+  // Receiver order comes from the prose, even when the upload array is reversed.
+  for (const text of [synced.text, auto.text]) {
+    const projected = projectComposerContextForProvider({ text, records: context!.records });
+    const placements = inlineClaudeImagePlacements(projected);
+    expect(placements.map(({ id }) => id)).toEqual(["upload-b", "upload-a"]);
+    expect(projected.slice(placements[0]!.after, placements[1]!.after)).toMatch(
+      /^ between \[Image: image\.png; ref=image_upload-a\]$/,
+    );
+    expect(projected.slice(placements[1]!.after)).toMatch(/^ after/);
+  }
   expect(textForDraftSync(synced.text, context)).toBe(synced.text);
   expect(withUploadedTaskDraftAttachments(synced, uploaded)).toEqual(synced);
   const edited = synced.text.replace(link("image_upload-b"), "edited");

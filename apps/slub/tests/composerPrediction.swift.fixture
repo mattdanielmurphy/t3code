@@ -112,6 +112,32 @@ do {
 }
 
 do {
+  let view = makeEditor("")
+  let editor = view.editor as! SlubPairingTextView
+  editor.resetProse(true)
+  for key in "For WORDS it is THAT easy. A word OR A SENTENCE FRAGMENT in UI UX HUD API NASA AI US HDMI. Ask MATT to TRY" {
+    editor.insertText(String(key))
+  }
+  let expected = "For *words* it is *that* easy. A word *or a sentence* *fragment* in UI UX HUD API NASA AI US HDMI. Ask MATT to *try*"
+  check(view.readState()["value"] as? String == expected, "Wrong phrase on send: \(view.text)")
+  check(editor.selectedRange.location == expected.utf16.count, "Caret drifted after phrase")
+  let lead = (expected as NSString).range(of: "or a sentence")
+  for i in lead.location..<NSMaxRange(lead) {
+    let face = editor.textStorage.attribute(.font, at: i, effectiveRange: nil) as? UIFont
+    check(face?.fontDescriptor.symbolicTraits.contains(.traitItalic) == true, "Unstyled connector")
+  }
+  editor.insertText(" OR A ")
+  for key in "WORD.txt OR A FILE.png" { editor.insertText(String(key)) }
+  check(view.text.hasSuffix(" OR A WORD.txt OR A FILE.png"), "Changed filenames or pasted text")
+  editor.insertText(" OR A ")
+  for key in "SENTENCE " { editor.insertText(String(key)) }
+  check(view.text.hasSuffix(" OR A *sentence* "), "Styled text outside the typed phrase")
+  for key in "OR A TEST " { editor.insertText(String(key)) }
+  editor.deleteBackward()
+  check(view.text.hasSuffix("OR A TEST"), "Undo lost original phrase")
+}
+
+do {
   for (draft, expected) in [("This is REALLY", "This is *really*"), ("This is REALLY.", "This is *really*."),
                             ("i dont", "I don't"), ("An absoltute", "An absolute"), ("hello", "Hello")] {
     let view = makeEditor("")

@@ -79,6 +79,7 @@ export function predictionExtension(history: () => string | undefined) {
       const editor = this.editor;
       // Only a word just typed here is eligible. In particular, a space after
       // paste, Undo or switching drafts must not rewrite the preceding text.
+      let typedStart = -1;
       let typedEnd = -1;
       let spelling: { word: string; result?: string; pending: Promise<string> } | undefined;
       type Correction = {
@@ -179,7 +180,7 @@ export function predictionExtension(history: () => string | undefined) {
           });
           return true;
         }
-        const edit = proseEdit(source, lookup?.result);
+        const edit = proseEdit(source, lookup?.result, from - typedStart - period.length);
         if (!edit && !(boundary && lookup && lookup.result === undefined)) return false;
         if (boundary && lookup && lookup.result === undefined) {
           // A fast space can beat the IPC response. Only patch the exact edit
@@ -210,13 +211,14 @@ export function predictionExtension(history: () => string | undefined) {
           });
         }
         typedEnd = -1;
-        if (edit?.emphasis)
+        if (edit?.emphasis) {
+          if (rejected.has(source.slice(-edit.length).toLowerCase())) return false;
           return emphasize(
             view,
             {
-              start,
-              original: word + period,
-              word: word.toLowerCase(),
+              start: from - edit.length - period.length,
+              original: source.slice(-edit.length) + period,
+              word: source.slice(-edit.length).toLowerCase(),
               boundary,
               emphasis: {
                 text: edit.text,
@@ -225,6 +227,7 @@ export function predictionExtension(history: () => string | undefined) {
             },
             period + boundary,
           );
+        }
         const tr = closeHistory(state.tr).insertText(
           (edit?.text ?? word) + period + boundary,
           start,
@@ -417,8 +420,9 @@ export function predictionExtension(history: () => string | undefined) {
                 }
                 // A period on an unchanged word can still be followed by Send.
                 const at = view.state.selection.from;
+                if (at !== typedEnd) typedStart = at;
                 typedEnd =
-                  direct && ch && (/^[a-z]$/i.test(ch) || (ch === "." && at === typedEnd))
+                  direct && ch && (/^[a-z]$/i.test(ch) || (". '’".includes(ch) && at === typedEnd))
                     ? at + 1
                     : -1;
                 return false;

@@ -6,6 +6,8 @@ const protectedWords = new Set(
   (
     "AI API APIS ARM ASCII ASAP ATM AWS BBC BTW CAD CEO CIA CLI CPU CSS CSV DB DNS DOM FAQ FBI GIF GPS GPT GPU GUI HTML HTTP HTTPS HUD IDE IM IO IOS IP JSON JWT LAN LED LLC LOL LLM MAC MCP MIT MVP NASA NDA NFC OMG PDF PNG PR RAM REST RGB ROM RSS SDK SEO SIM SMS SQL SSH SSL SVG TCP TLS TODO TV UI UK URL USA USB UTC UX VPN VPS TTS STT RPC IPC XML ZIP " +
     "ABT CDN CI CMD DIY DRM EOF ENV ETA EXE FTP FYI GET HEAD HOME ID IDS IRC ISO JPG JS KEY LOG MAX MD MIN NET NFC NULL OK OS PATH PIN POST PUT RAW REDIS ROOT SHA SID SLUB SMTP STD TCP TBD TMP TS TXT UID UNIX USER UUID USB VAR WAN WIFI YAML " +
+    // Names and products also occur in the prediction corpus as ordinary lowercase words.
+    "MATT MATTHEW TYLER KRISTY ALICE AMY ANDREW ANNA ANNE ANTHONY ALEX BEN BOB CHARLIE CHRIS DAN DANIEL DAVID EMMA JACK JAMES JANE JESSICA JOHN JOSEPH KATE LISA MARK MARY MICHAEL MIKE PETER ROBERT SAM SARAH STEVE THOMAS TOM WILLIAM LONDON PARIS EDMONTON ALBERTA VANCOUVER CANADA AMERICA EUROPE ENGLAND CHINA INDIA JAPAN GOOGLE APPLE AMAZON MICROSOFT ANDROID IPHONE IPAD SLACK FACEBOOK INSTAGRAM TWITTER YOUTUBE CHROME SAFARI CLAUDE GEMINI OPENAI " +
     // Acronyms from the prediction vocabulary, so ALL-CAPS HDMI stays HDMI instead of becoming emphasis.
     "AAA AAC ABC ACLU ADB ADC ADHD AFAIK AGI AGP AOL APR APY ASL ASM ATMS ATP ATT ATX AVG AVI BBB BBQ BCE BDSM BMI BMW BOFA BPM BRB BSD BSOD BTC CBBC CBC CBS CBT CCS CCTV CDC CDS CEOS CGI CMOS CMS CMV CNC CNN CPA CPI CPP CPR CPUS CRA CRM CRT CRUD CSI CSR CTA CTRL CUDA CVE CVS DDOS DDR DEA DHCP DLC DLL DMCA DMT DMV DNA DNC DND DOA DOI DPI DSL DSLR DUI DVD DVDS DVI ECC ECG ECS EDM EDU EMA EMT EPA EPS ERP ESATA ESC ESG ESL ESPN ESRB ETF ETFS EULA EVGA FAFSA FCC FDA FDIC FHA FIFA FLAC FML FPS FSB FSM FTC FTFY FTL FTW FWB FWIW GBA GCC GDP GDPR GFX GFY GHZ GMO GOP GPA GPL GPUS GSM GTA GTFO GTK GTS GTX HBO HCL HDD HDDS HDMI HDR HDTV HFCS HIPAA HIV HOA HPV HSA HSBC HTC HTPC HVAC IBM IBS IDK IEEE IELTS IGN III IIRC IIS IMDB IMF IMHO IMO IOT IPA IPO IRL IRS ISP ISPS ITT ITU ITV ITX IUD JFK JPEG JRPG JSX JVM KBPS KDE KFC KPI KPIS LCD LGBT LGBTQ LMAO LMFAO LPT LSD LSTM LTD LTE LVL MBA MBP MBPS MBTI MCQ MCQS MDMA MGS MHZ MIDI MKV MLA MLB MMA MMO MMOS MPG MPH MRI MSC MSG MSI MSN MTV MVC MYSQL NATO NBA NBC NCAA NFL NFT NHL NHS NLP NPC NPCS NPM NPR NSA NTFS NVM NYC NYT OCD OCR OEM OMFG ORM OSX OTC OTOH PBS PCB PCI PCIE PCP PCS PCT PDFS PHD PHP PMS POV PPL PPT PSA PSN PSP PSU PSUS PTSD PVC PVP RFID RMA RNA ROFL RPG RPGS RPM RSA RSI RTS RTX SATA SCOTUS SDL SDLC SFW SLI SMH SNES SNL SSD SSDS SSN STDS STFU SVN TBH TFSA THC TLDR TMNT TSA TSX UCLA UDP UEFI UFC UFO UML USAA USC USDT USPS USR USSR UTF VBA VGA VHS VII VIII VLC VMS VOIP VPNS VRAM WASM WAV WPF WRT WSL WWE WWI WWII WWW XBL XBMC XKCD XLR XLSX XOR XXX YMMV YNAB YOLO ZFS"
   )
@@ -89,18 +91,31 @@ export function sentenceStart(prefix: string) {
   return /(?:^|[.!?]["'’”)*]*)[\s("“]*$/.test(prefix);
 }
 
-export function proseEdit(line: string, spelling?: string) {
+// A short article or conjunction alone is ambiguous. Extend a recognized word
+// only into an uninterrupted run of keys from this editor, never a pasted prefix.
+export const emphasisLead = /(?:^| )((?:OR )?AN? |OR )$/;
+// The caret can be inside a link label, quote or manual span before its closing marker exists.
+export const literalPrefix =
+  // oxlint-disable-next-line no-useless-escape -- ICU treats a bare [ as a nested set in this shared expression.
+  /(?:\[[^\[\]]*|(?:^|\s)(?:"[^"]*|“[^”]*|\*{1,2}[^*\s][^*]*|_{1,2}[^_\s][^_]*|~~[^~]*|<u>[^<]*))$/;
+
+export function proseEdit(line: string, spelling?: string, typedLength?: number) {
   const word = proseWord(line);
   if (!word) return null;
   const lower = word.toLowerCase();
   const emphasis = word === word.toUpperCase() && emphasisWords.has(lower.replaceAll("’", "'"));
   if (!emphasis && !/^[a-z][a-z'’]*$|^[A-Z][a-z'’]+$/.test(word)) return null;
   const prefix = line.slice(0, -word.length);
-  const start = sentenceStart(prefix);
+  if (emphasis && (word.length > (typedLength ?? word.length) || literalPrefix.test(line)))
+    return null;
+  const candidate = emphasis ? (emphasisLead.exec(prefix)?.[1] ?? "") : "";
+  const lead = candidate.length + word.length <= (typedLength ?? 0) ? candidate : "";
+  const start = sentenceStart(line.slice(0, -word.length - lead.length));
   if (lower === "lets" && !start && !emphasis) return null;
   let text = contractions.get(lower) ?? (emphasis ? lower : spelling || word);
+  if (lead) text = lead.toLowerCase() + text;
   if (start || (!emphasis && /^[A-Z]/.test(word)) || /^i(?:['’](?:m|d|ve|ll))?$/i.test(text)) {
     text = text[0]!.toUpperCase() + text.slice(1);
   }
-  return emphasis || text !== word ? { length: word.length, text, emphasis } : null;
+  return emphasis || text !== word ? { length: lead.length + word.length, text, emphasis } : null;
 }

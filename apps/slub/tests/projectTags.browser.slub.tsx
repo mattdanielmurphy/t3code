@@ -88,7 +88,7 @@ it.each(["Enter", "Tab"])(
     await expect.poll(() => chips(editor).length).toBe(1);
     expect(editor.element().querySelectorAll("[data-project-tag-block]")).toHaveLength(2);
     await userEvent.keyboard("{Shift>}{Enter}{Enter}{/Shift}for me");
-    expect(editor.element().textContent).toContain("for me");
+    expect(editor.element().textContent).toContain("For me");
     expect(editor.element().querySelectorAll("[data-project-tag-block]")).toHaveLength(2);
   },
 );
@@ -115,7 +115,7 @@ it("changes an existing destination for its entire tagged block", async () => {
   await vi.waitFor(() => expect(launches).toHaveLength(1));
   expect(launches[0]).toMatchObject({
     projectId: "project-notes",
-    initialMessage: { text: "fix audio\nand levels" },
+    initialMessage: { text: "Fix audio\nAnd levels" },
   });
 });
 
@@ -138,7 +138,7 @@ it("sends the tagged part to a new thread in its project and marks it in the cur
   expect(launches[0]).toMatchObject({
     projectId: "project-music",
     initialMessage: {
-      text: "fix audio\n\n[Context from the rest of the message]\nhello there\nbye",
+      text: "Fix audio\n\n[Context from the rest of the message]\nHello there\nBye",
     },
   });
 });
@@ -158,9 +158,13 @@ it("routes Shift+Enter lines and their pasted screenshot together", async () => 
     Effect.succeed({ relativeUrl: "/pending-screenshot", expiresAt: 0 }),
   );
   using _status = vi.spyOn(XMLHttpRequest.prototype, "status", "get").mockReturnValue(200);
+  const uploads: Blob[] = [];
   using _upload = vi.spyOn(XMLHttpRequest.prototype, "send").mockImplementation(function (
     this: XMLHttpRequest,
+    body,
   ) {
+    if (!(body instanceof Blob)) throw new Error("Expected attachment upload bytes");
+    uploads.push(body);
     queueMicrotask(() => this.dispatchEvent(new ProgressEvent("load")));
   });
   const launches: Array<{
@@ -187,7 +191,10 @@ it("routes Shift+Enter lines and their pasted screenshot together", async () => 
     .dispatchEvent(
       new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
     );
-  await expect.element(editor.getByText("screenshot.png")).toBeVisible();
+  await expect
+    .element(editor.getByRole("button", { name: /Image attachment, screenshot\.png, / }))
+    .toBeVisible();
+  await userEvent.keyboard("for context");
   expect(chips(editor)).toHaveLength(1);
   await userEvent.keyboard("{Enter}");
   await vi.waitFor(() => expect(launches).toHaveLength(1));
@@ -195,9 +202,13 @@ it("routes Shift+Enter lines and their pasted screenshot together", async () => 
   expect(attachments).toHaveLength(1);
   expect(attachments[0]?.name).toBe("screenshot.png");
   expect(attachments[0]?.type).toBe("image");
+  expect(attachments[0]?.id).toBe("pending-screenshot");
+  expect(uploads).toHaveLength(1);
+  expect(await uploads[0]!.arrayBuffer()).toEqual(await png.arrayBuffer());
   expect(context?.records).toMatchObject([{ kind: "image", attachmentId: attachments[0]?.id }]);
   const projected = projectComposerContextForProvider({ text, records: context?.records ?? [] });
-  expect(projected).toContain("fix audio\nsee [Image: screenshot.png; ref=");
+  expect(projected).toContain("Fix audio\nSee [Image: screenshot.png; ref=");
+  expect(projected).toMatch(/\] for context$/m);
   expect(projected).not.toContain('unavailable="true"');
 });
 

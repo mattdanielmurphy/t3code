@@ -231,6 +231,42 @@ it.each([
     .toBe("That's *really*" + period);
 });
 
+it("includes short words inside a typed phrase without changing names or acronyms", async () => {
+  const { app, environment } = await openIdleThread("caps-phrase");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard(
+    "For WORDS it is THAT easy. A word OR A SENTENCE FRAGMENT in UI UX HUD API NASA AI US HDMI. Ask MATT to TRY{Enter}",
+  );
+  await expect
+    .poll(() => sentMessages()[0]?.text)
+    .toBe(
+      "For *words* it is *that* easy. A word *or a sentence* *fragment* in UI UX HUD API NASA AI US HDMI. Ask MATT to *try*",
+    );
+});
+
+it("keeps pasted capitals literal and restores the original typed phrase on Backspace", async () => {
+  const { app, environment } = await openIdleThread("caps-undo");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  const data = new DataTransfer();
+  data.setData("text/plain", "Leave WORDS OR A ");
+  editor
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  await expect.element(editor).toHaveTextContent("Leave WORDS OR A");
+  await userEvent.keyboard("SENTENCE and OR A TEST ");
+  expect(editor.element().textContent).toContain("Leave WORDS OR A sentence and or a test");
+  await userEvent.keyboard("{Backspace}{Enter}");
+  await expect
+    .poll(() => sentMessages()[0]?.text)
+    .toBe("Leave WORDS OR A *sentence* and OR A TEST");
+});
+
 it("includes emphatic punctuation and leaves sentence punctuation outside on send", async () => {
   const { app, environment } = await openIdleThread("emphatic-punctuation");
   await using _app = app;

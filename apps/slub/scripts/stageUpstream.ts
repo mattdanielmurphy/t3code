@@ -3,7 +3,13 @@ import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import * as NodeCrypto from "node:crypto";
 import * as NodeChildProcess from "node:child_process";
-import { contractions, emphasisWords, literalWords } from "../composerProse.ts";
+import {
+  contractions,
+  emphasisLead,
+  emphasisWords,
+  literalPrefix,
+  literalWords,
+} from "../composerProse.ts";
 import manifest from "../overrides.json" with { type: "json" };
 import { applyEdits, type Override } from "./overlay.ts";
 import { repo, slub } from "./paths.ts";
@@ -89,6 +95,8 @@ export function stageUpstream(
     NodeFS.appendFileSync(
       NodePath.join(target, "modules/t3-composer-editor/ios/ComposerPairs.swift"),
       `
+private let literalPrefix = try! NSRegularExpression(pattern: #"${literalPrefix.source}"#)
+private let emphasisLead = try! NSRegularExpression(pattern: #"${emphasisLead.source}"#)
 private let literalWords = Set("${[...literalWords].join(" ")}".split(separator: " "))
 private let emphasisWords = Set("${[...emphasisWords].join(" ")}".split(separator: " "))
 ` +

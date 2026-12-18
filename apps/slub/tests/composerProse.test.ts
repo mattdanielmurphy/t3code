@@ -18,6 +18,33 @@ it("uses sentence case and missing apostrophes for ordinary prose", () => {
     expect(proseEdit(line)?.text, line).toBe(expected);
 });
 
+it("formats only the newly typed parts of uppercase phrases", () => {
+  const typed = (value: string) => proseEdit(value, undefined, value.length);
+  expect(typed("Say OR A SENTENCE")).toEqual({ length: 13, text: "or a sentence", emphasis: true });
+  expect(typed("AN EXAMPLE")?.text).toBe("An example");
+  expect(typed("Use OR AN EXAMPLE")?.text).toBe("or an example");
+  expect(proseEdit("Say OR A SENTENCE", undefined, 8)?.text).toBe("sentence");
+  expect(proseEdit("Say OR A SENTENCE", undefined, 1)).toBeNull();
+  for (const line of [
+    "OR",
+    "An A",
+    "UI OR API",
+    "Use OR A HUD",
+    "Our US",
+    "Ask MATT",
+    "Ask TYLER",
+    "In LONDON",
+    "Use APPLE",
+    "[label OR A SENTENCE",
+    "He said “OR A SENTENCE",
+    "Use **bold OR A SENTENCE",
+    "Use _italic OR A SENTENCE",
+    "git log OR A SENTENCE",
+  ])
+    expect(typed(line), line).toBeNull();
+  expect(typed("Use **bold** OR A SENTENCE")?.text).toBe("or a sentence");
+});
+
 it("limits spelling to ordinary typed words", () => {
   expect(spellingWord("An absoltute")).toBe("absoltute");
   expect(proseEdit("absoltute", "absolute")?.text).toBe("Absolute");

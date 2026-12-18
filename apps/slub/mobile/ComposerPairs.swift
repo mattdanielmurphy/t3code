@@ -19,6 +19,7 @@ class SlubPairingTextView: UITextView {
   private static let technical = try! NSRegularExpression(pattern: #"^\s*(?:[/#>$@]|(?:git|bun|cd|echo|curl|sudo|const|var|func|import|export|def|return|pip|ls|mkdir|ssh|python|python3|docker|node|xcodebuild)(?:\s|$))"#)
   private static let sentence = try! NSRegularExpression(pattern: #"(?:^|[.!?]["'’”)*]*)[\s("“]*$"#)
   private var proseEnabled = false
+  private var typedStart = 0
   private var typedEnd: Int?
   private static let checker = UITextChecker()
   private static var rejected = Set<String>()
@@ -93,17 +94,26 @@ class SlubPairingTextView: UITextView {
     guard !Self.rejected.contains(lower) else { return false }
     let emphasis = word == word.uppercased() && emphasisWords.contains(normalized[...])
     guard emphasis || (word.dropFirst() == lower.dropFirst() && (word.count > 1 || word == lower)) else { return false }
-    let prefix = NSRange(location: line.location, length: range.location - line.location)
+    var prefix = NSRange(location: line.location, length: range.location - line.location)
+    var lead = ""
+    if emphasis && (range.location < typedStart || literalPrefix.firstMatch(in: source as String, range: line) != nil) { return false }
+    if emphasis, let match = emphasisLead.firstMatch(in: source as String, range: prefix),
+       match.range(at: 1).location >= typedStart {
+      lead = source.substring(with: match.range(at: 1))
+      if Self.rejected.contains(lead.lowercased() + lower) { return false }
+      prefix.length -= match.range(at: 1).length
+    }
     let start = Self.sentence.firstMatch(in: source as String, range: prefix) != nil
     if lower == "lets" && !start && !emphasis { return false }
     let corrected = !emphasis && (word == lower || start) && contractions[lower] == nil ? spelling(lower) : nil
     var replacement = contractions[lower] ?? corrected ?? (emphasis ? lower : word)
+    replacement = lead.lowercased() + replacement
     if start || (!emphasis && word.first?.isUppercase == true) || ["i", "i'm", "i'd", "i'll", "i've"].contains(normalized) {
       replacement = replacement.prefix(1).uppercased() + replacement.dropFirst()
     }
     guard emphasis || replacement != word else { return false }
-    applyCorrection(Correction(start: range.location, original: word + period, replacement: replacement,
-                               emphasis: emphasis, standalone: start, boundary: period + boundary))
+    applyCorrection(Correction(start: NSMaxRange(prefix), original: lead + word + period, replacement: replacement,
+                               emphasis: emphasis, standalone: start && lead.isEmpty, boundary: period + boundary))
     return true
   }
 
@@ -135,7 +145,8 @@ class SlubPairingTextView: UITextView {
       }
     }
     if direct && " .,!?;:\n".contains(text) && finishWord(text) { return }
-    let continuesWord = text.first?.isLetter == true || (text == "." && typedEnd == selectedRange.location)
+    if typedEnd != selectedRange.location { typedStart = selectedRange.location }
+    let continuesWord = text.first?.isLetter == true || (". '’".contains(text) && typedEnd == selectedRange.location)
     typedEnd = direct && continuesWord ? selectedRange.location + 1 : nil
     guard text.utf16.count == 1, Self.pairs[text] != nil || Self.closers.contains(text), canPair else {
       super.insertText(text)
