@@ -97,6 +97,14 @@ it("answers questions and reacts inside the agent's message, then sends it all a
   const send = page.getByRole("button", { name: "Submit message", exact: true });
   await userEvent.click(editor);
   await insertText("Thanks");
+  if (import.meta.env.VITE_INLINE_REPLY_SHOTS) {
+    // Pictures for review: the questions in place, then the same in dark mode.
+    askingMessage?.scrollIntoView({ block: "start" });
+    await page.screenshot({ path: "../../../../tmp/inline-replies/desktop-light.png" });
+    document.documentElement.classList.add("dark");
+    await page.screenshot({ path: "../../../../tmp/inline-replies/desktop-dark.png" });
+    document.documentElement.classList.remove("dark");
+  }
   await expect.element(send).toBeEnabled();
   rejectNextSend = true;
   await userEvent.keyboard("{Enter}");
