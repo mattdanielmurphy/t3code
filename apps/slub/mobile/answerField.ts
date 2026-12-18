@@ -36,8 +36,35 @@ export function clampAnswer(text: string, maxLength: number | undefined): string
   return maxLength !== undefined && text.length > maxLength ? text.slice(0, maxLength) : text;
 }
 
+/**
+ * How long a focused field keeps its taller height when the editor reports a shorter one. A
+ * keystroke clears the inline prediction a moment before the next one shows, so without the wait
+ * the prediction's wrapped lines leave and come back on every key and the field jumps.
+ */
+export const ANSWER_FIELD_SHRINK_DELAY_MS = 350;
+
 /** Space a revealed answer field keeps from the header above it and the composer below it. */
 export const ANSWER_REVEAL_MARGIN = 12;
+
+/**
+ * How much of the feed's end is covered, in points: the part of the keyboard the composer's own
+ * padding doesn't absorb, then the composer with the floating control row above it. The
+ * scroll-to-end button shows in that row whenever the feed is short of its end, which a revealed
+ * field leaves it, so a field kept clear of the row is never under the button.
+ */
+export function feedEndCover(cover: {
+  readonly keyboard: number;
+  readonly keyboardOffset: number;
+  /** What the feed list itself is told covers its end. */
+  readonly feedInset: number;
+  readonly composer: number;
+  readonly controlRow: number;
+}): number {
+  return (
+    Math.max(0, cover.keyboard - cover.keyboardOffset) +
+    Math.max(cover.feedInset, cover.composer + cover.controlRow)
+  );
+}
 
 type VerticalSpan = { readonly top: number; readonly bottom: number };
 
@@ -64,3 +91,10 @@ export function answerRevealScroll(
   // Sub-point differences are layout rounding, not a field out of view.
   return Math.abs(scroll) < 1 ? 0 : scroll;
 }
+
+/**
+ * How long the "send again to skip" note waits before scrolling itself above the keyboard. The
+ * held Send first scrolls the feed to the open questions; revealing mid-scroll would measure a
+ * moving row.
+ */
+export const HOLD_NOTE_REVEAL_DELAY_MS = 450;

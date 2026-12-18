@@ -19,7 +19,7 @@
 
 **Take:** Right next step and the last piece of "no reply box for answers". Medium: the native answer draft lives in the composer's pending-input state, so the field must write to that same draft and keep the provider's respond path untouched (no auto-answer, no replay). Do it after the iPhone slice lands so both get it together.
 
-## 2026-12-17 · iPhone answer polish (4 small fixes)
+## 2026-12-17 · iPhone answer polish (4 small fixes) (done 2026-12-18)
 
 **Idea (builder, from 9246028346):** Four rough edges found while fixing scrolling and the two-tap Send on the simulator:
 
@@ -31,6 +31,8 @@
 **Take:** All small and worth doing; 3 and 4 are the ones you'd actually notice. Not caused by this work and not a build: dragging the feed with an answer focused closed the keyboard on the simulator (normal iOS behaviour; check with a real finger).
 
 **Size:** small
+
+**Done** 2026-12-18: (1) the scroll-to-end button shows again while questions are open, and a focused answer now scrolls clear of the button's row as well as the keyboard; the composer's Send was never under it. (2) The held Send's "send again to skip" note scrolls above the keyboard after the scroll to the questions. (3) Cause: each keystroke clears the inline prediction, whose wrapped ghost lines count toward the field's height, before the next one shows; a focused field now waits 350 ms before shrinking, so the gap between two predictions no longer collapses it. (4) Send lands a pending autocorrection in every answer before reading them, like the composer's own text. Simulator-checked on iPhone 18 Pro.
 
 ## 2026-12-17 · iPhone thread list follows the answer you're typing in (done 2026-12-17)
 
