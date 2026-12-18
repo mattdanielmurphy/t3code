@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 77 features covering 314 upstream overrides.
+Pinned to T3 v0.1.13: 78 features covering 315 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -1945,6 +1945,16 @@ The Working shelf leads the thread list, opens by default and stays stuck to the
   - `apps/mobile/src/features/home/HomeScreen.tsx`: 14 exact edits. Show only reachable Macs as connected and explain missing threads even when drafts are visible. Hand review on every upgrade.
   - `apps/web/src/index.css`: 10 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
 - **Keywords the audit matches:** working, running threads, sticky, pinned to top, sidebar order
+
+## Thread links open through open.slub.cc
+
+Connector results, Copy thread and copied thread chips hand out https://open.slub.cc/t/<environment>/<thread> instead of the upstream hosted app. In the Dot ChatGPT tab and the side pane the desktop app opens these links in place, and older app.t3.codes or code.slub.cc /threads/ links too, so no popup window with upstream branding appears. Elsewhere the open-slub page hands the link to slubcode://. Inside Slub the links still render as thread chips.
+
+- **ID:** `slub-thread-links`
+- **Overlaps upstream:** MCP thread tools, Copy thread, thread chips, Dot tab, desktop link handling
+- **Upstream overrides:**
+  - `packages/shared/src/threadLinks.ts`: 5 exact edits. Thread links Slub hands out (connector results, Copy thread) open through open.slub.cc, which Dot and the desktop app open in place; app.t3.codes links still parse as thread chips..
+- **Keywords the audit matches:** thread link, open.slub.cc, app.t3.codes, Dot, connector link, Copy thread
 
 ## Tooling (not features)
 

@@ -5,6 +5,8 @@
 
 /** The default home of the page that turns a shared link into a `slubcode://` link. */
 export const DEFAULT_LINK_BASE = "https://open.slub.cc";
+/** Hosts of thread links Slub handed out before open.slub.cc; they still open the thread. */
+const LEGACY_THREAD_ORIGINS = ["https://app.t3.codes", "https://code.slub.cc"];
 
 /** The desktop URL scheme the bounce page hands links to (registered in the packaged app). */
 export const SLUB_SCHEME = "slubcode";
@@ -148,6 +150,15 @@ export function parseSlubLink(
 ): SlubLink | null {
   const url = parseUrl(value);
   if (url === null) return null;
+  if (url.protocol === "https:" && LEGACY_THREAD_ORIGINS.includes(url.origin)) {
+    // Older Slub thread links: `/threads/<env>/<thread>`. Dot opens them in place, not a popup.
+    const [head, first, second, ...rest] = url.pathname.split("/").filter((p) => p !== "");
+    if (head !== "threads" || first === undefined || second === undefined || rest.length > 0)
+      return null;
+    const environmentId = decode(first);
+    const threadId = decode(second);
+    return environmentId && threadId ? { kind: "thread", environmentId, threadId } : null;
+  }
   const found = slubSegments(url, bases);
   if (found === null) return null;
   const [head, first, second] = found.parts;
