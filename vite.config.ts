@@ -176,6 +176,9 @@ export default defineConfig({
     // knip checks the whole repo, so it takes no file list. Any code or manifest change can leave
     // a file, export, or dependency unused.
     "{*.{js,jsx,ts,tsx,mjs,cjs,mts,cts},package.json,knip.jsonc}": () => "vp run knip:check",
+    // Slub: every override needs a feature and SLUB_FEATURES.md must match, or the unit suite fails
+    // later (2026-12-17: an override was committed without its feature entry).
+    "apps/slub/{overrides,features}.json": () => "bun apps/slub/scripts/features.ts --check",
   },
   fmt: {
     ignorePatterns: [
