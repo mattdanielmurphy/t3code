@@ -915,6 +915,14 @@ The / command menu in answer fields (queued 2026-12-17, left out on purpose): Ho
 
 2026-12-18 status: Matt picked "Build the / menu now"; a helper is building it with the provider's own commands only.
 
+## 2026-12-18 · Answer field / menu: check dark mode and the installed app
+
+**Idea (from the / menu build, 661d18ac6b):** The / menu passed its browser tests (8 of 8) in light mode only, in the test harness. Still to check: dark mode, and the installed app after the merge (type / in a reply-box answer, pick a command, confirm Enter doesn't send).
+
+**Take:** Low risk: it reuses the popup the @ and $ menus use, which already passed in dark mode and in a built app. Do it right after the merge, together with the iPhone fixes.
+
+**Size:** small
+
 ## 2026-12-18 · Answer field / menu: the composer's app commands (left out on purpose)
 
 **Idea (from the / menu build):** The answer field's / menu lists only the agent's own commands. The composer's app commands (/model, /clear, /side, /btw, usage limits) are left out.
