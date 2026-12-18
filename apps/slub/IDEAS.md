@@ -1,5 +1,21 @@
 # Slub Code ideas
 
+## 2026-12-17 · iPhone thread list follows the answer you're typing in
+
+**Idea (builder, from the iPhone answer-field work c7e591939f):** When the on-screen keyboard opens, the thread list only lifts if you're already at the bottom; it never scrolls to the answer that has focus. On the simulator, an answer tapped after scrolling up stayed behind the keyboard. With a tall questions card, the first answer slid under the header. Make the list scroll the focused answer (and its caret, as it grows) into the space between the header and the composer.
+
+**Take:** Worth doing; it's the one rough edge left in typing answers on iPhone. By code reading the old text input had the same gap (the list's keyboard handling ignores focus), so this isn't a regression. Likely fix: on answer focus and growth, measure the field and scroll the feed by the overlap. Keep it to the questions card so chat scrolling doesn't change. Check by scrolling up, tapping each answer and typing four lines.
+
+**Size:** small
+
+## 2026-12-17 · Check iPhone answer fields on a real phone
+
+**Idea (builder, from c7e591939f):** The simulator check passed for growth, pairing, typing fixes, italics, predictions and sending. Still unchecked: a real iPhone; Tab to accept and Return to send on a hardware keyboard; dictation audio (the test build showed no mic); and the installed app after the next self-update. Once on the simulator, the first tap on Send answers did nothing and the second sent; watch for that.
+
+**Take:** Needs you and a phone, about 5 minutes: answer a reply-box question by typing, by tapping a prediction and by dictating, then send. If Send needs two taps, file it with the steps.
+
+**Size:** small
+
 ## 2026-12-17 · Check the microphone reopen on real AirPods
 
 **Idea (builder, from the dictation fix c9127c8d5f):** The watchdog that reopens a microphone after AirPods switch to headset mode was only tested in Chromium, with a simulated stall. Check it on real AirPods: play music through them, start dictation, talk for about 10 s, and confirm the words arrive (or that the clear "microphone stopped sending audio" message shows within about 6 s).
