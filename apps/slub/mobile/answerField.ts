@@ -35,3 +35,32 @@ export function answerOwnerKey(threadKey: string | undefined, questionId: string
 export function clampAnswer(text: string, maxLength: number | undefined): string {
   return maxLength !== undefined && text.length > maxLength ? text.slice(0, maxLength) : text;
 }
+
+/** Space a revealed answer field keeps from the header above it and the composer below it. */
+export const ANSWER_REVEAL_MARGIN = 12;
+
+type VerticalSpan = { readonly top: number; readonly bottom: number };
+
+/**
+ * How far to scroll the thread feed so a focused answer field sits in the room the feed shows
+ * between the header and what covers its end (keyboard and composer), all in window points.
+ * Positive scrolls the content up. A field taller than the room keeps its bottom in view, where
+ * the caret is while you type at the end; one already in the room needs no scroll.
+ */
+export function answerRevealScroll(
+  field: VerticalSpan,
+  room: VerticalSpan,
+  margin = ANSWER_REVEAL_MARGIN,
+): number {
+  const top = room.top + margin;
+  const bottom = room.bottom - margin;
+  if (bottom <= top) return 0;
+  const scroll =
+    field.bottom > bottom || field.bottom - field.top > bottom - top
+      ? field.bottom - bottom
+      : field.top < top
+        ? field.top - top
+        : 0;
+  // Sub-point differences are layout rounding, not a field out of view.
+  return Math.abs(scroll) < 1 ? 0 : scroll;
+}

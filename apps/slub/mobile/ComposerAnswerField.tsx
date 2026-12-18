@@ -1,5 +1,7 @@
-import { useImperativeHandle, useRef, useState, type Ref } from "react";
-import { Platform, View } from "react-native";
+import type { LegendListRef } from "@legendapp/list/react-native";
+import { useEffect, useImperativeHandle, useRef, useState, type Ref, type RefObject } from "react";
+import { Keyboard, Platform, View, type ViewInstance } from "react-native";
+import type { SharedValue } from "react-native-reanimated";
 
 import {
   ComposerEditor,
@@ -7,6 +9,7 @@ import {
   type ComposerEditorSelection,
 } from "../components/ComposerEditor";
 import { useComposerTextStyle } from "../components/ComposerSurface";
+import { useBarOverlap } from "../components/ui/useBarInset";
 import { useComposerTextRole } from "../features/settings/appearance/useScaledTextRole";
 import {
   ComposerDictationCancelAction,
@@ -20,12 +23,26 @@ import { useVoiceInputController } from "../features/voice-input/useVoiceInputCo
 import { resolveVoiceComposerPresentation } from "../features/voice-input/voiceInputPresentation";
 import { cn } from "../lib/cn";
 import type { ThreadFeedEntry } from "../lib/threadActivity";
-import { answerFieldHeight, answerFieldInset, clampAnswer } from "./answerField";
+import {
+  answerFieldHeight,
+  answerFieldInset,
+  answerRevealScroll,
+  clampAnswer,
+} from "./answerField";
 import { inlinePrediction, predictionHistory, sentWord } from "./inlinePrediction";
 
 export type ComposerAnswerFieldHandle = {
   focus: () => void;
   cancelDictation: () => void;
+};
+
+/** The thread feed the field sits in, with what the feed list is told covers its end. */
+export type AnswerFieldFeed = {
+  readonly listRef: RefObject<LegendListRef | null>;
+  /** The composer and gaps over the feed's end, beside the keyboard. */
+  readonly contentInsetEndAdjustment: SharedValue<number>;
+  /** The part of the keyboard the composer's own bottom padding already covers. */
+  readonly keyboardOffset: number;
 };
 
 /**
@@ -50,6 +67,8 @@ export function ComposerAnswerField(props: {
   readonly onSubmit?: (() => void) | undefined;
   readonly onFocusChange?: ((focused: boolean) => void) | undefined;
   readonly handleRef?: Ref<ComposerAnswerFieldHandle> | undefined;
+  /** Scrolled so the focused field stays between the header and the keyboard as it grows. */
+  readonly feed?: AnswerFieldFeed | undefined;
 }) {
   const editorRef = useRef<ComposerEditorHandle>(null);
   // Dictation finishes after the render that started it, when this render's props are stale.
@@ -62,6 +81,9 @@ export function ComposerAnswerField(props: {
   }));
   const [contentHeight, setContentHeight] = useState(0);
   const [focused, setFocused] = useState(false);
+  const boxRef = useRef<ViewInstance>(null);
+  const boxHeight = useRef(0);
+  const barOverlap = useBarOverlap();
   const bodyText = useComposerTextRole();
   const textStyle = useComposerTextStyle(bodyText);
   const change = (text: string) => latest.current.onChange(clampAnswer(text, props.maxLength));
@@ -84,6 +106,42 @@ export function ComposerAnswerField(props: {
     },
   }));
 
+  // The feed only follows the bottom on its own, so a field tapped higher up stays behind the
+  // keyboard and a tall card's first field slides under the header.
+  const reveal = () => {
+    const feed = latest.current.feed;
+    const list = feed?.listRef.current;
+    const box = boxRef.current;
+    if (!feed || !list || !box) return;
+    box.measureInWindow((_x, top, _width, height) => {
+      const scrollView: ViewInstance | null = list.getNativeScrollRef();
+      scrollView?.measureInWindow((_listX, listTop, _listWidth, listHeight) => {
+        const keyboard = Keyboard.isVisible() ? (Keyboard.metrics()?.height ?? 0) : 0;
+        const covered =
+          Math.max(0, keyboard - feed.keyboardOffset) + feed.contentInsetEndAdjustment.get();
+        const scroll = answerRevealScroll(
+          { top, bottom: top + height },
+          { top: Math.max(listTop, barOverlap), bottom: listTop + listHeight - covered },
+        );
+        if (scroll === 0) return;
+        void list
+          .scrollToOffset({ offset: list.getState().scroll + scroll, animated: true })
+          .catch(() => {});
+      });
+    });
+  };
+  useEffect(() => {
+    if (!focused) return;
+    const opened = Keyboard.addListener("keyboardDidShow", () => reveal());
+    // Moving between answers keeps the keyboard up, so no show event comes.
+    const frame = Keyboard.isVisible() ? requestAnimationFrame(() => reveal()) : null;
+    return () => {
+      opened.remove();
+      if (frame !== null) cancelAnimationFrame(frame);
+    };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- reveal reads the latest props and layout when it runs
+  }, [focused]);
+
   const history = predictionHistory(props.predictionEntries ?? []);
   const inset = answerFieldInset(bodyText.lineHeight);
   const submit = async () => {
@@ -96,6 +154,13 @@ export function ComposerAnswerField(props: {
     <View className="gap-2">
       <ComposerDictationError state={voice.state} onDismiss={voice.cancel} onRetry={voice.retry} />
       <View
+        ref={boxRef}
+        onLayout={(event) => {
+          const { height } = event.nativeEvent.layout;
+          if (height === boxHeight.current) return;
+          boxHeight.current = height;
+          if (focused) reveal();
+        }}
         className={cn(
           "flex-row items-end rounded-2xl border bg-input pl-3.5 pr-1",
           focused ? "border-focus" : "border-input-border",
