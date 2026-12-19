@@ -197,6 +197,7 @@ it.live.each(
             assert.isFalse(yield* fs.exists(ambient.T3CODE_HOME));
           }
           assert.include(args, "features.api_key_model_discovery=true");
+          assert.include(args, "agents.enabled=false");
           assert.include(args, "features.multi_agent=false");
           assert.include(args, "features.multi_agent_v2=false");
           assert.notInclude(effective.config.launchArgs, "model_catalog_json");

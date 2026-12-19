@@ -26,6 +26,8 @@ const managedCodexLaunchArgs = (command: string, args: ReadonlyArray<string>) =>
     // Codex persists this provider ID in rollouts and needs it unchanged to resume.
     `model_providers.openai_token_sharing={name="OpenAI Token Sharing",base_url="https://api.openai.com/v1",model_catalog_url="https://api.openai.com/v1/models",wire_api="responses",requires_openai_auth=false,supports_websockets=false,auth={command=${JSON.stringify(command)},args=${JSON.stringify(args)},timeout_ms=${COMMAND_TIMEOUT_MS},refresh_interval_ms=0}}`,
     "features.api_key_model_discovery=true",
+    // Models can select v2 even with both flags off, adding agent_message to shared history.
+    "agents.enabled=false",
     "features.multi_agent=false",
     "features.multi_agent_v2=false",
   ]

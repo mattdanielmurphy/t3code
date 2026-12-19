@@ -4663,7 +4663,7 @@
     },
     {
       "upstream": "apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts",
-      "blob": "deda00171a80699df48ba8709676f290c40b2090",
+      "blob": "8caa66477995a3c1e130231edf7af2a5bce4ded6",
       "reason": "Auto thinking level: a stray Auto reaching a Codex turn means the default effort",
       "edits": [
         {
@@ -8698,7 +8698,7 @@
     },
     {
       "upstream": "apps/server/src/orchestration-v2/ProviderTurnStartService.ts",
-      "blob": "89966cd74ce137ce9906267c0a8ea6f239b362a8",
+      "blob": "8f2dcdd0efec1eaaee8e3f24293a76c037b5c2e0",
       "reason": "Expand Auto routing instructions only on the provider copy, before size and slash command checks.",
       "edits": [
         {

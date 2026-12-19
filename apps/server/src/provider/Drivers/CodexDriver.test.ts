@@ -271,6 +271,8 @@ it.layer(layerTest)("CodexDriver", (it) => {
         yield* Deferred.await(observedAccount);
 
         const threadId = ThreadId.make("managed-account-thread");
+        const capabilities = yield* instance.orchestrationAdapter.getCapabilities();
+        expect(capabilities.subagents.supportsSubagents).toBe(false);
         yield* instance.orchestrationAdapter
           .openSession({
             threadId,
@@ -412,6 +414,8 @@ it.layer(layerTest)("CodexDriver", (it) => {
         ),
       );
 
+      const capabilities = yield* instance.orchestrationAdapter.getCapabilities();
+      expect(capabilities.subagents.supportsSubagents).toBe(true);
       yield* instance.orchestrationAdapter
         .openSession({
           threadId: ThreadId.make("shadow-home-thread"),
