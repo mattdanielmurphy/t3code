@@ -215,15 +215,13 @@
     {
       "id": "thread-voice",
       "name": "Hands-free calls in a Mac thread",
-      "summary": "Start a call on an existing thread with this Mac’s local speech model. Pauses or Your Turn queue a text turn without touching the draft. Speaking again interrupts playback. Closing the call releases audio and leaves accepted work running.",
+      "summary": "Start a call on an existing thread with this Mac’s local speech model. Pauses or Your Turn queue a text turn without touching the draft. Speechify reads replies as they arrive. Speaking again interrupts playback. Closing the call leaves accepted work running.",
       "area": "Desktop chat header and local speech",
       "files": [
         "ThreadVoiceButton.tsx",
         "threadVoice.ts",
         "threadVoiceAudio.ts",
         "threadVoiceReply.ts",
-        "threadVoice.worker.ts",
-        "threadVoiceSynthesis.ts",
         "overrides/pcmWorklet.ts"
       ],
       "upstream": ["apps/web/src/components/ChatView.tsx", "apps/web/src/speech/pcmWorklet.ts"],
@@ -1457,12 +1455,7 @@
         "packages/contracts/src/clientRpcPermissions.ts",
         "packages/client-runtime/src/state/server.ts"
       ],
-      "keywords": [
-        "chat composer",
-        "draft sync",
-        "chrome sidebar",
-        "existing thread"
-      ]
+      "keywords": ["chat composer", "draft sync", "chrome sidebar", "existing thread"]
     },
     {
       "id": "new-thread-continue",

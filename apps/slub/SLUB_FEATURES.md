@@ -215,11 +215,11 @@ Open your signed-in ChatGPT Dot as Hootie from the desktop thread list, command 
 
 ## Hands-free calls in a Mac thread
 
-Start a call on an existing thread with this Mac’s local speech model. Pauses or Your Turn queue a text turn without touching the draft. Speaking again interrupts playback. Closing the call releases audio and leaves accepted work running.
+Start a call on an existing thread with this Mac’s local speech model. Pauses or Your Turn queue a text turn without touching the draft. Speechify reads replies as they arrive. Speaking again interrupts playback. Closing the call leaves accepted work running.
 
 - **ID:** `thread-voice`
 - **Overlaps upstream:** Desktop chat header and local speech
-- **Slub files:** `ThreadVoiceButton.tsx`, `threadVoice.ts`, `threadVoiceAudio.ts`, `threadVoiceReply.ts`, `threadVoice.worker.ts`, `threadVoiceSynthesis.ts`, `overrides/pcmWorklet.ts`
+- **Slub files:** `ThreadVoiceButton.tsx`, `threadVoice.ts`, `threadVoiceAudio.ts`, `threadVoiceReply.ts`, `overrides/pcmWorklet.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/ChatView.tsx`: 36 exact edits. Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
   - `apps/web/src/speech/pcmWorklet.ts`: replaced by `overrides/pcmWorklet.ts`. Bounded background transcription without a five-minute capture stop.
@@ -243,7 +243,7 @@ Start a call on an existing thread with this Mac’s local speech model. Pauses 
   - `apps/web/src/state/threads.ts`: `environmentThreadDetails`, `threadEnvironment`
   - `apps/web/src/state/use-orchestration-command.ts`: `useOrchestrationCommand`
   - `packages/client-runtime/src/read-aloud/text.ts`: `speakableText`
-  - `packages/client-runtime/src/voice-input/index.ts`: `downloadEnvironmentSpeechModel`, `getEnvironmentSpeechStatus`, `getSpeechModelDownloadOutcome`, `transcribeEnvironmentPcm`, `voiceInputBlocksSubmission`
+  - `packages/client-runtime/src/voice-input/index.ts`: `downloadEnvironmentSpeechModel`, `getEnvironmentSpeechStatus`, `getSpeechModelDownloadOutcome`, `synthesizeSpeech`, `transcribeEnvironmentPcm`, `voiceInputBlocksSubmission`
   - `packages/contracts/src/index.ts`: `MessageId`, `OrchestrationV2ThreadShell`, `ScopedThreadRef`, `AuthOrchestrationOperateScope`, `AuthSettingsWriteScope`, `DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS`, `OrchestrationV2ThreadProjection`
 - **Keywords the audit matches:** live voice, hands-free, barge-in, Your Turn
 

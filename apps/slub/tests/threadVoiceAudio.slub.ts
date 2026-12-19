@@ -1,8 +1,5 @@
-// @effect-diagnostics nodeBuiltinImport:off -- Reads only the packaged WASM for a silent, in-memory test.
-import * as NodeFS from "node:fs";
 import { afterEach, expect, it, vi } from "vite-plus/test";
-import { openCallAudio, speakOnDevice } from "../threadVoiceAudio";
-import { synthesizeReply } from "../threadVoiceSynthesis";
+import { openCallAudio, playCallBuffer } from "../threadVoiceAudio";
 import { FRAME_SAMPLES } from "../threadVoice";
 
 const { request } = vi.hoisted(() => ({ request: vi.fn() }));
@@ -92,41 +89,24 @@ it("leaves an occupied microphone alone and never prompts after consent changes"
   expect(request).not.toHaveBeenCalled();
 });
 
-it("uses only a local system voice and stops playback synchronously on interruption", async () => {
-  const remote = { lang: "en-US", localService: false, default: true };
-  const local = { lang: "en-CA", localService: true };
-  const synth = { speak: vi.fn(), cancel: vi.fn(), getVoices: () => [remote, local] };
-  vi.stubGlobal("window", { speechSynthesis: synth });
-  vi.stubGlobal(
-    "SpeechSynthesisUtterance",
-    class {
-      constructor(readonly text: string) {}
-    },
-  );
+it("stops the current audio buffer synchronously on interruption", async () => {
+  const source = {
+    start: vi.fn(),
+    stop: vi.fn(),
+    connect: vi.fn(),
+    disconnect: vi.fn(),
+    onended: null as (() => void) | null,
+  };
+  const context = { createBufferSource: () => source } as unknown as BaseAudioContext;
   const started = vi.fn();
   const controller = new AbortController();
-  const playing = speakOnDevice("hello", controller.signal, started);
-  const line = synth.speak.mock.calls[0]![0];
-  expect(line.voice).toBe(local);
-  line.onstart();
+  const playing = playCallBuffer(context, {} as AudioBuffer, controller.signal, started);
+  expect(source.start).toHaveBeenCalledOnce();
   expect(started).toHaveBeenCalledOnce();
   controller.abort();
-  expect(synth.cancel).toHaveBeenCalledOnce();
+  expect(source.stop).toHaveBeenCalledOnce();
+  expect(source.disconnect).toHaveBeenCalledOnce();
   await expect(playing).rejects.toThrow();
-  synth.getVoices = () => [remote];
-  expect(await speakOnDevice("offline", new AbortController().signal, started)).toBe(false);
-  expect(synth.speak).toHaveBeenCalledOnce();
-});
-
-it("synthesizes a real offline waveform in memory without connecting an audio device", async () => {
-  const wasm = NodeFS.readFileSync(
-    new URL("../node_modules/@echogarden/flite-wasi/flite.wasm", import.meta.url),
-  );
-  const module = await WebAssembly.compile(Uint8Array.from(wasm));
-  const wave = await synthesizeReply(module, "The test is complete.");
-  expect(new TextDecoder().decode(wave.slice(0, 4))).toBe("RIFF");
-  expect(new DataView(wave).getUint32(24, true)).toBe(16_000);
-  expect(new Int16Array(wave, 44).some((sample) => Math.abs(sample) > 100)).toBe(true);
 });
 
 it("delivers short call frames without a second meter stream and leaves dictation at half a second", async () => {

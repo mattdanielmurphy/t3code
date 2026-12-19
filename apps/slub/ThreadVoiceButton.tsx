@@ -21,6 +21,7 @@ import {
   downloadEnvironmentSpeechModel,
   getEnvironmentSpeechStatus,
   getSpeechModelDownloadOutcome,
+  synthesizeSpeech,
   transcribeEnvironmentPcm,
   voiceInputBlocksSubmission,
 } from "@t3tools/client-runtime/voice-input";
@@ -43,14 +44,20 @@ import { useEnvironmentScope, usePreparedConnection } from "~/state/session";
 import { environmentThreadDetails, threadEnvironment } from "~/state/threads";
 import { useOrchestrationCommand } from "~/state/use-orchestration-command";
 
-import { VoiceCall, isYourTurnKey, type ReplyPhase, type VoiceState } from "./threadVoice";
+import {
+  VoiceCall,
+  VoiceUnavailable,
+  isYourTurnKey,
+  type ReplyPhase,
+  type VoiceState,
+} from "./threadVoice";
 import { openCallAudio } from "./threadVoiceAudio";
-import { spokenVoiceReply, voiceReply } from "./threadVoiceReply";
+import { VoiceReplyPieces } from "./threadVoiceReply";
 
 type Target = ScopedThreadRef &
   Pick<OrchestrationV2ThreadShell, "title" | "runtimeMode" | "interactionMode">;
 
-function followReply(
+async function* followReply(
   target: Target,
   id: MessageId,
   signal: AbortSignal,
@@ -60,26 +67,37 @@ function followReply(
     environmentId: target.environmentId,
     threadId: target.threadId,
   });
-  return new Promise<string>((resolve, reject) => {
-    signal.throwIfAborted();
-    const abort = () => {
-      unsubscribe();
-      reject(signal.reason);
-    };
-    const inspect = () => {
+  signal.throwIfAborted();
+  const reader = new VoiceReplyPieces();
+  let change = Promise.withResolvers<void>();
+  const wake = () => change.resolve();
+  const unsubscribe = appAtomRegistry.subscribe(atom, wake);
+  const abort = () => {
+    unsubscribe();
+    wake();
+  };
+  signal.addEventListener("abort", abort, { once: true });
+  try {
+    while (!signal.aborted) {
+      change = Promise.withResolvers<void>();
       const projection = appAtomRegistry.get(atom)?.projection;
-      const result = projection && voiceReply(projection, target, id);
-      if (!result) return;
-      if ("phase" in result) return phase(result.phase);
-      unsubscribe();
-      signal.removeEventListener("abort", abort);
-      if ("failed" in result) return reject(new Error("Turn failed"));
-      resolve(spokenVoiceReply(result.reply));
-    };
-    const unsubscribe = appAtomRegistry.subscribe(atom, inspect);
-    signal.addEventListener("abort", abort, { once: true });
-    inspect();
-  });
+      if (projection) {
+        const { state, pieces } = reader.read(projection, target, id);
+        if (state && "failed" in state) throw new Error("Turn failed");
+        if (state && "phase" in state) phase(state.phase);
+        for (const piece of pieces) {
+          signal.throwIfAborted();
+          yield piece;
+        }
+        if (state && "reply" in state) return;
+        if (pieces.length) continue;
+      }
+      await change.promise;
+    }
+  } finally {
+    if (!signal.aborted) unsubscribe();
+    signal.removeEventListener("abort", abort);
+  }
 }
 
 export function ThreadVoiceButton(props: Target) {
@@ -221,7 +239,7 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
       setError(message);
       setStatus(null);
     };
-    let speak: Awaited<ReturnType<typeof openCallAudio>>;
+    let audio: Awaited<ReturnType<typeof openCallAudio>>;
     const call = new VoiceCall({
       allowed,
       fail,
@@ -260,7 +278,37 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
         if (result._tag === "Failure") throw new Error("Turn could not start");
         return followReply(target, messageId, turn, phase);
       },
-      speak: (text, turn, started) => speak(text, turn, started),
+      speak: async (pieces, turn, events) => {
+        const input = pieces[Symbol.asyncIterator]();
+        const prepare = async () => {
+          const next = await input.next();
+          if (next.done) return null;
+          turn.throwIfAborted();
+          if (!allowed()) throw new Error("Voice permission changed");
+          try {
+            const bytes = await runEnvironmentSpeech(synthesizeSpeech(prepared, next.value), {
+              signal: turn,
+            });
+            turn.throwIfAborted();
+            return { text: next.value, buffer: await audio.decode(bytes) };
+          } catch {
+            turn.throwIfAborted();
+            throw new VoiceUnavailable({
+              message: "Speechify couldn’t speak. The reply is in the thread.",
+            });
+          }
+        };
+        let next = await prepare();
+        while (next) {
+          const { text, buffer } = next;
+          const upcoming = prepare();
+          void upcoming.catch(() => undefined);
+          if (!allowed()) throw new Error("Voice permission changed");
+          await audio.play(buffer, turn, () => events.started(text));
+          events.paused();
+          next = await upcoming;
+        }
+      },
     });
     active.current = { stop, call };
     setError("");
@@ -280,7 +328,7 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
         return;
       }
       if (available.state !== "ready") return fail("Local speech is busy or unavailable.");
-      speak = await openCallAudio(
+      audio = await openCallAudio(
         signal,
         (pcm) => call.frame(pcm),
         () => fail("Microphone disconnected."),
@@ -348,8 +396,9 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
         </>
       ) : !status ? (
         <p>
-          Starting a call turns on your microphone. Audio stays in memory on this Mac. Pauses send
-          text to this thread. Close this panel to hang up. Dictation stays unchanged.
+          Starting a call turns on your microphone. Microphone audio stays on this Mac. Pauses send
+          text to this thread. Speechify voices replies using their text. Close this panel to hang
+          up. Dictation stays unchanged.
         </p>
       ) : null}
       {ready && error && <p role="alert">{error}</p>}
@@ -379,7 +428,19 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
           </span>
         </div>
       )}
-      {state?.notice && <p role="alert">{state.notice}</p>}
+      {state?.notice && (
+        <p role="alert">
+          {state.notice}
+          {state.voiceUnavailable && (
+            <>
+              {" "}
+              <Link className="underline" to="/settings/voice" hash="read-aloud">
+                Check Read Aloud settings
+              </Link>
+            </>
+          )}
+        </p>
+      )}
       {state?.retry && (
         <p role="alert">
           Local transcription failed. Unsent audio stays in memory until you retry or hang up.

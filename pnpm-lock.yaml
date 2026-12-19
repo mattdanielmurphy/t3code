@@ -1054,15 +1054,9 @@ importers:
 
   apps/slub:
     dependencies:
-      '@bjorn3/browser_wasi_shim':
-        specifier: 0.4.2
-        version: 0.4.2
       '@clerk/react':
         specifier: 6.19.6
         version: 6.19.6(react-dom@19.3.0(react@19.3.0))(react@19.3.0)
-      '@echogarden/flite-wasi':
-        specifier: 0.1.1
-        version: 0.1.1
       '@t3tools/client-runtime':
         specifier: workspace:*
         version: link:../../packages/client-runtime
@@ -3482,9 +3476,6 @@ packages:
   '@betteroffice/xlsx@0.5.1':
     resolution: {integrity: sha512-UHOnzcMML6Ud9D1M4d8FZKmw3AAg2/DttE/sVxM858SgiIpOtzGOqlh62RM9/8y/JW8bR8t+wN69EX8UJvR8EQ==}
 
-  '@bjorn3/browser_wasi_shim@0.4.2':
-    resolution: {integrity: sha512-/iHkCVUG3VbcbmEHn5iIUpIrh7a7WPiwZ3sHy4HZKZzBdSadwdddYDZAII2zBvQYV0Lfi8naZngPCN7WPHI/hA==}
-
   '@blazediff/core@1.10.0':
     resolution: {integrity: sha512-AOQff0zgR7cGsZL+4E7hVkmujoPUpm0J9xzWGWZj5wCjd3gmxESXAPfKyuzs93VdpQNFhHlBhfOjrcZ+XTERtQ==}
 
@@ -3975,9 +3966,6 @@ packages:
     hasBin: true
     peerDependencies:
       e2e: '>=0.22.1 <1'
-
-  '@echogarden/flite-wasi@0.1.1':
-    resolution: {integrity: sha512-/ayJRFWbq73EEL8N82z1WO2mbey87wFa+t1o+U+xyaD7Ub0qedQ9s0IDJlO5cVvyD2ZXQbFwzeiCD8eXqQ8HCQ==}
 
   '@effect/atom-react@4.1.5':
     resolution: {integrity: sha512-7bFJUOa4hatIE4LD4EmuOSS7+jNniZxaltX3TRExBCYAFqMd6vjZs9G/Ez3u24oUaJnkschmjfG3EwVzzebgig==}
@@ -14161,8 +14149,6 @@ snapshots:
 
   '@betteroffice/xlsx@0.5.1': {}
 
-  '@bjorn3/browser_wasi_shim@0.4.2': {}
-
   '@blazediff/core@1.10.0': {}
 
   '@bramus/specificity@2.4.2':
@@ -14555,8 +14541,6 @@ snapshots:
     dependencies:
       e2e: 0.24.0
       playwright-core: 1.64.1
-
-  '@echogarden/flite-wasi@0.1.1': {}
 
   '@effect/atom-react@4.1.5(effect@4.1.5(patch_hash=14a7acd734809d8dddbf2c19c4ec01fdd2ffae60a612de42b5ed29860216052a))(react@19.3.0)(scheduler@0.28.0)':
     dependencies:

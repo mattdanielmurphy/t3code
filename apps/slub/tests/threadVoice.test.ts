@@ -8,7 +8,7 @@ import {
   type VoiceHost,
   type VoiceState,
 } from "../threadVoice";
-import { spokenVoiceReply, voiceReply } from "../threadVoiceReply";
+import { spokenVoiceReply, VoiceReplyPieces, voiceReply } from "../threadVoiceReply";
 
 it("speaks link labels and leaves bare addresses in the written reply", () => {
   expect(spokenVoiceReply("[Read **the guide**](https://example.invalid/?a=2) first.")).toBe(
@@ -49,14 +49,23 @@ afterEach(() => {
 });
 const tick = () => vi.runAllTimersAsync();
 
+async function* pieces(text: string) {
+  yield text;
+}
+
 function setup(overrides: Partial<VoiceHost> = {}) {
   const states: VoiceState[] = [];
   const transcribe = vi.fn<VoiceHost["transcribe"]>(
     overrides.transcribe ?? (async () => "What changed?"),
   );
-  const reply = vi.fn<VoiceHost["reply"]>(overrides.reply ?? (async () => "Yes, a few changes."));
+  const reply = vi.fn<VoiceHost["reply"]>(
+    overrides.reply ?? (async () => pieces("Yes, a few changes.")),
+  );
   const speak = vi.fn<VoiceHost["speak"]>(
-    overrides.speak ?? (async (_text, _signal, started) => started()),
+    overrides.speak ??
+      (async (stream, _signal, events) => {
+        for await (const part of stream) events.started(part);
+      }),
   );
   const fail = vi.fn();
   const call = new VoiceCall({
@@ -98,6 +107,71 @@ it("finishes hands-free after a pause, shows exactly what was heard, and keeps l
   utterance();
   await tick();
   expect(reply).toHaveBeenCalledTimes(2);
+});
+
+it("discards early recognition when the thought continues and waits for the real endpoint", async () => {
+  const { frames, reply, transcribe } = setup();
+  transcribe.mockResolvedValueOnce("first half").mockResolvedValueOnce("the complete thought");
+  frames(10);
+  frames(9, 0);
+  await tick();
+  expect(transcribe).toHaveBeenCalledOnce();
+  expect(reply).not.toHaveBeenCalled();
+  frames(9);
+  expect(transcribe.mock.calls[0]![1].aborted).toBe(true);
+  frames(24, 0);
+  await tick();
+  expect(reply).not.toHaveBeenCalled();
+  frames(1, 0);
+  await tick();
+  expect(reply.mock.calls.map(([text]) => text)).toEqual(["the complete thought"]);
+});
+
+it("speaks stable paragraphs once and skips async or unrelated updates", () => {
+  const target = { environmentId: EnvironmentId.make("mac"), threadId: ThreadId.make("open") };
+  const id = MessageId.make("spoken");
+  const read = new VoiceReplyPieces();
+  const projection = (text: string, streaming: boolean) =>
+    ({
+      thread: { id: "open" },
+      runs: [
+        {
+          id: "run",
+          threadId: "open",
+          userMessageId: id,
+          status: streaming ? "running" : "completed",
+        },
+      ],
+      turnItems: [
+        {
+          type: "assistant_message",
+          runId: "unrelated",
+          messageId: "elsewhere",
+          text: "Another thread.",
+        },
+        {
+          type: "assistant_message",
+          runId: "run",
+          messageId: "async",
+          delivery: "async",
+          text: "Skip this.",
+        },
+        { type: "assistant_message", runId: "run", messageId: "reply", text, streaming },
+      ],
+    }) as unknown as OrchestrationV2ThreadProjection;
+  const first = "I’ll check the log.\n\n";
+  expect(read.read(projection(first + "Looking at", true), target, id).pieces).toEqual([
+    "I’ll check the log.",
+  ]);
+  expect(
+    read.read(projection(first + "Reading a different line", true), target, id).pieces,
+  ).toEqual([]);
+  expect(read.read(projection(first + "The build is ready.", false), target, id).pieces).toEqual([
+    "The build is ready.",
+  ]);
+  expect(read.read(projection(first + "The build is ready.", false), target, id).pieces).toEqual(
+    [],
+  );
 });
 
 it("ignores silence, short bumps, empty recognition and duplicate manual or automatic endpoints", async () => {
@@ -163,8 +237,8 @@ it("accepts more speech during recognition, retries only failed PCM and never re
 it("cuts off speech on barge-in, admits a short yes from the reply and rejects stale playback", async () => {
   const playback = Promise.withResolvers<void>();
   const { utterance, frames, transcribe, speak, reply, states } = setup();
-  speak.mockImplementationOnce((_text, _signal, start) => {
-    start();
+  speak.mockImplementationOnce(async (stream, _signal, events) => {
+    for await (const part of stream) events.started(part);
     return playback.promise;
   });
   utterance();
@@ -189,13 +263,13 @@ it("ignores loudspeaker echo, supports immediate manual interruption and stops o
   utterance();
   await tick();
   expect(reply).toHaveBeenCalledTimes(1);
-  const late = Promise.withResolvers<string>();
+  const late = Promise.withResolvers<AsyncIterable<string>>();
   reply.mockReturnValueOnce(late.promise);
   utterance();
   await tick();
   call.interrupt();
   expect(reply.mock.calls[1]?.[1].aborted).toBe(true);
-  late.resolve("late reply");
+  late.resolve(pieces("late reply"));
   await tick();
   expect(speak).toHaveBeenCalledTimes(1);
 });
@@ -206,6 +280,7 @@ it("releases unfinished and retry audio and prevents any late send after hang-up
     const slow = Promise.withResolvers<string>();
     const { call, utterance, transcribe, reply } = setup({ allowed: () => allowed });
     transcribe.mockReturnValueOnce(slow.promise);
+    if (mode === "failure") transcribe.mockRejectedValueOnce(new Error("retry needed"));
     utterance();
     if (mode === "failure") {
       slow.reject(new Error("failed"));

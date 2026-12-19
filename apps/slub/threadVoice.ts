@@ -1,3 +1,5 @@
+import * as Schema from "effect/Schema";
+
 // The host owns permission, capture, the conversation and output. Only text crosses the
 // conversation boundary. Cancelling observation must never stop an accepted agent turn.
 export type ReplyPhase = "Queued" | "Thinking" | "Waiting for input";
@@ -8,13 +10,35 @@ export type VoiceState = {
   heard: string;
   retry: boolean;
   notice?: string;
+  /** The chosen reply voice failed. Nothing else was played in its place. */
+  voiceUnavailable?: boolean;
+};
+
+/** The reply voice could not speak. The message says why, for the person on the call. */
+export class VoiceUnavailable extends Schema.TaggedError<VoiceUnavailable>()("VoiceUnavailable", {
+  message: Schema.String,
+}) {}
+
+export type SpeechEvents = {
+  /** A piece of the reply became audible. */
+  started(text: string): void;
+  /** Playback caught up with the reply, which may still be arriving. */
+  paused(): void;
 };
 
 export interface VoiceHost {
   allowed(): boolean;
   transcribe(pcm: Uint8Array, signal: AbortSignal): Promise<string>;
-  reply(text: string, signal: AbortSignal, phase: (value: ReplyPhase) => void): Promise<string>;
-  speak(text: string, signal: AbortSignal, started: () => void): Promise<void>;
+  /**
+   * Starts the turn and settles once it is accepted, even if observation is already cancelled.
+   * The pieces are speakable text in order, yielded as soon as each one is ready.
+   */
+  reply(
+    text: string,
+    signal: AbortSignal,
+    phase: (value: ReplyPhase) => void,
+  ): Promise<AsyncIterable<string>>;
+  speak(pieces: AsyncIterable<string>, signal: AbortSignal, events: SpeechEvents): Promise<void>;
   update(state: VoiceState): void;
   fail(message: string): void;
 }
@@ -23,9 +47,24 @@ export interface VoiceHost {
 // A pause and the manual button both consume the same buffer synchronously.
 export const FRAME_SAMPLES = 800;
 const LEAD = 6;
+// A 400 ms pause starts recognizing the whole thought so far, so the result is usually
+// ready when the 1.25 s pause ends it. More speech discards that early pass.
+const EARLY = 8;
 const PAUSE = 25;
 const CHUNK = 30 * 20;
-type Segment = { pcm: Uint8Array; last: boolean };
+type Early = { pcm: Uint8Array; result: Promise<string>; stop: AbortController };
+type Segment = { pcm: Uint8Array; last: boolean; early?: Early };
+
+class ReplyFailed extends Schema.TaggedError<ReplyFailed>()("ReplyFailed", {
+  cause: Schema.Unknown,
+}) {}
+async function* replyPieces(pieces: AsyncIterable<string>) {
+  try {
+    yield* pieces;
+  } catch (cause) {
+    throw new ReplyFailed({ cause });
+  }
+}
 
 function words(text: string) {
   return (
@@ -52,10 +91,12 @@ export class VoiceCall {
   private pending: AbortController | null = null;
   private echo = "";
   private echoTail = 0;
+  private early: Early | null = null;
+  private voicedSinceChunk = false;
 
   constructor(private readonly host: VoiceHost) {}
 
-  private publish(phase: VoicePhase, notice?: string) {
+  private publish(phase: VoicePhase, notice?: string, voiceUnavailable = false) {
     this.phase = phase;
     this.host.update({
       phase,
@@ -63,6 +104,7 @@ export class VoiceCall {
       heard: this.heard,
       retry: this.failed,
       ...(notice ? { notice } : {}),
+      ...(voiceUnavailable ? { voiceUnavailable } : {}),
     });
   }
 
@@ -70,13 +112,41 @@ export class VoiceCall {
     this.frames = [];
     this.voiced = this.quiet = 0;
     this.speech = false;
+    this.voicedSinceChunk = false;
+  }
+
+  private dropEarly() {
+    if (!this.early) return;
+    this.early.stop.abort();
+    this.early.pcm.fill(0);
+    this.early = null;
+  }
+
+  // Only when nothing else is queued, so the early pass covers exactly the next segment.
+  private startEarly() {
+    if (this.early || this.processing || this.failed || this.queue.length) return;
+    const stop = new AbortController();
+    const pcm = this.pcm(this.frames);
+    const result = this.host.transcribe(pcm, AbortSignal.any([this.lifetime.signal, stop.signal]));
+    result.catch(() => undefined);
+    this.early = { pcm, result, stop };
+  }
+
+  private pcm(frames: Float32Array[]) {
+    const pcm = new Float32Array(frames.length * FRAME_SAMPLES);
+    for (const [index, frame] of frames.entries()) pcm.set(frame, index * FRAME_SAMPLES);
+    return new Uint8Array(pcm.buffer);
   }
 
   close() {
     this.lifetime.abort();
     this.pending?.abort();
+    this.dropEarly();
     this.reset();
-    for (const segment of this.queue) segment.pcm.fill(0);
+    for (const segment of this.queue) {
+      segment.pcm.fill(0);
+      segment.early?.pcm.fill(0);
+    }
     this.queue.length = this.parts.length = 0;
     this.echo = this.heard = "";
   }
@@ -117,9 +187,14 @@ export class VoiceCall {
       return;
     }
     this.quiet = above ? 0 : this.quiet + 1;
+    if (above) {
+      this.voicedSinceChunk = true;
+      this.dropEarly();
+    }
     if (this.quiet >= PAUSE) this.yourTurn();
     else if (this.frames.length >= CHUNK || (this.frames.length >= 20 * 20 && this.quiet === 5))
       this.enqueue(false);
+    else if (this.quiet === EARLY && this.voicedSinceChunk) this.startEarly();
   }
 
   yourTurn() {
@@ -128,10 +203,14 @@ export class VoiceCall {
   }
 
   private enqueue(last: boolean) {
-    const pcm = new Float32Array(this.frames.length * FRAME_SAMPLES);
-    for (const [index, frame] of this.frames.entries()) pcm.set(frame, index * FRAME_SAMPLES);
+    // Only trailing silence follows a surviving early pass, so its result stands for this segment.
+    const early = last ? this.early : null;
+    if (!early) this.dropEarly();
+    this.early = null;
+    const pcm = this.pcm(this.frames);
     this.frames = [];
-    this.queue.push({ pcm: new Uint8Array(pcm.buffer), last });
+    this.voicedSinceChunk = false;
+    this.queue.push({ pcm, last, ...(early ? { early } : {}) });
     if (last) {
       this.reset();
       this.publish(this.failed ? "Listening" : "Transcribing");
@@ -155,9 +234,22 @@ export class VoiceCall {
     try {
       while (this.queue.length) {
         const segment = this.queue[0]!;
-        const text = segment.pcm.length
-          ? (await this.host.transcribe(segment.pcm, signal)).trim()
-          : "";
+        const early = segment.early;
+        let text = "";
+        try {
+          if (early) {
+            text = await early.result.catch(() => {
+              early.pcm.fill(0);
+              signal.throwIfAborted();
+              if (!this.host.allowed()) return "";
+              return this.host.transcribe(segment.pcm, signal);
+            });
+          } else if (segment.pcm.length) text = await this.host.transcribe(segment.pcm, signal);
+          text = text.trim();
+        } finally {
+          early?.pcm.fill(0);
+          delete segment.early;
+        }
         if (signal.aborted) return;
         if (!this.host.allowed()) {
           this.close();
@@ -200,27 +292,49 @@ export class VoiceCall {
     }
   }
 
+  // Pieces play as they arrive, so the first sentence is heard while the rest of the
+  // reply, or any longer work, is still running. Hanging up only stops observation.
   private async respond(text: string, signal: AbortSignal) {
-    let failure = "Could not confirm the reply. Check this thread before trying again.";
+    const done = new AbortController();
+    const observe = AbortSignal.any([signal, done.signal]);
+    let phase: VoicePhase = "Thinking";
+    let speaking = false;
+    let heard = false;
     try {
-      const reply = await this.host.reply(text, signal, (phase) => {
-        if (!signal.aborted && phase !== this.phase) this.publish(phase);
+      const pieces = await this.host.reply(text, observe, (value) => {
+        phase = value;
+        if (!signal.aborted && !speaking && value !== this.phase) this.publish(value);
       });
       signal.throwIfAborted();
-      if (reply && this.host.allowed()) {
-        failure = "Could not play the reply. It’s still in this thread.";
-        await this.host.speak(reply, signal, () => {
-          if (signal.aborted) return;
-          this.echo = words(reply);
+      await this.host.speak(replyPieces(pieces), observe, {
+        started: (piece) => {
+          if (signal.aborted || !this.host.allowed()) return;
+          speaking = true;
+          this.echo = heard && this.echo ? `${this.echo} ${words(piece)}` : words(piece);
+          heard = true;
           this.echoTail = 14;
           this.publish("Speaking");
-        });
-        signal.throwIfAborted();
-      }
+        },
+        paused: () => {
+          speaking = false;
+          if (!signal.aborted) this.publish(phase);
+        },
+      });
+      signal.throwIfAborted();
       this.publish("Listening");
-    } catch {
-      if (!signal.aborted) this.publish("Listening", failure);
+    } catch (error) {
+      if (signal.aborted) return;
+      if (error instanceof VoiceUnavailable) this.publish("Listening", error.message, true);
+      else if (error instanceof ReplyFailed || !heard)
+        this.publish(
+          "Listening",
+          error instanceof ReplyFailed || !(error instanceof Error && error.name === "PlayFailed")
+            ? "Could not confirm the reply. Check this thread before trying again."
+            : "Could not play the reply. It’s still in this thread.",
+        );
+      else this.publish("Listening", "Could not play the reply. It’s still in this thread.");
     } finally {
+      done.abort();
       if (this.pending?.signal === signal) this.pending = null;
     }
   }

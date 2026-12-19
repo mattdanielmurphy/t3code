@@ -34,6 +34,7 @@ const mock = vi.hoisted(() => ({
   download: vi.fn(),
   transcribe: vi.fn(),
   cloud: vi.fn(),
+  synth: vi.fn(),
 }));
 vi.mock("../threadVoiceAudio", () => ({ openCallAudio: mock.open }));
 vi.mock("../../web/src/hooks/useSettings", () => ({
@@ -55,6 +56,7 @@ vi.mock("@t3tools/client-runtime/voice-input", async (importOriginal) => ({
   downloadEnvironmentSpeechModel: mock.download,
   transcribeEnvironmentPcm: mock.transcribe,
   transcribeCloudPcm: mock.cloud,
+  synthesizeSpeech: mock.synth,
 }));
 vi.mock("../../web/src/state/environments", () => ({
   usePrimaryEnvironmentId: () => "mac",
@@ -115,7 +117,10 @@ beforeEach(() => {
   mock.session.state.phase = "idle";
   mock.status.mockReturnValue(Effect.succeed({ supported: true, state: "ready" }));
   mock.transcribe.mockReturnValue(Effect.succeed({ text: "Read the notes" }));
-  mock.open.mockResolvedValue(vi.fn());
+  mock.synth.mockImplementation((_connection, text: string) =>
+    Effect.succeed(new TextEncoder().encode(text)),
+  );
+  mock.open.mockResolvedValue({ decode: vi.fn(), play: vi.fn() });
   chooseAudioDestination(
     decodeDestination({
       kind: "cloud",
@@ -135,7 +140,10 @@ it("keeps Groq dictation but transcribes the call on this Mac and queues only te
   const saved = window.localStorage.getItem(audioKey);
   expect(JSON.parse(saved!).destination.provider).toBe("groq");
   const play = vi.fn();
-  mock.open.mockResolvedValue(play);
+  mock.open.mockResolvedValue({
+    decode: (bytes: Uint8Array) => new TextDecoder().decode(bytes),
+    play,
+  });
   mock.send.mockImplementation(async ({ input }) => {
     mock.get.mockReturnValue({
       projection: {
@@ -216,7 +224,7 @@ it("keeps Groq dictation but transcribes the call on this Mac and queues only te
     expect.any(AbortSignal),
     expect.any(Function),
   );
-  expect(mock.unwatch).toHaveBeenCalledOnce();
+  await expect.poll(() => mock.unwatch.mock.calls.length).toBe(1);
   await button("Hang up").click();
   expect(signal.aborted).toBe(true);
   expect((draft as HTMLTextAreaElement).value).toBe("do not send this");
@@ -229,6 +237,54 @@ async function openPanel() {
   await expect.element(page.getByText("Working notes")).toBeVisible();
   return screen;
 }
+
+it("shows the unavailable Speechify voice and keeps the written reply when synthesis fails", async () => {
+  const play = vi.fn();
+  mock.open.mockResolvedValue({ decode: vi.fn(), play });
+  mock.synth.mockReturnValue(Effect.fail({ _tag: "VoiceRejected" } as const));
+  mock.send.mockImplementation(async ({ input }) => {
+    mock.get.mockReturnValue({
+      projection: {
+        thread: { id: "chosen" },
+        runs: [
+          {
+            id: "run",
+            threadId: "chosen",
+            userMessageId: input.message.messageId,
+            status: "completed",
+          },
+        ],
+        turnItems: [
+          {
+            type: "assistant_message",
+            runId: "run",
+            messageId: "reply",
+            text: "Here is your answer.",
+            streaming: false,
+          },
+        ],
+      },
+    });
+    return { _tag: "Success" };
+  });
+  const systemVoice = vi.spyOn(window.speechSynthesis, "speak");
+  await using _screen = await openPanel();
+  await button("Start call").click();
+  await expect.element(page.getByText("Listening")).toBeVisible();
+  const [, frame] = mock.open.mock.calls[0]!;
+  await act(() => {
+    for (let i = 0; i < 6; i++) frame(new Float32Array(800).fill(0.05));
+  });
+  await button("Your Turn").click();
+  await expect.element(page.getByText(/Speechify couldn’t speak/)).toBeVisible();
+  await expect
+    .element(page.getByRole("link", { name: "Check Read Aloud settings" }))
+    .toHaveAttribute("href", "/settings/voice#read-aloud");
+  expect(mock.synth).toHaveBeenCalledWith(mock.mac, "Here is your answer.");
+  expect(mock.send).toHaveBeenCalledOnce();
+  expect(play).not.toHaveBeenCalled();
+  expect(systemVoice).not.toHaveBeenCalled();
+});
 
 it.each(["Apple Speech", "another computer", "an offline computer", "this Mac"])(
   "keeps dictation on %s and checks only the Mac for the call",

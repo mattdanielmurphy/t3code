@@ -55,3 +55,46 @@ export function voiceReply(
       return { failed: true };
   }
 }
+
+/** Emits complete paragraphs while a message streams, then the remaining text on completion. */
+export class VoiceReplyPieces {
+  private readonly emitted = new Map<MessageId, string>();
+  private remaining = 480;
+
+  read(
+    projection: Pick<OrchestrationV2ThreadProjection, "thread" | "runs" | "turnItems">,
+    target: ScopedThreadRef,
+    id: MessageId,
+  ) {
+    const state = voiceReply(projection, target, id);
+    const pieces: string[] = [];
+    if (!state || "failed" in state) return { state, pieces };
+    const run = projection.runs.findLast(
+      (entry) => entry.threadId === target.threadId && entry.userMessageId === id,
+    );
+    for (const item of projection.turnItems) {
+      if (this.remaining <= 0) break;
+      if (item.type !== "assistant_message" || item.runId !== run?.id || item.delivery === "async")
+        continue;
+      const previous = this.emitted.get(item.messageId) ?? "";
+      if (!item.text.startsWith(previous)) continue;
+      const end = item.streaming ? item.text.lastIndexOf("\n\n") + 2 : item.text.length;
+      if (item.streaming && (end < 2 || /(?:```|~~~)/.test(item.text.slice(0, end)))) continue;
+      if (end <= previous.length) continue;
+      this.emitted.set(item.messageId, item.text.slice(0, end));
+      const spoken = spokenVoiceReply(item.text.slice(previous.length, end));
+      if (!spoken) continue;
+      const shortened = spoken.length > this.remaining;
+      const text = shortened
+        ? spoken
+            .slice(0, this.remaining)
+            .replace(/\s+\S*$/, "")
+            .trim()
+        : spoken;
+      this.remaining -= shortened ? this.remaining : spoken.length;
+      if (text) pieces.push(...text.split(/\n\s*\n/));
+      if (shortened) pieces.push("More in the thread.");
+    }
+    return { state, pieces };
+  }
+}

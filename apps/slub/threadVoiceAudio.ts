@@ -1,94 +1,7 @@
-import voiceUrl from "@echogarden/flite-wasi/flite.wasm?url";
 import { chooseRecordingMicrophone } from "~/speech/browserMicrophones";
 import { requestMicrophone } from "~/speech/requestMicrophone";
 import workletUrl from "./overrides/pcmWorklet.ts?worker&url";
-import SpeechWorker from "./threadVoice.worker?worker";
 import { FRAME_SAMPLES } from "./threadVoice";
-
-function renderSpeech(module: WebAssembly.Module, text: string, signal: AbortSignal) {
-  return new Promise<ArrayBuffer>((resolve, reject) => {
-    signal.throwIfAborted();
-    const worker = new SpeechWorker();
-    const cleanup = () => {
-      signal.removeEventListener("abort", abort);
-      worker.terminate();
-    };
-    const abort = () => {
-      cleanup();
-      reject(signal.reason);
-    };
-    signal.addEventListener("abort", abort, { once: true });
-    worker.onmessage = ({ data }: MessageEvent<ArrayBuffer | null>) => {
-      cleanup();
-      if (data) resolve(data);
-      else reject(new Error("Local voice failed"));
-    };
-    worker.onerror = worker.onmessageerror = () => {
-      cleanup();
-      reject(new Error("Local voice unavailable"));
-    };
-    try {
-      // oxlint-disable-next-line unicorn/require-post-message-target-origin -- Dedicated worker, not a window.
-      worker.postMessage({ module, text });
-    } catch (error) {
-      cleanup();
-      reject(error);
-    }
-  });
-}
-
-// Only use an explicitly local voice. With no voices yet (or no speech service
-// in this Electron build), the in-package engine also keeps the reply offline.
-export async function speakOnDevice(text: string, signal: AbortSignal, started: () => void) {
-  const synth = window.speechSynthesis;
-  if (!synth || synth.speaking || synth.pending) return false;
-  const voices = synth.getVoices().filter((v) => v.localService && /^en[-_]/i.test(v.lang));
-  const voice = voices.find((v) => v.default) ?? voices[0];
-  if (!voice) return false;
-  return new Promise<boolean>((resolve, reject) => {
-    signal.throwIfAborted();
-    const line = new SpeechSynthesisUtterance(text);
-    line.voice = voice;
-    line.lang = voice.lang;
-    let speaking = false;
-    const cleanup = () => {
-      clearTimeout(timer);
-      signal.removeEventListener("abort", abort);
-      line.onstart = line.onend = line.onerror = null;
-    };
-    const abort = () => {
-      cleanup();
-      synth.cancel();
-      reject(signal.reason);
-    };
-    const timer = setTimeout(() => {
-      cleanup();
-      synth.cancel();
-      resolve(false);
-    }, 1800);
-    line.onstart = () => {
-      clearTimeout(timer);
-      speaking = true;
-      started();
-    };
-    line.onend = () => {
-      cleanup();
-      resolve(speaking);
-    };
-    line.onerror = () => {
-      cleanup();
-      if (speaking) reject(new Error("Voice interrupted"));
-      else resolve(false);
-    };
-    signal.addEventListener("abort", abort, { once: true });
-    try {
-      synth.speak(line);
-    } catch {
-      cleanup();
-      resolve(false);
-    }
-  });
-}
 
 export async function openCallAudio(
   signal: AbortSignal,
@@ -96,7 +9,6 @@ export async function openCallAudio(
   disconnected: () => void,
   allowed: () => boolean = () => true,
 ) {
-  let module: WebAssembly.Module | undefined;
   const id = await chooseRecordingMicrophone();
   signal.throwIfAborted();
   if (!allowed()) throw new Error("Voice permission changed");
@@ -144,38 +56,52 @@ export async function openCallAudio(
     signal.throwIfAborted();
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- AudioWorklet uses a MessagePort.
     node.port.postMessage("start");
-    return async (text: string, turn: AbortSignal, started: () => void) => {
-      if (await speakOnDevice(text, turn, started)) return;
-      turn.throwIfAborted();
-      if (!module) {
-        const response = await fetch(voiceUrl, { signal: turn });
-        module = await WebAssembly.compile(await response.arrayBuffer());
-      }
-      const wav = await renderSpeech(module, text, turn);
-      turn.throwIfAborted();
-      const buffer = await audio.decodeAudioData(wav);
-      turn.throwIfAborted();
-      await new Promise<void>((resolve, reject) => {
-        const source = audio.createBufferSource();
-        source.buffer = buffer;
-        source.connect(audio.destination);
-        const abort = () => {
-          source.stop();
-          source.disconnect();
-          reject(turn.reason);
-        };
-        source.onended = () => {
-          turn.removeEventListener("abort", abort);
-          source.disconnect();
-          resolve();
-        };
-        source.start();
-        turn.addEventListener("abort", abort, { once: true });
-        started();
-      });
+    return {
+      decode: (bytes: Uint8Array) => audio.decodeAudioData(new Uint8Array(bytes).buffer),
+      play: (buffer: AudioBuffer, turn: AbortSignal, started: () => void) =>
+        playCallBuffer(audio, buffer, turn, started),
     };
   } catch (error) {
     if (!signal.aborted) release();
     throw error;
   }
+}
+
+export function playCallBuffer(
+  audio: BaseAudioContext,
+  buffer: AudioBuffer,
+  turn: AbortSignal,
+  started: () => void,
+) {
+  return new Promise<void>((resolve, reject) => {
+    turn.throwIfAborted();
+    const source = audio.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audio.destination);
+    const cleanup = () => {
+      turn.removeEventListener("abort", abort);
+      source.onended = null;
+      source.disconnect();
+    };
+    const abort = () => {
+      cleanup();
+      source.stop();
+      reject(turn.reason);
+    };
+    source.onended = () => {
+      cleanup();
+      resolve();
+    };
+    turn.addEventListener("abort", abort, { once: true });
+    try {
+      source.start();
+    } catch (cause) {
+      cleanup();
+      const error = new Error("Unable to play call audio", { cause });
+      error.name = "PlayFailed";
+      reject(error);
+      return;
+    }
+    started();
+  });
 }
