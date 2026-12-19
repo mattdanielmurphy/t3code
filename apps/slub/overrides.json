@@ -1971,6 +1971,18 @@
         {
           "before": "  WsServerSlubQuestionCheckRpc,\n",
           "after": "  WsServerSlubQuestionCheckRpc,\n  WsServerSlubAmbiguityCheckRpc,\n"
+        },
+        {
+          "before": "import { SecretReference } from \"./secretReference.ts\";",
+          "after": "import { ThreadDraftError, ThreadDraftExchange, ThreadDraftSnapshot } from \"../../../apps/slub/threadDraftContract.ts\";\nimport { SecretReference } from \"./secretReference.ts\";"
+        },
+        {
+          "before": "  serverSlubTaskDraftSave: \"server.slubTaskDraftSave\",\n",
+          "after": "  serverSlubTaskDraftSave: \"server.slubTaskDraftSave\",\n  serverSlubThreadDraftExchange: \"server.slubThreadDraftExchange\",\n"
+        },
+        {
+          "before": "  WsSlubTaskDraftSaveRpc,\n",
+          "after": "  WsSlubTaskDraftSaveRpc,\n  Rpc.make(WS_METHODS.serverSlubThreadDraftExchange, {\n    payload: ThreadDraftExchange,\n    success: ThreadDraftSnapshot,\n    error: Schema.Union([ThreadDraftError, EnvironmentAuthorizationError]),\n  }),\n"
         }
       ]
     },
@@ -2010,6 +2022,10 @@
         {
           "before": "  [WS_METHODS.serverSlubQuestionCheck]: AuthOrchestrationOperateScope,\n",
           "after": "  [WS_METHODS.serverSlubQuestionCheck]: AuthOrchestrationOperateScope,\n  [WS_METHODS.serverSlubAmbiguityCheck]: AuthOrchestrationOperateScope,\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubTaskDraftSave]: AuthEnvironmentMaintainScope,\n",
+          "after": "  [WS_METHODS.serverSlubTaskDraftSave]: AuthEnvironmentMaintainScope,\n  [WS_METHODS.serverSlubThreadDraftExchange]: AuthEnvironmentMaintainScope,\n"
         }
       ]
     },
@@ -2049,6 +2065,10 @@
         {
           "before": "  [WS_METHODS.serverSlubQuestionCheck]: \"server\",\n",
           "after": "  [WS_METHODS.serverSlubQuestionCheck]: \"server\",\n  [WS_METHODS.serverSlubAmbiguityCheck]: \"server\",\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubTaskDraftSave]: \"server\",\n",
+          "after": "  [WS_METHODS.serverSlubTaskDraftSave]: \"server\",\n  [WS_METHODS.serverSlubThreadDraftExchange]: \"server\",\n"
         }
       ]
     },
@@ -2140,6 +2160,22 @@
         {
           "before": "[WS_METHODS.serverSlubQuestionCheck]: (input) => slubQuestionCheckEffect(input, serverSettings),",
           "after": "[WS_METHODS.serverSlubQuestionCheck]: (input) => slubQuestionCheckEffect(input),"
+        },
+        {
+          "before": "import * as SlubTaskDrafts from \"../../slub/taskDraftServer.ts\";",
+          "after": "import * as SlubTaskDrafts from \"../../slub/taskDraftServer.ts\";\nimport { makeThreadDraftStore } from \"../../slub/threadDraftServer.ts\";"
+        },
+        {
+          "before": "      const slubTaskDrafts = yield* SlubTaskDrafts.TaskDraftStore;",
+          "after": "      const slubTaskDrafts = yield* SlubTaskDrafts.TaskDraftStore;\n      const threadDrafts = yield* makeThreadDraftStore;"
+        },
+        {
+          "before": "        [WS_METHODS.serverSlubTaskDraftSave]: (input) => slubTaskDrafts.save(input),",
+          "after": "        [WS_METHODS.serverSlubTaskDraftSave]: (input) => slubTaskDrafts.save(input),\n        [WS_METHODS.serverSlubThreadDraftExchange]: (input) => threadDrafts.exchange(currentSession, input),"
+        },
+        {
+          "before": "                  Effect.tap((result) =>\n                    result.replayed ? Effect.void : recordClientCommandAnalytics(command),\n                  ),",
+          "after": "                  Effect.tap((result) =>\n                    !result.replayed && command.type === \"message.dispatch\"\n                      ? threadDrafts.consume(currentSession, command.threadId, command.text)\n                      : Effect.void,\n                  ),\n                  Effect.tap((result) =>\n                    result.replayed ? Effect.void : recordClientCommandAnalytics(command),\n                  ),"
         }
       ]
     },
@@ -2179,6 +2215,10 @@
         {
           "before": "    slubQuestionCheck: createEnvironmentRpcCommand(runtime, {",
           "after": "    slubAmbiguityCheck: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-ambiguity-check\",\n      tag: WS_METHODS.serverSlubAmbiguityCheck,\n    }),\n    slubQuestionCheck: createEnvironmentRpcCommand(runtime, {"
+        },
+        {
+          "before": "    slubTaskDraftSave: createEnvironmentRpcCommand(runtime, {",
+          "after": "    slubThreadDraftExchange: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:thread-draft:exchange\", tag: WS_METHODS.serverSlubThreadDraftExchange,\n    }),\n    slubTaskDraftSave: createEnvironmentRpcCommand(runtime, {"
         }
       ]
     },
@@ -4888,6 +4928,18 @@
         {
           "before": "              if (providerOpts) {\n                if (appliesToSticky) {\n                  nextStickyMap[instanceKey] = createModelSelection(\n                    instanceKey,\n                    stickyBase.model,\n                    providerOpts,\n                  );\n                }\n                nextOptionsByModel = {\n                  ...state.stickyOptionsByModelByProvider,\n                  [instanceKey]: {\n                    ...state.stickyOptionsByModelByProvider[instanceKey],\n                    [rememberedModel]: providerOpts,\n                  },\n                };",
           "after": "              if (stickyOpts) {\n                if (appliesToSticky) {\n                  nextStickyMap[instanceKey] = createModelSelection(\n                    instanceKey,\n                    stickyBase.model,\n                    stickyOpts,\n                  );\n                }\n                nextOptionsByModel = {\n                  ...state.stickyOptionsByModelByProvider,\n                  [instanceKey]: {\n                    ...state.stickyOptionsByModelByProvider[instanceKey],\n                    [rememberedModel]: stickyOpts,\n                  },\n                };"
+        },
+        {
+          "before": "import { withoutOneShotEffort } from \"../../slub/thinkingEffort.ts\";",
+          "after": "import { withoutOneShotEffort } from \"../../slub/thinkingEffort.ts\";\nimport { managedThreadDraftKeys } from \"../../slub/threadDraftPersistence\";"
+        },
+        {
+          "before": "    const hasModelData =\n      Object.keys(draft.modelSelectionByProvider).length > 0 || draft.activeProvider !== null;\n    if (\n      draft.prompt.length === 0 &&",
+          "after": "    const hasModelData =\n      Object.keys(draft.modelSelectionByProvider).length > 0 || draft.activeProvider !== null;\n    const prompt = managedThreadDraftKeys.has(threadKey) ? \"\" : draft.prompt;\n    if (\n      prompt.length === 0 &&"
+        },
+        {
+          "before": "      prompt: draft.prompt,\n      attachments: draft.persistedAttachments,",
+          "after": "      prompt,\n      attachments: draft.persistedAttachments,"
         }
       ]
     },
@@ -5897,6 +5949,18 @@
         {
           "before": "      ...typingHoldBannerItems(routeThreadKey, slubTypingHold, messages),",
           "after": "      ...typingHoldBannerItems(routeThreadKey, slubTypingHold, messages),\n      ...carriedContextBannerItems(composerDraftTargetKey, slubCarriedContext, messages),"
+        },
+        {
+          "before": "  const backgroundThread = use(BackgroundThreadContext);\n",
+          "after": ""
+        },
+        {
+          "before": "  const activeThreadRef = useActiveThreadRef(activeThread);",
+          "after": "  const activeThreadRef = useActiveThreadRef(activeThread);\n  const backgroundThread = use(BackgroundThreadContext);\n  useThreadDraftSync(\n    isServerThread && !backgroundThread && typeof composerDraftTarget !== \"string\"\n      ? activeThreadRef : null,\n  );"
+        },
+        {
+          "before": "import { useAtomValue } from \"@effect/atom-react\";",
+          "after": "import { useAtomValue } from \"@effect/atom-react\";\nimport { useThreadDraftSync } from \"../../../slub/useThreadDraftSync\";"
         }
       ]
     },
@@ -6362,6 +6426,10 @@
         {
           "before": "  [WS_METHODS.serverGetConfig]: AuthOrchestrationReadScope,",
           "after": "  [WS_METHODS.serverGetConfig]: AuthOrchestrationReadScope,\n  [WS_METHODS.serverSlubTaskDraftSubscribe]: AuthEnvironmentMaintainScope,\n  [WS_METHODS.serverSlubTaskDraftSave]: AuthEnvironmentMaintainScope,\n  [WS_METHODS.serverSlubTaskDraftChange]: AuthEnvironmentMaintainScope,\n"
+        },
+        {
+          "before": "  [WS_METHODS.serverSlubTaskDraftSave]: AuthEnvironmentMaintainScope,\n",
+          "after": "  [WS_METHODS.serverSlubTaskDraftSave]: AuthEnvironmentMaintainScope,\n  [WS_METHODS.serverSlubThreadDraftExchange]: AuthEnvironmentMaintainScope,\n"
         }
       ]
     },

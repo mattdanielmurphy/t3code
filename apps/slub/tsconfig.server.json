@@ -16,6 +16,8 @@
     "delegatedTaskElapsedServer.ts",
     "tests/delegatedTaskElapsed.slub.ts",
     "taskDraftServer.ts",
+    "threadDraftServer.ts",
+    "tests/threadDraftServer.slub.ts",
     "taskDraftMcp.ts",
     "taskDraftContract.ts",
     "tests/taskDraftServer.slub.ts",
