@@ -415,8 +415,8 @@
           "after": "      draftText.length === 0 &&\n      attachments.length === 0 &&\n      questionAnswers.length === 0 &&\n      reactions.length === 0\n"
         },
         {
-          "before": "    const serverConfig = selectedEnvironmentRuntime?.serverConfig;\n    const modelUnavailable =",
-          "after": "    const serverConfig = selectedEnvironmentRuntime?.serverConfig;\n    const projectPlan = mobileProjectTagPlan(draftText, thread.projectId, modelSelection);\n    const text = projectPlan?.[0]?.text ?? draftText;\n    const modelUnavailable ="
+          "before": "    if (hootieConversation) {",
+          "after": "    const projectPlan = hootieConversation ? null : mobileProjectTagPlan(draftText, thread.projectId, modelSelection);\n    const text = projectPlan?.[0]?.text ?? draftText;\n    if (hootieConversation) {"
         },
         {
           "before": "    if (beforeDispatch !== undefined) {\n      const response",
@@ -435,12 +435,12 @@
           "after": "      createdAt: metadata.createdAt,\n    };\n    if (routes.length) {\n      await enqueueThreadOutboxMessages([message, ...mobileProjectRouteMessages(routes, message, uuidv4)]);\n      // Preserve edits made while the outbox was written, even when the draft changed from another surface.\n      const latest = getComposerDraftSnapshot(threadKey);\n      if (latest.text === draft.text && latest.attachments === draft.attachments && latest.context === draft.context) {\n        clearComposerDraftContent(threadKey, { deferAttachmentCleanup: true });\n      }\n      if (freshContext) setFreshSessionPending(threadKey, false);\n      setKeepFullHistory(threadKey, false);\n      scheduleUnusedComposerAttachmentCleanup(attachments);\n      return messageId;\n    }\n    const enqueuePromise = enqueueThreadOutboxMessage(message);\n    if (!questionReply?.answersOnly) {"
         },
         {
-          "before": "      beforeDispatch === undefined && questionAnswers.length === 0",
-          "after": "      projectPlan === null && beforeDispatch === undefined && questionAnswers.length === 0"
+          "before": "      !hootieConversation && beforeDispatch === undefined && questionAnswers.length === 0",
+          "after": "      !hootieConversation && projectPlan === null && beforeDispatch === undefined && questionAnswers.length === 0"
         },
         {
-          "before": "      attachments.length === 0 && provider?.driver === \"codex\"",
-          "after": "      projectPlan === null && attachments.length === 0 && provider?.driver === \"codex\""
+          "before": "      !hootieConversation && attachments.length === 0 && provider?.driver === \"codex\"",
+          "after": "      !hootieConversation && projectPlan === null && attachments.length === 0 && provider?.driver === \"codex\""
         }
       ]
     },
@@ -2216,8 +2216,8 @@
           "after": "        [WS_METHODS.serverSlubTaskDraftSave]: (input) => slubTaskDrafts.save(input),\n        [WS_METHODS.serverSlubThreadDraftExchange]: (input) => threadDrafts.exchange(currentSession, input),"
         },
         {
-          "before": "                  Effect.tap((result) =>\n                    result.replayed ? Effect.void : recordClientCommandAnalytics(command),\n                  ),",
-          "after": "                  Effect.tap((result) =>\n                    !result.replayed && command.type === \"message.dispatch\"\n                      ? threadDrafts.consume(currentSession, command.threadId, command.text)\n                      : Effect.void,\n                  ),\n                  Effect.tap((result) =>\n                    result.replayed ? Effect.void : recordClientCommandAnalytics(command),\n                  ),"
+          "before": "                  Effect.tap((result) =>\n                    result.replayed ? Effect.void : recordClientCommandAnalytics(routed),\n                  ),",
+          "after": "                  Effect.tap((result) =>\n                    !result.replayed && command.type === \"message.dispatch\"\n                      ? threadDrafts.consume(currentSession, command.threadId, command.text)\n                      : Effect.void,\n                  ),\n                  Effect.tap((result) =>\n                    result.replayed ? Effect.void : recordClientCommandAnalytics(routed),\n                  ),"
         }
       ]
     },

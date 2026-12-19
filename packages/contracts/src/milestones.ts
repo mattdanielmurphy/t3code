@@ -100,8 +100,8 @@ export const MilestoneEvent = Schema.Union([
     text: Schema.String,
     /** Proves the answer comes from the chat this event reached. Single use; lapses with the ask. */
     replyToken: Schema.String,
-    /** When the ask lapses; an answer after it is refused. */
-    answerBefore: IsoDateTime,
+    /** The pilot deadline. A dedicated conversation ask has no deadline. */
+    answerBefore: Schema.NullOr(IsoDateTime),
   }),
   Schema.Struct({
     ...MilestoneEnvelope.fields,

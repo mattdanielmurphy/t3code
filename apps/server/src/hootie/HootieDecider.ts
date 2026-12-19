@@ -26,6 +26,7 @@ export const HOOTIE_FAILURE = {
   askEmpty: "Say something after @Hootie.",
   askTooLong: `A message to Hootie holds at most ${HOOTIE_ASK_MAX_LENGTH} characters.`,
   busy: "Hootie has not answered your earlier messages yet.",
+  outOfOrder: "Answer the earliest unanswered Hootie message first.",
   duplicate: "This ask was already sent.",
 } as const;
 
@@ -52,27 +53,36 @@ export function decideHootieCommand(input: {
   readonly thread: OrchestrationV2AppThread;
   readonly command: HootieCommand;
   readonly now: DateTime.Utc;
+  readonly conversation?: boolean;
 }): Result.Result<OrchestrationV2AppThread, string> {
   const { thread, command } = input;
   const nowMs = DateTime.toEpochMillis(input.now);
   const nowIso = DateTime.formatIso(input.now);
   const exchanges = thread.hootie?.exchanges ?? [];
+  const conversation = input.conversation === true || thread.hootie?.conversation === true;
+  const mode = conversation ? { conversation: true as const } : {};
   const text = command.text.trim();
   switch (command.type) {
     case "thread.hootie.ask": {
-      if (text.length === 0) return Result.fail(HOOTIE_FAILURE.askEmpty);
+      if (text.length === 0) {
+        return Result.fail(conversation ? "Write a message to Hootie." : HOOTIE_FAILURE.askEmpty);
+      }
       if (text.length > HOOTIE_ASK_MAX_LENGTH) return Result.fail(HOOTIE_FAILURE.askTooLong);
       if (exchanges.some((exchange) => exchange.id === command.askId)) {
         return Result.fail(HOOTIE_FAILURE.duplicate);
       }
       const waiting = exchanges.filter(
-        (exchange) => exchange.answer === undefined && !isHootieAskStale(exchange, nowMs),
+        (exchange) =>
+          exchange.answer === undefined && (conversation || !isHootieAskStale(exchange, nowMs)),
       ).length;
       if (waiting >= HOOTIE_WAITING_LIMIT) return Result.fail(HOOTIE_FAILURE.busy);
       return Result.succeed({
         ...thread,
         hootie: {
-          exchanges: trim([...exchanges, { id: command.askId, text, askedAt: nowIso }], nowMs),
+          ...mode,
+          exchanges: conversation
+            ? [...exchanges, { id: command.askId, text, askedAt: nowIso }]
+            : trim([...exchanges, { id: command.askId, text, askedAt: nowIso }], nowMs),
         },
       });
     }
@@ -84,12 +94,19 @@ export function decideHootieCommand(input: {
           ? Result.succeed(thread)
           : Result.fail(HOOTIE_FAILURE.answered);
       }
-      if (isHootieAskStale(exchange, nowMs)) return Result.fail(HOOTIE_FAILURE.stale);
+      if (conversation) {
+        if (exchanges.find((candidate) => candidate.answer === undefined) !== exchange) {
+          return Result.fail(HOOTIE_FAILURE.outOfOrder);
+        }
+      } else if (isHootieAskStale(exchange, nowMs)) {
+        return Result.fail(HOOTIE_FAILURE.stale);
+      }
       if (text.length === 0) return Result.fail(HOOTIE_FAILURE.empty);
       if (text.length > HOOTIE_ANSWER_MAX_LENGTH) return Result.fail(HOOTIE_FAILURE.tooLong);
       return Result.succeed({
         ...thread,
         hootie: {
+          ...mode,
           exchanges: exchanges.map((candidate) =>
             candidate.id === command.askId
               ? { ...candidate, answer: { text, answeredAt: nowIso } }

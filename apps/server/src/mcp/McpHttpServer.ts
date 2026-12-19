@@ -1687,5 +1687,7 @@ const layerHootieToolkit = toolkitRegistration(HootieToolkit, HootieHandlers.lay
 );
 
 export const layer = layerMcpTransport(
-  Layer.mergeAll(layerTools, layerToolSearch, layerMilestoneEvents, layerHootieToolkit),
+  Layer.mergeAll(layerTools, layerToolSearch, layerMilestoneEvents, layerHootieToolkit).pipe(
+    Layer.provide(HootieReplyTokens.layer),
+  ),
 );

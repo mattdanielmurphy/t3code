@@ -2,14 +2,17 @@ import {
   AuthSessionId,
   type MilestoneEvent as MilestoneEventValue,
   MilestoneEvent,
+  MilestoneId,
   type MilestoneFilter,
   ProjectId,
+  isHootiePilotThread,
   ThreadId,
   TrimmedNonEmptyString,
 } from "@t3tools/contracts";
 import * as Digest from "effect/crypto/Digest";
 import * as Effect from "effect/Effect";
 import * as Base64Url from "effect/encoding/Base64Url";
+import * as Schedule from "effect/Schedule";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
@@ -18,6 +21,8 @@ import { McpSchema, type McpServer } from "effect/ai";
 import * as SessionStore from "../auth/SessionStore.ts";
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import * as HootieReplyTokens from "../hootie/HootieReplyTokens.ts";
+import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as MilestoneHub from "./MilestoneHub.ts";
 
 // Matches the hub's buffer, so a poll can drain everything it keeps at once.
@@ -57,7 +62,7 @@ const DESCRIPTIONS: Record<MilestoneEventValue["type"], string> = {
   "thread.guest_request": "A guest on a shared thread asked for something.",
   "thread.guest_request_resolved": "A guest's request was sent, dismissed, or its link closed.",
   "thread.hootie_addressed":
-    "The owner wrote to @Hootie in a thread's composer. Carries only that ask, never the thread's history. Answer it once with t3_hootie_answer, passing its askId and replyToken.",
+    "A message from the owner to Hootie. Subscribe with the exact dedicated threadId. Process each askId once and reply with t3_hootie_answer and its replyToken. An unanswered conversation ask can be replayed after reconnect.",
   "pr.watch_wake": "A watched pull request changed and woke its thread.",
   "workflow.run_started": "A workflow run started.",
   "workflow.needs_input": "A workflow run asks a person a question.",
@@ -78,7 +83,7 @@ export const make = Effect.gen(function* () {
   const hub = yield* MilestoneHub.MilestoneHub;
   const sessions = yield* Effect.serviceOption(SessionStore.SessionStore);
   // A webhook subscription outlives its request, so it ends itself when the client's session does.
-  const untilRevoked = Effect.fnUntraced(function* <A>(items: Stream.Stream<A>) {
+  const untilRevoked = Effect.fnUntraced(function* <A, E>(items: Stream.Stream<A, E>) {
     const scope = yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext);
     const sessionId = Option.getOrUndefined(scope)?.client?.sessionId;
     if (sessionId === undefined || Option.isNone(sessions)) return items;
@@ -99,44 +104,131 @@ export const make = Effect.gen(function* () {
   // TODO(#41158): drop this bridge for clients predating SEP-3415 (ChatGPT, @ai-sdk/mcp).
   // They take an event's eventId as its webhook-id, which allows only [A-Za-z0-9_-], so the
   // eventId is a hash of the milestone id, the same in every delivery mode.
-  const occurrence = ({ event }: MilestoneHub.PositionedMilestone) =>
+  const occurrence = (event: MilestoneEventValue) =>
     Effect.map(digest.digest(Digest.sha256, new TextEncoder().encode(event.id)), (hash) => ({
       eventId: `evt_${Base64Url.encode(hash).slice(0, 22)}`,
       timestamp: event.occurredAt,
       data: event,
     }));
   const settings = yield* Effect.serviceOption(ServerSettings.ServerSettingsService);
-  const hootiePilot = Option.isNone(settings)
+  const readSettings = Option.isNone(settings)
     ? Effect.undefined
-    : settings.value.getSettings.pipe(
-        Effect.map((value) => value.hootiePilot),
-        Effect.orElseSucceed(() => undefined),
-      );
-  /**
-   * Asks to Hootie reach only the outside sign-ins the Hootie pilot names, and only for its
-   * threads, read again for each ask so that emptying the pilot stops delivery at once. Anyone
-   * else is refused, since the ask carries the token its answer needs.
-   */
+    : settings.value.getSettings.pipe(Effect.orElseSucceed(() => undefined));
+  const projections = Option.getOrUndefined(
+    yield* Effect.serviceOption(ProjectionStore.ProjectionStoreV2),
+  );
+  const tokens = Option.getOrUndefined(
+    yield* Effect.serviceOption(HootieReplyTokens.HootieReplyTokens),
+  );
+  const forbidden = () =>
+    new McpSchema.Forbidden({
+      message: "Only Hootie's designated sign-in and thread may subscribe.",
+    });
+  // Other chats can share the sign-in. Allow one receiver for the dedicated thread at a time.
+  const activeConversations = new Set<ThreadId>();
   const hootieGate: HootieGate = {
-    admit: Effect.gen(function* () {
-      const scope = yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext);
-      const sessionId = Option.getOrUndefined(scope)?.client?.sessionId;
-      const pilot = yield* hootiePilot;
-      if (sessionId === undefined || !pilot?.clientSessionIds.includes(sessionId)) {
-        return yield* new McpSchema.Forbidden({
-          message: "Only the Hootie pilot's sign-in receives asks to Hootie",
-        });
+    admit: Effect.fnUntraced(function* (filter) {
+      const scope = Option.getOrUndefined(
+        yield* Effect.serviceOption(McpInvocationContext.McpInvocationContext),
+      );
+      const client = scope?.client;
+      if (scope?.thread !== undefined || client === undefined || client.linked === true) {
+        return yield* forbidden();
       }
-      return sessionId;
+      const settings = yield* readSettings;
+      const pilot = settings?.hootiePilot;
+      const dedicated = settings?.hootieConversation;
+      const exactThread = filter.threadIds?.length === 1 ? filter.threadIds[0] : undefined;
+      if (
+        dedicated != null &&
+        exactThread === dedicated.threadId &&
+        !isHootiePilotThread(pilot, dedicated.threadId)
+      ) {
+        if (
+          client.sessionId !== dedicated.clientSessionId ||
+          client.access === "read-only" ||
+          filter.includeSubagentChildren === true ||
+          filter.projectIds !== undefined ||
+          filter.workflowRunIds !== undefined ||
+          projections === undefined ||
+          tokens === undefined
+        ) {
+          return yield* forbidden();
+        }
+        yield* Effect.acquireRelease(
+          Effect.suspend(() => {
+            if (activeConversations.has(dedicated.threadId)) {
+              return Effect.fail(
+                new McpSchema.Forbidden({
+                  message: "This Hootie conversation already has a receiver.",
+                }),
+              );
+            }
+            activeConversations.add(dedicated.threadId);
+            return Effect.void;
+          }),
+          () =>
+            Effect.sync(() => {
+              activeConversations.delete(dedicated.threadId);
+            }),
+        );
+        const nextAsk = Effect.gen(function* () {
+          const current = yield* readSettings;
+          if (
+            current?.hootieConversation?.threadId !== dedicated.threadId ||
+            current.hootieConversation.clientSessionId !== client.sessionId ||
+            isHootiePilotThread(current.hootiePilot, dedicated.threadId)
+          )
+            return yield* forbidden();
+          const thread = yield* projections.findThread(dedicated.threadId).pipe(
+            Effect.tapError((error) => Effect.logWarning("Hootie conversation read failed", error)),
+            Effect.orElseSucceed(() => null),
+          );
+          if (thread?.deletedAt != null) return yield* forbidden();
+          if (thread?.hootie?.conversation !== true) return null;
+          const ask = thread.hootie.exchanges.find((exchange) => exchange.answer === undefined);
+          if (ask === undefined) return null;
+          return { thread, ask };
+        });
+        // A webhook retries one occurrence itself. A recreated subscription reads the same
+        // unanswered head with the same ask ID, even after a server restart or an old cursor.
+        const items = Stream.fromEffect(nextAsk).pipe(
+          Stream.repeat(Schedule.spaced("2 seconds")),
+          Stream.filter((item) => item !== null),
+          Stream.changesWith((a, b) => a.ask.id === b.ask.id),
+          Stream.mapEffect(({ thread, ask }) =>
+            Effect.gen(function* () {
+              const event = yield* occurrence({
+                id: MilestoneId.make(`thread.hootie_addressed:${thread.id}:${ask.id}`),
+                type: "thread.hootie_addressed",
+                occurredAt: ask.askedAt,
+                threadId: thread.id,
+                projectId: thread.projectId,
+                parentThreadId: null,
+                isSubagentChild: false,
+                actor: { type: "user" },
+                askId: ask.id,
+                text: ask.text,
+                replyToken: yield* tokens.sign(thread.id, ask.id),
+                answerBefore: null,
+              });
+              return { _tag: "Event" as const, cursor: event.eventId, ...event };
+            }),
+          ),
+        );
+        return { mode: "conversation" as const, items };
+      }
+      if (!pilot?.clientSessionIds.includes(client.sessionId)) return yield* forbidden();
+      return { mode: "pilot" as const, sessionId: client.sessionId };
     }),
     keep: (sessionId, event) =>
       Effect.map(
-        hootiePilot,
-        (pilot) =>
-          pilot !== undefined &&
-          pilot.clientSessionIds.includes(sessionId) &&
+        readSettings,
+        (settings) =>
+          settings !== undefined &&
+          settings.hootiePilot.clientSessionIds.includes(sessionId) &&
           event.threadId !== null &&
-          pilot.threadIds.includes(event.threadId),
+          isHootiePilotThread(settings.hootiePilot, event.threadId),
       ),
   };
   const context = { hub, untilRevoked, occurrence, hootieGate };
@@ -153,7 +245,18 @@ export const make = Effect.gen(function* () {
 });
 
 interface HootieGate {
-  readonly admit: Effect.Effect<string, McpSchema.Forbidden>;
+  readonly admit: (filter: MilestoneFilter) => Effect.Effect<
+    | { readonly mode: "pilot"; readonly sessionId: string }
+    | {
+        readonly mode: "conversation";
+        readonly items: Stream.Stream<
+          McpServer.EventStreamItem<MilestoneEventValue>,
+          McpSchema.Forbidden
+        >;
+      },
+    McpSchema.Forbidden,
+    import("effect/Scope").Scope
+  >;
   readonly keep: (sessionId: string, event: MilestoneEventValue) => Effect.Effect<boolean>;
 }
 
@@ -166,14 +269,14 @@ const eventOf = <P extends typeof Parameters | typeof WorkflowParameters>(
   }: {
     readonly hootieGate?: HootieGate;
     readonly hub: MilestoneHub.MilestoneHub["Service"];
-    readonly occurrence: (milestone: MilestoneHub.PositionedMilestone) => Effect.Effect<{
+    readonly occurrence: (event: MilestoneEventValue) => Effect.Effect<{
       readonly eventId: string;
       readonly timestamp: string;
       readonly data: MilestoneEventValue;
     }>;
-    readonly untilRevoked: <A>(
-      items: Stream.Stream<A>,
-    ) => Effect.Effect<Stream.Stream<A, McpSchema.Forbidden>>;
+    readonly untilRevoked: <A, E>(
+      items: Stream.Stream<A, E>,
+    ) => Effect.Effect<Stream.Stream<A, E | McpSchema.Forbidden>>;
   },
   payload: (typeof MilestoneEvent.members)[number],
   parameters: P,
@@ -199,17 +302,27 @@ const eventOf = <P extends typeof Parameters | typeof WorkflowParameters>(
             })
             .pipe(
               Effect.flatMap((page) =>
-                Effect.map(Effect.forEach(page.events, occurrence), (events) => ({
-                  ...page,
-                  events,
-                })),
+                Effect.map(
+                  Effect.forEach(page.events, ({ event }) => occurrence(event)),
+                  (events) => ({
+                    ...page,
+                    events,
+                  }),
+                ),
               ),
             ),
     stream: Effect.fn("MilestoneEvents.stream")(function* (
       args: P["Type"],
       request: McpServer.EventStreamRequest,
     ) {
-      const admitted = hootie === undefined ? undefined : yield* hootie.admit;
+      const admitted = hootie === undefined ? undefined : yield* hootie.admit(filterOf(args));
+      if (admitted?.mode === "conversation") {
+        return {
+          cursor: request.cursor,
+          truncated: false,
+          items: yield* untilRevoked(admitted.items),
+        };
+      }
       const followed = yield* hub.follow({
         cursor: request.cursor,
         maxAgeMs: request.maxAgeMs,
@@ -222,7 +335,7 @@ const eventOf = <P extends typeof Parameters | typeof WorkflowParameters>(
           : followed.items.pipe(
               Stream.filterEffect((item) =>
                 item._tag === "Milestone"
-                  ? hootie.keep(admitted, item.event)
+                  ? hootie.keep(admitted.sessionId, item.event)
                   : Effect.succeed(true),
               ),
             );
@@ -234,7 +347,7 @@ const eventOf = <P extends typeof Parameters | typeof WorkflowParameters>(
             Stream.mapEffect(
               (item): Effect.Effect<McpServer.EventStreamItem<MilestoneEventValue>> =>
                 item._tag === "Milestone"
-                  ? Effect.map(occurrence(item), (event) => ({
+                  ? Effect.map(occurrence(item.event), (event) => ({
                       _tag: "Event" as const,
                       cursor: item.cursor,
                       ...event,

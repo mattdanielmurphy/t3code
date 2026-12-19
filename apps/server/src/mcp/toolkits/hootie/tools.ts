@@ -25,7 +25,7 @@ export const HootieAnswerInput = Schema.Struct({
 export const HootieToolkit = Toolkit.make(
   Tool.make("t3_hootie_answer", {
     description:
-      "Answer an ask the owner wrote to @Hootie in a Slub thread, which reached you as a `thread.hootie_addressed` event. The answer shows under that ask in the same thread and never starts the thread's agent. One answer per ask; a lapsed ask is refused.",
+      "Answer a message from the owner delivered to you as a `thread.hootie_addressed` event. The reply shows under that message in Slub. Submit one answer per askId. Dedicated conversations have no deadline; mention-pilot asks may lapse.",
     parameters: HootieAnswerInput,
     success: Schema.Struct({
       threadId: ThreadId,

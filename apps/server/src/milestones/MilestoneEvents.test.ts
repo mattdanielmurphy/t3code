@@ -3,6 +3,8 @@ import { expect, it } from "@effect/vitest";
 import {
   EnvironmentId,
   type MilestoneEvent,
+  type HootieConversationSettings,
+  type OrchestrationV2AppThread,
   MessageId,
   MilestoneId,
   ProjectId,
@@ -30,19 +32,30 @@ import {
   HttpServerResponse,
 } from "effect/http";
 
+import * as HootieReplyTokens from "../hootie/HootieReplyTokens.ts";
 import * as SessionStore from "../auth/SessionStore.ts";
 import * as McpHttpServer from "../mcp/McpHttpServer.ts";
 import type * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
 import * as McpSessionRegistry from "../mcp/McpSessionRegistry.ts";
 import * as McpWebhookTransport from "../mcp/McpWebhookTransport.ts";
+import * as ProjectionStore from "../orchestration-v2/ProjectionStore.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as MilestoneHub from "./MilestoneHub.ts";
 
 const environmentId = EnvironmentId.make("environment-milestone-events-test");
 const clientToken = "clientTokenWithoutDots";
+const dotToken = "fixtureDotToken";
 const threadToken = "threadTokenWithoutDots";
 const hostToken = "hostTokenWithoutDots";
 const scopes: Record<string, McpInvocationContext.McpInvocationScope> = {
+  [dotToken]: {
+    environmentId,
+    requestNamespace: "dot",
+    thread: undefined,
+    client: { sessionId: "dot", label: "Hootie", access: "full-access" },
+    capabilities: new Set(["orchestration"]),
+    issuedAt: 1,
+  },
   [clientToken]: {
     environmentId,
     requestNamespace: "client-session",
@@ -134,10 +147,14 @@ const hootiePilot = {
   clientSessionIds: ["client-session"],
 };
 
-const serveWith = Effect.fnUntraced(function* (settings: {
-  readonly workflowsEnabled: boolean;
-  readonly hootiePilot?: { readonly threadIds: ThreadId[]; readonly clientSessionIds: string[] };
-}) {
+const serveWith = Effect.fnUntraced(function* (
+  settings: {
+    readonly workflowsEnabled: boolean;
+    readonly hootiePilot?: { readonly threadIds: ThreadId[]; readonly clientSessionIds: string[] };
+    readonly hootieConversation?: HootieConversationSettings;
+  },
+  findThread: ProjectionStore.ProjectionStoreV2Shape["findThread"] = () => Effect.succeed(null),
+) {
   const revoked = yield* Deferred.make<void>();
   const deliveries = yield* Queue.unbounded<Delivery>();
   const replies = new Set<Delivery["reply"]>();
@@ -174,6 +191,8 @@ const serveWith = Effect.fnUntraced(function* (settings: {
         ),
       ),
       Layer.provide(ServerSettings.layerTest(settings)),
+      Layer.provide(HootieReplyTokens.layerTest),
+      Layer.provide(Layer.mock(ProjectionStore.ProjectionStoreV2)({ findThread })),
       Layer.provide(
         Layer.mock(SessionStore.SessionStore)({
           cookieName: "t3-session",
@@ -274,8 +293,13 @@ const serveWith = Effect.fnUntraced(function* (settings: {
     ...params,
   });
   // Subscribes; a first subscription to the URL is verified, so this echoes the challenge.
-  const subscribe = Effect.fnUntraced(function* (params: Record<string, unknown> = {}) {
-    const pending = yield* Effect.forkChild(call("events/subscribe", subscribeParams(params)));
+  const subscribe = Effect.fnUntraced(function* (
+    params: Record<string, unknown> = {},
+    token = clientToken,
+  ) {
+    const pending = yield* Effect.forkChild(
+      call("events/subscribe", subscribeParams(params), { token }),
+    );
     const verification = yield* Queue.take(deliveries);
     expect(verification.body.type).toBe("verification");
     expect(yield* signedBy(secret, verification.headers, verification.raw)).toBe(true);
@@ -865,4 +889,64 @@ it.effect("refuses asks to Hootie to every sign-in but the pilot's, and to polls
     const polled = yield* call("events/poll", { name: "thread.hootie_addressed", cursor: null });
     expect(polled.error).toBeDefined();
   }).pipe(Effect.scoped, Effect.provide(layerTest)),
+);
+
+it.effect(
+  "replays the unanswered conversation head to one exact webhook with a stable ask ID",
+  () =>
+    Effect.gen(function* () {
+      const threadId = ThreadId.make("thread:dedicated");
+      const at = "2026-01-01T00:00:00.000Z";
+      const first = { id: MessageId.make("ask:first"), text: "First", askedAt: at };
+      const second = { id: MessageId.make("ask:second"), text: "Second", askedAt: at };
+      let exchanges: import("@t3tools/contracts").ThreadHootieExchange[] = [first, second];
+      const { subscribe, deliveries, answer, call, subscribeParams } = yield* serveWith(
+        {
+          workflowsEnabled: false,
+          hootieConversation: { threadId, clientSessionId: "dot" },
+        },
+        (id) =>
+          Effect.succeed(
+            id === threadId
+              ? ({
+                  id: threadId,
+                  projectId: ProjectId.make("project:a"),
+                  deletedAt: null,
+                  hootie: { conversation: true, exchanges },
+                } as unknown as OrchestrationV2AppThread)
+              : null,
+          ),
+      );
+      const args = { name: "thread.hootie_addressed", arguments: { threadIds: [threadId] } };
+      expect((yield* subscribe({ ...args, arguments: {} }, dotToken)).response.error).toBeDefined();
+      expect((yield* subscribe(args)).response.error).toBeDefined();
+      const send = () => call("events/subscribe", subscribeParams(args), { token: dotToken });
+      const registered = yield* send();
+      expect(registered.result).toBeDefined();
+      const delivery = yield* Queue.take(deliveries);
+      expect(delivery.body.data).toMatchObject({
+        threadId,
+        askId: first.id,
+        text: first.text,
+        answerBefore: null,
+      });
+      expect(yield* signedBy(secret, delivery.headers, delivery.raw)).toBe(true);
+      yield* answer(delivery, 503);
+      yield* TestClock.adjust("30 seconds");
+      const retry = yield* Queue.take(deliveries);
+      expect(retry.headers["webhook-id"]).toBe(delivery.headers["webhook-id"]);
+      yield* answer(retry, 200);
+      const stopped = yield* call("events/unsubscribe", subscribeParams(args), { token: dotToken });
+      expect(stopped.result).toBeDefined();
+      expect((yield* send()).result).toBeDefined();
+      const replay = yield* Queue.take(deliveries);
+      expect(replay.body.data.askId).toBe(first.id);
+      expect(replay.headers["webhook-id"]).toBe(delivery.headers["webhook-id"]);
+      yield* answer(replay, 200);
+      exchanges = [{ ...first, answer: { text: "Reply", answeredAt: at } }, second];
+      yield* TestClock.adjust("4 seconds");
+      const next = yield* Queue.take(deliveries);
+      expect(next.body.data.askId).toBe(second.id);
+      yield* answer(next, 200);
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
 );

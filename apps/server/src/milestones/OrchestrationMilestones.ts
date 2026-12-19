@@ -197,6 +197,8 @@ const make = Effect.gen(function* () {
           break;
         case "thread.hootie-updated": {
           const thread = event.payload;
+          // Dedicated conversations deliver from their durable projection.
+          if (thread.hootie?.conversation === true) return;
           for (const exchange of thread.hootie?.exchanges ?? []) {
             if (exchange.answer !== undefined || !isNew(exchange.askedAt)) continue;
             const key = `${thread.id}\u0000${exchange.id}`;

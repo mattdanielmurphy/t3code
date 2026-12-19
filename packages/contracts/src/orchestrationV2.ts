@@ -3396,6 +3396,7 @@ export const OrchestrationV2Command = Schema.Union([
     commandId: CommandId,
     threadId: ThreadId,
     askId: MessageId,
+    conversation: Schema.optionalKey(Schema.Literal(true)),
     text: Schema.String,
   }),
   Schema.Struct({

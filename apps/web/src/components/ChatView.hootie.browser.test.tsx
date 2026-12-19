@@ -35,12 +35,19 @@ const openThread = async (
   threadId: ThreadId,
   fixtures: Parameters<typeof installFakeEnvironment>[0],
   pilotThreadIds: ReadonlyArray<ThreadId>,
+  dedicatedThreadId?: ThreadId,
 ) => {
   await page.viewport(1050, 800);
   const environment = installFakeEnvironment(fixtures, {
     acceptCommands: true,
+    ...(dedicatedThreadId === undefined ? {} : { providers: [] }),
     serverSettings: {
       hootiePilot: { threadIds: pilotThreadIds, clientSessionIds: ["session:hootie"] },
+      ...(dedicatedThreadId === undefined
+        ? {}
+        : {
+            hootieConversation: { threadId: dedicatedThreadId, clientSessionId: "session:hootie" },
+          }),
     },
   });
   __setClientSettingsForTests({
@@ -145,4 +152,53 @@ it("shows each ask with Hootie's answer, or that it waits, at the end of the thr
     await page.screenshot({ path: "../../../../tmp/native-hootie/exchanges-dark.png" });
     document.documentElement.classList.remove("dark");
   }
+});
+
+it("uses ordinary Enter in the dedicated conversation and keeps old unanswered asks visible", async () => {
+  const base = threadWithHistory("hootie-conversation", 0);
+  const thread = {
+    ...base,
+    hootie: {
+      conversation: true as const,
+      exchanges: [
+        {
+          id: MessageId.make("old:answered"),
+          text: "Earlier message",
+          askedAt: "2026-01-01T00:00:00.000Z",
+          answer: { text: "**Earlier Hootie reply**", answeredAt: "2026-01-01T00:00:01.000Z" },
+        },
+        {
+          id: MessageId.make("old:waiting"),
+          text: "Earlier unanswered message",
+          askedAt: "2026-01-01T00:00:02.000Z",
+        },
+      ],
+    },
+  };
+  await using _app = await openThread(thread.id, [thread], [], thread.id);
+  const editor = page.getByTestId("composer-editor");
+  await expect.element(page.getByText("Earlier Hootie reply")).toBeVisible();
+  await expect.element(page.getByText("Saved. Waiting for Hootie…")).toBeVisible();
+  for (const text of ["First ordinary send", "Second ordinary send"]) {
+    await userEvent.click(editor);
+    await insertText(text);
+    await expect.element(editor).toHaveTextContent(text);
+    if (text === "First ordinary send") {
+      await userEvent.keyboard("{Enter}");
+    } else {
+      await userEvent.click(page.getByRole("button", { name: "Submit message", exact: true }));
+    }
+    await expect
+      .poll(() => sent().at(-1), { timeout: 4_000 })
+      .toEqual({
+        type: "thread.hootie.ask",
+        text,
+        threadId: thread.id,
+      });
+    await expect.element(editor).not.toHaveTextContent(text);
+  }
+  expect(sent()).toEqual([
+    { type: "thread.hootie.ask", text: "First ordinary send", threadId: thread.id },
+    { type: "thread.hootie.ask", text: "Second ordinary send", threadId: thread.id },
+  ]);
 });

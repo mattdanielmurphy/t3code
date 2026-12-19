@@ -585,6 +585,7 @@ export const resolveGuestMessage = Effect.fn("EnvironmentCommands.resolveGuestMe
 });
 
 export interface AskHootieInput extends ThreadCommandInput {
+  readonly conversation?: boolean;
   /** What the owner asked, without its `@Hootie` prefix. */
   readonly text: string;
 }
@@ -598,6 +599,7 @@ export const askHootie = Effect.fn("EnvironmentCommands.askHootie")(function* (
     commandId,
     threadId: input.threadId,
     askId: MessageId.make(`hootie-ask:${commandId}`),
+    ...(input.conversation === true ? { conversation: true as const } : {}),
     text: input.text,
   });
 });

@@ -1,4 +1,4 @@
-import { CommandId, OrchestratorMcpFailure } from "@t3tools/contracts";
+import { CommandId, isHootiePilotThread, OrchestratorMcpFailure } from "@t3tools/contracts";
 import * as Effect from "effect/Effect";
 
 import * as HootieReplyTokens from "../../../hootie/HootieReplyTokens.ts";
@@ -31,8 +31,13 @@ export const layer = McpToolAccess.toLayer(HootieToolkit, {
         Effect.mapError(() => notAllowed),
       );
       const pilot = settings.hootiePilot;
-      if (!pilot.clientSessionIds.includes(client.sessionId)) return yield* notAllowed;
-      if (!pilot.threadIds.includes(input.threadId)) return yield* notAllowed;
+      const conversation = settings.hootieConversation;
+      const allowed =
+        conversation?.threadId === input.threadId && !isHootiePilotThread(pilot, input.threadId)
+          ? conversation.clientSessionId === client.sessionId
+          : pilot.clientSessionIds.includes(client.sessionId) &&
+            pilot.threadIds.includes(input.threadId);
+      if (!allowed) return yield* notAllowed;
       const tokens = yield* HootieReplyTokens.HootieReplyTokens;
       if (!(yield* tokens.verify(input.threadId, input.askId, input.replyToken))) {
         return yield* denied("This reply token does not match the ask.");

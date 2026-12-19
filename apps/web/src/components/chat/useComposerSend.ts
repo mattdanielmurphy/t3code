@@ -33,6 +33,7 @@ import {
 import { isUsageLimitsCommand } from "@t3tools/shared/usageLimits";
 import {
   AuthOrchestrationOperateScope,
+  CommandId,
   DEFAULT_MODEL,
   type EnvironmentId,
   type ModelSelection,
@@ -77,7 +78,7 @@ import { type ChatMessage, DEFAULT_INTERACTION_MODE } from "../../types";
 import { recordPromptSent } from "../GitHubStarPrompt";
 import { stackedThreadToast, toastManager } from "../ui/toast";
 import { writeTextToClipboard } from "~/hooks/useCopyToClipboard";
-import { newMessageId, newThreadId } from "~/lib/utils";
+import { newMessageId, newThreadId, randomUUID } from "~/lib/utils";
 import { useNewThreadHandler } from "../../hooks/useHandleNewThread";
 import { readPendingWorkspaceDefault } from "../../lib/draftWorkspaceDefaults";
 import { buildThreadRouteParams } from "../../threadRoutes";
@@ -255,6 +256,7 @@ interface ComposerSendInput {
   readonly isRevertingCheckpoint: boolean;
   readonly threadDetailLoading: boolean;
   readonly activeEnvironmentUnavailable: boolean;
+  readonly isHootieConversation: boolean;
   readonly isSendBusy: boolean;
   readonly sendQueuesBehindSetup: boolean;
   readonly isDraftHeroState: boolean;
@@ -355,6 +357,7 @@ export function useComposerSend(input: ComposerSendInput) {
     threadDetailLoading,
     activeEnvironmentUnavailable,
     isSendBusy,
+    isHootieConversation,
     sendQueuesBehindSetup,
     isDraftHeroState,
     panelAnimationsActive,
@@ -405,6 +408,11 @@ export function useComposerSend(input: ComposerSendInput) {
     reportFailure: false,
   });
   const hootiePilot = useEnvironmentSettings(environmentId, (settings) => settings.hootiePilot);
+  const hootieRetry = useRef<{
+    threadKey: string;
+    text: string;
+    commandId: CommandId;
+  } | null>(null);
   const uploadThreadFeedback = useOrchestrationCommand(threadEnvironment.uploadFeedback, {
     reportFailure: false,
   });
@@ -452,8 +460,13 @@ export function useComposerSend(input: ComposerSendInput) {
     e?.preventDefault();
     // What the user pressed send on; uploads below can take a while, and a redirect must not
     // decline approvals for a draft that changed meanwhile.
+    const dedicatedHootie =
+      isHootieConversation &&
+      activeThread !== undefined &&
+      !isHootiePilotThread(hootiePilot, activeThread.id);
     let promptAtSend = detachedOverride ? detachedOverride.prompt : promptRef.current;
     if (
+      !dedicatedHootie &&
       usageLimitsOffered &&
       usageLimitsKey !== null &&
       !directAnnotation &&
@@ -518,14 +531,16 @@ export function useComposerSend(input: ComposerSendInput) {
       notifyDirectAnnotationAttached();
       return;
     }
-    // `@Hootie …` in a Hootie pilot thread asks Hootie, never the thread's agent, even mid-turn.
+    // Dedicated conversations take ordinary Send. The separate pilot still needs its mention.
     const hootieText =
       sendCtx && !directAnnotation && !queuedRunEdit.isEditing && isServerThread
-        ? isHootiePilotThread(hootiePilot, activeThread.id)
-          ? parseHootieMention(promptAtSend)
-          : null
+        ? dedicatedHootie
+          ? promptAtSend.trim()
+          : isHootiePilotThread(hootiePilot, activeThread.id)
+            ? parseHootieMention(promptAtSend)
+            : null
         : null;
-    if (hootieText !== null && sendCtx) {
+    if (hootieText !== null && sendCtx && activeThread) {
       const replyTo =
         useComposerDraftStore.getState().getComposerDraft(composerDraftTarget)?.replyTo ?? null;
       const carriesMore =
@@ -551,18 +566,36 @@ export function useComposerSend(input: ComposerSendInput) {
       }
       if (sendInFlightRef.current) return;
       sendInFlightRef.current = true;
-      const threadId = activeThread.id;
-      clearComposerDraftContent(composerDraftTarget);
-      if (isCurrentRouteThread()) {
-        promptRef.current = "";
-        composerRef.current?.resetCursorState();
-      }
-      const asked = await askHootie({ environmentId, input: { threadId, text: hootieText } });
+      const previous = hootieRetry.current;
+      const commandId =
+        previous?.threadKey === routeThreadKey && previous.text === hootieText
+          ? previous.commandId
+          : CommandId.make(randomUUID());
+      hootieRetry.current = { threadKey: routeThreadKey, text: hootieText, commandId };
+      const asked = await askHootie({
+        environmentId,
+        input: {
+          threadId: activeThread.id,
+          text: hootieText,
+          commandId,
+          conversation: dedicatedHootie,
+        },
+      });
       sendInFlightRef.current = false;
-      if (asked._tag === "Failure") {
-        // Put the words back, so nothing typed is lost.
-        setComposerDraftPrompt(composerDraftTarget, promptAtSend);
-        if (isCurrentRouteThread()) promptRef.current = promptAtSend;
+      if (asked._tag === "Success") {
+        hootieRetry.current = null;
+        const draft = useComposerDraftStore.getState().getComposerDraft(composerDraftTarget);
+        if (
+          draft?.prompt === promptAtSend ||
+          (isCurrentRouteThread() && promptRef.current === promptAtSend)
+        ) {
+          clearComposerDraftContent(composerDraftTarget);
+          if (isCurrentRouteThread()) {
+            promptRef.current = "";
+            composerRef.current?.resetCursorState();
+          }
+        }
+      } else if (asked._tag === "Failure") {
         toastManager.add(
           stackedThreadToast({
             type: "error",

@@ -31,6 +31,7 @@ import {
   type GuestMessageId,
   isCompactionCommandMessage,
   isDeliveredProviderTurn,
+  isHootiePilotThread,
   isOrchestrationV2WorkActive,
   isProviderNativeSubagentThread,
   MessageId,
@@ -175,7 +176,11 @@ import {
   decideGuestShareCommand,
   type GuestShareCommand,
 } from "./GuestShareDecider.ts";
-import { decideHootieCommand, type HootieCommand } from "../hootie/HootieDecider.ts";
+import {
+  decideHootieCommand,
+  HOOTIE_FAILURE,
+  type HootieCommand,
+} from "../hootie/HootieDecider.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
 import { withCommandMetrics } from "../observability/Metrics.ts";
 import type { OrchestrationEffectRequestV2, PendingOrchestrationEffectV2 } from "./EffectOutbox.ts";
@@ -4392,6 +4397,29 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ]);
   };
 
+  const configuredHootieThread = serverSettings.getSettings.pipe(
+    Effect.map((settings) => {
+      const threadId = settings.hootieConversation?.threadId;
+      return threadId !== undefined && !isHootiePilotThread(settings.hootiePilot, threadId)
+        ? threadId
+        : undefined;
+    }),
+  );
+
+  const refuseHootieAgentOrGuest = Effect.fn("Orchestrator.refuseHootieAgentOrGuest")(function* (
+    command: OrchestrationV2ServerCommand,
+    threadId: ThreadId,
+  ) {
+    const configured = yield* configuredHootieThread.pipe(mapDispatchError(command));
+    const thread = yield* findThread(threadId);
+    if (configured !== threadId && thread?.hootie?.conversation !== true) return;
+    return yield* new OrchestratorDispatchError({
+      commandId: command.commandId,
+      commandType: command.type,
+      cause: "This is a private Hootie conversation.",
+    });
+  });
+
   const dispatchGuestShare = Effect.fn("orchestrationV2.dispatch.guestShare")(function* (
     command: GuestShareCommand,
     events: Ref.Ref<Array<OrchestrationV2DomainEvent>>,
@@ -4447,11 +4475,39 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
         ),
       );
     const thread = projection.thread;
+    const conversation =
+      (yield* configuredHootieThread.pipe(mapDispatchError(command))) === thread.id;
     const now = yield* DateTime.now;
-    const decided =
-      thread.deletedAt !== null
-        ? Result.fail(`Thread ${command.threadId} is deleted.`)
-        : decideHootieCommand({ thread, command, now });
+    const decided = yield* Effect.gen(function* () {
+      if (thread.deletedAt !== null) return Result.fail(`Thread ${command.threadId} is deleted.`);
+      if (
+        (thread.hootie?.conversation === true && !conversation) ||
+        (command.type === "thread.hootie.ask" && (command.conversation === true) !== conversation)
+      ) {
+        return Result.fail("Delivery is disabled for this Hootie conversation.");
+      }
+      if (conversation && thread.hootie?.conversation !== true) {
+        const { runs } = yield* projectionStore
+          .getThreadRecords(thread.id, ["runs"])
+          .pipe(mapDispatchError(command));
+        if (
+          command.type !== "thread.hootie.ask" ||
+          thread.guestShare != null ||
+          thread.archivedAt !== null ||
+          thread.hootie != null ||
+          thread.activeProviderThreadId !== null ||
+          thread.lineage.parentThreadId !== null ||
+          thread.forkedFrom !== null ||
+          thread.linkOrigin !== undefined ||
+          thread.workflowRun !== undefined ||
+          thread.createdBy !== "user" ||
+          runs.length > 0
+        ) {
+          return Result.fail("Choose a fresh, unshared thread for the Hootie conversation.");
+        }
+      }
+      return decideHootieCommand({ thread, command, now, conversation });
+    });
     if (Result.isFailure(decided)) {
       return yield* new OrchestratorDispatchError({
         commandId: command.commandId,
@@ -16778,6 +16834,21 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
       if (shell !== null) yield* refuseAboveDispatchModeLimit(command, threadId, shell);
     }
 
+    if (
+      command.type === "message.dispatch" ||
+      command.type === "thread.guest-share.open" ||
+      command.type === "thread.guest-share.redeem" ||
+      command.type === "thread.guest-message.submit" ||
+      (command.type === "thread.metadata.update" &&
+        metadataUpdateContinuation(command) !== undefined)
+    ) {
+      yield* refuseHootieAgentOrGuest(command, command.threadId);
+    }
+    if (command.type === "thread.fork" || command.type === "thread.merge_back") {
+      yield* refuseHootieAgentOrGuest(command, command.sourceThreadId);
+      yield* refuseHootieAgentOrGuest(command, command.targetThreadId);
+    }
+
     // The run-end release can lag behind a new send; start the queue first so the send waits behind it.
     // A restart continuation resumes the ended run, so it must not be overtaken by the queue.
     // A steer follow-up takes its place first and starts the queue after it commits. A send that
@@ -16840,7 +16911,13 @@ const makeOrchestrator = Effect.fn("orchestrationV2.Orchestrator.layer")(functio
           // Refusals depend on modes the user can change; a recorded rejection would block the retry.
           if (
             cause._tag === "OrchestratorThreadAboveModeLimitError" ||
-            cause._tag === "OrchestratorRuntimeModeAboveCeilingError"
+            cause._tag === "OrchestratorRuntimeModeAboveCeilingError" ||
+            (cause._tag === "OrchestratorDispatchError" &&
+              ((command.type === "thread.hootie.ask" &&
+                command.conversation === true &&
+                cause.cause === HOOTIE_FAILURE.busy) ||
+                (command.type === "thread.hootie.answer" &&
+                  cause.cause === HOOTIE_FAILURE.outOfOrder)))
           ) {
             return yield* cause;
           }

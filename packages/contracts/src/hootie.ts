@@ -7,6 +7,8 @@ import { IsoDateTime, MessageId, ThreadId, TrimmedNonEmptyString } from "./baseS
  * Hootie as one `thread.hootie_addressed` event; the answer lands without starting a run. Only
  * the threads and outside sign-ins the `hootiePilot` setting names take part.
  */
+export const HOOTIE_CONVERSATION_THREAD_ID = ThreadId.make("hootie:conversation");
+
 export const HOOTIE_ASK_MAX_LENGTH = 4_000;
 export const HOOTIE_ANSWER_MAX_LENGTH = 8_000;
 /** An ask Hootie has not answered by then is stale: its answer is refused. */
@@ -47,6 +49,8 @@ export const ThreadHootieExchange = Schema.Struct({
 export type ThreadHootieExchange = typeof ThreadHootieExchange.Type;
 
 export const ThreadHootie = Schema.Struct({
+  /** Persists the private conversation mode even when delivery is disabled. */
+  conversation: Schema.optionalKey(Schema.Literal(true)),
   exchanges: Schema.Array(ThreadHootieExchange),
 });
 export type ThreadHootie = typeof ThreadHootie.Type;
@@ -64,6 +68,12 @@ export const HootiePilotSettings = Schema.Struct({
   clientSessionIds: Schema.Array(TrimmedNonEmptyString),
 });
 export type HootiePilotSettings = typeof HootiePilotSettings.Type;
+
+export const HootieConversationSettings = Schema.Struct({
+  threadId: ThreadId,
+  clientSessionId: TrimmedNonEmptyString,
+});
+export type HootieConversationSettings = typeof HootieConversationSettings.Type;
 
 export const EMPTY_HOOTIE_PILOT: HootiePilotSettings = { threadIds: [], clientSessionIds: [] };
 

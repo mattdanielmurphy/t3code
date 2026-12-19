@@ -33,6 +33,8 @@ import {
   CommandId,
   DEFAULT_PROVIDER_INTERACTION_MODE,
   MessageId,
+  HOOTIE_CONVERSATION_THREAD_ID,
+  HOOTIE_ASK_MAX_LENGTH,
   PROVIDER_SEND_TURN_MAX_ATTACHMENTS,
   type EnvironmentId,
   type ModelSelection,
@@ -73,7 +75,11 @@ import {
 } from "../lib/composerImages";
 import { retainComposerAttachmentFileForPreview } from "../lib/composerAttachmentPreviewRetention";
 import { scopedThreadKey } from "../lib/scopedEntities";
-import { buildThreadFeed, createThreadFeedCache } from "../lib/threadActivity";
+import {
+  buildThreadFeed,
+  createThreadFeedCache,
+  type ThreadFeedEntry,
+} from "../lib/threadActivity";
 import {
   acknowledgedThreadMessagesAtom,
   pruneCaughtUpAcknowledgedThreadMessages,
@@ -304,6 +310,49 @@ export function useThreadComposerState(input: {
   const pendingCreationMessage = selectedThreadCreation?.message ?? null;
   const [feedCache] = useState(createThreadFeedCache);
   const selectedThreadFeed = (() => {
+    const thread = selectedThreadProjection?.projection.thread;
+    if (thread?.hootie?.conversation === true) {
+      return thread.hootie.exchanges.flatMap((exchange): ReadonlyArray<ThreadFeedEntry> => {
+        const answerId = MessageId.make(`hootie-answer:${exchange.id}`);
+        const answerAt = exchange.answer?.answeredAt ?? exchange.askedAt;
+        return [
+          {
+            type: "message",
+            id: exchange.id,
+            createdAt: exchange.askedAt,
+            message: {
+              id: exchange.id,
+              text: exchange.text,
+              role: "user",
+              attachments: [],
+              runId: null,
+              streaming: false,
+              visibility: "local",
+              sourceThreadId: thread.id,
+              createdAt: exchange.askedAt,
+              updatedAt: exchange.askedAt,
+            },
+          },
+          {
+            type: "message",
+            id: answerId,
+            createdAt: answerAt,
+            message: {
+              id: answerId,
+              text: exchange.answer?.text ?? resolve(msg("Saved. Waiting for Hootie…")),
+              role: "assistant",
+              attachments: [],
+              runId: null,
+              streaming: false,
+              visibility: "local",
+              sourceThreadId: thread.id,
+              createdAt: answerAt,
+              updatedAt: answerAt,
+            },
+          },
+        ];
+      });
+    }
     const pendingCreation =
       pendingCreationMessage !== null &&
       !selectedThreadMessages?.some((message) => message.id === pendingCreationMessage.messageId)
@@ -704,7 +753,29 @@ export function useThreadComposerState(input: {
     }
     const modelSelection = draft.modelSelection ?? thread.modelSelection;
     const serverConfig = selectedEnvironmentRuntime?.serverConfig;
+    const hootieConversation =
+      thread.id === HOOTIE_CONVERSATION_THREAD_ID ||
+      serverConfig?.settings.hootieConversation?.threadId === thread.id ||
+      selectedThreadProjection?.projection.thread.hootie?.conversation === true;
+    if (hootieConversation) {
+      if (
+        attachments.length > 0 ||
+        (context?.records.length ?? 0) > 0 ||
+        questionAnswers.length > 0 ||
+        reactions.length > 0
+      ) {
+        Dialog.alert(
+          m(msg("Hootie takes text only. Remove the attachments and context, then send.")),
+        );
+        return null;
+      }
+      if (text.length > HOOTIE_ASK_MAX_LENGTH) {
+        Dialog.alert(m(msg("That is too long for Hootie. Shorten it, then send.")));
+        return null;
+      }
+    }
     const modelUnavailable =
+      !hootieConversation &&
       selectedEnvironmentRuntime?.connectionState === "connected" &&
       isModelSelectionUnavailable(serverConfig, modelSelection, thread.projectId);
     const alertModelUnavailable = () => {
@@ -736,7 +807,7 @@ export function useThreadComposerState(input: {
 
     // A redirect's text answers its approval, so `/side` there is that text, not the command.
     const sideChatCommand =
-      beforeDispatch === undefined && questionAnswers.length === 0
+      !hootieConversation && beforeDispatch === undefined && questionAnswers.length === 0
         ? parseSideChatCommand(text)
         : null;
     if (sideChatCommand) {
@@ -837,7 +908,7 @@ export function useThreadComposerState(input: {
       (entry) => entry.instanceId === modelSelection.instanceId,
     );
     const feedbackCommand =
-      attachments.length === 0 && provider?.driver === "codex"
+      !hootieConversation && attachments.length === 0 && provider?.driver === "codex"
         ? parseCodexFeedbackCommand(text)
         : null;
     if (feedbackCommand) {

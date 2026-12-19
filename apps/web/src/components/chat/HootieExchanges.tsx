@@ -10,14 +10,6 @@ import { cn } from "~/lib/utils";
 import { useQuietThreadProjection } from "~/state/entities";
 import ChatMarkdown from "../ChatMarkdown";
 
-const EMPTY: ReadonlyArray<ThreadHootieExchange> = [];
-
-function useThreadHootieExchanges(
-  threadRef: ScopedThreadRef | null,
-): ReadonlyArray<ThreadHootieExchange> {
-  return useQuietThreadProjection(threadRef)?.projection.thread.hootie?.exchanges ?? EMPTY;
-}
-
 /**
  * What the owner asked @Hootie in this thread and what Hootie answered, at the end of the
  * timeline. The thread's agent never sees these.
@@ -30,7 +22,8 @@ export function HootieExchanges({
   readonly cwd: string | undefined;
 }) {
   const gt = useGT();
-  const exchanges = useThreadHootieExchanges(threadRef);
+  const hootie = useQuietThreadProjection(threadRef)?.projection.thread.hootie;
+  const exchanges = hootie?.exchanges ?? [];
   if (exchanges.length === 0) return null;
   return (
     <ol
@@ -39,7 +32,13 @@ export function HootieExchanges({
       aria-live="polite"
     >
       {exchanges.map((exchange) => (
-        <HootieExchangeRow key={exchange.id} exchange={exchange} threadRef={threadRef} cwd={cwd} />
+        <HootieExchangeRow
+          key={exchange.id}
+          exchange={exchange}
+          threadRef={threadRef}
+          cwd={cwd}
+          conversation={hootie?.conversation === true}
+        />
       ))}
     </ol>
   );
@@ -47,15 +46,19 @@ export function HootieExchanges({
 
 function HootieExchangeRow({
   exchange,
+  conversation,
   threadRef,
   cwd,
 }: {
   readonly exchange: ThreadHootieExchange;
+  readonly conversation: boolean;
   readonly threadRef: ScopedThreadRef;
   readonly cwd: string | undefined;
 }) {
   const lapsesAt = Date.parse(exchange.askedAt) + HOOTIE_ASK_TTL_MS;
-  const lapsed = useDeadlinePassed(exchange.answer === undefined ? lapsesAt : null);
+  const lapsed = useDeadlinePassed(
+    !conversation && exchange.answer === undefined ? lapsesAt : null,
+  );
   return (
     <li className="flex flex-col gap-3" data-hootie-ask={exchange.id}>
       <div className="flex flex-col items-end gap-1">
@@ -89,7 +92,13 @@ function HootieExchangeRow({
               !lapsed && "motion-safe:animate-pulse",
             )}
           >
-            {lapsed ? <T>Hootie didn't answer in time.</T> : <T>Waiting for Hootie…</T>}
+            {conversation ? (
+              <T>Saved. Waiting for Hootie…</T>
+            ) : lapsed ? (
+              <T>Hootie didn't answer in time.</T>
+            ) : (
+              <T>Waiting for Hootie…</T>
+            )}
           </p>
         )}
       </div>

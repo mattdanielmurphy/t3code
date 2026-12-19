@@ -16,6 +16,7 @@ import * as DateTime from "effect/DateTime";
 import * as Duration from "effect/Duration";
 import * as Base64 from "effect/encoding/Base64";
 import * as Effect from "effect/Effect";
+import * as Result from "effect/Result";
 import * as Fiber from "effect/Fiber";
 import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
@@ -34,6 +35,7 @@ import {
   AuthAccessStreamError,
   type AuthAccessStreamEvent,
   AuthOrchestrationOperateScope,
+  AuthSettingsWriteScope,
   AuthTerminalOperateScope,
   AuthProvidersManageScope,
   type AuthEnvironmentScope,
@@ -203,7 +205,7 @@ import * as ServerLifecycleEvents from "./serverLifecycleEvents.ts";
 import * as ServerRuntimeStartup from "./serverRuntimeStartup.ts";
 import * as SecretResolver from "@t3tools/secret-provider-core/server/SecretResolver";
 import * as ManagedProviders from "./policy/managedProviders.ts";
-import { isHootiePilotThread } from "@t3tools/contracts";
+import { routeHootieComposer } from "./hootie/HootieComposer.ts";
 import * as ServerSettings from "./serverSettings.ts";
 import { invalidateSettingsSecrets } from "./sourceControl/sourceControlHostSecrets.ts";
 import * as DatabaseStorage from "./persistence/DatabaseStorage.ts";
@@ -928,6 +930,17 @@ const enrichProjectShells = Effect.fn("ws.orchestrationV2.enrichProjectShells")(
     ),
 );
 
+const hidePrivateHootie = <T>(record: T): T => {
+  if (record === null || typeof record !== "object" || !("hootie" in record)) return record;
+  const hootie = record.hootie;
+  return hootie !== null &&
+    typeof hootie === "object" &&
+    "conversation" in hootie &&
+    hootie.conversation === true
+    ? { ...record, hootie: null }
+    : record;
+};
+
 export const subscribeOrchestrationV2Thread = Effect.fn("ws.orchestrationV2.subscribeThread")(
   function* (input: {
     readonly threadId: ThreadId;
@@ -938,6 +951,7 @@ export const subscribeOrchestrationV2Thread = Effect.fn("ws.orchestrationV2.subs
     readonly acceptCompactTurnItems?: boolean;
     readonly acceptDedupedBodies?: boolean;
     readonly acceptCompactIds?: boolean;
+    readonly hideHootieConversation?: boolean;
   }) {
     const threadManagement = yield* ThreadManagementService.ThreadManagementService;
     const dedupeBodies = input.acceptDedupedBodies === true;
@@ -967,7 +981,19 @@ export const subscribeOrchestrationV2Thread = Effect.fn("ws.orchestrationV2.subs
           afterSequence,
         })
         .pipe(
-          Stream.map(threadStreamEventItem),
+          Stream.map((stored) =>
+            threadStreamEventItem(
+              input.hideHootieConversation === true
+                ? {
+                    ...stored,
+                    event: {
+                      ...stored.event,
+                      payload: hidePrivateHootie(stored.event.payload),
+                    } as typeof stored.event,
+                  }
+                : stored,
+            ),
+          ),
           coalesceThreadLiveStream,
           Stream.mapError(
             (cause) =>
@@ -993,7 +1019,14 @@ export const subscribeOrchestrationV2Thread = Effect.fn("ws.orchestrationV2.subs
           Stream.map((stored) => ({
             kind: "event" as const,
             sequence: stored.sequence,
-            event: projectDomainEventForWire(stored.event),
+            event: projectDomainEventForWire(
+              input.hideHootieConversation === true
+                ? ({
+                    ...stored.event,
+                    payload: hidePrivateHootie(stored.event.payload),
+                  } as typeof stored.event)
+                : stored.event,
+            ),
           })),
           Stream.runCollect,
           Effect.map((items) => Array.from(items)),
@@ -1033,19 +1066,24 @@ export const subscribeOrchestrationV2Thread = Effect.fn("ws.orchestrationV2.subs
         ),
       );
       const { snapshotSequence } = snapshot;
+      const projection =
+        input.hideHootieConversation === true
+          ? { ...snapshot.projection, thread: hidePrivateHootie(snapshot.projection.thread) }
+          : snapshot.projection;
       const snapshotItem = useBoundedSnapshot
         ? buildBoundedThreadStreamSnapshot({
             ...snapshot,
+            projection,
             compactTurnItems: input.acceptCompactTurnItems === true,
             dedupeBodies,
             compactIds: input.acceptCompactIds === true,
           })
         : (() => {
-            const projection = projectThreadProjectionForWire(snapshot.projection);
+            const wire = projectThreadProjectionForWire(projection);
             return {
               kind: "snapshot" as const,
               snapshotSequence,
-              projection: dedupeBodies ? dedupeSnapshotBodies(projection) : projection,
+              projection: dedupeBodies ? dedupeSnapshotBodies(wire) : wire,
             };
           })();
       return rpcInitialItems([snapshotItem]).pipe(
@@ -2074,40 +2112,44 @@ export const layerWsRpc = (
               ? { "orchestration_v2.source_thread_id": command.sourceThreadId }
               : {}),
           }).pipe(
-            // An `@Hootie` ask comes only from the owner's own clients (MCP sign-ins and guests
-            // never reach this socket) and only in a thread the Hootie pilot names.
             Effect.andThen(
-              command.type === "thread.hootie.ask"
+              command.type === "thread.hootie.ask" || command.type === "message.dispatch"
                 ? serverSettings.getSettings.pipe(
                     Effect.map((settings) =>
-                      isHootiePilotThread(settings.hootiePilot, command.threadId),
+                      routeHootieComposer(
+                        command,
+                        settings,
+                        currentSession.scopes.includes(AuthSettingsWriteScope),
+                      ),
                     ),
-                    Effect.orElseSucceed(() => false),
-                    Effect.flatMap((allowed) =>
-                      allowed
-                        ? Effect.void
+                    Effect.orElseSucceed(() =>
+                      Result.fail("Could not read conversation settings."),
+                    ),
+                    Effect.flatMap((routed) =>
+                      Result.isSuccess(routed)
+                        ? Effect.succeed(routed.success)
                         : Effect.fail(
                             new OrchestrationV2DispatchCommandError({
                               commandId: command.commandId,
                               commandType: command.type,
-                              message: "Hootie isn't on for this thread.",
-                              detail: "Hootie isn't on for this thread.",
+                              message: routed.failure,
+                              detail: routed.failure,
                             }),
                           ),
                     ),
                   )
-                : Effect.void,
+                : Effect.succeed(command),
             ),
-            Effect.andThen(
+            Effect.flatMap((routed) =>
               startup
                 .enqueueCommand(
-                  (command.type === "prepared-run.retry"
-                    ? threadLaunch.retryPreparation(command)
+                  (routed.type === "prepared-run.retry"
+                    ? threadLaunch.retryPreparation(routed)
                     : ThreadMessageIntake.dispatchCommand(
-                        ThreadManagementService.withCreationProvenance(command, {
+                        ThreadManagementService.withCreationProvenance(routed, {
                           createdBy: "user",
                           creationSource:
-                            "creationSource" in command ? command.creationSource : "web",
+                            "creationSource" in routed ? routed.creationSource : "web",
                         }),
                         {
                           managesProviders:
@@ -2118,7 +2160,7 @@ export const layerWsRpc = (
                 )
                 .pipe(
                   Effect.tap((result) =>
-                    result.replayed ? Effect.void : recordClientCommandAnalytics(command),
+                    result.replayed ? Effect.void : recordClientCommandAnalytics(routed),
                   ),
                   Effect.map((result) => ({ sequence: result.sequence })),
                   Effect.mapError((cause) => {
@@ -2256,7 +2298,12 @@ export const layerWsRpc = (
                   Effect.map(
                     (snapshot) =>
                       buildBoundedThreadProjection({
-                        projection: projectThreadProjectionForWire(snapshot.projection),
+                        projection: projectThreadProjectionForWire({
+                          ...snapshot.projection,
+                          thread: currentSession.scopes.includes(AuthSettingsWriteScope)
+                            ? snapshot.projection.thread
+                            : hidePrivateHootie(snapshot.projection.thread),
+                        }),
                         snapshotSequence: snapshot.snapshotSequence,
                       }).projection,
                   ),
@@ -2420,7 +2467,12 @@ export const layerWsRpc = (
           Stream.unwrap(
             Effect.annotateCurrentSpan({ "orchestration_v2.thread_id": input.threadId }).pipe(
               Effect.andThen(threadViewers.view(input.threadId)),
-              Effect.andThen(subscribeOrchestrationV2Thread(input)),
+              Effect.andThen(
+                subscribeOrchestrationV2Thread({
+                  ...input,
+                  hideHootieConversation: !currentSession.scopes.includes(AuthSettingsWriteScope),
+                }),
+              ),
             ),
           ),
         [ORCHESTRATION_V2_WS_METHODS.subscribeCommandOutput]: (input) =>

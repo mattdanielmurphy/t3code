@@ -97,6 +97,7 @@ import {
   ProviderInteractionMode,
   resolveIdleCompaction,
   RuntimeMode,
+  HOOTIE_CONVERSATION_THREAD_ID,
 } from "@t3tools/contracts";
 import {
   canResumeThread,
@@ -221,6 +222,7 @@ import {
 import { threadPullRequestPanelTarget } from "./pullRequest/pullRequestDetail.logic";
 import { LinkPullRequestDialogHost } from "./pullRequest/LinkPullRequestDialog";
 import { GuestPendingMessages } from "./chat/GuestShareControls";
+import { HootieConversationSetup } from "./chat/HootieConversationSetup";
 import { HootieExchanges } from "./chat/HootieExchanges";
 import { useDeviceState } from "~/state/device";
 import { BranchToolbar, type BranchToolbarHandle } from "./BranchToolbar";
@@ -3191,8 +3193,14 @@ export default function ChatView(props: ChatViewProps) {
     setPendingServerThreadStartFromOriginByThreadId,
     scheduleComposerFocus: scheduleComposerFocusStable,
   });
+  const isHootieConversation =
+    isServerThread &&
+    (threadId === HOOTIE_CONVERSATION_THREAD_ID ||
+      settings.hootieConversation?.threadId === threadId ||
+      serverProjection?.thread.hootie?.conversation === true);
   const { onSend, captureDetachedSend } = useComposerSend({
     environmentId,
+    isHootieConversation,
     routeThreadKey,
     currentRouteThreadKeyRef,
     draftId,
@@ -3918,6 +3926,20 @@ export default function ChatView(props: ChatViewProps) {
                         : undefined
                     }
                   >
+                    {isDraftHeroState && activeThread && activeProject && !embedded ? (
+                      <HootieConversationSetup
+                        environmentId={environmentId}
+                        projectId={activeProject.id}
+                        modelSelection={activeThread.modelSelection}
+                        onCreated={(createdThreadId) => {
+                          if (currentRouteThreadKeyRef.current !== routeThreadKey) return;
+                          void navigate({
+                            to: "/$environmentId/$threadId",
+                            params: { environmentId, threadId: createdThreadId },
+                          });
+                        }}
+                      />
+                    ) : null}
                     <ChildThreadApprovals threadRef={activeThreadRef} />
                     <div className="relative">
                       <ComposerSurface.Shell contextRow={showComposerContextStrip}>
@@ -3953,6 +3975,7 @@ export default function ChatView(props: ChatViewProps) {
                             {!composerMounted ? null : (
                               <ChatComposer
                                 canOperateThread={canOperateThread}
+                                isHootieConversation={isHootieConversation}
                                 reportedModelSelection={reportedModelSelection}
                                 multipleModelSelections={multipleModelSelections}
                                 supportsMultipleModels={

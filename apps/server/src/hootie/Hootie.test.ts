@@ -1,7 +1,9 @@
+import { NodeServices } from "@effect/platform-node";
 import { assert, expect, it } from "@effect/vitest";
 import {
   CommandId,
   EnvironmentId,
+  GuestShareId,
   HOOTIE_ASK_TTL_MS,
   MessageId,
   type MilestoneEvent,
@@ -12,11 +14,14 @@ import {
   ThreadId,
   parseHootieMention,
 } from "@t3tools/contracts";
+import * as FileSystem from "effect/FileSystem";
+import * as Path from "effect/Path";
 import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
+import * as TestClock from "effect/testing/TestClock";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
 
 import * as McpInvocationContext from "../mcp/McpInvocationContext.ts";
@@ -33,6 +38,7 @@ import * as ProviderAdapterRegistry from "../orchestration-v2/ProviderAdapterReg
 import * as ProviderReplayHarness from "../orchestration-v2/testkit/ProviderReplayHarness.ts";
 import * as SqlitePersistence from "../persistence/Sqlite.ts";
 import * as ServerSettings from "../serverSettings.ts";
+import { routeHootieComposer } from "./HootieComposer.ts";
 import { decideHootieCommand, HOOTIE_FAILURE } from "./HootieDecider.ts";
 import * as HootieReplyTokens from "./HootieReplyTokens.ts";
 
@@ -323,3 +329,132 @@ it("treats only a leading, explicit @Hootie as an ask", () => {
   expect(parseHootieMention("hey @Hootie hi")).toBeNull();
   expect(parseHootieMention("Hootie hi")).toBeNull();
 });
+
+it.effect("keeps normal sends in a private FIFO across a database reopen", () =>
+  Effect.gen(function* () {
+    const fs = yield* FileSystem.FileSystem;
+    const path = yield* Path.Path;
+    const tempRoot = path.resolve("tmp");
+    yield* fs.makeDirectory(tempRoot, { recursive: true });
+    const root = yield* fs.makeTempDirectoryScoped({ directory: tempRoot, prefix: "hootie-db-" });
+    const databaseLayer = SqlitePersistence.layerFromPath(path.join(root, "test.sqlite")).pipe(
+      Layer.provide(NodeServices.layer),
+    );
+    const settings = {
+      hootiePilot: pilot,
+      hootieConversation: { threadId: otherThread, clientSessionId: hootieSession },
+    };
+    const testLayer = () =>
+      Layer.mergeAll(
+        ProjectionStore.layer.pipe(Layer.provide(databaseLayer)),
+        ProviderReplayHarness.layerWithRegistry(
+          { name: "hootie-conversation" },
+          ProviderAdapterRegistry.layerFromAdapters([adapter]),
+          {
+            databaseLayer,
+            runEffectWorker: false,
+            hootieConversation: settings.hootieConversation,
+          },
+        ),
+        HootieReplyTokens.layerTest,
+        ServerSettings.layerTest(settings),
+      );
+    const message = (id: string) => ({
+      type: "message.dispatch" as const,
+      commandId: CommandId.make(`send:${id}`),
+      messageId: MessageId.make(id),
+      threadId: otherThread,
+      text: `Message ${id}`,
+      attachments: [],
+      dispatchMode: { type: "start_immediately" as const },
+      createdBy: "user" as const,
+      creationSource: "web" as const,
+    });
+
+    yield* Effect.gen(function* () {
+      yield* createThread(otherThread);
+      const engine = yield* Orchestrator.OrchestratorV2;
+      expect(Result.isFailure(routeHootieComposer(message("limited"), settings, false))).toBe(true);
+      expect(
+        Result.getOrThrow(
+          routeHootieComposer({ ...message("outside"), threadId: pilotThread }, settings, true),
+        ).type,
+      ).toBe("message.dispatch");
+      expect(yield* engine.dispatch(message("direct")).pipe(Effect.flip)).toBeDefined();
+      expect(
+        yield* engine
+          .dispatch({
+            type: "thread.guest-share.open",
+            commandId: CommandId.make("share:dedicated"),
+            threadId: otherThread,
+            shareId: GuestShareId.make("guest:dedicated"),
+            host: "example.test",
+            expiresAt: "2099-01-01T00:00:00.000Z",
+          })
+          .pipe(Effect.flip),
+      ).toBeDefined();
+      const first = Result.getOrThrow(routeHootieComposer(message("first"), settings, true));
+      yield* engine.dispatch(first);
+      expect((yield* engine.dispatch(first)).replayed).toBe(true);
+      for (const id of ["second", "third"]) {
+        yield* engine.dispatch(Result.getOrThrow(routeHootieComposer(message(id), settings, true)));
+      }
+      expect(
+        yield* engine
+          .dispatch(Result.getOrThrow(routeHootieComposer(message("fourth"), settings, true)))
+          .pipe(Effect.flip),
+      ).toBeDefined();
+    }).pipe(Effect.provide(testLayer()));
+
+    yield* TestClock.adjust("1 hour");
+    yield* Effect.gen(function* () {
+      const projections = yield* ProjectionStore.ProjectionStoreV2;
+      const tokens = yield* HootieReplyTokens.HootieReplyTokens;
+      const answer = (askId: string, caller = hootie) =>
+        tokens.sign(otherThread, askId).pipe(
+          Effect.flatMap((replyToken) =>
+            answerAs(caller, {
+              threadId: otherThread,
+              askId,
+              replyToken,
+              text: `Reply to ${askId}`,
+            }),
+          ),
+        );
+      const snapshot = yield* projections.getThreadRecords(otherThread, ["runs", "messages"]);
+      expect(snapshot.runs).toEqual([]);
+      expect(snapshot.messages).toEqual([]);
+      expect(snapshot.thread.hootie?.exchanges.map((entry) => entry.id)).toEqual([
+        "first",
+        "second",
+        "third",
+      ]);
+      expect((yield* answer("second")).isFailure).toBe(true);
+      expect(
+        (yield* answer(
+          "first",
+          scope({
+            sessionId: "other-account",
+            label: "Other",
+            access: "full-access",
+          }),
+        )).isFailure,
+      ).toBe(true);
+      expect((yield* answer("first")).isFailure).toBe(false);
+      expect((yield* answer("first")).isFailure).toBe(false);
+      expect((yield* answer("second")).isFailure).toBe(false);
+      const engine = yield* Orchestrator.OrchestratorV2;
+      yield* engine.dispatch(
+        Result.getOrThrow(routeHootieComposer(message("fourth"), settings, true)),
+      );
+      const after = yield* projections.getThreadRecords(otherThread, ["runs"]);
+      expect(after.runs).toEqual([]);
+      expect(after.thread.hootie?.exchanges.map((entry) => entry.answer?.text)).toEqual([
+        "Reply to first",
+        "Reply to second",
+        undefined,
+        undefined,
+      ]);
+    }).pipe(Effect.provide(testLayer()));
+  }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
+);
