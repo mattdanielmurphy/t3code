@@ -20,6 +20,7 @@ import {
 } from "../web/src/components/ui/dialog";
 import { SharedTooltipTrigger } from "../web/src/components/ui/shared-tooltip";
 import { useHandleNewThread } from "../web/src/hooks/useHandleNewThread";
+import { useScratchProject } from "../web/src/hooks/useScratchProject";
 import { useClientSettings } from "../web/src/hooks/useSettings";
 import { startNewThreadFromContext } from "../web/src/lib/chatThreadActions";
 import { useProjects, useVisibleThreadShells } from "../web/src/state/entities";
@@ -37,6 +38,7 @@ export function ExtensionSidebarBridge() {
 
 function ExtensionSidebarSession() {
   const newThreadContext = useHandleNewThread();
+  const scratch = useScratchProject();
   const navigate = useNavigate();
   const [picker, setPicker] = useState(false);
   const [starting, setStarting] = useState(false);
@@ -47,11 +49,23 @@ function ExtensionSidebarSession() {
     setStarting(true);
     setError(false);
     try {
-      const opened = await startNewThreadFromContext({
-        ...newThreadContext,
-        activeThread: newThreadContext.activeThread ?? undefined,
-      });
-      if (!opened) {
+      // Sidebar threads start without a project (Matt, 2026-12-18); a project is only the
+      // fallback when no environment offers a no-project workspace.
+      const { activeThread, activeDraftThread } = newThreadContext;
+      const scratchEnvironment = scratch.scratchEnvironmentId(
+        activeThread?.environmentId ?? activeDraftThread?.environmentId ?? null,
+      );
+      if (scratchEnvironment !== null) {
+        // openScratchProject reports its own failure in a toast; the picker shows the retry.
+        const project = await scratch.openScratchProject(scratchEnvironment);
+        if (!project) throw new Error("No project-free workspace");
+        await newThreadContext.handleNewThread(scopeProjectRef(project.environmentId, project.id));
+      } else if (
+        !(await startNewThreadFromContext({
+          ...newThreadContext,
+          activeThread: activeThread ?? undefined,
+        }))
+      ) {
         await navigate({ to: "/" });
       }
       setPicker(false);

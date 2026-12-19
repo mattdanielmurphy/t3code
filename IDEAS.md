@@ -1,5 +1,15 @@
 # Ideas
 
+## One way to comment on a reply, plus comment markers in the composer (2026-12-18)
+
+Matt: > When you leave a comment with the comment button vs when you select text and hit _that_ comment button... They're different. I prefer the one we made, where the comment remains under the text in reference in the thread itself. Although, it might be nice to have a little spot in the text area as well indicating the comments left with little icons that you can hover to see in the thread perhaps.
+
+So both comment buttons should make the same kind of comment: the one that stays under the quoted text in the thread. The composer could also show a small row of comment icons (one per comment you left on this reply), each showing the comment on hover and jumping to it in the thread on click.
+
+Honest take: strong on making the two buttons the same; two comment kinds that look alike but behave differently is a real trap. The icon row is a nice extra but small: it only helps when you leave several comments before sending. Build the unification first.
+
+Size: small (one kind of comment), small to medium (icon row)
+
 ## Screenshot blocks in the composer (2026-12-18)
 
 Matt: > The way that `#project` gives a dedicated part of the textarea that's clearly like, in reference to the project (although I'd like it redesigned)... I want the same thing for when you drag screenshots in. Then one doesn't feel like they necessarily have to insert like, a colon or think that there's any kind of possible ambiguity.

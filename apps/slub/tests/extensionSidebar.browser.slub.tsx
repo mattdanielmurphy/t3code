@@ -3,6 +3,7 @@ import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environ
 import {
   ORCHESTRATION_V2_WS_METHODS,
   ProjectId,
+  WS_METHODS,
   type OrchestrationV2ThreadLaunchInput,
   type OrchestrationV2Command,
 } from "@t3tools/contracts";
@@ -44,6 +45,19 @@ vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (orig
     import("effect/Layer"),
   ]);
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
+});
+
+// The fixture has a scratch project but its config omits the scratch workspace root.
+vi.mock("../../web/src/hooks/useScratchProject", async (original) => {
+  const actual = await original<typeof import("../../web/src/hooks/useScratchProject")>();
+  return {
+    ...actual,
+    useScratchProject: () => ({
+      ...actual.useScratchProject(),
+      scratchEnvironmentId: () => ENVIRONMENT_ID,
+      scratchWorkspaceRootFor: () => "/workspace/No project",
+    }),
+  };
 });
 
 const frame = vi.hoisted(() => ({
@@ -138,6 +152,16 @@ it("switches tabs through recent threads and starts a draft from the sidebar sho
   ]);
   using _environment = environment;
   await using _app = app;
+  using _scratch = answerRpc(WS_METHODS.projectsEnsureScratch, () =>
+    Effect.succeed({ projectId: scratch.id }),
+  );
+  // Sidebar threads start without a project, whatever project the open thread is in.
+  const draftProject = () => {
+    const draftId = router.state.location.pathname.match(/^\/draft\/(.+)$/)?.[1];
+    return draftId
+      ? useComposerDraftStore.getState().getDraftSession(draftId as DraftId)?.projectId
+      : undefined;
+  };
   fromPanel({ type: "tab-switched" });
   const picker = page.getByRole("dialog", { name: "Choose a thread" });
   await expect.element(picker).toBeVisible();
@@ -161,13 +185,13 @@ it("switches tabs through recent threads and starts a draft from the sidebar sho
   await expect.poll(() => router.state.location.pathname).toBe(`/${ENVIRONMENT_ID}/${recent.id}`);
   fromPanel({ type: "tab-switched" });
   await userEvent.click(picker.getByRole("button", { name: "New thread" }));
-  await expect.poll(() => router.state.location.pathname).toMatch(/^\/draft\//);
+  await expect.poll(draftProject).toBe(scratch.id);
   await router.navigate({
     to: "/$environmentId/$threadId",
     params: { environmentId: ENVIRONMENT_ID, threadId: recent.id },
   });
   fromPanel({ type: "new-thread" });
-  await expect.poll(() => router.state.location.pathname).toMatch(/^\/draft\//);
+  await expect.poll(draftProject).toBe(scratch.id);
   await expect.element(page.getByTestId("composer-editor")).toBeVisible();
 });
 

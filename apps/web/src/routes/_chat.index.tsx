@@ -14,6 +14,7 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "../components/
 import { SidebarInset } from "../components/ui/sidebar";
 import { WorkspacePageHeader } from "../components/WorkspacePageHeader";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
+import { useScratchProject } from "../hooks/useScratchProject";
 import {
   readProject,
   useAllEnvironmentShellsBootstrapped,
@@ -39,6 +40,7 @@ function IndexDraftLanding() {
   const threads = useVisibleThreadShells();
   const bootstrapped = useAllEnvironmentShellsBootstrapped();
   const handleNewThread = useNewThreadHandler();
+  const scratch = useScratchProject();
   const router = useRouter();
   // Read at effect time; this page can stay mounted while the router is already navigating away.
   const isStillOnIndex = useEffectEvent(() => router.state.location.pathname === "/");
@@ -52,11 +54,36 @@ function IndexDraftLanding() {
       "updated_at",
     )[0] ?? null;
   const attempt = startState.retryRequest;
+  // Slub: the Chrome extension's sidebar starts without a project (Matt, 2026-12-18).
+  const sidebarScratchEnvironmentId = inExtensionSidebar()
+    ? scratch.scratchEnvironmentId(null)
+    : null;
+  const waitingForSidebarScratch =
+    inExtensionSidebar() && sidebarScratchEnvironmentId === null && !bootstrapped;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- starts a draft thread in the most recent project and navigates to it while still on the index
   useEffect(() => {
     // Starting a draft after the user has left would replace the page they picked.
-    if (mostRecentProject === null || startedAttemptRef.current === attempt || !isStillOnIndex()) {
+    if (waitingForSidebarScratch || startedAttemptRef.current === attempt || !isStillOnIndex()) {
+      return;
+    }
+    if (sidebarScratchEnvironmentId !== null) {
+      startedAttemptRef.current = attempt;
+      void scratch
+        .openScratchProject(sidebarScratchEnvironmentId)
+        .then((project) =>
+          project
+            ? handleNewThread(scopeProjectRef(project.environmentId, project.id), {
+                replace: true,
+              })
+            : Promise.reject(new Error("No project-free workspace")),
+        )
+        .catch(() => {
+          setStartState((state) => ({ ...state, failed: true }));
+        });
+      return;
+    }
+    if (mostRecentProject === null) {
       return;
     }
     const projectRef = scopeProjectRef(mostRecentProject.environmentId, mostRecentProject.id);
@@ -73,9 +100,16 @@ function IndexDraftLanding() {
       .catch(() => {
         setStartState((state) => ({ ...state, failed: true }));
       });
-  }, [attempt, handleNewThread, mostRecentProject]);
+  }, [
+    attempt,
+    handleNewThread,
+    mostRecentProject,
+    scratch,
+    sidebarScratchEnvironmentId,
+    waitingForSidebarScratch,
+  ]);
 
-  if (mostRecentProject !== null) {
+  if (mostRecentProject !== null || sidebarScratchEnvironmentId !== null) {
     return startState.failed ? (
       <DraftStartError
         onRetry={() => {
@@ -89,6 +123,12 @@ function IndexDraftLanding() {
   }
   // A pending environment cannot prove the workspace is empty.
   return bootstrapped ? <NoProjectsHero /> : null;
+}
+
+/** Framed by the Slub Chrome extension's side panel (see apps/slub/extensionFrame.ts). */
+function inExtensionSidebar(): boolean {
+  if (window.parent === window) return false;
+  return window.location.ancestorOrigins?.[0]?.startsWith("chrome-extension://") ?? false;
 }
 
 function DraftStartError({ onRetry }: { readonly onRetry: () => void }) {
