@@ -1,8 +1,10 @@
 import { createMemoryHistory } from "@tanstack/react-router";
+import type { Editor } from "@tiptap/core";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
+import { serializeEditorDoc } from "../../web/src/composer-rich-text-doc";
 import { AppRoot } from "../../web/src/AppRoot";
 import "../../web/src/components/ChatView";
 import "../../web/src/index.css";
@@ -303,7 +305,9 @@ it("formats on punctuation itself and preserves emphasis and case through deleti
   await userEvent.keyboard("those REALLY…");
   expect(text()).toBe("Hello one of those really…");
   await userEvent.keyboard("{Backspace}{Backspace} NOW!");
-  expect(text()).toBe("Hello one of those reall now!");
+  // The editor can reveal Markdown markers at the caret. Check the actual draft.
+  const tiptap = (editor.element() as HTMLElement & { editor: Editor }).editor;
+  expect(serializeEditorDoc(tiptap.state.doc).value).toBe("Hello one *of* those *reall* *now!*");
   await userEvent.keyboard("{Backspace}{Enter}");
   await expect.poll(() => sentMessages()[0]?.text).toBe("Hello one *of* those *reall* *now*");
 });
