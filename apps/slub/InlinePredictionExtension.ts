@@ -552,7 +552,7 @@ export function predictionExtension(history: () => string | undefined) {
                   );
                   return true;
                 }
-                if (direct && ch && /^[ .,!?;:]$/.test(ch) && finishWord(view, ch)) {
+                if (direct && ch && /^[ .,!?;:…—–)]$/.test(ch) && finishWord(view, ch)) {
                   event.preventDefault();
                   return true;
                 }
@@ -576,10 +576,34 @@ export function predictionExtension(history: () => string | undefined) {
                   !event.ctrlKey &&
                   view.editable
                 ) {
+                  // Formatting is still needed for punctuation and filename detection.
+                  // Only a change of spelling earns a Backspace shortcut.
+                  if (revert.emphasis) {
+                    // Keep the end of this automatic span explicit. Native deletion
+                    // otherwise inherits the italic mark for the next space and word.
+                    event.preventDefault();
+                    if (revert.boundary)
+                      return emphasize(view, revert, revert.boundary.slice(0, -1));
+                    const text = revert.emphasis.text.slice(0, -1);
+                    if (text)
+                      return emphasize(
+                        view,
+                        { ...revert, emphasis: { ...revert.emphasis, text } },
+                        "",
+                      );
+                    view.dispatch(
+                      view.state.tr
+                        .delete(revert.start, view.state.selection.from)
+                        .setStoredMarks([]),
+                    );
+                    return true;
+                  }
+                  const current = view.state.doc.textBetween(
+                    revert.start,
+                    view.state.selection.from - revert.boundary.length,
+                  );
+                  if (current.toLowerCase() === revert.original.toLowerCase()) return false;
                   event.preventDefault();
-                  if (revert.emphasis && /^[!?]{2,}$/.test(revert.boundary))
-                    return emphasize(view, revert, revert.boundary.slice(0, -1));
-                  // Backspace on a spelling fix is a put back; on emphasis it lasts for the session.
                   const undone = revert;
                   if (
                     fixes.some((fix) => fix.anchor === undone.start && fix.word === undone.word)

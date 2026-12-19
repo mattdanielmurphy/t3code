@@ -1,4 +1,4 @@
-import { vocabulary } from "./predictionTable";
+import { continuations, vocabulary } from "./predictionTable";
 
 // Names typed in ALL CAPS are emphasis, not acronyms (Matt, 2026-12-18: "I'm clearly talking about
 // Claude Opus, which is not an acronym. It's a name."): OPUS becomes *Opus*, MATT *Matt*. Only names
@@ -124,6 +124,27 @@ export const literalPrefix =
   // oxlint-disable-next-line no-useless-escape -- ICU treats a bare [ as a nested set in this shared expression.
   /(?:\[[^\[\]]*|(?:^|\s)(?:"[^"]*|“[^”]*|\*{1,2}[^*\s][^*]*|_{1,2}[^_\s][^_]*|~~[^~]*|<u>[^<]*))$/;
 
+// Ambiguous short words need evidence from the preceding phrase. Use the local
+// prediction table's first choice for "of", supplemented by common constructions.
+// Keep this pattern compatible with both JavaScript and Foundation.
+const beforeOf = continuations
+  .split("\n")
+  .filter((entry) => /^[a-z]+:\d+ of(?: |$)/.test(entry))
+  .map((entry) => entry.split(":")[0]);
+export const contextualEmphasis = new RegExp(
+  String.raw`(?:^|\s)(?:` +
+    [
+      `(?:${beforeOf.join("|")}|all|both|each|half|many|much|more|few|several|cup|glass|side|point|name|middle|because|aware|scared|made|heard|thinking)\\*? +of`,
+      "(?:give|tell|show|let|help|send|ask|remind|teach) +(?:us|me)",
+      "(?:fix|make|do|did|does|try|put|keep|change|move|delete|use|want|need) +it",
+      "(?:should|would|could|can|will|must|might|to) +be",
+      "i +am",
+      "(?:just|same|long|soon|such|known) +as",
+    ].join("|") +
+    ")$",
+  "i",
+);
+
 export function proseEdit(line: string, spelling?: string, typedLength?: number) {
   const word = proseWord(line);
   if (!word) return null;
@@ -131,7 +152,9 @@ export function proseEdit(line: string, spelling?: string, typedLength?: number)
   const name = word.length > 1 && word === word.toUpperCase() ? nameCasing.get(lower) : undefined;
   const emphasis =
     name !== undefined ||
-    (word === word.toUpperCase() && emphasisWords.has(lower.replaceAll("’", "'")));
+    (word === word.toUpperCase() &&
+      (emphasisWords.has(lower.replaceAll("’", "'")) ||
+        (word.length === 2 && contextualEmphasis.test(line))));
   if (!emphasis && !/^[a-z][a-z'’]*$|^[A-Z][a-z'’]+$/.test(word)) return null;
   const prefix = line.slice(0, -word.length);
   if (emphasis && (word.length > (typedLength ?? word.length) || literalPrefix.test(line)))
