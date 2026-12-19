@@ -4,6 +4,7 @@ import * as NodePath from "node:path";
 import * as NodeCrypto from "node:crypto";
 import * as NodeChildProcess from "node:child_process";
 import {
+  contextualEmphasis,
   contractions,
   emphasisLead,
   emphasisWords,
@@ -103,6 +104,7 @@ export function stageUpstream(
       NodePath.join(target, "modules/t3-composer-editor/ios/ComposerPairs.swift"),
       `
 private let literalPrefix = try! NSRegularExpression(pattern: #"${literalPrefix.source}"#)
+private let contextualEmphasis = try! NSRegularExpression(pattern: #"${contextualEmphasis.source}"#, options: .caseInsensitive)
 private let emphasisLead = try! NSRegularExpression(pattern: #"${emphasisLead.source}"#)
 private let literalWords = Set("${[...literalWords].join(" ")}".split(separator: " "))
 private let emphasisWords = Set("${[...emphasisWords].join(" ")}".split(separator: " "))

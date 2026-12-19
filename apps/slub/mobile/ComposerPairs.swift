@@ -26,7 +26,7 @@ class SlubPairingTextView: UITextView {
   private struct Correction {
     let start: Int
     let original: String
-    let replacement: String
+    var replacement: String
     let emphasis: Bool
     let standalone: Bool
     var boundary: String
@@ -94,7 +94,9 @@ class SlubPairingTextView: UITextView {
     guard !Self.rejected.contains(lower) else { return false }
     // ALL-CAPS names are emphasis with their own casing: OPUS becomes *Opus* (composerProse.ts nameCasing).
     let name = word.count > 1 && word == word.uppercased() ? nameCasing[lower] : nil
-    let emphasis = name != nil || (word == word.uppercased() && emphasisWords.contains(normalized[...]))
+    let emphasis = name != nil || (word == word.uppercased() &&
+      (emphasisWords.contains(normalized[...]) ||
+       (word.count == 2 && contextualEmphasis.firstMatch(in: source as String, range: line) != nil)))
     guard emphasis || (word.dropFirst() == lower.dropFirst() && (word.count > 1 || word == lower)) else { return false }
     var prefix = NSRange(location: line.location, length: range.location - line.location)
     var lead = ""
@@ -146,7 +148,7 @@ class SlubPairingTextView: UITextView {
         return
       }
     }
-    if direct && " .,!?;:\n".contains(text) && finishWord(text) { return }
+    if direct && " .,!?;:…—–)\n".contains(text) && finishWord(text) { return }
     if typedEnd != selectedRange.location { typedStart = selectedRange.location }
     let continuesWord = text.first?.isLetter == true || (". '’".contains(text) && typedEnd == selectedRange.location)
     typedEnd = direct && continuesWord ? selectedRange.location + 1 : nil
@@ -199,9 +201,23 @@ class SlubPairingTextView: UITextView {
     correction = nil
     if var last, canPair, selectedRange.length == 0, offset == textStorage.length,
        offset == last.start + last.inserted.utf16.count, textStorage.string.hasSuffix(last.inserted) {
-      if last.emphaticMarks && last.boundary.count > 1 {
-        last.boundary.removeLast()
+      if last.emphasis {
+        // Delete visible characters inside automatic Markdown, never a hidden star.
+        if !last.boundary.isEmpty {
+          last.boundary.removeLast()
+        } else {
+          last.replacement.removeLast()
+          if last.replacement.isEmpty {
+            selectedRange = NSRange(location: last.start, length: offset - last.start)
+            super.deleteBackward()
+            return
+          }
+        }
         applyCorrection(last)
+        return
+      }
+      if last.original.lowercased() == last.replacement.lowercased() {
+        super.deleteBackward()
         return
       }
       Self.rejected.insert(last.original.trimmingCharacters(in: .punctuationCharacters).lowercased())

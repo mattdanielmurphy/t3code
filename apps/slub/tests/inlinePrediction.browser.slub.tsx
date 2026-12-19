@@ -246,7 +246,7 @@ it("includes short words inside a typed phrase, gives capitalized names their ca
     );
 });
 
-it("keeps pasted capitals literal and restores the original typed phrase on Backspace", async () => {
+it("keeps pasted capitals literal and keeps typed emphasis on Backspace", async () => {
   const { app, environment } = await openIdleThread("caps-undo");
   await using _app = app;
   using _environment = environment;
@@ -264,7 +264,7 @@ it("keeps pasted capitals literal and restores the original typed phrase on Back
   await userEvent.keyboard("{Backspace}{Enter}");
   await expect
     .poll(() => sentMessages()[0]?.text)
-    .toBe("Leave WORDS OR A *sentence* and OR A TEST");
+    .toBe("Leave WORDS OR A *sentence* and *or a test*");
 });
 
 it("includes emphatic punctuation and leaves sentence punctuation outside on send", async () => {
@@ -288,7 +288,37 @@ it("returns a single question mark to the sentence after Backspace", async () =>
   using _environment = environment;
   await userEvent.click(editor);
   await userEvent.keyboard("Did you mean TODAY?!{Backspace} NOW!{Backspace}{Enter}");
-  await expect.poll(() => sentMessages()[0]?.text).toBe("Did you mean *today*? NOW");
+  await expect.poll(() => sentMessages()[0]?.text).toBe("Did you mean *today*? *Now*");
+});
+
+it("formats on punctuation itself and preserves emphasis and case through deletion", async () => {
+  const { app, environment } = await openIdleThread("punctuation-edit");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard("hello {Backspace}");
+  expect(text()).toBe("Hello");
+  await userEvent.keyboard(" one OF ");
+  expect(text()).toBe("Hello one of ");
+  await userEvent.keyboard("those REALLY…");
+  expect(text()).toBe("Hello one of those really…");
+  await userEvent.keyboard("{Backspace}{Backspace} NOW!");
+  expect(text()).toBe("Hello one of those reall now!");
+  await userEvent.keyboard("{Backspace}{Enter}");
+  await expect.poll(() => sentMessages()[0]?.text).toBe("Hello one *of* those *reall* *now*");
+});
+
+it("keeps explicit Undo available for an intended acronym", async () => {
+  const { app, environment } = await openIdleThread("emphasis-undo");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard("One OF,");
+  expect(text()).toBe("One of,");
+  await userEvent.keyboard("{Meta>}z{/Meta}");
+  expect(text()).toBe("One OF");
+  await userEvent.keyboard(", on OF. WORD.txt{Enter}");
+  await expect.poll(() => sentMessages()[0]?.text).toBe("One OF, on OF. WORD.txt");
 });
 
 it("finishes emphasis before a hard break, punctuation and final submission", async () => {
@@ -569,7 +599,7 @@ it("says so when the third use teaches the Mac a word, with a way back", async (
   }
 });
 
-it("keeps the Mac's capitals for a same-letter fix, and lowercase once that is put back", async () => {
+it("keeps the Mac's capitals on Backspace without learning a rejection", async () => {
   const helper = spellingHelper({ macos: "macOS", github: "GitHub" });
   try {
     const { app, environment } = await openIdleThread("spelling-capitals");
@@ -579,10 +609,10 @@ it("keeps the Mac's capitals for a same-letter fix, and lowercase once that is p
     await userEvent.keyboard("macos runs it. github ");
     await expect.poll(text).toBe("macOS runs it. GitHub ");
     await userEvent.keyboard("{Backspace}");
-    expect(text()).toBe("macOS runs it. github");
-    expect(helper.calls("putBack")).toEqual(["github"]);
+    expect(text()).toBe("macOS runs it. GitHub");
+    expect(helper.calls("putBack")).toEqual([]);
     await userEvent.keyboard(" and github on macos ");
-    expect(text()).toBe("macOS runs it. github and github on macOS ");
+    await expect.poll(text).toBe("macOS runs it. GitHub and GitHub on macOS ");
   } finally {
     vi.unstubAllGlobals();
   }

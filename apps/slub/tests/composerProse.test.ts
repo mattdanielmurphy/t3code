@@ -18,6 +18,42 @@ it("uses sentence case and missing apostrophes for ordinary prose", () => {
     expect(proseEdit(line)?.text, line).toBe(expected);
 });
 
+it("uses the preceding phrase to distinguish short words from initials", () => {
+  for (const line of [
+    "one OF",
+    "I want a cup OF",
+    "It's part OF",
+    "The rest OF",
+    "Instead OF",
+    "I AM",
+    "Let US",
+    "Fix IT",
+    "Should BE",
+    "Just AS",
+    "Tell ME",
+  ]) {
+    expect(proseEdit(line)?.text, line).toBe(line.slice(-2).toLowerCase());
+  }
+  for (const line of [
+    "OF",
+    "What does OF",
+    "her OF",
+    "on OF",
+    "the US",
+    "in IT",
+    "at 8 AM",
+    "Give API",
+    "part of",
+    "part Of",
+    "git show part OF",
+    "a `lot OF",
+    "a *lot OF",
+  ]) {
+    expect(proseEdit(line), line).toBeNull();
+  }
+  expect(proseEdit("part OF", undefined, 1)).toBeNull();
+});
+
 it("formats only the newly typed parts of uppercase phrases", () => {
   const typed = (value: string) => proseEdit(value, undefined, value.length);
   expect(typed("Say OR A SENTENCE")).toEqual({ length: 13, text: "or a sentence", emphasis: true });
