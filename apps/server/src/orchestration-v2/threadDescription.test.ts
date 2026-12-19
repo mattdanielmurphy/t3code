@@ -42,6 +42,7 @@ it.effect(
       );
       assert.equal(result.matches[0]?.messageId, "message:2");
       assert.isDefined(request);
+      assert.equal(request.positive, "made car engine faster");
       assert.lengthOf(request.passages, 12);
       assert.isTrue(request.passages.every((passage) => passage.length <= 253));
       assert.notMatch(

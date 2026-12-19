@@ -207,7 +207,7 @@ export function threadSearchDescription(query: string) {
     .map(words)
     .filter((group) => group.length > 0);
   if (!terms.length || (terms.length < 2 && !excluded.length)) return null;
-  return { positive: positive.trim(), terms: terms.slice(0, 8), excluded: excluded.slice(0, 4) };
+  return { terms: terms.slice(0, 8), excluded: excluded.slice(0, 4) };
 }
 
 /** Allow a pause before starting local inference while keeping ordinary search responsive. */
