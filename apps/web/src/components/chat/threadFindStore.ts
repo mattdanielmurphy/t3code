@@ -8,6 +8,7 @@ import {
   findSearchTokenRanges,
   messagePhrase,
   messageSearchTokens,
+  threadSearchDescription,
 } from "@t3tools/shared/paletteSearch";
 import { create } from "zustand";
 import type { ThemeAppearance } from "~/themePalette";
@@ -189,6 +190,13 @@ export function findForMessageMatch(
   query: string,
 ): PendingThreadFind {
   const start = match.messageId ? { start: { entryId: match.messageId, occurrence: 0 } } : {};
+  if (threadSearchDescription(query)) {
+    // The longest word in the full request may be an exclusion or in another message.
+    const range = findSearchTokenRanges(match.snippet, query).sort(
+      (a, b) => b.end - b.start - (a.end - a.start),
+    )[0];
+    if (range) return { query: match.snippet.slice(range.start, range.end), ...start };
+  }
   if (messageSearchTokens(query).exact) {
     const range = findSearchTokenRanges(match.snippet, query)[0];
     if (range) return { query: match.snippet.slice(range.start, range.end), ...start };

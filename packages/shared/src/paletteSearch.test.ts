@@ -11,6 +11,8 @@ import {
   messageMatcher,
   scoreSearchTerms,
   scoreThreadSearch,
+  threadSearchDescription,
+  threadSearchDebounceMs,
   SEARCH_RECENCY_HALF_LIFE_MS,
   type SearchTermsMatch,
   type ThreadSearchSubject,
@@ -30,6 +32,34 @@ function rankTitles(query: string, threads: ReadonlyArray<ThreadSearchSubject>):
     scoreThreadSearch(normalized, subject, NOW, options),
   ).map(({ item }) => item.title);
 }
+
+describe("threadSearchDescription", () => {
+  it("keeps literal searches out of the model and uses only positive words for highlights", () => {
+    for (const query of [
+      "Library",
+      "queue fixes",
+      "ci-cd",
+      "does not work",
+      '"tasks without tests"',
+    ]) {
+      expect(threadSearchDescription(query)).toBeNull();
+      expect(threadSearchDebounceMs(query)).toEqual(120);
+    }
+    for (const exclude of ["but not", "not", "without", "excluding", "except for"]) {
+      const query =
+        "the project where we discussed chains of events and Lime-style tasks, " +
+        exclude +
+        " connection tests";
+      expect(threadSearchDescription(query)).toMatchObject({
+        terms: ["chain", "event", "lime", "task"],
+        excluded: [["connection", "test"]],
+      });
+      expect(findSearchTokenRanges("Lime connection", query)).toEqual([{ start: 0, end: 4 }]);
+      expect(rankTitles(query, [thread(query)])).toEqual([]);
+      expect(threadSearchDebounceMs(query)).toBeGreaterThan(120);
+    }
+  });
+});
 
 describe("scoreThreadSearch", () => {
   it("ranks a project's recent threads with title words when the query names the project", () => {

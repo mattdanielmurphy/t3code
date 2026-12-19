@@ -65,6 +65,12 @@ await pack({
   clean: false,
   plugins: [...serverConfig.pack.plugins, slubOverlay()],
 });
+NodeChildProcess.execFileSync("swiftc", [
+  NodePath.resolve(slub, "assets/ThreadSimilarity.swift"),
+  "-O",
+  "-o",
+  NodePath.resolve(app, "apps/server/dist/ThreadSimilarity"),
+]);
 
 process.chdir(desktopRoot);
 const desktopConfig = (await import("../../desktop/vite.config.ts")).default;

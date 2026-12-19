@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 81 features covering 319 upstream overrides.
+Pinned to T3 v0.1.13: 82 features covering 319 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -93,6 +93,16 @@ The iOS composer renders bold, italic and underlined prompt text in place. Delim
   - `apps/mobile/modules/t3-composer-editor/tests/ios/main.swift`: 7 exact edits. Keep the native composer test image provider on the PNG fallback path when UIKit also advertises HEIC.
 - **Also touches:** `apps/slub/mobile/ComposerFormatting.swift`, `apps/slub/mobile/ComposerLayout.swift`, `apps/slub/tests/composerFormatting.swift.fixture` (outside overrides.json)
 - **Keywords the audit matches:** iOS editor, inline formatting
+
+## Find threads by description
+
+The sidebar and command palette can combine clues across messages, leave out unwanted topics and open the matching passage. The Mac compares a short list of excerpts with an on-device sentence model. Keyword search and clue matching work without it.
+
+- **ID:** `thread-description-search`
+- **Overlaps upstream:** Thread search
+- **Slub files:** `assets/ThreadSimilarity.swift`
+- **Also touches:** `apps/server/src/orchestration-v2/ThreadSearch.ts`, `apps/server/src/orchestration-v2/threadDescription.ts`, `apps/mobile/src/state/queries.ts`, `apps/web/src/state/queries.ts`, `packages/shared/src/paletteSearch.ts`, `apps/web/src/components/chat/threadFindStore.ts` (outside overrides.json)
+- **Keywords the audit matches:** thread search, search messages, semantic search
 
 ## Local document search for agents
 

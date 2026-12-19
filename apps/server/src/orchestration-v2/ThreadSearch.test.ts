@@ -623,6 +623,8 @@ it.layer(layerTest)("ThreadSearch filters before it ranks", (it) => {
       yield* Effect.forEach(
         [
           thread(about, project),
+          // Hold user activity equal so this tests hit counts independently of recency.
+          message(about, "about-open", "user", "Keep going", { minute: 5 }),
           ...Array.from({ length: 12 }, (_, index) =>
             message(about, `about-osprey-${index}`, "assistant", `osprey step ${index}`, {
               minute: 2,
@@ -661,6 +663,7 @@ it.layer(layerTest)("ThreadSearch filters before it ranks", (it) => {
             message(clarks, `clarks-${index}`, "assistant", "Clark the plan", { minute: 3 }),
           ),
           thread(larks, project),
+          message(larks, "larks-open", "user", "Keep going", { minute: 3 }),
           ...Array.from({ length: 8 }, (_, index) =>
             message(larks, `lark-many-${index}`, "assistant", "Lark again", { minute: 3 }),
           ),
@@ -1220,6 +1223,96 @@ it.layer(layerTest)("ThreadSearch across scripts and without the index", (it) =>
       }),
   );
 });
+
+it.effect.each([true, false])(
+  "finds a conversation from scattered clues across projects and excludes unwanted topics (indexed: %s)",
+  (indexed) =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      const search = yield* ThreadSearch.ThreadSearch;
+      const store = yield* ProjectionStore.ProjectionStoreV2;
+      const first = ProjectId.make("project:first");
+      const second = ProjectId.make("project:second");
+      yield* createProject(first);
+      yield* createProject(second);
+      const answer = ThreadId.make("thread:answer");
+      const other = ThreadId.make("thread:other");
+      const tests = ThreadId.make("thread:tests");
+      const byTitle = ThreadId.make("thread:title");
+      const side = ThreadId.make("thread:side");
+      const archived = ThreadId.make("thread:archived");
+      const all = "Project planners, chains of events and Lime-style tasks";
+      yield* Effect.forEach(
+        [
+          thread(answer, second, { title: "Starting over", settledAt: at(8) }),
+          message(
+            answer,
+            "original",
+            "user",
+            "A planner for each project handles a chain of events.",
+          ),
+          message(answer, "more", "user", "Can we track tasks as in Lime?"),
+          message(answer, "aside", "assistant", "I also ran the Orchid connection test."),
+          thread(other, first, { title: "Less relevant" }),
+          message(other, "passing", "user", "Lime is back."),
+          thread(tests, first),
+          message(tests, "excluded", "user", "Run Orchid connection tests now."),
+          message(tests, "tempting", "user", all),
+          thread(byTitle, first, { title: "Orchid connection tests" }),
+          message(byTitle, "title", "assistant", all),
+          thread(side, first, { sideChatOf: other }),
+          message(side, "side", "user", all),
+          thread(archived, first, { archivedAt: at(6) }),
+          message(archived, "archived", "user", all),
+          message(other, "notice", "user", all, { createdBy: "agent" }),
+        ],
+        store.apply,
+        { discard: true },
+      );
+      if (!indexed) yield* sql`DROP TABLE orchestration_v2_message_search`;
+      const query = "the project where we discussed " + all + ", but not Orchid connection tests";
+      const { matches } = yield* search.search({ query });
+      assert.deepEqual(
+        matches.map((match) => match.threadId),
+        [answer, other],
+      );
+      assert.equal(matches[0]?.source, "user");
+      assert.equal(matches[0]?.projectId, second);
+      assert.equal(matches[1]?.messageId, "passing");
+      assert.deepEqual(
+        (yield* search.search({ query, projectIds: [first] })).matches.map(
+          (match) => match.threadId,
+        ),
+        [other],
+      );
+      assert.lengthOf((yield* search.search({ query, limit: 1 })).matches, 1);
+      assert.deepEqual(
+        yield* search.searchOlderSettled({
+          query,
+          before: DateTime.formatIso(at(10)),
+          messageThreadIds: matches.map((match) => match.threadId),
+        }),
+        [answer],
+      );
+      assert.deepEqual(
+        (yield* search.searchThreads({ query, projectId: first })).matches.map(
+          (match) => match.threadId,
+        ),
+        [other],
+      );
+      assert.sameMembers(
+        (yield* search.search({ query: "Lime -Orchid" })).matches.map((match) => match.threadId),
+        [answer, other],
+      );
+      assert.deepEqual((yield* search.search({ query: '"Lime -Orchid"' })).matches, []);
+      assert.deepEqual(
+        (yield* search.search({ query: "Lime planner" })).matches
+          .map((match) => match.threadId)
+          .sort(),
+        [tests, byTitle].sort(),
+      );
+    }).pipe(Effect.provide(layerTest)),
+);
 
 it.layer(layerTest)("ThreadSearch.searchOlderSettled", (it) => {
   it.effect("returns older settled title matches in scope, then older message hits", () =>

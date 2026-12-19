@@ -122,6 +122,23 @@
       "keywords": ["iOS editor", "inline formatting"]
     },
     {
+      "id": "thread-description-search",
+      "name": "Find threads by description",
+      "summary": "The sidebar and command palette can combine clues across messages, leave out unwanted topics and open the matching passage. The Mac compares a short list of excerpts with an on-device sentence model. Keyword search and clue matching work without it.",
+      "area": "Thread search",
+      "files": ["assets/ThreadSimilarity.swift"],
+      "upstream": [],
+      "alsoTouches": [
+        "apps/server/src/orchestration-v2/ThreadSearch.ts",
+        "apps/server/src/orchestration-v2/threadDescription.ts",
+        "apps/mobile/src/state/queries.ts",
+        "apps/web/src/state/queries.ts",
+        "packages/shared/src/paletteSearch.ts",
+        "apps/web/src/components/chat/threadFindStore.ts"
+      ],
+      "keywords": ["thread search", "search messages", "semantic search"]
+    },
+    {
       "id": "qmd-document-search",
       "name": "Local document search for agents",
       "summary": "Slub checks for QMD on desktop launch and first search, refreshes its local index, and exposes the selected Markdown collections to agents running on the host.",
