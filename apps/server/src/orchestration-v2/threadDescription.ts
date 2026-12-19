@@ -84,7 +84,7 @@ export const rankDescription = Effect.fn("ThreadSearch.rankDescription")(functio
   snippet: (text: string, offset: number) => string,
   similarity: typeof localSimilarity = localSimilarity,
 ) {
-  const { terms, excluded, positive } = description;
+  const { terms, excluded } = description;
   const candidates = new Map<ThreadId, Candidate>();
   const blocked = new Set<ThreadId>();
   // Terms contain only letters and digits. Check word starts again after the trigram lookup.
@@ -151,7 +151,8 @@ export const rankDescription = Effect.fn("ThreadSearch.rankDescription")(functio
       ? []
       : yield* Effect.promise<number[]>((signal) =>
           similarity(
-            positive,
+            // Introductory wording ("the project where we…") can swamp a short topic.
+            terms.join(" "),
             shortlist.map(
               ({ candidate, excerpt }) =>
                 candidate.title.slice(0, 72) + " " + excerpt.slice(0, 180),
