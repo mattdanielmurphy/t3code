@@ -9218,6 +9218,22 @@ describe("CodexAdapterV2 post-settle continuation", () => {
       expectedMessage: "Usage settings",
     },
     {
+      name: "sharing-rejected-input",
+      code: "other",
+      message: JSON.stringify({
+        error: {
+          type: "invalid_request_error",
+          code: "subscription_sharing_unsupported_capability",
+          param: "input",
+          message: "Remove unsupported input items or use an API key instead.",
+        },
+      }),
+      notification: true,
+      expectedClass: "provider_error",
+      expectedCode: "subscription_sharing_unsupported_capability",
+      expectedMessage: "fresh session",
+    },
+    {
       name: "invalid-encrypted-history",
       code: "other",
       message: JSON.stringify({

@@ -16,7 +16,7 @@ const legacyFailures = {
   },
   subscription_sharing_unsupported_capability: {
     message:
-      "Codex used a feature that ChatGPT sharing does not support. Use another provider for this request.",
+      "ChatGPT sharing does not support this Codex feature. Use another provider for this request.",
   },
   subscription_sharing_v2_client_not_enabled: {
     message:
@@ -73,11 +73,13 @@ function isManagedCode(value: unknown): value is keyof typeof failures {
   return typeof value === "string" && Object.hasOwn(failures, value);
 }
 
-function sharingCode(value: unknown) {
-  const error = unwrapError(value);
+function sharingCode(error: unknown) {
   const code = typeof error === "object" && error !== null && "code" in error ? error.code : error;
   return isManagedCode(code) ? code : undefined;
 }
+
+const unsupportedInputMessage =
+  "ChatGPT sharing rejected an input item in this conversation. Send another message to continue in a fresh session with the visible conversation history.";
 
 export function classifyCodexManagedError(value: unknown) {
   const error = unwrapError(value);
@@ -90,9 +92,11 @@ export function classifyCodexManagedError(value: unknown) {
             "additionalDetails" in error ? error.additionalDetails : null,
           ].filter((message): message is string => typeof message === "string")
         : [];
+  const serviceError = [error, ...messages.map(unwrapError)].find(
+    (candidate) => sharingCode(candidate) !== undefined,
+  );
   const code =
-    sharingCode(error) ??
-    messages.map(sharingCode).find((code) => code !== undefined) ??
+    sharingCode(serviceError) ??
     // Codex can stream ChatGPT's sharing-limit prose without its code.
     (messages.some((message) =>
       message.includes("has reached their Subscription Sharing usage limit"),
@@ -109,12 +113,27 @@ export function classifyCodexManagedError(value: unknown) {
         message:
           "Codex sent a tool namespace that ChatGPT sharing does not support. Use another provider for this request.",
       };
-    if (text.includes("additional_tools"))
-      return {
-        ...failure,
-        message:
-          "Codex sent an input item that ChatGPT sharing does not support. Use another provider for this request.",
-      };
+    if (
+      (typeof serviceError === "object" &&
+        serviceError !== null &&
+        "param" in serviceError &&
+        serviceError.param === "input") ||
+      text.includes("additional_tools")
+    )
+      return { ...failure, message: unsupportedInputMessage };
   }
   return failure;
+}
+
+export function isRejectedCodexHistory(failure: { code: string | null; message: string }) {
+  const raw = classifyCodexManagedError(failure.message);
+  if (failure.code === "invalid_encrypted_content" || raw?.code === "invalid_encrypted_content")
+    return true;
+  // Older Slub versions persisted the generic banner even for param=input, losing the parameter.
+  return (
+    (raw?.code ?? failure.code) === "subscription_sharing_unsupported_capability" &&
+    ((raw?.message ?? failure.message) === unsupportedInputMessage ||
+      failure.message ===
+        "Codex used a feature that ChatGPT sharing does not support. Use another provider for this request.")
+  );
 }

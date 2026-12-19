@@ -1030,6 +1030,7 @@ export const buildCodexTurnStartParams = Effect.fn("CodexAdapterV2.buildCodexTur
 function providerSession(input: {
   readonly providerSessionId: OrchestrationV2ProviderSession["id"];
   readonly providerInstanceId: ProviderInstanceId;
+  readonly capabilities: OrchestrationV2ProviderCapabilities;
   readonly cwd: string | null;
   readonly model: string;
   readonly now: DateTime.Utc;
@@ -1041,7 +1042,7 @@ function providerSession(input: {
     status: "ready",
     cwd: input.cwd ?? process.cwd(),
     model: input.model,
-    capabilities: CodexProviderCapabilitiesV2,
+    capabilities: input.capabilities,
     createdAt: input.now,
     updatedAt: input.now,
     lastError: null,
@@ -2132,13 +2133,31 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
     threadId === null ? Effect.undefined : mcpSessions.read(threadId);
   const { clientFactory, digest, fileSystem, idAllocator, serverConfig } = adapterOptions;
   const continuationRequests = adapterOptions.continuationRequests;
+  const capabilities =
+    adapterOptions.settings.setupMode === "managed"
+      ? {
+          ...CodexProviderCapabilitiesV2,
+          approvals: {
+            ...CodexProviderCapabilitiesV2.approvals,
+            approvalsCanOriginateFromSubagents: false,
+          },
+          subagents: {
+            supportsSubagents: false,
+            exposesSubagentThreadIds: false,
+            emitsSubagentLifecycle: false,
+            canWaitForSubagents: false,
+            canCloseSubagents: false,
+            canForkSubagentThread: false,
+          },
+        }
+      : CodexProviderCapabilitiesV2;
 
   return ProviderAdapter.ProviderAdapterV2.of({
     instanceId: adapterOptions.instanceId,
     driver: CODEX_PROVIDER,
     checksVersionAtHandshake: adapterOptions.compatibility !== undefined,
     getCapabilities: Effect.fn("CodexAdapterV2.getCapabilities")(function () {
-      return Effect.succeed(CodexProviderCapabilitiesV2);
+      return Effect.succeed(capabilities);
     }),
     planSelectionTransition: Effect.fn("CodexAdapterV2.planSelectionTransition")(function () {
       return Effect.succeed(turnScopedSelectionTransition());
@@ -2333,6 +2352,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
         const session = providerSession({
           providerSessionId: input.providerSessionId,
           providerInstanceId: adapterOptions.instanceId,
+          capabilities,
           cwd: input.runtimePolicy.cwd,
           model: input.modelSelection.model,
           now,

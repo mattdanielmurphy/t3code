@@ -38,6 +38,7 @@ import * as Schema from "effect/Schema";
 import * as SqlClient from "effect/sql/SqlClient";
 
 import * as SqlitePersistence from "../../persistence/Sqlite.ts";
+import { classifyCodexManagedError } from "../../provider/CodexManagedErrors.ts";
 import { CommandPolicyCapabilityUnsupportedError } from "../CommandPolicy.ts";
 import {
   ClaudeAgentSdkQueryRunnerError,
@@ -1672,10 +1673,13 @@ describe("orchestration v2 provider switching", () => {
     "live",
     "legacy",
     "raw-error",
+    "sharing-input",
+    "legacy-sharing-input",
+    "sharing-namespace",
     "other-error",
     "repaired-native",
     "background",
-  ] as const)("recovers invalid encrypted Codex history on the next prompt: %s", (scenario) =>
+  ] as const)("recovers rejected Codex history on the next prompt: %s", (scenario) =>
     Effect.scoped(
       Effect.gen(function* () {
         const cwd = yield* checkpointWorkspace("codex-rejected-history");
@@ -1684,12 +1688,29 @@ describe("orchestration v2 provider switching", () => {
         const generation = yield* Ref.make(0);
         const rejectedNativeThreads = yield* Ref.make<ReadonlySet<string>>(new Set());
         const pendingBackgroundWork = yield* Ref.make(false);
-        const code =
-          scenario === "raw-error"
-            ? "other"
-            : scenario === "other-error"
-              ? "serverOverloaded"
-              : "invalid_encrypted_content";
+        let code = "invalid_encrypted_content";
+        let message = "Encrypted content could not be verified";
+        if (scenario === "raw-error") {
+          message = JSON.stringify({ error: { code, message } });
+          code = "other";
+        } else if (scenario === "other-error") {
+          code = "serverOverloaded";
+        } else if (scenario === "legacy-sharing-input") {
+          code = "subscription_sharing_unsupported_capability";
+          message =
+            "Codex used a feature that ChatGPT sharing does not support. Use another provider for this request.";
+        } else if (scenario === "sharing-input" || scenario === "sharing-namespace") {
+          code = "subscription_sharing_unsupported_capability";
+          const error =
+            scenario === "sharing-input"
+              ? {
+                  code,
+                  param: "input",
+                  message: "Remove unsupported input items or use an API key instead.",
+                }
+              : { code, param: "tools", message: "tool 'namespace' is not supported" };
+          message = classifyCodexManagedError({ message: JSON.stringify({ error }) })!.message;
+        }
         const registry = ProviderAdapterRegistry.layerFromAdapters([
           makeTestAdapter({
             instanceId: CODEX_MODEL_SELECTION.instanceId,
@@ -1703,19 +1724,7 @@ describe("orchestration v2 provider switching", () => {
             pendingBackgroundWork,
             subagentOnlyBackgroundWork: true,
             failedRunOrdinals: new Set([2]),
-            failure: makeProviderFailure({
-              code,
-              message:
-                scenario === "raw-error"
-                  ? JSON.stringify({
-                      error: {
-                        code: "invalid_encrypted_content",
-                        message: "Encrypted content could not be verified",
-                      },
-                    })
-                  : "Encrypted content could not be verified",
-              class: "provider_error",
-            }),
+            failure: makeProviderFailure({ code, message, class: "provider_error" }),
             responseByRunOrdinal: { 1: "BASELINE_OK", 3: "RECOVERY_OK", 4: "FOLLOWUP_OK" },
           }),
         ]);
@@ -1768,7 +1777,7 @@ describe("orchestration v2 provider switching", () => {
             (yield* dispatch(1, "Reply BASELINE_OK; remember the constraint")).runs.at(-1)?.status,
             "completed",
           );
-          const failed = yield* dispatch(2, "Continue using encrypted history");
+          const failed = yield* dispatch(2, "Continue using the previous history");
           assert.equal(failed.runs.at(-1)?.status, "failed");
           assert.isTrue(
             failed.turnItems.some((item) => item.type === "error" && item.failure.code === code),
@@ -1823,7 +1832,11 @@ describe("orchestration v2 provider switching", () => {
             assert.lengthOf(recovered.contextHandoffs, 0);
             return;
           }
-          if (scenario === "other-error" || scenario === "background") {
+          if (
+            scenario === "other-error" ||
+            scenario === "sharing-namespace" ||
+            scenario === "background"
+          ) {
             assert.equal(recovered.runs.at(-1)?.status, "failed");
             assert.equal(yield* Ref.get(generation), 1);
             assert.lengthOf(yield* Ref.get(capturedTurns), scenario === "background" ? 2 : 3);
@@ -1847,6 +1860,7 @@ describe("orchestration v2 provider switching", () => {
           const history = yield* encodeJson(yield* Ref.get(injectedHistory));
           assert.include(history, "remember the constraint");
           assert.include(history, "BASELINE_OK");
+          assert.include(history, "Continue using the previous history");
           assert.notInclude(history, '"encrypted_content"');
           assert.notInclude(history, "huh");
           assert.isTrue(

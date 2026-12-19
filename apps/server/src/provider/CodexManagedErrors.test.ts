@@ -1,5 +1,5 @@
 import { assert, it } from "@effect/vitest";
-import { classifyCodexManagedError } from "./CodexManagedErrors.ts";
+import { classifyCodexManagedError, isRejectedCodexHistory } from "./CodexManagedErrors.ts";
 it("maps streamed failures to safe actionable messages and reconnect decisions", () => {
   assert.deepEqual(
     classifyCodexManagedError({
@@ -33,6 +33,10 @@ it("maps streamed failures to safe actionable messages and reconnect decisions",
 
 it("distinguishes unsupported tools from input items without exposing the raw response", () => {
   const code = "subscription_sharing_unsupported_capability";
+  assert.isFalse(isRejectedCodexHistory(classifyCodexManagedError(code)!));
+  const message = JSON.stringify({ error: { code, param: "input", message: "dummy-sensitive" } });
+  assert.isTrue(isRejectedCodexHistory({ code: "other", message }));
+  assert.isFalse(isRejectedCodexHistory({ code: "other", message: "unsupported input items" }));
   for (const [detail, expected] of [
     ["tool 'namespace' is not supported", "tool namespace"],
     ["input item 'additional_tools' is not supported", "input item"],
