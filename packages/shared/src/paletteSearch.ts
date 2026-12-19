@@ -50,7 +50,7 @@ function foldCharacter(character: string): string {
  * and word starts still read from `text` and highlights need no mapping. A
  * letter that folds to more or less than one unit ("ß", "ﬁ") stays as it is.
  */
-function foldInPlace(text: string): string {
+export function foldInPlace(text: string): string {
   return text
     .replace(/[\u0080-\uffff]/g, (character) => {
       const folded = foldCharacter(character);
@@ -166,6 +166,53 @@ function foldQueryWords(query: string): string {
 export function foldSearchQuery(query: string): string {
   const words = foldQueryWords(query);
   return words.length > 0 && isExactQuery(query) ? `"${words}"` : words;
+}
+
+const EXCLUDE =
+  /(?:^|\s)(?:(?:but\s+not|excluding|except(?:\s+for)?|without|exclude|(?<!\b(?:does|did|do|is|was|are|were|can|should|could|would)\s)not)\s+|-(?=[\p{L}\p{N}"]))/iu;
+const FILLER = new Set(
+  "the where when with for and was were about that this those which from our you had did can find looking discussed talked discussion remember please style".split(
+    " ",
+  ),
+);
+
+/** Only conversational requests opt in. Keep ordinary words, code and quoted phrases literal. */
+export function threadSearchDescription(query: string) {
+  if (isExactQuery(query)) return null;
+  const [positive = "", ...negatives] = query.trim().split(EXCLUDE);
+  if (
+    negatives.length === 0 &&
+    !/\b(?:where (?:we|i|you)|(?:thread|conversation|chat|project|discussion) (?:where|about|with|that)|(?:talked|spoke) about|we discussed)\b/i.test(
+      positive,
+    ) &&
+    !/(?:,.*(?:,|\band\b)|\b\w+\s+\w+\s+and\s+\w+|\b\w+\s+\w+\s+of\s+\w+\s+\w+)/i.test(positive)
+  )
+    return null;
+  const words = (part: string) => [
+    ...new Set(
+      (foldSearchQuery(part).match(/[\p{L}\p{N}]{3,}/gu) ?? [])
+        .filter((word) => !FILLER.has(word))
+        .map((word) =>
+          word.length > 4 && !/(ss|us|is)$/.test(word) ? word.replace(/s$/, "") : word,
+        ),
+    ),
+  ];
+  const clues = words(positive);
+  const specific = clues.filter(
+    (word) => !["thread", "project", "conversation", "chat"].includes(word),
+  );
+  const terms = specific.length > 0 ? specific : clues;
+  const excluded = negatives
+    .flatMap((part) => part.split(/,|\b(?:and|or)\b/i))
+    .map(words)
+    .filter((group) => group.length > 0);
+  if (!terms.length || (terms.length < 2 && !excluded.length)) return null;
+  return { positive: positive.trim(), terms: terms.slice(0, 8), excluded: excluded.slice(0, 4) };
+}
+
+/** Allow a pause before starting local inference while keeping ordinary search responsive. */
+export function threadSearchDebounceMs(query: string): number {
+  return threadSearchDescription(query) ? 400 : 120;
 }
 
 /** The words of a folded exact query, or null when the query is not exact. */
@@ -832,7 +879,9 @@ function shortestSpan(places: ReadonlyArray<ReadonlyArray<number>>): {
  * Snippets vary per query, so they skip the field cache.
  */
 export function findSearchTokenRanges(text: string, query: string): SearchRange[] {
-  const { long, words, exact } = messageSearchTokens(query);
+  const { long, words, exact } = messageSearchTokens(
+    threadSearchDescription(query)?.terms.join(" ") ?? query,
+  );
   // Each word also without the dot lowercasing "İ" adds, which the text,
   // folded in place, does not have. Other marks stay: dropping a Hindi vowel
   // sign would leave a lone consonant lighting up word starts.
@@ -1264,6 +1313,9 @@ export function scoreThreadSearch(
     readonly picks?: boolean;
   },
 ): ThreadSearchMatch | null {
+  // A literal title hit on all the words would include the very topic being excluded.
+  if (EXCLUDE.test(normalizedQuery) && threadSearchDescription(normalizedQuery)?.excluded.length)
+    return null;
   const fields = threadSearchFields(thread);
   const fieldQuery = threadFieldQuery(normalizedQuery);
   const fieldMatch = matchSearchFields(fieldQuery, fields, options);

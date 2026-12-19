@@ -163,6 +163,22 @@ Not in the alpha window: previews (they attach to the main window), file drag-in
 as text, saving or copying media, and menu actions such as Settings and zoom, which act
 on the main window.
 
+## Find a thread from the conversation
+
+In the sidebar search or command palette, try “the project where we discussed
+vehicle engines and acceleration, but not airplane tests”. The words can be in
+different messages. Use “without”, “excluding” or a minus sign before a word
+to leave out a topic. A matching title, project or user request rules out the
+thread. An assistant aside is skipped on its own. Double quotes around the
+whole query still ask for an exact phrase.
+
+Descriptions use up to eight searchable clues and four exclusions. At least one
+positive clue needs to occur in a visible message. On the packaged Mac server,
+[Apple’s English sentence embedding](https://developer.apple.com/documentation/naturallanguage/nlembedding/sentenceembedding(for:))
+compares the request with up to twelve short excerpts. This runs locally, with
+no API key, network model call or stored embeddings. Clue matching still works
+if the model is unavailable. Ordinary keyword searches skip it.
+
 ## Local document search
 
 Slub Code checks for QMD in the background when the desktop host starts. The

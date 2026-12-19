@@ -102,6 +102,15 @@ describe("thread find store", () => {
 });
 
 describe("findForMessageMatch", () => {
+  it("jumps to a positive clue present in the actual message, even if the longest word was excluded", () => {
+    expect(
+      findForMessageMatch(
+        { snippet: "…we wanted Lime here", messageId: MessageId.make("original") },
+        "the conversation about planners and Lime, but not troubleshooting",
+      ),
+    ).toEqual({ query: "Lime", start: { entryId: "original", occurrence: 0 } });
+  });
+
   it("opens find on the longest word as the snippet writes it, at the matched message", () => {
     expect(
       findForMessageMatch(
