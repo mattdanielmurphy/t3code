@@ -12,7 +12,7 @@ import { useGT } from "gt-react";
 import { useState } from "react";
 
 import { ComposerControl, ComposerControlIcon } from "../web/src/components/chat/ComposerControl";
-import { modelChipPartClassName } from "./ModelChip";
+import { modelChipLevelClassName } from "./ModelChip";
 import { useComposerMenuProps } from "../web/src/components/chat/composerEventScope";
 import {
   type TraitsSelectionInput,
@@ -45,7 +45,6 @@ import {
   useComposerThreadDraft,
 } from "../web/src/composerDraftStore";
 import { useEnvironmentSettings } from "../web/src/hooks/useSettings";
-import { cn } from "../web/src/lib/utils";
 import { serverEnvironment } from "../web/src/state/server";
 import { useEnvironmentScopeDenied } from "../web/src/state/session";
 import { useThreadShell } from "../web/src/state/entities";
@@ -287,7 +286,7 @@ export function ThinkingLock(props: {
                   data-composer-shortcut="composer.effort"
                   aria-label={gt("Thinking level")}
                   data-effort-lock={shownLock?.layer ?? (pick !== null ? "next" : "auto")}
-                  className={cn("px-1.5", modelChipPartClassName)}
+                  className={modelChipLevelClassName}
                 />
               }
             />
