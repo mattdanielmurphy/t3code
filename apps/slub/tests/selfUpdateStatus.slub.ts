@@ -1,9 +1,15 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Isolated status-file fixtures.
+import * as NodeChildProcess from "node:child_process";
+import * as Effect from "effect/Effect";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import { describe, expect, it } from "vite-plus/test";
 import { selfUpdatePresentation } from "../selfUpdateContract.ts";
-import { readSelfUpdateStatus } from "../selfUpdateServer.ts";
+import {
+  checkSelfUpdateEffect,
+  hasLocalUpdater,
+  readSelfUpdateStatus,
+} from "../selfUpdateServer.ts";
 
 describe("Slub Code self-update presentation", () => {
   it.each([
@@ -73,3 +79,84 @@ describe("Slub Code self-update presentation", () => {
     expect(readSelfUpdateStatus("/nonexistent/slub-status-fixture/.slub")).toBeNull();
   });
 });
+
+it("checks the owner checkout and staged package without writing updater state", async () => {
+  const root = NodePath.resolve(import.meta.dirname, "../tmp");
+  NodeFS.mkdirSync(root, { recursive: true });
+  const parent = NodeFS.mkdtempSync(NodePath.join(root, "update-check-"));
+  try {
+    const home = NodePath.join(parent, ".slub");
+    const repo = NodePath.join(parent, "repo");
+    const app = NodePath.join(parent, "Installed.app");
+    const pendingApp = NodePath.join(parent, "Pending.app");
+    const script = NodePath.join(repo, "apps/slub/scripts/self-update.sh");
+    const work = NodePath.join(home, "self-update");
+    NodeFS.mkdirSync(NodePath.dirname(script), { recursive: true });
+    NodeFS.mkdirSync(home);
+    NodeFS.copyFileSync(NodePath.join(import.meta.dirname, "../scripts/self-update.sh"), script);
+    const git = (...args: string[]) =>
+      NodeChildProcess.execFileSync(
+        "git",
+        [
+          "-C",
+          repo,
+          "-c",
+          "user.name=Slub Test",
+          "-c",
+          "user.email=slub@example.test",
+          "-c",
+          "commit.gpgsign=false",
+          "-c",
+          "core.hooksPath=/dev/null",
+          ...args,
+        ],
+        { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+      ).trim();
+    const commit = (message: string) => {
+      git("commit", "--allow-empty", "-m", message);
+      return git("rev-parse", "HEAD");
+    };
+    const stamp = (bundle: string, hash: string) => {
+      const assets = NodePath.join(bundle, "Contents/Resources/app/apps/server/dist/client");
+      NodeFS.mkdirSync(assets, { recursive: true });
+      NodeFS.writeFileSync(
+        NodePath.join(assets, "slub-web.json"),
+        JSON.stringify({ commit: hash }),
+      );
+    };
+    const check = () => Effect.runPromise(checkSelfUpdateEffect(home, app));
+
+    expect(hasLocalUpdater(home)).toBe(false);
+    NodeFS.writeFileSync(NodePath.join(home, "owner.json"), JSON.stringify({ repo }));
+    expect(hasLocalUpdater(home)).toBe(true);
+    git("init", "-b", "slub");
+    const installedCommit = commit("installed");
+    stamp(app, installedCommit);
+    expect(await check()).toBe("current");
+    expect(NodeFS.readdirSync(home)).toEqual(["owner.json"]);
+    const pendingCommit = commit("newer");
+    expect(await check()).toBe("available");
+
+    NodeFS.mkdirSync(work);
+    NodeFS.writeFileSync(NodePath.join(work, "pending-commit"), pendingCommit);
+    NodeFS.writeFileSync(NodePath.join(work, "pending-package"), pendingApp);
+    stamp(pendingApp, installedCommit);
+    expect(await check()).toBe("available");
+    stamp(pendingApp, pendingCommit);
+    // Even an existing install request must never be picked up by a read-only check.
+    NodeFS.writeFileSync(NodePath.join(work, "install-when-ready"), "yes");
+    expect(await check()).toBe("ready");
+    expect(NodeFS.readdirSync(home).sort()).toEqual(["owner.json", "self-update"]);
+    expect(NodeFS.readdirSync(work).sort()).toEqual([
+      "install-when-ready",
+      "pending-commit",
+      "pending-package",
+    ]);
+    expect(NodeFS.readFileSync(NodePath.join(work, "install-when-ready"), "utf8")).toBe("yes");
+    expect(NodeFS.existsSync(NodePath.join(parent, ".local"))).toBe(false);
+    stamp(app, pendingCommit);
+    expect(await check()).toBe("current");
+  } finally {
+    NodeFS.rmSync(parent, { recursive: true, force: true });
+  }
+}, 30_000);

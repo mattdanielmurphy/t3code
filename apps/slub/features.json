@@ -272,9 +272,12 @@
         "SelfUpdateFailureDialog.tsx"
       ],
       "upstream": [
+        "apps/desktop/src/updates/DesktopUpdates.ts",
+        "apps/desktop/src/window/DesktopApplicationMenu.ts",
         "apps/web/src/components/sidebar/SidebarUpdatePill.tsx",
         "apps/web/src/components/sidebar/UpdateEverythingDialog.tsx",
         "apps/web/src/hooks/useHandleNewThread.ts",
+        "packages/contracts/src/ipc.ts",
         "packages/contracts/src/rpc.ts",
         "packages/contracts/src/clientRpcPermissions.ts",
         "apps/server/src/observability/RpcInstrumentation.ts",

@@ -47,3 +47,12 @@ export function selfUpdatePresentation(status: SelfUpdateStatus | null) {
       return null;
   }
 }
+
+export type SelfUpdateCheck = "current" | "ready" | "available" | "failed";
+
+export const selfUpdateCheckMessage = {
+  current: "Slub Code is up to date",
+  ready: "Slub Code update ready",
+  available: "Slub Code update available",
+  failed: "Could not check for Slub Code updates",
+} satisfies Record<SelfUpdateCheck, string>;

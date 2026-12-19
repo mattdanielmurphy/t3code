@@ -15,10 +15,10 @@ SETTLE=60
 while (( $# )); do
   case "$1" in
     --home|--app) (( $# >= 2 )) || exit 2; if [[ "$1" == --home ]]; then SLUB_HOME="${2:A}"; else APP="${2:A}"; fi; shift 2 ;;
-    --install|--uninstall|--now|--status|--install-now) ACTION="${1#--}"; shift ;;
+    --install|--uninstall|--now|--check|--status|--install-now) ACTION="${1#--}"; shift ;;
     --health-timeout) (( $# >= 2 )) || exit 2; HEALTH_TIMEOUT="$2"; shift 2 ;;
     --settle) (( $# >= 2 )) || exit 2; SETTLE="$2"; shift 2 ;;
-    *) echo "Usage: $0 [--install|--uninstall|--now|--status|--install-now] [--home data-dir] [--app app-path]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [--install|--uninstall|--now|--check|--status|--install-now] [--home data-dir] [--app app-path]" >&2; exit 2 ;;
   esac
 done
 [[ "$HEALTH_TIMEOUT" == <-> ]] && (( HEALTH_TIMEOUT >= 1 && HEALTH_TIMEOUT <= 90 )) || exit 2
@@ -28,7 +28,6 @@ WORK="$SLUB_HOME/self-update"
 STATUS="${SLUB_HOME:h}/.local/state/selfupdate/slub-code.json"
 PLIST="$HOME/Library/LaunchAgents/cc.slub.self-update.plist"
 LABEL="gui/$(id -u)/cc.slub.self-update"
-mkdir -p "$WORK" "${STATUS:h}"
 
 write_status() {
   python3 -c 'import json,os,sys,time
@@ -51,6 +50,47 @@ repo_path() {
   [[ "$REPO" == /* ]] || { echo "Owner repo must be absolute"; return 1; }
 }
 read_field() { python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$1" "$2"; }
+head_commit() { git -C "$REPO" rev-parse --verify 'refs/heads/slub^{commit}'; }
+# The commit a build was made from: the stamp's full hash, else the short hash ending the older stamp.
+stamp_commit() {
+  python3 -c 'import json,re,sys
+try:
+ s=json.load(open(sys.argv[1])); c=s.get("commit")
+ if not isinstance(c,str) or not re.fullmatch("[0-9a-f]{40}",c):
+  m=re.search(r" · ([0-9a-f]{7,40})\+?$",s.get("stamp","")); c=m[1] if m else ""
+ print(c)
+except (OSError,ValueError): pass' "$1"
+}
+# True when commit $1 is already part of the build made from commit $2.
+contains() { [[ -n "$2" ]] && git -C "$REPO" merge-base --is-ancestor "$1" "$2" 2>/dev/null; }
+
+# Report the same local branch and package the idle updater considers. This exits
+# before creating state, taking locks, building, or entering the swap path.
+if [[ "$ACTION" == check ]]; then
+  repo_path
+  commit=$(head_commit)
+  installed=$(stamp_commit "$APP/Contents/Resources/app/apps/server/dist/client/slub-web.json")
+  shipped=$(stamp_commit "$SLUB_HOME/web/current/slub-web.json")
+  if [[ -s "$WORK/pending-commit" && -s "$WORK/pending-package" &&
+        "$(<"$WORK/pending-commit")" == "$commit" ]] && ! contains "$commit" "$installed"; then
+    package=$(<"$WORK/pending-package")
+    if [[ "$(stamp_commit "$package/Contents/Resources/app/apps/server/dist/client/slub-web.json")" == "$commit" ]]; then
+      print ready
+      exit 0
+    fi
+  fi
+  if contains "$commit" "$installed" || contains "$commit" "$shipped"; then
+    print current
+  elif [[ -s "$WORK/last-commit" && "$(<"$WORK/last-commit")" == "$commit" &&
+          "$(read_field "$STATUS" state 2>/dev/null || true)" == failed ]]; then
+    print failed
+  else
+    print available
+  fi
+  exit 0
+fi
+
+mkdir -p "$WORK" "${STATUS:h}"
 if [[ "$ACTION" == status ]]; then
   [[ ! -f "$STATUS" ]] || cat "$STATUS"
   exit 0
@@ -173,19 +213,6 @@ finish_pending() {
 
 repo_path
 TREE="${REPO:h}/slub-code-update"
-head_commit() { git -C "$REPO" rev-parse --verify 'refs/heads/slub^{commit}'; }
-# The commit a build was made from: the stamp's full hash, else the short hash ending the older stamp.
-stamp_commit() {
-  python3 -c 'import json,re,sys
-try:
- s=json.load(open(sys.argv[1])); c=s.get("commit")
- if not isinstance(c,str) or not re.fullmatch("[0-9a-f]{40}",c):
-  m=re.search(r" · ([0-9a-f]{7,40})\+?$",s.get("stamp","")); c=m[1] if m else ""
- print(c)
-except (OSError,ValueError): pass' "$1"
-}
-# True when commit $1 is already part of the build made from commit $2.
-contains() { [[ -n "$2" ]] && git -C "$REPO" merge-base --is-ancestor "$1" "$2" 2>/dev/null; }
 up_to_date() {
   write_status updated "Slub Code is up to date"
   notify "Slub Code is up to date"

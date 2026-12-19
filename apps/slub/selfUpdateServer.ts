@@ -7,6 +7,7 @@ import * as Effect from "effect/Effect";
 import {
   SelfUpdateError,
   type SelfUpdateStatus,
+  type SelfUpdateCheck,
   type SelfUpdateFailure,
 } from "./selfUpdateContract.ts";
 
@@ -183,6 +184,38 @@ function updaterScript(home: string): string {
   }
   return NodePath.join(repo, "apps/slub/scripts/self-update.sh");
 }
+
+/** The local channel needs either an owner profile or evidence of a local updater tick. */
+export function hasLocalUpdater(home: string): boolean {
+  const configured = NodeFS.existsSync(NodePath.join(home, "owner.json"));
+  const hasRun =
+    NodeFS.existsSync(NodePath.join(home, "self-update.lock")) &&
+    readSelfUpdateStatus(home) !== null;
+  if (!configured && !hasRun) return false;
+  try {
+    return NodeFS.existsSync(updaterScript(home));
+  } catch {
+    return false;
+  }
+}
+
+export const checkSelfUpdateEffect = (home: string, app: string) =>
+  Effect.promise(async (): Promise<SelfUpdateCheck> => {
+    try {
+      const result = await new Promise<string>((resolve, reject) => {
+        NodeChildProcess.execFile(
+          "/bin/zsh",
+          [updaterScript(home), "--home", home, "--app", app, "--check"],
+          { timeout: 5000 },
+          (error, stdout) => (error ? reject(error) : resolve(stdout.trim())),
+        );
+      });
+      if (result === "current" || result === "ready" || result === "available") return result;
+    } catch {
+      // An unreadable checkout or an older updater cannot establish the current version.
+    }
+    return "failed";
+  });
 
 export const installSelfUpdateEffect = (home: string) =>
   Effect.tryPromise({

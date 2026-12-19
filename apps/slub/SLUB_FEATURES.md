@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 81 features covering 317 upstream overrides.
+Pinned to T3 v0.1.13: 81 features covering 319 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -191,7 +191,7 @@ Open your signed-in ChatGPT Dot as Hootie from the desktop thread list, command 
 - **Slub files:** `DotThread.tsx`, `dotChatConfig.ts`
 - **Upstream overrides:**
   - `apps/desktop/src/preview/Manager.ts`: 9 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page. Route Dot’s thread links in Slub and keep its menu shortcut available inside a guest..
-  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 10 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 12 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
   - `apps/web/src/browser/ElectronBrowserHost.tsx`: 4 exact edits. Asana: board button and card chip, Settings rows, link routing. Route Slub links from the local Dot guest without associating it with a thread..
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: 3 exact edits. Keep the standalone ChatGPT Voice and Dot browsers local, without reporting their URLs or titles to a thread..
   - `apps/web/src/components/AppRouteModal.tsx`: 2 exact edits. Open the Hootie thread from Settings and Usage..
@@ -255,7 +255,7 @@ Opens ChatGPT in a dedicated panel from the toolbar or macOS app menu. Sign-in l
 - **Overlaps upstream:** macOS application menu and integrated browser
 - **Slub files:** `ChatGptVoicePanel.tsx`, `chatGptVoiceConfig.ts`
 - **Upstream overrides:**
-  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 10 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 12 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
   - `apps/desktop/src/preview/Manager.ts`: 9 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page. Route Dot’s thread links in Slub and keep its menu shortcut available inside a guest..
   - `apps/web/src/routes/__root.tsx`: 9 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
   - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Give ChatGPT Voice a Mac toolbar entry. Keep Hootie’s ChatGPT guest alive while navigating between threads..
@@ -281,7 +281,7 @@ Closing the main window or pressing ⌘Q leaves Slub Code serving the iPhone and
 - **Slub files:** `menuBar.ts`, `scripts/Presence.swift`, `scripts/install-presence.sh`
 - **Upstream overrides:**
   - `apps/desktop/src/app/DesktopApp.ts`: 4 exact edits. Serve the stable and alpha web lanes, following compatible shipments without restarting Electron; keep the Mac host in the menu bar.
-  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 10 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 12 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
   - `apps/desktop/src/window/DesktopWindow.ts`: 12 exact edits. Present the current Slub renderer as the Palette composer without persisting temporary launcher bounds; keep the Mac host in the menu bar.
 - **Keywords the audit matches:** menu bar, tray, launch at login, crash recovery
 
@@ -293,9 +293,12 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
 - **Overlaps upstream:** Local macOS build and install workflow
 - **Slub files:** `scripts/self-update.sh`, `scripts/bound-log.sh`, `scripts/switch-over.sh`, `selfUpdateContract.ts`, `selfUpdateServer.ts`, `newThreadSignal.ts`, `useSelfUpdate.ts`, `SelfUpdateFailureDialog.tsx`
 - **Upstream overrides:**
-  - `apps/web/src/components/sidebar/SidebarUpdatePill.tsx`: 16 exact edits. Slub source updater status takes priority in the existing sidebar update control.
+  - `apps/desktop/src/updates/DesktopUpdates.ts`: 3 exact edits. Route explicit owner Mac checks to the existing local updater when the package has no feed.
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 12 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
+  - `apps/web/src/components/sidebar/SidebarUpdatePill.tsx`: 20 exact edits. Slub source updater status takes priority in the existing sidebar update control.
   - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`: 3 exact edits. Share the running-thread count with the Slub restart offer and update pill..
   - `apps/web/src/hooks/useHandleNewThread.ts`: 2 exact edits. Every way to start a thread passes through this handler; Slub offers a ready update from it..
+  - `packages/contracts/src/ipc.ts`: 4 exact edits. Carry the owner Slub updater capability and the read-only check result over the native bridge.
   - `packages/contracts/src/rpc.ts`: 33 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 9 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
   - `apps/server/src/observability/RpcInstrumentation.ts`: 9 exact edits. Slub's settings-defaults methods are traced as server methods.
@@ -634,7 +637,7 @@ A second desktop window (app menu **Open Alpha Window**, or `open -g slubcode://
   - `apps/desktop/src/ipc/DesktopIpc.ts`: 2 exact edits. Trust the alpha window's renderer like the main window's.
   - `apps/desktop/src/ipc/methods/snapShot.ts`: 2 exact edits. Snapshots work from the alpha window as they do from the main window.
   - `apps/desktop/src/app/DesktopClerk.ts`: 9 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
-  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 10 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 12 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
   - `apps/web/src/components/Sidebar.tsx`: 33 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
 - **Upstream code it imports:**
   - `apps/desktop/src/electron/ElectronProtocol.ts`: `getDesktopScheme`
@@ -815,7 +818,7 @@ The macOS app menu item installs the newest prebuilt local update, building it f
 - **Overlaps upstream:** Desktop macOS app menu and local build/install workflow
 - **Slub files:** `rebuildMenu.ts`, `scripts/rebuild.sh`
 - **Upstream overrides:**
-  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 10 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
+  - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 12 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
 - **Upstream code it imports:**
   - `apps/desktop/src/electron/ElectronDialog.ts`: `ElectronDialog`
 - **Keywords the audit matches:** rebuild, restart, macOS menu, local update

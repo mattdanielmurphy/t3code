@@ -2,6 +2,48 @@
   "baseTag": "v0.1.13",
   "overrides": [
     {
+      "upstream": "packages/contracts/src/ipc.ts",
+      "blob": "adbb28bbf1202a85f950536b90e3a99f5fcb9846",
+      "reason": "Carry the owner Slub updater capability and the read-only check result over the native bridge",
+      "edits": [
+        {
+          "before": "export interface DesktopUpdateState {\n  enabled:",
+          "after": "export interface DesktopUpdateState {\n  slubLocalCheck?: true;\n  enabled:"
+        },
+        {
+          "before": "  notAppliedVersion: Schema.optionalKey(Schema.String),",
+          "after": "  notAppliedVersion: Schema.optionalKey(Schema.String),\n  slubLocalCheck: Schema.optionalKey(Schema.Literal(true)),"
+        },
+        {
+          "before": "export interface DesktopUpdateCheckResult {\n  checked: boolean;",
+          "after": "export interface DesktopUpdateCheckResult {\n  slubLocalResult?: \"current\" | \"ready\" | \"available\" | \"failed\";\n  checked: boolean;"
+        },
+        {
+          "before": "export const DesktopUpdateCheckResultSchema = Schema.Struct({\n  checked:",
+          "after": "export const DesktopUpdateCheckResultSchema = Schema.Struct({\n  slubLocalResult: Schema.optionalKey(Schema.Literals([\"current\", \"ready\", \"available\", \"failed\"])),\n  checked:"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/desktop/src/updates/DesktopUpdates.ts",
+      "blob": "b6a9aa0ac64a2a9001eddf5ce6a902ba256321c5",
+      "reason": "Route explicit owner Mac checks to the existing local updater when the package has no feed",
+      "edits": [
+        {
+          "before": "import * as DesktopEnvironment from \"../app/DesktopEnvironment.ts\";",
+          "after": "import * as DesktopEnvironment from \"../app/DesktopEnvironment.ts\";\nimport { checkSelfUpdateEffect, hasLocalUpdater } from \"../../../slub/selfUpdateServer.ts\";"
+        },
+        {
+          "before": "    Ref.get(notAppliedVersionRef).pipe(\n      Effect.map((notAppliedVersion) => ({\n        ...createBaseUpdateState(channel, disabledReason, environment),",
+          "after": "    Effect.all([Ref.get(notAppliedVersionRef), hasUpdateFeedConfig]).pipe(\n      Effect.map(([notAppliedVersion, hasFeed]) => ({\n        ...createBaseUpdateState(channel, disabledReason, environment),\n        ...(policy.mode !== \"off\" && !hasFeed && environment.platform === \"darwin\" &&\n          environment.isPackaged && !environment.isDevelopment && hasLocalUpdater(environment.baseDir)\n          ? { slubLocalCheck: true as const }\n          : {}),"
+        },
+        {
+          "before": "      yield* Effect.annotateCurrentSpan({ reason });\n      if (!(yield* Ref.get(updaterConfiguredRef))) {",
+          "after": "      yield* Effect.annotateCurrentSpan({ reason });\n      if (reason === \"web-ui\" || reason === \"menu\") {\n        const state = yield* Ref.get(updateStateRef);\n        if (state.slubLocalCheck) {\n          const app = environment.path.resolve(environment.resourcesPath, \"../..\");\n          const slubLocalResult = yield* checkSelfUpdateEffect(environment.baseDir, app);\n          return { checked: slubLocalResult !== \"failed\", state, slubLocalResult };\n        }\n      }\n      if (!(yield* Ref.get(updaterConfiguredRef))) {"
+        }
+      ]
+    },
+    {
       "upstream": "apps/web/src/components/chat/useComposerAttachmentIntake.ts",
       "blob": "08b362b866e1af5391f2393b7423d61772e49da7",
       "reason": "Keep the inline reference on an ordinary image paste, including the first paste into an empty draft. Preserve paste-as-text and file picker behavior.",
@@ -2917,6 +2959,14 @@
         {
           "before": "          { role: \"quit\", label: m(msg(\"Quit {appName}\"), { appName: environment.displayName }) },",
           "after": "          ...menuBarCommands,"
+        },
+        {
+          "before": "  const disabledReason = yield* updates.disabledReason;",
+          "after": "  if ((yield* updates.getState).slubLocalCheck) {\n    const { slubLocalResult } = yield* updates.check(\"menu\");\n    const result = slubLocalResult ?? \"failed\";\n    yield* electronDialog.showMessageBox({\n      type: result === \"failed\" ? \"error\" : \"info\",\n      message: selfUpdateCheckMessage[result],\n      buttons: [m(msg(\"OK\"))],\n    });\n    return;\n  }\n  const disabledReason = yield* updates.disabledReason;"
+        },
+        {
+          "before": "import * as Context from \"effect/Context\";",
+          "after": "import * as Context from \"effect/Context\";\nimport { selfUpdateCheckMessage } from \"../../../slub/selfUpdateContract.ts\";"
         }
       ]
     },
@@ -4068,6 +4118,22 @@
         {
           "before": "        disabled && !showUpdateIconState && \"opacity-60\",",
           "after": "        disabled && !showUpdateIconState && \"opacity-60\",\n        selfUpdate.failed && \"text-destructive\","
+        },
+        {
+          "before": "      .then((result) => {\n        if (result.checked) return;",
+          "after": "      .then((result) => {\n        if (result.slubLocalResult) {\n          toastManager.add(stackedThreadToast({\n            type: result.checked ? \"info\" : \"error\",\n            title: selfUpdateCheckMessage[result.slubLocalResult],\n          }));\n          return;\n        }\n        if (result.checked) return;"
+        },
+        {
+          "before": "        : !canCheckForUpdate(state));",
+          "after": "        : !state?.slubLocalCheck && !canCheckForUpdate(state));"
+        },
+        {
+          "before": "    !selfUpdate.presentation && !showUpdateDetails && !showCheckIcon",
+          "after": "    !state?.slubLocalCheck && !selfUpdate.presentation && !showUpdateDetails && !showCheckIcon"
+        },
+        {
+          "before": "import { type ReportLocalUpdateError, useUpdateEverything } from \"./useUpdateEverything\";",
+          "after": "import { type ReportLocalUpdateError, useUpdateEverything } from \"./useUpdateEverything\";\nimport { selfUpdateCheckMessage } from \"../../../../slub/selfUpdateContract.ts\";"
         }
       ]
     },
