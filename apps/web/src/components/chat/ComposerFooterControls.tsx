@@ -200,6 +200,7 @@ export function ComposerPermissionsSection(props: {
 export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryActions(props: {
   children?: React.ReactNode;
   beforeSubmit?: React.ReactNode;
+  submitLabel?: string | undefined;
   compact: boolean;
   canOperateThread: boolean;
   isPreparingWorktree: boolean;
@@ -238,6 +239,7 @@ export const ComposerFooterPrimaryActions = memo(function ComposerFooterPrimaryA
     <>
       <ComposerPrimaryActions
         beforeSubmit={props.beforeSubmit}
+        submitLabel={props.submitLabel}
         compact={props.compact}
         canOperateThread={props.canOperateThread}
         pendingAction={props.pendingAction}

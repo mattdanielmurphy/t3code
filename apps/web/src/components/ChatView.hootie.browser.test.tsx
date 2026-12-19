@@ -179,14 +179,23 @@ it("uses ordinary Enter in the dedicated conversation and keeps old unanswered a
   const editor = page.getByTestId("composer-editor");
   await expect.element(page.getByText("Earlier Hootie reply")).toBeVisible();
   await expect.element(page.getByText("Saved. Waiting for Hootie…")).toBeVisible();
+  await expect.element(page.getByText("Hootie", { exact: true }).last()).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Permissions:", exact: false }))
+    .not.toBeInTheDocument();
   for (const text of ["First ordinary send", "Second ordinary send"]) {
     await userEvent.click(editor);
     await insertText(text);
     await expect.element(editor).toHaveTextContent(text);
+    const send = page.getByRole("button", { name: "Send to Hootie", exact: true });
+    await expect.element(send).toBeEnabled();
+    await expect
+      .element(page.getByRole("button", { name: "Settle and save this as a note" }))
+      .not.toBeInTheDocument();
     if (text === "First ordinary send") {
       await userEvent.keyboard("{Enter}");
     } else {
-      await userEvent.click(page.getByRole("button", { name: "Submit message", exact: true }));
+      await userEvent.click(send);
     }
     await expect
       .poll(() => sent().at(-1), { timeout: 4_000 })

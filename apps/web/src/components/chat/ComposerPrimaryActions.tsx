@@ -43,6 +43,7 @@ interface ComposerPrimaryActionsProps {
   children?: ReactNode;
   beforeSubmit?: ReactNode;
   compact: boolean;
+  submitLabel?: string | undefined;
   canOperateThread: boolean;
   pendingAction: PendingActionState | null;
   isRunning: boolean;
@@ -236,6 +237,7 @@ export function CollapsedComposerStopAction({
 export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
   children,
   beforeSubmit,
+  submitLabel: defaultSubmitLabel,
   compact,
   canOperateThread,
   pendingAction,
@@ -401,7 +403,7 @@ export const ComposerPrimaryActions = memo(function ComposerPrimaryActions({
           ? gt("Queue message")
           : isRunning
             ? gt("Steer message")
-            : gt("Submit message");
+            : (defaultSubmitLabel ?? gt("Submit message"));
   const submitStatus = isEnvironmentUnavailable
     ? gt("Environment disconnected")
     : isSendHeld
