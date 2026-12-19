@@ -1376,7 +1376,7 @@
     {
       "id": "server-task-drafts",
       "name": "Server-synced new-task drafts",
-      "summary": "Keeps new-task drafts shared across web, desktop, and phone on their project server. Revision conflicts preserve a device-labelled copy; offline edits retry, discards offer seven-day Undo, and agents can list, read, discard, and restore drafts. Existing thread composer text and context stay local.",
+      "summary": "Keeps new-task drafts shared across web, desktop, and phone on their project server. Revision conflicts preserve a device-labelled copy; offline edits retry, discards offer seven-day Undo, and agents can list, read, discard, and restore drafts.",
       "area": "New-task composer drafts, attachment lifetime, and owner-scoped RPC/MCP",
       "files": [
         "taskDraftContract.ts",
@@ -1434,6 +1434,35 @@
         "apps/mobile/src/i18n/translations/zh.json"
       ],
       "keywords": ["drafts", "new task", "sync", "offline", "attachments"]
+    },
+    {
+      "id": "existing-thread-drafts",
+      "name": "Existing-thread drafts in Chrome and Slub Code",
+      "summary": "The Chrome sidebar and Slub Code share unsent composer text for the same owner, environment and thread. Revision checks keep stale writes from replacing newer text or restoring a sent draft. Pending question selections and composer context stay local.",
+      "area": "Existing-thread composer, authenticated draft storage and send lifecycle",
+      "files": [
+        "threadDraftContract.ts",
+        "threadDraftServer.ts",
+        "threadDraftReplica.ts",
+        "threadDraftPersistence.ts",
+        "useThreadDraftSync.ts"
+      ],
+      "upstream": [
+        "apps/web/src/components/ChatView.tsx",
+        "apps/web/src/composerDraftStore.ts",
+        "apps/server/src/ws.ts",
+        "apps/server/src/auth/RpcAuthorization.ts",
+        "apps/server/src/observability/RpcInstrumentation.ts",
+        "packages/contracts/src/rpc.ts",
+        "packages/contracts/src/clientRpcPermissions.ts",
+        "packages/client-runtime/src/state/server.ts"
+      ],
+      "keywords": [
+        "chat composer",
+        "draft sync",
+        "chrome sidebar",
+        "existing thread"
+      ]
     },
     {
       "id": "new-thread-continue",
