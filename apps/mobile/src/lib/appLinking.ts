@@ -1,5 +1,20 @@
 import type { NavigationState, PartialState } from "@react-navigation/native";
 
+export function normalizeSharedThreadPath(path: string): string {
+  const match = /^\/?t\/([^/?#]+)\/([^/?#]+)\/?(?:[?#].*)?$/.exec(path);
+  if (!match) return path;
+  const [, environmentId, threadId] = match;
+  if (!environmentId || !threadId) return path;
+  try {
+    decodeURIComponent(environmentId);
+    decodeURIComponent(threadId);
+  } catch {
+    return path;
+  }
+  // Short share links select a thread only, even if a client adds query parameters.
+  return `/threads/${environmentId}/${threadId}`;
+}
+
 /**
  * The Expo dev client launches the app via
  * <scheme>://expo-development-client/?url=<packager> — that URL addresses

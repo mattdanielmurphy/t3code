@@ -162,13 +162,21 @@ export function parseSlubLink(
   const found = slubSegments(url, bases);
   if (found === null) return null;
   const [head, first, second] = found.parts;
-  if (
-    head === "update-failure" &&
-    found.parts.length === 1 &&
-    (url.protocol === "slubcode:" || url.protocol === "t3code:")
-  )
+  const native = url.protocol === `${SLUB_SCHEME}:` || url.protocol === "t3code:";
+  if (head === "update-failure" && found.parts.length === 1 && native)
     return { kind: "update-failure" };
-  if (head === "t" && first !== undefined && second !== undefined && found.parts.length === 3) {
+  const hostedAppHandoff =
+    native &&
+    url.host === "threads" &&
+    !url.username &&
+    !url.password &&
+    /^\/[^/]+\/[^/]+\/?$/.test(url.pathname);
+  if (
+    (head === "t" || hostedAppHandoff) &&
+    first !== undefined &&
+    second !== undefined &&
+    found.parts.length === 3
+  ) {
     const environmentId = decode(first);
     const threadId = decode(second);
     return environmentId && threadId ? { kind: "thread", environmentId, threadId } : null;

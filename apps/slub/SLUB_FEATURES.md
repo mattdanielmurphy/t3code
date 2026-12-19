@@ -784,7 +784,7 @@ A full-screen Slub account gate with Mac QR ticket or native email sign-in, rela
 - **Slub files:** `mobile/connectOnboarding.ts.template`, `mobile/ConnectionsNewRouteScreen.tsx.template`, `mobile/T3Wordmark.tsx.template`, `mobile/SettingsAuthRouteScreen.tsx.template`, `mobile/ConnectionsRouteScreen.tsx.template`, `mobile/signIn.ts`, `mobile/hudAction.ts`, `mobile/SlubSignInGate.tsx`, `mobile/ConnectOnboardingRouteScreen.tsx.template`, `mobile/RelayComputers.tsx`, `scripts/mobileOverlay.ts`, `SlubAutoLink.tsx`
 - **Upstream overrides:**
   - `apps/mobile/src/features/cloud/CloudAuthProvider.tsx`: 3 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
-  - `apps/mobile/src/App.tsx`: 10 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/App.tsx`: 12 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/features/connection/ConnectionsNewRouteScreen.tsx`: replaced by `mobile/ConnectionsNewRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/features/settings/SettingsAuthRouteScreen.tsx`: replaced by `mobile/SettingsAuthRouteScreen.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/components/T3Wordmark.tsx`: replaced by `mobile/T3Wordmark.tsx.template`. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
@@ -1589,7 +1589,7 @@ Keeps new-task drafts shared across web, desktop, and phone on their project ser
   - `apps/mobile/src/state/use-composer-drafts.ts`: 2 exact edits. Server-synced new-task drafts.
   - `apps/mobile/src/features/threads/useSubmitAfterNativeImages.ts`: 3 exact edits. Keep iPhone screenshot references at the original paste selection.
   - `apps/mobile/src/state/use-composer-attachment-actions.ts`: 1 exact edit. Keep iPhone screenshot references at the original paste selection.
-  - `apps/mobile/src/App.tsx`: 10 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
+  - `apps/mobile/src/App.tsx`: 12 exact edits. Slub iPhone: account sign-in gate, relay-only computers and native Slub branding. Hand review on every upgrade.
   - `apps/mobile/src/features/threads/NewTaskDraftScreen.tsx`: 5 exact edits. Server-synced new-task drafts; Build project-tag outbox entries alongside the normal iPhone message.
   - `apps/mobile/src/features/home/usePendingTaskListActions.ts`: 2 exact edits. Server-synced new-task drafts.
   - `apps/web/src/components/sidebar/SidebarDraftBlock.tsx`: 4 exact edits. Server-synced new-task drafts.
@@ -2011,10 +2011,10 @@ The Working shelf leads the thread list, opens by default and stays stuck to the
 
 ## Thread links open through open.slub.cc
 
-Connector results, Copy thread and copied thread chips hand out https://open.slub.cc/t/<environment>/<thread> instead of the upstream hosted app. In the Dot ChatGPT tab and the side pane the desktop app opens these links in place, and older app.t3.codes or code.slub.cc /threads/ links too, so no popup window with upstream branding appears. Elsewhere the open-slub page hands the link to slubcode://. Inside Slub the links still render as thread chips.
+Connector results, Copy thread and copied thread chips share https://open.slub.cc/t/<environment>/<thread>. The desktop app opens these links and older /threads/ links in place in its embedded Dot tab and side pane. Web landing pages use the slubcode:// scheme. Desktop and iOS accept both native thread paths, /t/ and /threads/.
 
 - **ID:** `slub-thread-links`
-- **Overlaps upstream:** MCP thread tools, Copy thread, thread chips, Dot tab, desktop link handling
+- **Overlaps upstream:** MCP thread tools, Copy thread, thread chips, embedded Dot tab, desktop and mobile link handling
 - **Upstream overrides:**
   - `packages/shared/src/threadLinks.ts`: 5 exact edits. Thread links Slub hands out (connector results, Copy thread) open through open.slub.cc, which Dot and the desktop app open in place; app.t3.codes links still parse as thread chips..
 - **Keywords the audit matches:** thread link, open.slub.cc, app.t3.codes, Dot, connector link, Copy thread

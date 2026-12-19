@@ -2446,6 +2446,14 @@
       "loud": true,
       "edits": [
         {
+          "before": "import { shouldHandleAppLink, restoreDraftLinkState } from \"./lib/appLinking\";",
+          "after": "import { normalizeSharedThreadPath, shouldHandleAppLink, restoreDraftLinkState } from \"./lib/appLinking\";"
+        },
+        {
+          "before": "    getStateFromPath(path, options),",
+          "after": "    getStateFromPath(normalizeSharedThreadPath(path), options),"
+        },
+        {
           "before": "  pairingFormLinkAction,\n  startDevAutoConnect,\n",
           "after": "  pairingFormLinkAction,\n"
         },

@@ -63,6 +63,7 @@ it.each([realRef, mcpRef])("connector, copy and Dot links open the same thread",
   const schemeLink = linkPageTarget(connector)!;
   expect(schemeLink.startsWith("slubcode://t/")).toBe(true);
   expect(desktopRoute(schemeLink)).toEqual(expected);
+  expect(desktopRoute(schemeLink.replace("://t/", "://threads/"))).toEqual(expected);
 
   // Inside Slub the link still renders as a thread chip.
   expect(hasThreadLinks(`[Fix](${connector})`)).toBe(true);
@@ -90,6 +91,9 @@ it("ignores lookalike hosts and other paths", () => {
   expect(isSlubLink(`https://app.t3.codes${path}/extra`)).toBe(false);
   expect(isSlubLink("https://app.t3.codes/settings")).toBe(false);
   expect(isSlubLink("https://open.slub.cc.example.test/t/env-1/thread-1")).toBe(false);
+  expect(isSlubLink("https://open.slub.cc/threads/env-1/thread-1")).toBe(false);
+  expect(isSlubLink("slubcode://threads/env-1/thread-1/git/push")).toBe(false);
+  expect(isSlubLink("slubcode://threads/env-1/%E0%A4%A")).toBe(false);
   expect(parseThreadLinkHref("https://open.slub.cc/t/env-1/thread-1?prompt=go")).toBeNull();
 });
 

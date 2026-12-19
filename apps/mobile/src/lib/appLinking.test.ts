@@ -4,10 +4,23 @@ import type { NavigationState } from "@react-navigation/native";
 import {
   findLinkedRoute,
   findStackRoute,
+  normalizeSharedThreadPath,
   restoreDraftLinkState,
   shouldHandleAppLink,
   updateLinkedRoute,
 } from "./appLinking";
+
+describe("shared Slub thread links", () => {
+  it.each([
+    ["t/env/thread%3Aone", "/threads/env/thread%3Aone"],
+    ["/t/env/thread?prompt=example#extra", "/threads/env/thread"],
+    ["/threads/env/thread/terminal", "/threads/env/thread/terminal"],
+    ["/t/env/thread/git/push", "/t/env/thread/git/push"],
+    ["/t/env/%E0%A4%A", "/t/env/%E0%A4%A"],
+  ])("normalizes %s to %s", (path, expected) => {
+    expect(normalizeSharedThreadPath(path)).toBe(expected);
+  });
+});
 
 describe("shouldHandleAppLink", () => {
   it.each(["t3code://", "t3code:///", "t3code-dev://", "t3code-preview://"])(
