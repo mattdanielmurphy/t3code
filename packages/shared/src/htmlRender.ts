@@ -7,6 +7,7 @@ import {
   type ThemeColors,
 } from "./themePalettes.ts";
 import { EVENT_CODE_SHORTCUT_KEYS } from "./keybindings.ts";
+import { ANNOTATION_TOOLS } from "./annotationCanvas.ts";
 
 const isDesignRound = Schema.is(DesignRound);
 
@@ -392,6 +393,74 @@ const CONTAIN_SCROLL_FRAGMENT_KEY = "t3-contain-scroll";
 /** Appended after the theme fragment for a frame whose page must not scroll the host. */
 export const HTML_RENDER_CONTAIN_SCROLL_FRAGMENT = `&${CONTAIN_SCROLL_FRAGMENT_KEY}`;
 
+const DESIGN_CANVAS_FRAGMENT_KEY = "t3-design-canvas";
+const DESIGN_CANVAS_INPUT = "t3/design-canvas-input";
+const DESIGN_CANVAS_KEYS = [
+  ...ANNOTATION_TOOLS.map(({ key }) => key),
+  "0",
+  "+",
+  "=",
+  "-",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowUp",
+  "ArrowDown",
+];
+export const HTML_RENDER_DESIGN_CANVAS_FRAGMENT = `&${DESIGN_CANVAS_FRAGMENT_KEY}`;
+
+export function readDesignCanvasInput(data: unknown) {
+  if (typeof data !== "object" || data === null) return;
+  const { method, key, deltaX, deltaY, deltaMode, clientX, clientY, ctrlKey } = data as Record<
+    string,
+    unknown
+  >;
+  if (method !== DESIGN_CANVAS_INPUT) return;
+  if (typeof key === "string" && DESIGN_CANVAS_KEYS.includes(key))
+    return { kind: "key", key } as const;
+  const finite = (value: unknown): value is number =>
+    typeof value === "number" && Number.isFinite(value);
+  if (
+    finite(deltaX) &&
+    finite(deltaY) &&
+    finite(clientX) &&
+    finite(clientY) &&
+    (deltaMode === 0 || deltaMode === 1 || deltaMode === 2)
+  ) {
+    return {
+      kind: "wheel",
+      deltaX,
+      deltaY,
+      deltaMode,
+      clientX,
+      clientY,
+      ctrlKey: ctrlKey === true,
+    } as const;
+  }
+}
+
+// A selected design frame can receive gestures itself. The opaque sandbox means they cannot bubble
+// to the host viewport, so relay the original gesture before Chromium handles page zoom or scroll.
+const DESIGN_CANVAS_INPUT_SCRIPT = `(() => {
+  if (parent === window || !/[#&]${DESIGN_CANVAS_FRAGMENT_KEY}(?:&|$)/.test(location.hash)) return;
+  const send = (input) => parent.postMessage({ method: ${JSON.stringify(DESIGN_CANVAS_INPUT)}, ...input }, "*");
+  window.addEventListener("wheel", (event) => {
+    if (!event.isTrusted) return;
+    event.preventDefault();
+    const { deltaX, deltaY, deltaMode, clientX, clientY, ctrlKey } = event;
+    send({ deltaX, deltaY, deltaMode, clientX, clientY, ctrlKey });
+  }, { capture: true, passive: false });
+  window.addEventListener("keydown", (event) => {
+    const target = event.composedPath()[0];
+    if (!event.isTrusted || event.defaultPrevented || event.isComposing || event.altKey ||
+        event.ctrlKey || event.metaKey || target?.isContentEditable ||
+        /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName)) return;
+    const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+    if (!${JSON.stringify(DESIGN_CANVAS_KEYS)}.includes(key)) return;
+    event.preventDefault();
+    send({ key });
+  });
+})();`;
+
 export function htmlRenderThemeMessage(theme: HtmlRenderTheme) {
   return {
     jsonrpc: "2.0",
@@ -436,7 +505,7 @@ function bootstrapMarkup(markup: string): string {
       ? ""
       : '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<style id="t3-theme">${defaultCss}</style>`,
-    `<script>${BOOTSTRAP_SCRIPT}</script>`,
+    `<script>${DESIGN_CANVAS_INPUT_SCRIPT}\n${BOOTSTRAP_SCRIPT}</script>`,
   ].join("");
 }
 

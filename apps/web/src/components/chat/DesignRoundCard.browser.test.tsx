@@ -1,5 +1,5 @@
 import { EnvironmentId, type AssetResource, type DesignRound } from "@t3tools/contracts";
-import { HTML_RENDER_COLUMN_WIDTH } from "@t3tools/shared/htmlRender";
+import { HTML_RENDER_COLUMN_WIDTH, injectHtmlRenderBootstrap } from "@t3tools/shared/htmlRender";
 import { expect, it, vi } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
 import { render } from "../../../test/render";
@@ -13,9 +13,11 @@ vi.mock(import("~/assets/longLivedAssetUrls"), () => ({
         ? "about:blank"
         : resource.attachmentId === "responsive-mockup"
           ? responsiveMockup
-          : resource.attachmentId.startsWith("page:")
-            ? `data:text/html,${encodeURIComponent(`<p>${resource.attachmentId}</p>`)}`
-            : "about:blank",
+          : resource.attachmentId === "image-mockup"
+            ? imageMockup()
+            : resource.attachmentId.startsWith("page:")
+              ? `data:text/html,${encodeURIComponent(`<p>${resource.attachmentId}</p>`)}`
+              : "about:blank",
     expiresAt: Number.MAX_SAFE_INTEGER,
   }),
 }));
@@ -48,6 +50,35 @@ const responsiveMockup = `data:text/html,${encodeURIComponent(`
   </script>
 `)}`;
 
+function imageMockup() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 400;
+  canvas.height = 240;
+  const context = canvas.getContext("2d")!;
+  context.fillStyle = "#17304c";
+  context.fillRect(0, 0, 400, 240);
+  context.fillStyle = "white";
+  context.fillRect(100, 60, 200, 120);
+  const html = injectHtmlRenderBootstrap(
+    `<img alt="Dummy tile" style="display:block;width:100%;height:100px" src="${canvas.toDataURL()}">`,
+  );
+  return `data:text/html,${encodeURIComponent(html)}`;
+}
+
+async function dragCanvas(
+  canvas: ReturnType<typeof page.getByRole>,
+  start: { x: number; y: number },
+  end: { x: number; y: number },
+) {
+  await userEvent.hover(canvas, { position: start, force: true });
+  await commands.pointerDown();
+  try {
+    await userEvent.hover(canvas, { position: end, force: true });
+  } finally {
+    await commands.pointerUp();
+  }
+}
+
 function round(title: string): DesignRound {
   const option = (label: string) => ({
     title: label,
@@ -79,7 +110,7 @@ it("keeps picks and notes on the card and points to the composer", async () => {
   await expect.element(screen.getByText("Step 2 · Color")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "Comment · Y", exact: true }).last());
   await userEvent.fill(screen.getByRole("textbox", { name: "Comment on Y" }), "Use a warmer color");
-  await userEvent.click(screen.getByRole("button", { name: "Add comment" }));
+  await userEvent.keyboard("{Enter}");
   const hint = screen.getByText("Answers go with your next message.");
   await expect.element(hint).toBeVisible();
   const line = document.createRange();
@@ -100,11 +131,16 @@ it("keeps picks and notes on the card and points to the composer", async () => {
   await userEvent.keyboard("Too plain{Escape}");
   await expect.element(field).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Comment · X", exact: true }).last());
-  await expect.element(field).toHaveValue("Too plain");
+  await expect
+    .poll(() => {
+      const element = field.element();
+      return element instanceof HTMLTextAreaElement ? element.value : element.textContent;
+    })
+    .toBe("Too plain");
   await userEvent.keyboard(" for me{Shift>}{Enter}{/Shift}really  {Enter}");
   await expect.element(field).not.toBeInTheDocument();
   await expect.element(screen.getByText("2 notes go with your answers")).toBeVisible();
-  expect(pendingText(design)).toContain("Comment on X · First: Too plain for me\nreally\n");
+  expect(pendingText(design)).toMatch(/Comment on X · First: Too plain for me\n[Rr]eally\n/);
 });
 
 it("keeps the mockup and its comment box aligned through expansion, zoom and fit", async () => {
@@ -165,16 +201,15 @@ it("keeps the mockup and its comment box aligned through expansion, zoom and fit
 
     const zoom = screen.getByRole("button", { name: "Zoom X", exact: true });
     await userEvent.click(zoom, { position: { x: 10, y: 10 } });
-    const dialog = screen.getByRole("dialog");
+    const dialog = page.getByRole("dialog");
     await expect.element(dialog).toBeVisible();
+    await expect.poll(() => dialog.element().querySelector("iframe")).not.toBeNull();
     const expanded = dialog.element().querySelector("iframe")!;
+    const viewport = dialog.getByRole("region", { name: "Design canvas" });
     const checkAlignment = async () => {
       await expect.poll(() => readGeometry(expanded)).toEqual(lyric);
       const frame = expanded.getBoundingClientRect();
-      const box = dialog
-        .getByRole("img", { name: "Marked area" })
-        .element()
-        .getBoundingClientRect();
+      const box = dialog.element().querySelector("[data-design-region]")!.getBoundingClientRect();
       const scale = frame.width / HTML_RENDER_COLUMN_WIDTH;
       expect(frame.height).toBeCloseTo(420 * scale, 0);
       // Playwright pointer coordinates are integer CSS pixels at inline scale.
@@ -186,22 +221,27 @@ it("keeps the mockup and its comment box aligned through expansion, zoom and fit
     };
     const fitWidth = await checkAlignment();
     expect(fitWidth).toBeGreaterThan(rect().width);
+    expect(fitWidth).toBeCloseTo(viewport.element().getBoundingClientRect().width, 0);
     await userEvent.click(dialog.getByRole("button", { name: "Zoom in" }));
     expect(await checkAlignment()).toBeCloseTo(fitWidth * 1.25, 0);
     await page.viewport(600, 390);
     await userEvent.click(dialog.getByRole("button", { name: "Reset zoom" }));
     const smallerFit = await checkAlignment();
     expect(smallerFit).toBeLessThan(fitWidth);
-    expect(expanded.getBoundingClientRect().height).toBeLessThan(230);
-    await userEvent.click(dialog.getByRole("button", { name: "Zoom out" }));
-    expect(await checkAlignment()).toBeCloseTo(smallerFit * 0.75, 0);
-
-    await userEvent.click(dialog.getByRole("button", { name: "Close" }));
-    await userEvent.fill(
-      screen.getByRole("textbox", { name: "Comment on X" }),
-      "Adjust this lyric",
+    expect(expanded.getBoundingClientRect().height).toBeLessThanOrEqual(
+      viewport.element().getBoundingClientRect().height + 0.5,
     );
-    await userEvent.click(screen.getByRole("button", { name: "Add comment" }));
+    await userEvent.click(dialog.getByRole("button", { name: "Zoom out" }));
+    expect(await checkAlignment()).toBeCloseTo(smallerFit * 0.8, 0);
+
+    await userEvent.click(dialog.getByRole("button", { name: /^Comment/ }));
+    const comment = dialog.getByRole("textbox", { name: "Comment on X" });
+    await expect.element(comment).toHaveFocus();
+    await userEvent.keyboard("Adjust this lyric{Enter}");
+    await expect.element(viewport).toHaveFocus();
+    await expect.element(dialog).toBeVisible();
+    await userEvent.keyboard("{Escape}");
+    await expect.element(zoom).toHaveFocus();
     await userEvent.click(screen.getByRole("button", { name: "Pick X", exact: true }));
     const sent = pendingText(design);
     expect(sent).toContain("Adjust this lyric");
@@ -215,6 +255,108 @@ it("keeps the mockup and its comment box aligned through expansion, zoom and fit
   } finally {
     listener.abort();
   }
+});
+
+it("uses the full overlay to pinch, pan and comment on a raster tile", async () => {
+  localStorage.clear();
+  await page.viewport(1024, 640);
+  const full = round("Raster");
+  const step = full.steps[0]!;
+  const design = {
+    ...full,
+    steps: [{ ...step, X: { ...step.X, page: { ...step.X.page, attachmentId: "image-mockup" } } }],
+  };
+  await using screen = await render(
+    <DesignRoundCard round={design} environmentId={environmentId} />,
+  );
+  const opener = screen.getByRole("button", { name: "Zoom X", exact: true });
+  await userEvent.click(opener, { position: { x: 12, y: 12 } });
+  const dialog = page.getByRole("dialog", { name: "Expanded First preview" });
+  const viewport = dialog.getByRole("region", { name: "Design canvas" });
+  await expect.element(viewport).toHaveFocus();
+  await userEvent.keyboard("v");
+  await expect.element(dialog.getByRole("button", { name: "Select", pressed: true })).toBeVisible();
+  await expect.poll(() => dialog.element().querySelector("iframe")).not.toBeNull();
+  const frame = dialog.element().querySelector("iframe")!;
+  // A trusted Playwright click inside the sandbox opens the dummy image tile.
+  const bounds = viewport.element().getBoundingClientRect();
+  const frameBox = frame.getBoundingClientRect();
+  const tile = { x: frameBox.left + 20 - bounds.left, y: frameBox.top + 20 - bounds.top };
+  await dragCanvas(viewport, tile, tile);
+  const image = dialog.getByRole("img", { name: "Dummy tile" });
+  await expect.element(image).toBeVisible();
+  await expect.element(viewport).toHaveFocus();
+
+  const box = () => image.element().getBoundingClientRect();
+  const initial = box();
+  expect(initial.width / initial.height).toBeCloseTo(400 / 240, 3);
+  expect(initial.width).toBeGreaterThan(bounds.width * 0.9);
+  const point = (rect: DOMRect, x: number, y: number) => ({
+    x: rect.left + (x * rect.width) / 400,
+    y: rect.top + (y * rect.height) / 240,
+  });
+  const target = point(initial, 120, 90);
+  const browserScale = window.visualViewport?.scale;
+  const wheel = (init: WheelEventInit) =>
+    viewport.element().dispatchEvent(
+      new WheelEvent("wheel", {
+        bubbles: true,
+        cancelable: true,
+        clientX: target.x,
+        clientY: target.y,
+        ...init,
+      }),
+    );
+  // Emulates Chromium's trackpad pinch wheel signal. Cancellation keeps it within the viewer.
+  expect(wheel({ ctrlKey: true, deltaY: -32 })).toBe(false);
+  await expect.poll(() => box().width).toBeGreaterThan(initial.width * 1.3);
+  expect(point(box(), 120, 90).x).toBeCloseTo(target.x, 0);
+  expect(point(box(), 120, 90).y).toBeCloseTo(target.y, 0);
+  expect(window.visualViewport?.scale).toBe(browserScale);
+  const zoomed = box();
+  expect(wheel({ deltaX: 24, deltaY: -19 })).toBe(false);
+  await expect.poll(() => box().left).toBeCloseTo(zoomed.left - 24, 0);
+  expect(box().top).toBeCloseTo(zoomed.top + 19, 0);
+
+  const locate = (x: number, y: number) => {
+    const pos = point(box(), x, y);
+    return { x: pos.x - bounds.left, y: pos.y - bounds.top };
+  };
+  await userEvent.keyboard("r");
+  await dragCanvas(viewport, locate(100, 60), locate(205, 130));
+  const annotation = () => dialog.element().querySelector("[data-design-region]")!;
+  expect(Number(annotation().getAttribute("x"))).toBeCloseTo(100, 0);
+  expect(Number(annotation().getAttribute("y"))).toBeCloseTo(60, 0);
+  await userEvent.keyboard("{Space>}");
+  await dragCanvas(viewport, locate(130, 90), locate(145, 104));
+  await userEvent.keyboard("{/Space}0");
+  await expect.poll(() => box().width).toBeCloseTo(initial.width, 0);
+  const outline = annotation().getBoundingClientRect();
+  expect(outline.left).toBeCloseTo(point(box(), 100, 60).x, 0);
+  expect(outline.top).toBeCloseTo(point(box(), 100, 60).y, 0);
+  await userEvent.keyboard("d");
+  await expect.element(dialog.getByRole("button", { name: "Draw", pressed: true })).toBeVisible();
+  await dragCanvas(viewport, locate(260, 145), locate(300, 180));
+  const countPaths = () =>
+    image.element().closest("[data-design-canvas]")!.querySelectorAll("path").length;
+  expect(countPaths()).toBe(1);
+  await userEvent.keyboard("e");
+  await expect.element(dialog.getByRole("button", { name: "Erase", pressed: true })).toBeVisible();
+  await dragCanvas(viewport, locate(280, 165), locate(280, 165));
+  expect(countPaths()).toBe(0);
+
+  await userEvent.click(dialog.getByRole("button", { name: "Comment (1)", exact: true }));
+  const comment = dialog.getByRole("textbox", { name: "Comment on X" });
+  await expect.element(comment).toHaveFocus();
+  await userEvent.keyboard("red");
+  await expect.element(dialog.getByRole("button", { name: "Erase", pressed: true })).toBeVisible();
+  await userEvent.keyboard("{Enter}");
+  await expect.element(viewport).toHaveFocus();
+  expect(pendingText(design)).toMatch(
+    /[Rr]ed\nImage 1 \("Dummy tile"\), 400 × 240 px\nBox \(image pixels\)/,
+  );
+  await userEvent.click(dialog.getByRole("button", { name: "Close", exact: true }));
+  await expect.element(opener).toHaveFocus();
 });
 
 it("gives each preview the full lane when the comparison is constrained", async () => {

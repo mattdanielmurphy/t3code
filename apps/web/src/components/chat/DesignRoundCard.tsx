@@ -29,7 +29,7 @@ import { Button } from "../ui/button";
 import { Tooltip, TooltipPopup, TooltipTrigger } from "../ui/tooltip";
 import { DesignCommentField } from "./DesignCommentField";
 import { HtmlRenderCanvas } from "./HtmlRenderCanvas";
-import { HtmlRenderDialog } from "./HtmlRenderDialog";
+import { DesignCanvasDialog } from "./DesignCanvasDialog";
 import { focusThreadComposer, threadComposerForm } from "./threadComposerFocus";
 
 import {
@@ -220,7 +220,8 @@ function DesignOption(props: {
     disposition: "inline",
   });
   const [expanded, setExpanded] = useState(false);
-  const [commenting, setCommenting] = useState(false);
+  const [inlineCommenting, setCommenting] = useState(false);
+  const [expandedAnchor, setExpandedAnchor] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   // A comment closed without saving is still there when the field opens again.
   const [draft, setDraft] = useState("");
@@ -240,12 +241,14 @@ function DesignOption(props: {
   const saveComment = (typed: string, options?: { send?: boolean }) => {
     const comment = typed.trim();
     if (props.disabled || !comment) return;
-    props.onComment(
-      `${comment}${box ? `\nBox (fractions of the option): ${JSON.stringify(box)}` : ""}`,
-    );
+    const anchor =
+      expandedAnchor ?? (box ? `Box (fractions of the option): ${JSON.stringify(box)}` : "");
+    props.onComment(anchor ? `${comment}\n${anchor}` : comment);
     setDraft("");
     setCommenting(false);
+    setExpandedAnchor(null);
     setBox(null);
+    if (expanded && !options?.send) return;
     // The comment waits with the round's answers, so the caret goes to the message box that sends
     // them (⌘/Ctrl+Enter sends right away). Next frame: the composer can be folded while this is open.
     const from = rootRef.current;
@@ -272,6 +275,16 @@ function DesignOption(props: {
       }}
     />
   ) : null;
+  const commenting = inlineCommenting && !expanded;
+  const commentProps = {
+    label: gt("Comment on {option}", { option: props.label }),
+    initial: draft,
+    onDraftChange: setDraft,
+    replyKey: props.replyKey,
+    environmentId: props.environmentId,
+    projectId: props.projectId,
+    disabled: props.disabled,
+  };
   return (
     <div ref={rootRef} className={cn("group/option min-w-0 space-y-1", props.className)}>
       <p className="text-xs font-medium">
@@ -394,13 +407,7 @@ function DesignOption(props: {
       {commenting ? (
         <div className="space-y-1">
           <DesignCommentField
-            label={gt("Comment on {option}", { option: props.label })}
-            initial={draft}
-            onDraftChange={setDraft}
-            replyKey={props.replyKey}
-            environmentId={props.environmentId}
-            projectId={props.projectId}
-            disabled={props.disabled}
+            {...commentProps}
             onSave={saveComment}
             onCancel={() => {
               setCommenting(false);
@@ -410,12 +417,30 @@ function DesignOption(props: {
         </div>
       ) : null}
       {expanded && asset._tag === "Success" ? (
-        <HtmlRenderDialog
+        <DesignCanvasDialog
           src={asset.url}
-          htmlRender={option.page}
+          title={option.title}
           threadRef={props.threadRef}
-          fixedCanvas={{ height: pageHeight, overlay: annotation }}
-          onClose={() => setExpanded(false)}
+          htmlHeight={pageHeight}
+          initialBox={box}
+          disabled={props.disabled}
+          commenting={expandedAnchor !== null}
+          onComment={setExpandedAnchor}
+          onCancelComment={() => setExpandedAnchor(null)}
+          renderComment={(afterSave, onCancel) => (
+            <DesignCommentField
+              {...commentProps}
+              onSave={(text, options) => {
+                saveComment(text, options);
+                afterSave();
+              }}
+              onCancel={onCancel}
+            />
+          )}
+          onClose={() => {
+            setExpandedAnchor(null);
+            setExpanded(false);
+          }}
         />
       ) : null}
     </div>

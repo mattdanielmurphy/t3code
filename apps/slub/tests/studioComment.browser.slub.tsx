@@ -25,7 +25,7 @@ import {
 } from "../../web/test/fakeEnvironment";
 import { render } from "../../web/test/render";
 
-// Inert fixture: the socket is the only fake layer and nothing reaches a real agent.
+// Inert fixtures: the thread is local and its previews are small dummy documents.
 vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
   const [actual, { fakeDriver }, Layer] = await Promise.all([
     original<{ readonly ConnectionDriver: Context.Key<unknown, FakeDriver> }>(),
@@ -34,6 +34,14 @@ vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (orig
   ]);
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
+vi.mock("../../web/src/assets/longLivedAssetUrls", async (original) => ({
+  ...(await original<typeof import("../../web/src/assets/longLivedAssetUrls")>()),
+  useLongLivedAssetUrl: () => ({
+    _tag: "Success",
+    url: "data:text/html,%3Cp%3EDummy%20mockup%3C%2Fp%3E",
+    expiresAt: Number.MAX_SAFE_INTEGER,
+  }),
+}));
 
 beforeEach(() => appAtomRegistry.reset());
 
@@ -207,4 +215,20 @@ it("saves and sends a Design Studio comment with Cmd/Ctrl+Enter", async () => {
   await vi.waitFor(() => expect(sentTexts()).toHaveLength(1), { timeout: 8_000 });
   expect(sentTexts()[0]).toContain("Comment on X · Clean: Ship this one");
   expect(studioEditor()).toBeNull();
+});
+
+it("sends a comment from the expanded viewer and returns focus to the canvas", async () => {
+  await using round = await openRound("studio-comment-expanded");
+  const opener = round.card.getByRole("button", { name: "Zoom X", exact: true });
+  await userEvent.click(opener, { position: { x: 12, y: 12 } });
+  const dialog = page.getByRole("dialog", { name: "Expanded Clean preview" });
+  const canvas = dialog.getByRole("region", { name: "Design canvas" });
+  await expect.element(canvas).toHaveFocus();
+  await userEvent.click(dialog.getByRole("button", { name: "Comment", exact: true }));
+  await userEvent.keyboard("reviewed here{Meta>}{Enter}{/Meta}");
+  await vi.waitFor(() => expect(sentTexts()).toHaveLength(1), { timeout: 8_000 });
+  expect(sentTexts()[0]).toContain("Comment on X · Clean: Reviewed here");
+  await expect.element(canvas).toHaveFocus();
+  await userEvent.keyboard("{Escape}");
+  await expect.element(opener).toHaveFocus();
 });

@@ -20,12 +20,16 @@ import type {
 import { createAnnotationIdSource } from "./AnnotationIds.ts";
 import { resolveAnnotationSubmission } from "./AnnotationKeyboard.ts";
 import {
+  ANNOTATION_TOOLS,
+  annotationToolForKey,
+  normalizeRect,
+  type AnnotationTool,
   addStrokePoint,
   openStrokePath,
   startStroke,
   strokeBounds,
   type StrokeGeometry,
-} from "./AnnotationStroke.ts";
+} from "@t3tools/shared/annotationCanvas";
 import { previewAnnotationStyles } from "./AnnotationStyles.generated.ts";
 import { pageWorld } from "./PageWorldBridge.ts";
 import { pickElementAtPoint } from "./PickTarget.ts";
@@ -143,8 +147,6 @@ ipcRenderer.on(RECORDING_POINTER_CHANNEL, (_event, point: unknown) => {
       "phase" in point && point.phase === "click" ? "click" : "move",
     );
 });
-
-type AnnotationTool = "select" | "marquee" | "draw" | "erase";
 
 interface SelectedElement {
   id: string;
@@ -282,18 +284,6 @@ const rectFromDomRect = (rect: DOMRect): PreviewAnnotationRect => ({
   y: rect.top,
   width: rect.width,
   height: rect.height,
-});
-
-const normalizeRect = (
-  startX: number,
-  startY: number,
-  endX: number,
-  endY: number,
-): PreviewAnnotationRect => ({
-  x: Math.min(startX, endX),
-  y: Math.min(startY, endY),
-  width: Math.abs(endX - startX),
-  height: Math.abs(endY - startY),
 });
 
 const isUsableRect = (rect: PreviewAnnotationRect): boolean => rect.width >= 3 && rect.height >= 3;
@@ -1257,13 +1247,7 @@ function startAnnotation(
     gap.value = computed.gap === "normal" ? "0px" : computed.gap;
   };
 
-  const tools: ReadonlyArray<[AnnotationTool, string, string]> = [
-    ["select", "Select", "Select elements (V)"],
-    ["marquee", "Region", "Draw a region or marquee-select elements (R)"],
-    ["draw", "Draw", "Draw freehand (D)"],
-    ["erase", "Erase", "Remove an annotation target (E)"],
-  ];
-  for (const [candidate, label, title] of tools) {
+  for (const { id: candidate, label, title } of ANNOTATION_TOOLS) {
     const button = createButton(label, title);
     button.className += " h-8 px-2.5 text-sm";
     button.addEventListener("click", () => {
@@ -1747,11 +1731,9 @@ function startAnnotation(
       return;
     }
     if (shadowRoot.activeElement?.matches("input, textarea, select")) return;
-    if (event.key === "v") tool = "select";
-    else if (event.key === "r") tool = "marquee";
-    else if (event.key === "d") tool = "draw";
-    else if (event.key === "e") tool = "erase";
-    else return;
+    const selectedTool = annotationToolForKey(event.key);
+    if (!selectedTool) return;
+    tool = selectedTool;
     refreshToolButtons();
   };
 

@@ -6,7 +6,7 @@ import {
 } from "@t3tools/shared/htmlRender";
 import { useGT } from "gt-react";
 import { MinusIcon, PlusIcon, XIcon } from "lucide-react";
-import { type ReactNode, useRef, useState } from "react";
+import { useRef, useState } from "react";
 
 import { useViewportSize } from "~/hooks/useViewportSize";
 import { observeResize } from "~/lib/observeResize";
@@ -14,7 +14,6 @@ import { observeResize } from "~/lib/observeResize";
 import { HtmlRenderDocument } from "../files/BrowserDocumentFrame";
 import { Button } from "../ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "../ui/dialog";
-import { HtmlRenderCanvas } from "./HtmlRenderCanvas";
 
 const CARD_PADDING = 16;
 
@@ -22,7 +21,6 @@ export function HtmlRenderDialog(props: {
   readonly src: string;
   readonly htmlRender: HtmlRenderReference;
   readonly threadRef?: ScopedThreadRef | undefined;
-  readonly fixedCanvas?: { readonly height: number; readonly overlay?: ReactNode };
   readonly onClose: () => void;
 }) {
   const gt = useGT();
@@ -38,28 +36,10 @@ export function HtmlRenderDialog(props: {
     });
   };
   const [contentHeight, setContentHeight] = useState<number>();
-  const { fixedCanvas } = props;
   const viewport = useViewportSize();
   const cardHeight = Math.max(
     2 * CARD_PADDING + 1,
     Math.min(viewport.height * 0.86, viewport.height - 160),
-  );
-  const fit =
-    fixedCanvas === undefined
-      ? 1
-      : Math.min(
-          Math.max(1, width - 2 * CARD_PADDING) / HTML_RENDER_COLUMN_WIDTH,
-          (cardHeight - 2 * CARD_PADDING) / fixedCanvas.height,
-        );
-  const scale = fit * zoom;
-  const frame = (
-    <HtmlRenderDocument
-      src={props.src}
-      title={title}
-      threadRef={props.threadRef}
-      className="block size-full"
-      {...(fixedCanvas === undefined ? { onContentHeight: setContentHeight } : {})}
-    />
   );
   return (
     <Dialog open onOpenChange={(open) => !open && props.onClose()}>
@@ -72,7 +52,7 @@ export function HtmlRenderDialog(props: {
       >
         <DialogTitle className="sr-only">{gt("Expanded {title} preview", { title })}</DialogTitle>
         {/* 1144px is the widest the server measures a page; pages are written for the reply column and stretch badly beyond it. */}
-        <div ref={fixedCanvas ? measureBox : undefined} className="relative w-[min(92vw,1176px)]">
+        <div className="relative w-[min(92vw,1176px)]">
           <Button
             ref={closeButtonRef}
             aria-label={gt("Close")}
@@ -87,26 +67,22 @@ export function HtmlRenderDialog(props: {
             className="overflow-auto overscroll-contain rounded-lg bg-background shadow-2xl ring-1 ring-border/70"
             style={{ maxHeight: cardHeight, padding: CARD_PADDING }}
           >
-            {fixedCanvas ? (
-              <HtmlRenderCanvas
-                height={fixedCanvas.height}
-                scale={scale}
-                overlay={fixedCanvas.overlay}
+            <div ref={measureBox}>
+              <div
+                style={{
+                  zoom,
+                  height: htmlRenderFrameHeight(props.htmlRender, width / zoom, contentHeight),
+                }}
               >
-                {frame}
-              </HtmlRenderCanvas>
-            ) : (
-              <div ref={measureBox}>
-                <div
-                  style={{
-                    zoom,
-                    height: htmlRenderFrameHeight(props.htmlRender, width / zoom, contentHeight),
-                  }}
-                >
-                  {frame}
-                </div>
+                <HtmlRenderDocument
+                  src={props.src}
+                  title={title}
+                  threadRef={props.threadRef}
+                  className="block size-full"
+                  onContentHeight={setContentHeight}
+                />
               </div>
-            )}
+            </div>
           </div>
           <div className="mt-2 flex min-w-0 items-center justify-center gap-3 text-xs text-white/80">
             <span className="truncate">{title}</span>
@@ -126,7 +102,7 @@ export function HtmlRenderDialog(props: {
                 variant="overlay"
                 onClick={() => setZoom(1)}
               >
-                {Math.round(scale * 100)}%
+                {Math.round(zoom * 100)}%
               </Button>
               <Button
                 aria-label={gt("Zoom in")}
