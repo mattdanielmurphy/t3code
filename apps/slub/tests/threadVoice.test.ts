@@ -4,6 +4,7 @@ import { EnvironmentId, MessageId, ThreadId } from "@t3tools/contracts";
 import {
   FRAME_SAMPLES,
   VoiceCall,
+  VoiceUnavailable,
   isYourTurnKey,
   type VoiceHost,
   type VoiceState,
@@ -125,6 +126,21 @@ it("discards early recognition when the thought continues and waits for the real
   frames(1, 0);
   await tick();
   expect(reply.mock.calls.map(([text]) => text)).toEqual(["the complete thought"]);
+});
+
+it("keeps listening and reports the selected voice failure without retrying playback", async () => {
+  const { utterance, states, speak, reply } = setup();
+  const message = "The selected voice is unavailable.";
+  speak.mockRejectedValueOnce(new VoiceUnavailable({ message }));
+  utterance();
+  await tick();
+  expect(states.at(-1)).toMatchObject({
+    phase: "Listening",
+    notice: message,
+    voiceUnavailable: true,
+  });
+  expect(reply).toHaveBeenCalledOnce();
+  expect(speak).toHaveBeenCalledOnce();
 });
 
 it("speaks stable paragraphs once and skips async or unrelated updates", () => {

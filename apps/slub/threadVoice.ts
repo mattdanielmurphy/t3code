@@ -58,6 +58,9 @@ type Segment = { pcm: Uint8Array; last: boolean; early?: Early };
 class ReplyFailed extends Schema.TaggedError<ReplyFailed>()("ReplyFailed", {
   cause: Schema.Unknown,
 }) {}
+const isVoiceUnavailable = Schema.is(VoiceUnavailable);
+const isReplyFailed = Schema.is(ReplyFailed);
+
 async function* replyPieces(pieces: AsyncIterable<string>) {
   try {
     yield* pieces;
@@ -324,15 +327,17 @@ export class VoiceCall {
       this.publish("Listening");
     } catch (error) {
       if (signal.aborted) return;
-      if (error instanceof VoiceUnavailable) this.publish("Listening", error.message, true);
-      else if (error instanceof ReplyFailed || !heard)
+      if (isVoiceUnavailable(error)) {
+        this.publish("Listening", error.message, true);
+      } else {
+        const failedToPlay = error instanceof Error && error.name === "PlayFailed";
         this.publish(
           "Listening",
-          error instanceof ReplyFailed || !(error instanceof Error && error.name === "PlayFailed")
+          isReplyFailed(error) || (!heard && !failedToPlay)
             ? "Could not confirm the reply. Check this thread before trying again."
             : "Could not play the reply. It’s still in this thread.",
         );
-      else this.publish("Listening", "Could not play the reply. It’s still in this thread.");
+      }
     } finally {
       done.abort();
       if (this.pending?.signal === signal) this.pending = null;
