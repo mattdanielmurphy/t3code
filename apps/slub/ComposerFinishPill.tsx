@@ -78,6 +78,23 @@ export function finishSegmentClassName(side: "start" | "end") {
   );
 }
 
+/**
+ * The footer's row of controls and actions. When one row cannot hold them all, the controls (model,
+ * level, mic) take a row of their own above Send instead of sliding under it.
+ */
+export const composerFooterActionsClassName =
+  "flex min-w-0 flex-1 flex-wrap items-center justify-end gap-x-2 gap-y-1.5";
+
+/** The controls never get narrower than what they show at rest, so a full footer wraps instead. */
+export const composerFooterControlsClassName =
+  "relative flex min-w-min flex-1 items-center justify-end gap-0.5";
+
+/**
+ * The Compact chip and Send sit in the footer's row as separate items, so a full footer keeps Send's
+ * pill on the bottom row and lifts Compact to the row above with the model.
+ */
+export const composerCompactSendClassName = "contents";
+
 /** A segment's text label; a narrow composer keeps only the icon so the model name has room. */
 export const finishSegmentLabelClassName = "@max-[30rem]/composer-surface:sr-only";
 
@@ -121,7 +138,7 @@ export function ComposerMicControl(props: {
       label={props.shortcutLabel ? `${label} (${props.shortcutLabel})` : label}
       render={
         <ComposerControl
-          className="px-1.5"
+          className="ms-1 px-1.5"
           aria-label={label}
           disabled={props.disabled}
           onPointerDown={(event) => event.preventDefault()}
