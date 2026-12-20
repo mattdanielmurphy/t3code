@@ -1681,6 +1681,7 @@
         "slubDictationHealth.ts",
         "SlubDictationStatus.tsx",
         "mobile/mobileLiveAudio.ts.template",
+        "mobileInlineDictationContract.ts",
         "overrides/browserVoiceInput.ts",
         "scripts/stageUpstream.ts"
       ],
