@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 82 features covering 319 upstream overrides.
+Pinned to T3 v0.1.13: 82 features covering 321 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -1414,6 +1414,7 @@ The free-text answer under each agent question uses the thread composer's editor
 - **Slub files:** `ComposerAnswerField.tsx`, `ComposerAnswerMenu.tsx`, `mobile/ComposerAnswerField.tsx`, `mobile/answerField.ts`
 - **Upstream overrides:**
   - `apps/mobile/src/features/threads/ThreadQuestionsCard.tsx`: 7 exact edits. iPhone answer fields type like the thread composer (predictions, pairing, typing fixes, Markdown, dictation) and grow with the text.
+  - `apps/mobile/src/features/threads/InlineReplies.test.tsx`: 1 exact edit. Exercise inline replies with the staged answer editor and its native dependencies mocked.
   - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 39 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.
   - `apps/web/src/components/chat/ComposerQuestions.tsx`: 16 exact edits. Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it; answer fields type like the thread composer (predictions, typing fixes, dictation, pasted pictures) and grow with the text; answer fields open the composer's @ file and $ skill menus; the answer fields drawn in the thread get the same extras.
   - `apps/web/src/components/chat/ComposerQuestions.browser.test.tsx`: 2 exact edits. Run the same question card checks with the Slub answer field; option tooltips render outside the card, so look them up on the page.
@@ -1897,6 +1898,7 @@ Slub Dictation (the shared speech relay at vps.mattmurphy.ca/slub-dictation, whi
   - `apps/mobile/src/features/settings/CloudVoiceSection.tsx`: 1 exact edit. iPhone Settings → Voice offers one cloud engine, Slub Dictation.
   - `apps/mobile/src/features/voice-input/VoiceInputProvider.tsx`: 12 exact edits. Durable voice recording recovery without losing audio.
   - `apps/mobile/src/features/voice-input/voiceInputSession.ts`: 18 exact edits. Durable voice recording recovery without losing audio.
+  - `apps/mobile/src/features/voice-input/voiceInputSession.test.ts`: 1 exact edit. Require an exact merge for an edited draft and still reject a removed voice target.
   - `apps/mobile/src/features/voice-input/useVoiceInputController.ts`: 13 exact edits. Stream opt-in Deepgram dictation from Slub Code.
   - `apps/mobile/src/features/voice-input/ComposerDictationControl.tsx`: 2 exact edits. Stream opt-in Deepgram dictation from Slub Code.
   - `apps/mobile/src/features/threads/ThreadComposer.tsx`: 39 exact edits. Stream opt-in Deepgram dictation from Slub Code; iPhone project tags reuse the composer command picker and native editing.

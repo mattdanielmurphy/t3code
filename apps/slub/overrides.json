@@ -5597,6 +5597,17 @@
       ]
     },
     {
+      "upstream": "apps/mobile/src/features/voice-input/voiceInputSession.test.ts",
+      "blob": "38fc90d8a2e82dbf96fa13161a7e17b582df46e3",
+      "reason": "Require an exact merge for an edited draft and still reject a removed voice target",
+      "edits": [
+        {
+          "before": "      text = change === \"removed\" ? null : \"edited prompt\";\n      await session.controller.stop();",
+          "after": "      text = change === \"removed\" ? null : \"edited prompt\";\n      await session.controller.stop();\n      if (change === \"changed\") {\n        expect(commit).toHaveBeenCalledExactlyOnceWith(\"edited prompt spoken text\", {\n          start: 25,\n          end: 25,\n        });\n        expect(session.controller.currentState.error).toBeNull();\n        return;\n      }"
+        }
+      ]
+    },
+    {
       "upstream": "apps/mobile/src/features/voice-input/voiceInputSession.ts",
       "blob": "2cede43339efec4545a4bd3bbf392a785d8b0fc8",
       "reason": "Durable voice recording recovery without losing audio",
@@ -7716,6 +7727,17 @@
         {
           "before": "import { useGlobalVoiceInput } from \"../voice-input/VoiceInputProvider\";",
           "after": "import { useGlobalVoiceInput } from \"../voice-input/VoiceInputProvider\";\nimport { answerOwnerKey } from \"../../slub/answerField\";"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/InlineReplies.test.tsx",
+      "blob": "a9b9fb2e3ec817d04c84e3531612a231285d5865",
+      "reason": "Exercise inline replies with the staged answer editor and its native dependencies mocked",
+      "edits": [
+        {
+          "before": "vi.mock(\"./ThreadMarkdownVideo\", async () => {",
+          "after": "vi.mock(\"../voice-input/VoiceInputProvider\", () => ({\n  useGlobalVoiceInput: () => ({ isBusy: false, ownerKey: null }),\n}));\nvi.mock(\"../../components/ui/useBarInset\", () => ({ useBarOverlap: () => 0 }));\nvi.mock(\"../../slub/ComposerAnswerField\", () => ({\n  revealInFeed: vi.fn(),\n  ComposerAnswerField: ({ value, onChange, disabled, dictationLabel }: {\n    value: string;\n    onChange: (text: string) => void;\n    disabled: boolean;\n    dictationLabel: string;\n  }) => (\n    <input\n      aria-label={`Other answer for ${dictationLabel}`}\n      value={value}\n      disabled={disabled}\n      onInput={(event) => onChange(event.currentTarget.value)}\n    />\n  ),\n}));\nvi.mock(\"./ThreadMarkdownVideo\", async () => {"
         }
       ]
     },
