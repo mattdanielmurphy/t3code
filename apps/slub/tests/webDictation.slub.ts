@@ -117,16 +117,16 @@ it("replays a late result over a manual correction, learns only the dictated spa
     expect(platform.learn).not.toHaveBeenCalled();
     final.resolve("speling woad now.");
     await idle.promise;
-    expect(read()).toBe("private spelling word now. end");
+    expect(read()).toBe("private spelling word now end");
     expect(submit).toHaveBeenCalledExactlyOnceWith(read());
     expect(platform.learn).toHaveBeenCalledExactlyOnceWith({
-      before: "spelling woad now.",
-      after: "spelling word now.",
+      before: "spelling woad now",
+      after: "spelling word now",
     });
     expect(platform.update).toHaveBeenCalledWith({
       status: "done",
       lastError: null,
-      editedTranscript: "spelling word now.",
+      editedTranscript: "spelling word now",
     });
   } finally {
     session.dispose();

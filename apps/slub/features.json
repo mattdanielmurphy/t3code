@@ -345,6 +345,7 @@
         "streamVoiceArchive.ts",
         "dictationFormatContract.ts",
         "inlineDictation.ts",
+        "dictationProse.ts",
         "FillerFeedback.tsx",
         "fillerFeedbackContract.ts",
         "microphoneCheck.ts",

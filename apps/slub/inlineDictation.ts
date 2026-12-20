@@ -1,4 +1,5 @@
 import { diffArrays, diffChars } from "diff";
+import { formatInlineSpeech } from "./dictationProse";
 
 type Range = { readonly start: number; readonly end: number };
 type Draft = { readonly text: string; readonly selection: Range };
@@ -124,11 +125,13 @@ export class InlineDictation {
   private base: string[] = [];
   private edits: Edit[] = [];
   private readonly wordSpaces: boolean;
+  private readonly english: boolean;
 
   constructor(draft: Draft, locale = "auto") {
     this.text = draft.text;
     this.span = draft.selection;
     this.wordSpaces = !/^(ja|zh|cmn|yue|th|lo|km|my)(-|_|$)/i.test(locale);
+    this.english = /^(?:auto|en(?:[-_]|$))/i.test(locale);
   }
 
   // The field may reject a revision that exceeds its character limit.
@@ -142,39 +145,55 @@ export class InlineDictation {
 
   observe(draft: Draft) {
     if (draft.text === this.text) return;
-    const previous = this.dictatedText;
-    const span = remap(this.text, draft.text, this.span, true);
-    this.text = draft.text;
     if (!this.machine) {
-      // A user edit while the mic is starting takes precedence over the old selection.
-      this.span = { start: span.end, end: span.end };
+      // The edit callback only has text. Wait for the editor's actual selection.
       return;
     }
-    this.span = span;
+    const previous = this.dictatedText;
+    // Character diffs can attach the last word of a rewritten prefix to speech
+    // when both prefixes contain spaces. Keep the unchanged passage anchored.
+    const shift = draft.text.length - this.text.length;
+    const start = this.span.start + shift;
+    this.span =
+      previous &&
+      /\s$/u.test(draft.text.slice(0, start)) &&
+      draft.text.endsWith(this.text.slice(this.span.start))
+        ? { start, end: this.span.end + shift }
+        : remap(this.text, draft.text, this.span, true);
+    this.text = draft.text;
     if (this.dictatedText === previous) return;
     this.base = tokens(this.machine);
     this.edits = changes(this.base, tokens(this.dictatedText));
   }
 
   update(draft: Draft, transcript: string): Draft {
-    this.observe(draft);
-    const next = transcript.trim();
-    if (!next || next === this.machine) return draft;
+    if (!this.machine && draft.text !== this.text) {
+      this.text = draft.text;
+      this.span = draft.selection;
+    } else {
+      this.observe(draft);
+    }
     const { start, end } = this.span;
     const first = !this.machine;
     let left = this.text.slice(0, start);
     let right = this.text.slice(end);
-    if (!this.machine && start === end && this.wordSpaces) {
+    const raw = transcript.trim();
+    const { text: next, literal } = this.english
+      ? formatInlineSpeech(left, raw, right)
+      : { text: raw, literal: "" };
+    if (!next || next === this.machine) return draft;
+    if (this.wordSpaces && !literal.startsWith("`")) {
       if (
-        /[\p{L}\p{N}.!?,:;)\]}'"]$/u.test(left) &&
-        (!right || /^\s/u.test(right)) &&
-        /^[\p{L}\p{N}]/u.test(next)
+        (/[\p{L}\p{N}.!?,:;)\]}”’]$/u.test(left) || (!literal && /["'`]$/.test(left))) &&
+        (!right || /^[\s.,;:!?)\]}]/u.test(right) || (literal && right.startsWith(literal))) &&
+        /^[\p{L}\p{N}“‘"'`]/u.test(next)
       )
         left += " ";
       if (
         /^[\p{L}\p{N}([{'"]/u.test(right) &&
+        !(literal && right.startsWith(literal)) &&
         (!left || /\s$/u.test(left)) &&
-        /[\p{L}\p{N}]$/u.test(next)
+        /[\p{L}\p{N}.!?,:;)\]}”’"'`]$/u.test(next)
       )
         right = " " + right;
     }

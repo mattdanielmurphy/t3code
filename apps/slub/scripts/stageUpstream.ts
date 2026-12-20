@@ -227,6 +227,7 @@ private let nameCasing = Dictionary(uniqueKeysWithValues: "${[...nameCasing.valu
           "settlement.ts",
           "defaults.json",
           "inlineDictation.ts",
+          "dictationProse.ts",
           "dictationCorrections.ts",
           "sharedCorrections.ts",
           "keyboardRules.ts",

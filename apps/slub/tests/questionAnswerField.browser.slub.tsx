@@ -236,6 +236,20 @@ it.each(["composer", "answer"])(
       capture.result = "Hello world. A second sentence.";
       await userEvent.click(finish);
       await expect.element(field).toHaveTextContent("Hello, world! A second sentence.");
+      await userEvent.click(field);
+      await userEvent.keyboard("{End}{Backspace}");
+      expect(field.element().textContent).toMatch(/second sentence$/);
+      await userEvent.click(mic);
+      await expect.element(finish).toBeVisible();
+      capture.preview({ committed: "", tentative: ", With the, example" });
+      await expect
+        .element(field)
+        .toHaveTextContent("Hello, world! A second sentence with the example");
+      capture.result = "With the, example in it.";
+      await userEvent.click(finish);
+      await expect
+        .element(field)
+        .toHaveTextContent("Hello, world! A second sentence with the example in it.");
       expect(sentMessages()).toHaveLength(0);
     } finally {
       chooseAudioDestination(null);

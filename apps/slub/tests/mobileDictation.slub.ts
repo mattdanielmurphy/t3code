@@ -164,16 +164,17 @@ it.each(["thread", "thread-question", "reaction"])(
 );
 
 it("replays kept audio over the same span after edits during a failed stop", async () => {
-  const final = vi.fn(async () => "blue boats").mockRejectedValueOnce(new Error("offline"));
+  const final = vi.fn(async () => "More boats.").mockRejectedValueOnce(new Error("offline"));
   using phone = recording("thread", final);
   await phone.start();
-  phone.preview("blue");
+  phone.preview(", More");
+  expect(phone.read().text).toBe("Ask more today");
   await phone.session.controller.stop();
   expect(phone.session.getSnapshot().state.phase).toBe("error");
-  phone.edit("Please ask blue! today", 16);
+  phone.edit("Please ask more! today", 16);
   await phone.session.retry();
   expect(phone.record).toHaveBeenCalledOnce();
-  expect(phone.read().text).toBe("Please ask blue! boats today");
+  expect(phone.read().text).toBe("Please ask more! boats today");
 });
 
 it("does not restore a dismissed reply with a late result", async () => {
