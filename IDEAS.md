@@ -235,17 +235,19 @@ From a voice call on Dec 12. Design note only, no code yet. Builds on the hands-
 
 2. **Read ahead while he talks.** Matt: > the AI can ... look at my rambling paragraph as it's coming, and ... get where I'm going ... there's a bunch of little mini points within it. And so all you have to do is respond to one of those in a reasonable way. Stream the transcript in, draft a reply to the mini points as they land, and speak the moment he pauses.
 
-3. **Fast answers vs thinking it through.** His concern: replying instantly means not thinking everything through, which leads to overconfident answers. Proposed design: a fast conversational layer that answers one mini point right away and keeps the talk flowing, plus a slower thinking layer that works on the real request and corrects or adds when it's done. The fast layer hedges ("I think…", "let me check that") instead of stating uncertain things as fact.
+3. **Immediate acknowledgment and a substantive reply in parallel (clarified Dec 19).** Both agents get the same current conversation and start from the same turn. The short agent acknowledges receipt as soon as Matt pauses. It can briefly reflect what he said and must make zero factual claims, guesses, or promises. The long agent starts immediately and adds the substantive answer to the same conversation when ready, building on what Matt actually heard. If Matt speaks again, stop playback from either agent so he can continue. Measure end of speech to the acknowledgment and end of speech to the first substantive audio independently.
+
+   Matt: > To be clear, I've talked about this before. We need to have, like, parallel stuff going on here. We need a short agent and a long agent so that we can always immediately respond but not say anything that, like, overpromises or says anything incorrect. Like, don't make any claims, basically, with the short model. And then the long model will, add on to what the short model said. Do you get what I'm saying?
 
 4. **Interrupting shouldn't make the conversation linear (added later Dec 12).** Matt: > a UI that supports me interrupting you, but in a way that doesn't keep this conversation a linear thing. Like after I interrupt you, I'm assuming I have to scroll up, find the point at which I interrupted you ... by reading your past thing. And then I'll have to manually read after that without you reading it aloud to me. So when he interrupts, mark the exact spot in the assistant's reply where the voice stopped, give him a one-tap way to jump back to that mark, and offer to resume reading aloud from there (or skip it). The unheard part stays visibly marked as "not heard yet" until he resumes or dismisses it.
 
-5. **Silent agreement, and wait for the full context (added later Dec 12).** Matt: > let's say thread A starts and it begins to immediately answer my question just based on its memory or whatever, or a guess. And then thread two also starts at the same time and it does a little bit more research first. If thread two comes back with basically the same conclusion as thread A, it doesn't need to actually say anything, because it's just in agreement. So the slow layer speaks only when it changes, corrects or adds to what the fast layer already said; agreement stays silent (at most a small "confirmed" mark on the message). Two related rules: an attachment sent mid-conversation waits for the spoken context that explains it before anything replies, and every parallel responder reads the same latest context, so no instance answers without what was just said or sent.
+5. **Wait for the full context and continue without repetition (Dec 12, clarified Dec 19).** An attachment sent mid-conversation waits for the spoken context that explains it before anything replies. Both agents read the same current context and the longer reply starts where the acknowledgment left off. The original idea was that agreement stays silent. Since the short agent now makes zero claims, the long agent supplies the actual answer whenever there is one.
 
-Honest take: strong, and the four points fit together. Read-ahead is what makes the instant reply possible, and the two layers are what make it safe. Biggest risk is the slow layer's correction landing as an interruption ("actually, ignore what I said"), so it should wait for a natural pause and frame itself as an add-on. A one-week ship is realistic only if it reuses what exists: per-sentence dictation (idea above) as the transcript stream, a cheap fast model for the talk layer, and the current thread agent as the thinking layer. Cut everything else for v1.
+   Matt on Dec 12: > let's say thread A starts and it begins to immediately answer my question just based on its memory or whatever, or a guess. And then thread two also starts at the same time and it does a little bit more research first. If thread two comes back with basically the same conclusion as thread A, it doesn't need to actually say anything, because it's just in agreement.
 
-On point 4: cheap and high value, since the speech engine already knows which sentence it was on when cut off. Store that position with the message, and the rest is a marker plus a "resume from here" button. Good v1 candidate.
+For implementation, constrain the short agent to choosing a brief acknowledgment from approved phrases. Let the open thread’s agent own the substantive response. The Mac latency fix streams passages from that one agent today. The parallel handoff is a separate behavior to implement and verify.
 
-On point 5: strong, and it answers the interruption risk above, since most of the time the slow layer will agree and say nothing. The hard part is deciding "basically the same conclusion": have the slow layer compare its answer against the fast layer's spoken text and output only a diff (correction, addition, or nothing). Shared latest context means one shared transcript plus attachments list that both layers read on every turn, not copies.
+For the interruption marker, store the position where playback stopped with the message so the user can resume or dismiss that part.
 
 Size: medium (v1 on existing pieces) / large (polished turn-taking)
 
@@ -274,3 +276,13 @@ Honest take: 1 is small and would have saved the 11 hours on its own; do it firs
 Size: small (1, 3), medium (2)
 
 Update 2026-12-18: on hold. Matt: > maybe the simpler thing is just for you to start deleting and archiving emails like crazy. And whatever's left in my inbox, I will read myself. The mail watcher (ai-os services/mail-watch) now archives everything except what he must read.
+
+## Live call sends mid-thought fragments too aggressively (queued 2026-12-20)
+
+Matt: "By the way, just record this. I'm in a live call, and, clearly, I'm not done my thought, and it's sending it to the agent constantly."
+
+Observed in thread `4d709da3-b118-4583-90a0-3a563ffae8d8` (screenshot: `/Users/matt/.slub/userdata/attachments/4d709da3-b118-4583-90a0-3a563ffae8d8-8590d682-2edd-42a7-a647-3a157ea4d27a.png`): live call repeatedly flushed mid-sentence fragments ("When somebody", "…return to the profile selection screen. And", "…it should maybe make it clear and say,") before Matt finished speaking.
+
+Honest take: high-friction bug—the silence timeout is firing too early without checking whether the sentence is actually finished. Fix by extending the pause window when the transcript ends on a dangling word/clause (conjunctions, prepositions, trailing commas like "And", "before", "say,") or pairing VAD with a lightweight semantic end-of-turn detector.
+
+Size: small
