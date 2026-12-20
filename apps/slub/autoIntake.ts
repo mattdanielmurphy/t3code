@@ -1,5 +1,6 @@
 import type { OrchestrationMessageContext } from "@t3tools/contracts";
 import { isTriagePrompt } from "@t3tools/shared/triagePrompt";
+import { astraDelegationInstructions } from "./astraDelegationContext";
 
 // Exact prefix stored by older clients. Keep it stable even if routing advice changes.
 const intakeOpening = `You are Slub Code's Auto intake agent. Choosing Auto authorizes you to route this request and start the project threads it needs.
@@ -34,6 +35,7 @@ export function autoIntakeUserText(text: string): string {
     intakeInstructions,
     pinningIntakeInstructions,
     initialInstructions,
+    legacyProviderInstructions,
     providerInstructions,
   ]) {
     if (text.startsWith(prefix)) return text.slice(prefix.length);
@@ -50,13 +52,23 @@ export function autoIntakeContext(
   return marked;
 }
 
+// Keep the original provider copy recognizable in older entries.
 const routingAdvice = `Keep routing instructions, tool names and background rules out of the answer. Say what happened in plain language. Explain a project rule only when it changes the result, and say where it applies.
 
 When someone wants to resume a Claude chat, distinguish local Claude Code threads from Claude.ai chats. Check available history before saying what you found. If a web chat is missing, explain that Claude sign-in, chat history, and individual connections such as Asana are separate. Offer "Continue a Claude chat" from search. Never infer that sign-in or a connector failed from a missing chat.`;
 
-const providerInstructions = intakeInstructions.replace(
+const legacyProviderInstructions = intakeInstructions.replace(
   "## User request",
   routingAdvice + "\n\n## User request",
+);
+
+const delegationAdvice = `${astraDelegationInstructions}
+
+Include the plan and the source of its authorization in the Astra launch brief.`;
+
+const providerInstructions = legacyProviderInstructions.replace(
+  "## User request",
+  delegationAdvice + "\n\n## User request",
 );
 
 /** Only the provider copy carries instructions. The message in history remains editable verbatim. */

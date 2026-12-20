@@ -1125,7 +1125,7 @@ Claude and Codex support Auto and fixed effort levels. The web composer offers a
   - `packages/provider-core/src/server/notification.ts`: 2 exact edits. Show manual resume model and effort changes on the timeline.
   - `apps/web/src/components/chat/TimelineWorkEntryRow.tsx`: 2 exact edits. Show manual resume model and effort changes on the timeline.
   - `apps/server/src/claudeModelOptions.ts`: 2 exact edits. Auto thinking level: a stray Auto reaching Claude means no effort.
-  - `apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts`: 2 exact edits. Auto thinking level: a stray Auto reaching a Codex turn means the default effort.
+  - `apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts`: 3 exact edits. Preserve Auto effort defaults and supply deployment-specific delegation guidance to Slub Business Astra.
   - `apps/server/src/textGeneration/ClaudeTextGeneration.ts`: 2 exact edits. Auto thinking level: a text-generation pick of Auto means no effort.
   - `apps/server/src/textGeneration/CodexTextGeneration.ts`: 13 exact edits. Auto thinking level: a text-generation pick of Auto means the default effort.
   - `apps/server/src/provider/ClaudeModelCatalog.ts`: 2 exact edits. Auto thinking level: every Claude model with an effort choice also offers Auto, as the default.
@@ -1319,11 +1319,11 @@ Right-click a thread in the sidebar and choose Move to project… to pick anothe
 
 ## Auto intake for projectless drafts
 
-New threads can start without a project. Auto routes work after Send. Its instructions are added only for the agent. Older messages show just the request. No project keeps the conversation here.
+New threads can start without a project. Auto routes work after Send. Its instructions are added only for the agent. Slub Business Astra also receives delegation guidance on its own turns. Older messages show just the request. No project keeps the conversation here.
 
 - **ID:** `project-guess`
 - **Overlaps upstream:** New thread shortcut, projectless draft, composer Send button, websocket method, auto-effort classifier helpers
-- **Slub files:** `classifierModels.ts`, `classifierKeysServer.ts`, `projectGuess.ts`, `projectGuessContract.ts`, `projectGuessServer.ts`, `renderedProjectGate.ts`, `SlubSendTarget.tsx`, `draftSendTarget.ts`, `autoIntake.ts`
+- **Slub files:** `classifierModels.ts`, `classifierKeysServer.ts`, `projectGuess.ts`, `projectGuessContract.ts`, `projectGuessServer.ts`, `renderedProjectGate.ts`, `SlubSendTarget.tsx`, `draftSendTarget.ts`, `autoIntake.ts`, `astraDelegationContext.ts`
 - **Upstream overrides:**
   - `packages/shared/src/keybindings.ts`: 3 exact edits. Dictation on mod+d, diff on mod+shift+d; terminal shortcuts preserved; mod+n starts a projectless draft that guesses its project.
   - `apps/web/src/components/chat/useComposerSend.ts`: 26 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message; project-tags: open a tagged block in a new thread from its chip; the new draft sends the rest of the original message as context once.
@@ -1336,6 +1336,7 @@ New threads can start without a project. Auto routes work after Send. Its instru
   - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 11 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project; optional elapsed check-ins and deadlines for delegated work.
   - `packages/contracts/src/composerContext.ts`: 1 exact edit. Keep the Auto destination separate from the text and attachments people send..
   - `apps/server/src/orchestration-v2/ProviderTurnStartService.ts`: 4 exact edits. Expand Auto routing instructions only on the provider copy, before size and slash command checks..
+  - `apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts`: 3 exact edits. Preserve Auto effort defaults and supply deployment-specific delegation guidance to Slub Business Astra.
   - `packages/client-runtime/src/userMessage.ts`: 2 exact edits. Unwrap legacy Auto messages in shared conversation surfaces, including the phone..
   - `apps/web/src/session-logic.ts`: 2 exact edits. Use the original user text for edits, copies and timeline actions in older Auto threads..
 - **Upstream code it imports:**
@@ -1364,7 +1365,7 @@ New threads can start without a project. Auto routes work after Send. Its instru
   - `apps/web/src/state/server.ts`: `primaryServerKeybindingsAtom`
   - `packages/client-runtime/src/state/projectGrouping.ts`: `pickableProjectGroups`
   - `packages/client-runtime/src/state/projects.ts`: `isScratchProject`
-  - `packages/contracts/src/index.ts`: `SettingsSecretValue`, `ProjectId`, `ScopedProjectRef`, `OrchestrationMessageContext`
+  - `packages/contracts/src/index.ts`: `SettingsSecretValue`, `ProjectId`, `ScopedProjectRef`, `OrchestrationMessageContext`, `ModelSelection`
   - `packages/secret-provider-core/src/server/SecretResolver.ts`
   - `packages/shared/src/triagePrompt.ts`: `isTriagePrompt`
 - **Keywords the audit matches:** new thread shortcut, project guess, guess project, send to project, projectless draft

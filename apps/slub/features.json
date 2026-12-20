@@ -1222,7 +1222,7 @@
     {
       "id": "project-guess",
       "name": "Auto intake for projectless drafts",
-      "summary": "New threads can start without a project. Auto routes work after Send. Its instructions are added only for the agent. Older messages show just the request. No project keeps the conversation here.",
+      "summary": "New threads can start without a project. Auto routes work after Send. Its instructions are added only for the agent. Slub Business Astra also receives delegation guidance on its own turns. Older messages show just the request. No project keeps the conversation here.",
       "area": "New thread shortcut, projectless draft, composer Send button, websocket method, auto-effort classifier helpers",
       "files": [
         "classifierModels.ts",
@@ -1233,7 +1233,8 @@
         "renderedProjectGate.ts",
         "SlubSendTarget.tsx",
         "draftSendTarget.ts",
-        "autoIntake.ts"
+        "autoIntake.ts",
+        "astraDelegationContext.ts"
       ],
       "upstream": [
         "packages/shared/src/keybindings.ts",
@@ -1247,6 +1248,7 @@
         "apps/server/src/orchestration-v2/runtimeLayer.ts",
         "packages/contracts/src/composerContext.ts",
         "apps/server/src/orchestration-v2/ProviderTurnStartService.ts",
+        "apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts",
         "packages/client-runtime/src/userMessage.ts",
         "apps/web/src/session-logic.ts"
       ],

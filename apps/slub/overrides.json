@@ -4764,15 +4764,19 @@
     {
       "upstream": "apps/server/src/orchestration-v2/Adapters/CodexAdapterV2.ts",
       "blob": "8caa66477995a3c1e130231edf7af2a5bce4ded6",
-      "reason": "Auto thinking level: a stray Auto reaching a Codex turn means the default effort",
+      "reason": "Preserve Auto effort defaults and supply deployment-specific delegation guidance to Slub Business Astra",
       "edits": [
         {
           "before": "import { pipe } from \"effect/Function\";\n",
-          "after": "import { pipe } from \"effect/Function\";\nimport { unlessAuto } from \"../../../../slub/thinkingEffort.ts\";\n"
+          "after": "import { pipe } from \"effect/Function\";\nimport { slubAstraDelegationContext } from \"../../../../slub/astraDelegationContext.ts\";\nimport { unlessAuto } from \"../../../../slub/thinkingEffort.ts\";\n"
         },
         {
           "before": "      getModelSelectionStringOptionValue(input.modelSelection, \"reasoningEffort\") ??\n      codexDefaultReasoningEffortOverride",
           "after": "      unlessAuto(getModelSelectionStringOptionValue(input.modelSelection, \"reasoningEffort\")) ??\n      codexDefaultReasoningEffortOverride"
+        },
+        {
+          "before": "        : { ...t3Context, ...workspaceContext, ...appContext };",
+          "after": "        : {\n            ...t3Context,\n            ...workspaceContext,\n            ...appContext,\n            ...(t3Context && slubAstraDelegationContext(input.modelSelection)),\n          };"
         }
       ]
     },
