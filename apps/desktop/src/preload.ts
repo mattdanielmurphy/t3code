@@ -120,7 +120,7 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   getClientPlatform: () => clientPlatform,
   dictationArchiveEnabled: () =>
-    process.platform === "darwin" &&
+    clientPlatform === "darwin" &&
     ipcRenderer.sendSync(IpcChannels.DICTATION_ARCHIVE_ENABLED_CHANNEL) === true,
   archiveDictation: (packet) => ipcRenderer.invoke(IpcChannels.ARCHIVE_DICTATION_CHANNEL, packet),
   restartAudioService: () => ipcRenderer.invoke(IpcChannels.RESTART_AUDIO_SERVICE_CHANNEL),
@@ -265,6 +265,7 @@ contextBridge.exposeInMainWorld("desktopBridge", {
     ipcRenderer.invoke(IpcChannels.CANCEL_PROVIDER_AUTH_CALLBACK_CHANNEL, url),
   startFileDrag: (input) => ipcRenderer.invoke(IpcChannels.START_FILE_DRAG_CHANNEL, input),
   openExternal: (url: string) => ipcRenderer.invoke(IpcChannels.OPEN_EXTERNAL_CHANNEL, url),
+  openHtmlInChrome: (input) => ipcRenderer.invoke(IpcChannels.OPEN_HTML_IN_CHROME_CHANNEL, input),
   readMedia: (url: string) => ipcRenderer.invoke(IpcChannels.READ_MEDIA_CHANNEL, url),
   checkSystemPermission: (pane: string) =>
     ipcRenderer.invoke(IpcChannels.CHECK_SYSTEM_PERMISSION_CHANNEL, pane),

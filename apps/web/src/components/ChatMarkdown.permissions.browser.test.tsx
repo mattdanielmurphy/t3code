@@ -13,6 +13,9 @@ import { userEvent } from "vite-plus/test/browser";
 
 import { act, render } from "../../test/render";
 import { useRightPanelStore } from "../rightPanelStore";
+import { AppAtomRegistryProvider, appAtomRegistry } from "../rpc/atomRegistry";
+import { hostEnvironmentIdAtom } from "../state/primaryEnvironment";
+import { toastManager } from "./ui/toast";
 
 const state = vi.hoisted(() => ({
   allowed: true,
@@ -24,6 +27,7 @@ const state = vi.hoisted(() => ({
   choose: vi.fn(),
   openFile: vi.fn(),
   openExternal: vi.fn(),
+  previewAvailable: false,
   copy: vi.fn(),
   pullRequests: [] as ThreadPullRequestLink[],
 }));
@@ -97,6 +101,10 @@ vi.mock(import("../localApi"), async (original) => ({
     }) as never,
 }));
 vi.mock(import("../env"), async (original) => ({ ...(await original()), isElectron: true }));
+vi.mock(import("../browser/previewRuntime"), async (original) => ({
+  ...(await original()),
+  isPreviewAvailableFor: () => state.previewAvailable,
+}));
 vi.mock(import("@t3tools/client-runtime/change-request-links"), async (original) => ({
   ...(await original()),
   resolvePullRequestPreviewTarget: () => null,
@@ -155,7 +163,11 @@ function setup() {
 }
 
 async function renderMarkdown(text: string) {
-  const screen = await render(<ChatMarkdown cwd="/work" threadRef={threadRef} text={text} />);
+  const screen = await render(
+    <AppAtomRegistryProvider>
+      <ChatMarkdown cwd="/work" threadRef={threadRef} text={text} />
+    </AppAtomRegistryProvider>,
+  );
   const anchor = () => screen.container.querySelector("a")!;
   return Object.assign(screen, {
     anchor,
@@ -231,6 +243,39 @@ it("does not launch an editor after revocation during a native context menu", as
     choose("open");
   });
   expect(state.openEditor).not.toHaveBeenCalled();
+});
+
+it("offers Chrome beside the integrated browser and resolves the HTML link without its line", async () => {
+  using stack = setup();
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  const openHtmlInChrome = vi.fn().mockResolvedValueOnce(true).mockResolvedValueOnce(false);
+  vi.stubGlobal("desktopBridge", { openHtmlInChrome });
+  stack.defer(() => vi.unstubAllGlobals());
+  appAtomRegistry.set(hostEnvironmentIdAtom, threadRef.environmentId);
+  stack.defer(() => appAtomRegistry.set(hostEnvironmentIdAtom, null));
+  state.previewAvailable = true;
+  stack.defer(() => {
+    state.previewAvailable = false;
+  });
+  using showToast = vi.spyOn(toastManager, "add");
+  state.choose.mockResolvedValue("open-in-chrome");
+
+  await using screen = await renderMarkdown("[Report](reports/draft.HTML:7)");
+  await screen.openContextMenu();
+  expect(offeredActions()).toEqual(expect.arrayContaining(["open-in-browser", "open-in-chrome"]));
+  expect(openHtmlInChrome).toHaveBeenCalledExactlyOnceWith({
+    environmentId: threadRef.environmentId,
+    path: "/work/reports/draft.HTML",
+  });
+  await screen.openContextMenu();
+  expect(showToast).toHaveBeenCalledWith(
+    expect.objectContaining({ title: "Unable to open file in Chrome", type: "error" }),
+  );
+  state.choose.mockResolvedValue(null);
+  await act(async () => appAtomRegistry.set(hostEnvironmentIdAtom, "another-host"));
+  await screen.openContextMenu();
+  expect(offeredActions()).toContain("open-in-browser");
+  expect(offeredActions()).not.toContain("open-in-chrome");
 });
 
 it("does not reveal a file after revocation during its workspace lookup", async () => {
@@ -310,6 +355,7 @@ it("preserves keyboard activation of a file-options button", async () => {
       theme="dark"
       onOpenInPanel={vi.fn()}
       resolveDragPath={async () => "/work/readme.md"}
+      resolveChromePath={async () => "/work/readme.md"}
       resolveCopyPaths={async () => ({ relativePath: "readme.md", fullPath: "/work/readme.md" })}
       openInEditorMenuLabel="Open in editor"
     />,

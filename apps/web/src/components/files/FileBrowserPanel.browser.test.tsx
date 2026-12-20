@@ -6,6 +6,8 @@ import { COMPOSER_MENTION_DRAG_TYPE } from "~/components/chat/composerMentionDra
 import { RightPanelSheet } from "~/components/RightPanelSheet";
 import { dismissContextMenu } from "~/contextMenuFallback";
 import { isMacPlatform } from "~/lib/utils";
+import { AppAtomRegistryProvider, appAtomRegistry } from "~/rpc/atomRegistry";
+import { hostEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { act, render } from "../../../test/render";
 import FileBrowserPanel from "./FileBrowserPanel";
 import { dispatchPreviewAction } from "../preview/previewActionBus";
@@ -45,6 +47,11 @@ const pathSearch = {
 
 vi.mock("./useDirectoryEntries", () => ({ useDirectoryEntries: () => directory }));
 vi.mock("~/state/queries", () => ({ useProjectPathSearch: () => pathSearch }));
+vi.mock("~/state/session", async (original) => ({
+  ...(await original<typeof import("~/state/session")>()),
+  useEnvironmentScope: () => true,
+  readEnvironmentScope: () => true,
+}));
 vi.mock("~/fileContextMenu", () => ({
   useFileContextMenu: () => ({ buildItems: () => [], activate: () => Promise.resolve() }),
 }));
@@ -96,6 +103,57 @@ function withDirectoryListing(listing: readonly ProjectEntry[]): Disposable {
 }
 
 describe("FileBrowserPanel", () => {
+  it("opens a local HTML file in Chrome from its tree row menu", async () => {
+    const environmentId = EnvironmentId.make("env-files");
+    using _listing = withDirectoryListing([
+      { path: "report with spaces.htm", kind: "file" },
+      { path: "directory.html", kind: "directory" },
+      { path: "notes.md", kind: "file" },
+    ]);
+    using stack = new DisposableStack();
+    using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+    const showContextMenu = vi.fn().mockResolvedValueOnce("open-in-chrome").mockResolvedValue(null);
+    const openHtmlInChrome = vi.fn().mockResolvedValue(true);
+    vi.stubGlobal("desktopBridge", { showContextMenu, openHtmlInChrome });
+    stack.defer(() => vi.unstubAllGlobals());
+    appAtomRegistry.set(hostEnvironmentIdAtom, environmentId);
+    stack.defer(() => appAtomRegistry.set(hostEnvironmentIdAtom, null));
+    await using _screen = await render(
+      <AppAtomRegistryProvider>
+        <FileBrowserPanel
+          environmentId={environmentId}
+          cwd="/repo"
+          projectName="repo"
+          selectedPath={null}
+          selectedPathRevealId={0}
+          onOpenFile={() => {}}
+          workspaceMutationId={null}
+        />
+      </AppAtomRegistryProvider>,
+    );
+
+    async function openRowMenu(path: string) {
+      await vi.waitFor(() => expect(findTreeRow(path)).not.toBeNull());
+      await act(async () =>
+        findTreeRow(path)!.dispatchEvent(
+          new MouseEvent("contextmenu", { bubbles: true, composed: true, button: 2 }),
+        ),
+      );
+      return showContextMenu.mock.lastCall![0];
+    }
+
+    const chromeItem = { id: "open-in-chrome", label: "Open in Chrome" };
+    expect(await openRowMenu("report with spaces.htm")).toContainEqual(chromeItem);
+    expect(openHtmlInChrome).toHaveBeenCalledExactlyOnceWith({
+      environmentId,
+      path: "/repo/report with spaces.htm",
+    });
+    expect(await openRowMenu("directory.html/")).not.toContainEqual(chromeItem);
+    expect(await openRowMenu("notes.md")).not.toContainEqual(chromeItem);
+    await act(async () => appAtomRegistry.set(hostEnvironmentIdAtom, "another-host"));
+    expect(await openRowMenu("report with spaces.htm")).not.toContainEqual(chromeItem);
+  });
+
   it("copies with the pointer and returns to the row after keyboard dismissal", async () => {
     await using _screen = await render(
       <FileBrowserPanel

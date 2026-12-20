@@ -26,6 +26,7 @@ import { useTheme } from "~/hooks/useTheme";
 import { useWorkspaceMutationRefresh } from "~/hooks/useWorkspaceMutationRefresh";
 import { useFileContextMenu, type FileContextMenuAction } from "~/fileContextMenu";
 import { readLocalApi } from "~/localApi";
+import { useOpenHtmlInChrome } from "~/useOpenHtmlInChrome";
 import { T3_PIERRE_ICONS } from "~/pierre-icons";
 import {
   PIERRE_TREE_UNSAFE_CSS,
@@ -186,6 +187,7 @@ export default function FileBrowserPanel({
   const { resolvedTheme } = useTheme();
   const composerRef = useComposerHandleContext();
   const fileContextMenu = useFileContextMenu(environmentId);
+  const chrome = useOpenHtmlInChrome(environmentId);
   const {
     entries: directoryEntries,
     load,
@@ -245,12 +247,15 @@ export default function FileBrowserPanel({
         isDirectory: item.kind === "directory",
       };
       const fileMenuItems = fileContextMenu.buildItems(fileTarget);
+      const absolutePath = joinHostPath(cwd, relativePath);
+      const canOpenInChrome = !fileTarget.isDirectory && chrome.canOpen(absolutePath);
       // The app menu owns focus; the tree's outside-click handler would dismiss it before click.
       context.close({ restoreFocus: !pointerIsFresh });
       void settlePromise(async () => {
         const clicked = await api.contextMenu.show(
           [
             ...fileMenuItems,
+            ...(canOpenInChrome ? [{ id: "open-in-chrome", label: gt("Open in Chrome") }] : []),
             { id: "copy-path", label: gt("Copy path") },
             { id: "copy-mention", label: gt("Copy mention") },
             { id: "add-to-chat", label: gt("Add to chat") },
@@ -259,6 +264,10 @@ export default function FileBrowserPanel({
           pointerIsFresh ? pointer.source : undefined,
         );
         if (clicked === null) return;
+        if (clicked === "open-in-chrome" && canOpenInChrome) {
+          await chrome.open(() => absolutePath);
+          return;
+        }
         // Open-with submenu ids are absent from the top-level item list.
         const isFileMenuAction =
           fileMenuItems.some((entry) => entry.id === clicked) || clicked.startsWith("editor:");
@@ -269,7 +278,7 @@ export default function FileBrowserPanel({
         if (clicked === "copy-path" || clicked === "copy-mention") {
           const copyingPath = clicked === "copy-path";
           try {
-            await writeTextToClipboard(copyingPath ? joinHostPath(cwd, relativePath) : mention);
+            await writeTextToClipboard(copyingPath ? absolutePath : mention);
           } catch (error) {
             toastManager.add({
               type: "error",

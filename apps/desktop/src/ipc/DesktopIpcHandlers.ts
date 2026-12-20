@@ -1,5 +1,6 @@
 import { archiveDictation, dictationArchiveEnabled } from "./methods/dictationArchive.ts";
 import { startFileDrag } from "./methods/fileDrag.ts";
+import { openHtmlInChrome } from "./methods/openHtmlInChrome.ts";
 import * as Effect from "effect/Effect";
 
 import { receiveProviderAuthCallback, cancelProviderAuthCallback } from "./methods/providerAuth.ts";
@@ -166,6 +167,7 @@ export const installDesktopIpcHandlers = Effect.fn("desktop.ipc.installHandlers"
   yield* ipc.handle(setTheme);
   yield* ipc.handle(showContextMenu);
   yield* ipc.handle(openExternal);
+  yield* ipc.handle(openHtmlInChrome);
   yield* ipc.handle(readMedia);
   yield* ipc.handle(receiveProviderAuthCallback);
   yield* ipc.handle(cancelProviderAuthCallback);
