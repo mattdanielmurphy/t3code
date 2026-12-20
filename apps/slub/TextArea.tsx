@@ -157,6 +157,8 @@ export function SlubTextArea({
     dictationFocus: mode === "prose" ? (dictationFocus ?? (() => [])) : undefined,
     disabled,
     offerSetup: false,
+    inlineDictation: true,
+    dictationLimit: maxLength,
     readDraft: () => ({
       text: editorRef.current?.readSnapshot().value ?? value,
       selection: editorRef.current?.readSelectionRange() ?? {
@@ -165,6 +167,8 @@ export function SlubTextArea({
       },
     }),
     commitDraft: (text, selection) => {
+      if (maxLength !== undefined && text.length > maxLength) return;
+      if (editorRef.current?.applyDictation?.(text, selection)) return;
       change(text);
       requestAnimationFrame(() =>
         editorRef.current?.focusAt(collapseExpandedComposerCursor(text, selection.end)),
@@ -279,6 +283,7 @@ export function SlubTextArea({
             ? "min-h-[calc(3lh+--spacing(2))] max-h-[min(calc(10lh+--spacing(2)),25dvh)]"
             : "min-h-[calc(1lh+--spacing(2))] max-h-[calc(10lh+--spacing(2))]"
         }
+        onManualEdit={speech.onManualEdit}
         onChange={(text, nextCursor, expandedCursor, adjacent, _contexts, textChanged) => {
           setCursor(nextCursor);
           if (textChanged) change(text);

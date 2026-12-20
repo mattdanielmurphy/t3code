@@ -2127,6 +2127,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     },
     commitDraft: (text, selection) => {
       const snapshot = readComposerSnapshot();
+      if (composerEditorRef.current?.applyDictation?.(text, selection)) return;
       const applied = applyPromptReplacement(0, snapshot.value.length, text, {
         expectedText: snapshot.value,
         focusEditorAfterReplace: false,
@@ -4168,6 +4169,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     skills={selectedProviderSkills}
                     className={cn(showMobilePendingAnswerActions && "max-sm:pb-12")}
                     onChange={onPromptChangeStable}
+                    onManualEdit={speechInput.onManualEdit}
                     onCommandKeyDown={onComposerCommandKeyStable}
                     onPageScrollKeyDown={onPageScrollKeyDown}
                     onPageScrollKeyUp={onPageScrollKeyUp}
