@@ -34,7 +34,7 @@ On the Mac, a word you put back after Slub changed it is never changed again, in
 
 - **ID:** `spelling-memory`
 - **Overlaps upstream:** Mac composer and every shared text area
-- **Slub files:** `spellingMemory.ts`, `techWords.ts`, `scripts/techWords.ts`, `scripts/spellProbe.swift`
+- **Slub files:** `spellingMemory.ts`, `dictationCorrections.ts`, `keyboardRules.ts`, `sharedCorrections.ts`, `techWords.ts`, `scripts/techWords.ts`, `scripts/spellProbe.swift`
 - **Upstream overrides:**
   - `apps/desktop/src/main.ts`: 3 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).
   - `apps/desktop/src/preload.ts`: 4 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).

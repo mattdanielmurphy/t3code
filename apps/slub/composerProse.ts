@@ -1,3 +1,4 @@
+import { correctTypedWord } from "./dictationCorrections";
 import rules from "./proseRules.json" with { type: "json" };
 import { continuations, vocabulary } from "./predictionTable";
 
@@ -174,6 +175,11 @@ export function proseEdit(line: string, spelling?: string, typedLength?: number)
   const start = sentenceStart(line.slice(0, -word.length - lead.length));
   if (lower === "lets" && !start && !emphasis) return null;
   const shortcut = !emphasis ? shortcuts.get(lower) : undefined;
+  const corrected =
+    !emphasis && !shortcut && word.length <= (typedLength ?? word.length)
+      ? correctTypedWord(word)
+      : undefined;
+  if (corrected) return { length: word.length, text: corrected, emphasis: false };
   const proper = !emphasis ? properNames.get(lower) : undefined;
   if ((proper || shortcut) && word.length > (typedLength ?? word.length)) return null;
   const fix =

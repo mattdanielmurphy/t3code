@@ -34,6 +34,9 @@
       "area": "Mac composer and every shared text area",
       "files": [
         "spellingMemory.ts",
+        "dictationCorrections.ts",
+        "keyboardRules.ts",
+        "sharedCorrections.ts",
         "techWords.ts",
         "scripts/techWords.ts",
         "scripts/spellProbe.swift"
