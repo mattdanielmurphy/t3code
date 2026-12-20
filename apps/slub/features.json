@@ -902,15 +902,19 @@
     {
       "id": "composer-image-pills",
       "name": "Inline image pills",
-      "summary": "Pasting a screenshot into an empty message leaves a compact image reference. Hover or focus it on desktop and web for the filename and size. Tap to preview.",
+      "summary": "Pasting a screenshot into an empty message leaves a compact image reference. Hover or focus it on desktop and web for the filename and size. Tap to preview. Captures and dropped macOS screenshots each get a panel. Comment on an image to write beside its reference in the draft.",
       "area": "Web, desktop and iOS composers",
-      "files": ["overrides/composerImagePill.css"],
+      "files": ["overrides/composerImagePill.css", "ComposerAttachmentRail.tsx"],
       "upstream": [
         "apps/web/src/components/chat/useComposerAttachmentIntake.ts",
         "apps/web/src/components/composerContextPresentation.tsx",
         "apps/web/src/components/contextChipParts.tsx",
         "apps/mobile/src/native/T3ComposerEditor.ios.tsx",
         "apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift"
+      ],
+      "alsoTouches": [
+        "apps/web/src/components/chat/ComposerAttachmentStrip.tsx",
+        "apps/web/src/components/chat/SnapShotAttachmentDetails.tsx"
       ],
       "keywords": ["screenshots", "paste", "image chips"]
     },

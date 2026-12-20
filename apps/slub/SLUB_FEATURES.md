@@ -916,17 +916,18 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
 
 ## Inline image pills
 
-Pasting a screenshot into an empty message leaves a compact image reference. Hover or focus it on desktop and web for the filename and size. Tap to preview.
+Pasting a screenshot into an empty message leaves a compact image reference. Hover or focus it on desktop and web for the filename and size. Tap to preview. Captures and dropped macOS screenshots each get a panel. Comment on an image to write beside its reference in the draft.
 
 - **ID:** `composer-image-pills`
 - **Overlaps upstream:** Web, desktop and iOS composers
-- **Slub files:** `overrides/composerImagePill.css`
+- **Slub files:** `overrides/composerImagePill.css`, `ComposerAttachmentRail.tsx`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/useComposerAttachmentIntake.ts`: 1 exact edit. Keep the inline reference on an ordinary image paste, including the first paste into an empty draft. Preserve paste-as-text and file picker behavior..
   - `apps/web/src/components/composerContextPresentation.tsx`: 3 exact edits. Show image details in the existing attachment tooltip while composing..
   - `apps/web/src/components/contextChipParts.tsx`: 4 exact edits. Keep image references small in the editor while preserving upload errors, preview and accessible metadata..
   - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 10 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 44 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
+- **Also touches:** `apps/web/src/components/chat/ComposerAttachmentStrip.tsx`, `apps/web/src/components/chat/SnapShotAttachmentDetails.tsx` (outside overrides.json)
 - **Keywords the audit matches:** screenshots, paste, image chips
 
 ## Composer finish pill

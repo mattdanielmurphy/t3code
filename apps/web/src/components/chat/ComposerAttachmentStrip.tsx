@@ -7,7 +7,14 @@ import type {
 } from "@t3tools/contracts";
 import { formatAttachmentSize } from "@t3tools/client-runtime/state/attachments";
 import { T, useGT, useMessages } from "gt-react";
-import { CircleAlertIcon, ImageIcon, PaperclipIcon, PlayIcon, XIcon } from "lucide-react";
+import {
+  CircleAlertIcon,
+  ImageIcon,
+  MessageSquarePlusIcon,
+  PaperclipIcon,
+  PlayIcon,
+  XIcon,
+} from "lucide-react";
 import { type ComponentProps, type Ref, useLayoutEffect, useRef } from "react";
 
 import {
@@ -155,6 +162,7 @@ export function ComposerAttachmentMediaRow({
   canOperateThread,
   onExpandImage,
   onCopySnapshot,
+  onNoteImage,
   onFileOpen,
   onRemoveImage,
   onRemoveFile,
@@ -174,6 +182,7 @@ export function ComposerAttachmentMediaRow({
   readonly attachmentDraftTarget: ScopedThreadRef | DraftId;
   readonly canOperateThread: boolean;
   readonly onCopySnapshot: (imageId: string) => Promise<void>;
+  readonly onNoteImage?: ((image: ComposerImageAttachment) => void) | undefined;
   readonly onExpandImage: (preview: ExpandedImagePreview) => void;
   readonly onFileOpen: (attachment: ChatFileAttachment) => void;
   readonly onRemoveImage: (imageId: string) => void;
@@ -184,8 +193,11 @@ export function ComposerAttachmentMediaRow({
   const uploadsByImageId = useAttachmentUploadStore((state) => state.uploadsByImageId);
   const pendingSnapShotIdSet = new Set(pendingSnapShotIds);
   const nonPersistedImageIdSet = new Set(nonPersistedImageIds);
-  const snapShotImages = expandedImages.filter((image) => image.source?.kind === "snap-shot");
-  const regularImages = expandedImages.filter((image) => image.source?.kind !== "snap-shot");
+  // A Finder drop carries a filename but none of the native capture metadata.
+  const isCapture = (image: ComposerImageAttachment) =>
+    image.source?.kind === "snap-shot" || /^screen ?shot[ _-]\d/iu.test(image.name);
+  const snapShotImages = expandedImages.filter(isCapture);
+  const regularImages = expandedImages.filter((image) => !isCapture(image));
   const hasSnapShotBlocks = snapShotImages.length > 0 || uncommittedSnapShotIds.length > 0;
   const hasCompactMedia =
     regularImages.length > 0 || preparingImages.length > 0 || videos.length > 0;
@@ -286,11 +298,30 @@ export function ComposerAttachmentMediaRow({
         )}
         <span
           className={cn(
-            "absolute right-1 top-1 flex",
+            "absolute right-1 top-1 flex gap-1",
             screenshot &&
               "opacity-85 transition-opacity pointer-coarse:opacity-100 group-hover/attachment:opacity-100 group-focus-within/attachment:opacity-100",
           )}
         >
+          {ready && onNoteImage && (
+            <span className="opacity-0 group-hover/attachment:opacity-100 group-focus-within/attachment:opacity-100 pointer-coarse:opacity-100">
+              <SharedTooltipTrigger
+                label={gt("Comment on this image")}
+                render={
+                  <Button
+                    variant="media-close"
+                    size="icon-xs"
+                    disabled={!canOperateThread}
+
+                    onClick={() => onNoteImage(ready)}
+                    aria-label={gt("Comment on {name}", { name: ready.name })}
+                  >
+                    <MessageSquarePlusIcon />
+                  </Button>
+                }
+              />
+            </span>
+          )}
           <Button
             variant="media-close"
             size="icon-xs"
@@ -313,9 +344,11 @@ export function ComposerAttachmentMediaRow({
         >
           {snapShotImages.map((image) => {
             const source = image.source;
-            if (source?.kind !== "snap-shot") return null;
+
             const snapShotAnimationPending = pendingSnapShotIdSet.has(image.id);
-            const snapShotArrival = shouldAnimateSnapShotArrival(source.capturedAt);
+            const snapShotArrival = source
+              ? shouldAnimateSnapShotArrival(source.capturedAt)
+              : false;
             return (
               <SnapShotAttachmentFrame
                 key={image.id}
@@ -336,11 +369,21 @@ export function ComposerAttachmentMediaRow({
                 <div data-screenshot-preview="true" className={SNAP_SHOT_COMPOSER_PREVIEW_CLASS}>
                   {renderImagePreview(image, image, true)}
                 </div>
-                <SnapShotAttachmentDetails
-                  variant="panel"
-                  source={source}
-                  onCopySnapshot={() => onCopySnapshot(image.id)}
-                />
+                {source ? (
+                  <SnapShotAttachmentDetails
+                    variant="panel"
+                    source={source}
+                    onCopySnapshot={() => onCopySnapshot(image.id)}
+                  />
+                ) : (
+                  <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+                    <ImageIcon className="size-4 shrink-0" />
+                    <SharedTooltipTrigger
+                      render={<span className="truncate">{image.name}</span>}
+                      label={image.name}
+                    />
+                  </span>
+                )}
               </SnapShotAttachmentFrame>
             );
           })}

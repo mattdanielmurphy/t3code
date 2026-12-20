@@ -156,6 +156,15 @@ describe("ComposerAttachmentMediaRow screenshot blocks", () => {
     expect(onRemoveImage).toHaveBeenCalledWith(shot.id);
   });
 
+  it("shows a dropped macOS screenshot as a block without inventing capture metadata", async () => {
+    const image = { ...makeRegularImage(1), name: "Screenshot 2026-12-20 at 12.31.43 AM.png" };
+    await using _screen = await renderMediaRow({ images: [image] });
+    const block = document.querySelector('[data-screenshot-block="true"]')!;
+    expect(block.querySelector('[data-screenshot-preview="true"]')).toBeTruthy();
+    expect(block.textContent).toContain(image.name);
+    expect(block.querySelector('[data-screenshot-details="panel"]')).toBeNull();
+  });
+
   it("keeps compact regular images in their own wrap row alongside screenshot blocks and stays soft-filled in dark mode", async () => {
     setAppearanceMode("dark");
     using _reset = { [Symbol.dispose]: () => setAppearanceMode("light") };

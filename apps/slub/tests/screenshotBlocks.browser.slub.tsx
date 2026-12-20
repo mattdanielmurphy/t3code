@@ -301,12 +301,22 @@ it("renders each screenshot as its own unclipped soft filled panel, scrolls long
 
   const editor = page.getByTestId("composer-editor");
   await userEvent.click(editor);
-  await userEvent.keyboard("Look at Finder{Enter}");
+  await userEvent.keyboard("General feedback");
+  const note = page.getByRole("button", { name: "Comment on snapshot-1.png" });
+  await userEvent.click(note);
+  await vi.waitFor(() =>
+    expect(store.getComposerDraft(target)?.prompt).toContain("snapshot-1.png"),
+  );
+  await userEvent.keyboard("Look at Finder");
+  await userEvent.click(note);
+  await userEvent.keyboard(" now{Enter}");
 
   await vi.waitFor(
     () => {
       const sent = dispatchedCommands().findLast((command) => command.type === "message.dispatch");
-      expect(sent?.text).toBe("Look at Finder");
+      expect(sent?.text).toContain("General feedback\n");
+      expect(sent?.text).toContain("Look at Finder now");
+      expect(sent?.text.match(/snapshot-1\.png/g)).toHaveLength(1);
       expect(sent?.attachments?.map((attachment) => attachment.name)).toEqual(["snapshot-1.png"]);
     },
     { timeout: DEFAULT_TYPING_HOLD_TIMINGS.graceMs + 3_000 },

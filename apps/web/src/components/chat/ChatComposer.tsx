@@ -9,6 +9,7 @@ import {
 } from "@t3tools/client-runtime/composer-question-hold";
 import { VoiceInputSetup } from "./VoiceInputSetup";
 import { useComposerTypingGuard } from "./useComposerTypingGuard";
+import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { insertAttachmentReferencesForDraft } from "./composerAttachmentReferences";
 import type { ComposerAttachmentInsertion } from "../composerAttachmentInsertion";
 import { DESKTOP_PASTE_AS_TEXT_EVENT } from "../../lib/desktopPasteAsText";
@@ -200,6 +201,7 @@ import {
 import {
   attachmentContextRecord,
   uploadedAttachmentContextRecord,
+  imageContextReference,
   previewAnnotationContextId,
   previewAnnotationContextRecord,
   reviewCommentContextId,
@@ -3791,6 +3793,40 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         attachmentDraftTarget={attachmentDraftTarget}
         canOperateThread={canOperateThread}
         onCopySnapshot={copyComposerSnapshotStable}
+        onNoteImage={
+          questionAttachmentTarget || activePendingUserInput
+            ? undefined
+            : (image) => {
+                // Keep the note in the real draft. Reuse an existing image reference so a
+                // second click never duplicates an attachment or overwrites another note.
+                const text = promptRef.current;
+                const ref = imageContextReference(image);
+                const references = collectComposerContextReferences(text);
+                const match = references.find(
+                  (item) => item.kind === "image" && item.contextId === ref.contextId,
+                );
+                if (match) {
+                  const end = text.indexOf("\n", match.end);
+                  const nextImage = references.find(
+                    (item) => item.start >= match.end && item.kind === "image",
+                  );
+                  const cursor = Math.min(
+                    nextImage?.start ?? text.length,
+                    end < 0 ? text.length : end,
+                  );
+                  composerEditorRef.current?.focusAt(
+                    collapseExpandedComposerCursor(text, cursor, false),
+                  );
+                  return;
+                }
+                const prefix = text && !text.endsWith("\n") ? "\n" : "";
+                applyPromptReplacementStable(
+                  text.length,
+                  text.length,
+                  prefix + formatInlineContextReference(ref) + " ",
+                );
+              }
+        }
         onExpandImage={onExpandImage}
         onFileOpen={onFileOpen}
         onRemoveImage={removeComposerImage}
