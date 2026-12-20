@@ -1,4 +1,5 @@
 import { Extension } from "@tiptap/core";
+import { correctTypedWord, forgetDictationCorrection } from "./dictationCorrections";
 import type { ScopedThreadRef } from "@t3tools/contracts";
 import { readThreadSpelling } from "./readThreadSpelling";
 import { shortcutDiscovery } from "./shortcutDiscovery";
@@ -37,6 +38,7 @@ function remember(view: EditorView, action: "putBack" | "used" | "undo", word: s
 // The person put `word` back after a fix: never change it again, in this session or the next.
 function putBack(view: EditorView, word: string) {
   rejected.add(word);
+  forgetDictationCorrection(word);
   void remember(view, "putBack", word);
 }
 
@@ -451,7 +453,10 @@ export function predictionExtension(
         ) {
           typedEnd = tr.selection.from;
         }
-        if (edit && lookup?.result && spellingFix(lower, lookup.result))
+        if (
+          edit &&
+          (correctTypedWord(word) || (lookup?.result && spellingFix(lower, lookup.result)))
+        )
           watch({ anchor: start, word: lower, original: word, fixed: edit.text });
         return true;
       }

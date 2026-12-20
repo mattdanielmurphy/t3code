@@ -34,7 +34,7 @@ On the Mac, a word you put back after Slub changed it is never changed again, in
 
 - **ID:** `spelling-memory`
 - **Overlaps upstream:** Mac composer and every shared text area
-- **Slub files:** `spellingMemory.ts`, `techWords.ts`, `scripts/techWords.ts`, `scripts/spellProbe.swift`
+- **Slub files:** `spellingMemory.ts`, `dictationCorrections.ts`, `keyboardRules.ts`, `sharedCorrections.ts`, `techWords.ts`, `scripts/techWords.ts`, `scripts/spellProbe.swift`
 - **Upstream overrides:**
   - `apps/desktop/src/main.ts`: 3 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).
   - `apps/desktop/src/preload.ts`: 4 exact edits. Slub hands its compact quota strip to the local Bottom Bar while its presence lease is fresh; Apple live dictation shows words as you speak (macOS 26).
@@ -350,7 +350,7 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
 
 - **ID:** `long-dictation`
 - **Overlaps upstream:** Web voice input (apps/web/src/speech) and its translations
-- **Slub files:** `overrides/browserPcmCapture.ts`, `overrides/browserVoiceInput.ts`, `overrides/pcmWorklet.ts`, `overrides/voiceInputSession.ts`, `overrides/segmentedTranscription.ts`, `microphoneWatchdog.ts`, `voiceRecordingStore.ts`, `recordingRecovery.ts`, `RecentVoiceRecordings.tsx`, `useVoiceRecordingRecovery.ts`, `voiceRecordingCopy.ts`, `dictationFormatContract.ts`, `microphoneCheck.ts`, `MicrophonePicker.tsx`, `MicrophoneCheckPill.tsx`
+- **Slub files:** `overrides/browserPcmCapture.ts`, `overrides/browserVoiceInput.ts`, `overrides/pcmWorklet.ts`, `overrides/voiceInputSession.ts`, `overrides/segmentedTranscription.ts`, `microphoneWatchdog.ts`, `voiceRecordingStore.ts`, `recordingRecovery.ts`, `RecentVoiceRecordings.tsx`, `useVoiceRecordingRecovery.ts`, `voiceRecordingCopy.ts`, `archiveVoiceRecording.ts`, `streamVoiceArchive.ts`, `dictationFormatContract.ts`, `microphoneCheck.ts`, `MicrophonePicker.tsx`, `MicrophoneCheckPill.tsx`
 - **Upstream overrides:**
   - `apps/web/src/speech/browserPcmCapture.ts`: replaced by `overrides/browserPcmCapture.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
@@ -396,7 +396,7 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
   - `apps/web/src/speech/voiceConsent.ts`: `bindAudioGrant`, `readCleanupGrant`
   - `packages/client-runtime/src/connection/index.ts`: `PreparedConnection`
   - `packages/client-runtime/src/voice-input/index.ts`: `VoiceTranscriptionError`, `PreparedVoiceTranscription`, `VoiceRecorder`, `VoiceInputErrorCode`, `VoiceTranscriptionOptions`, `getCloudSpeechKeys`, `transcribeCloudPcm`, `getEnvironmentSpeechStatus`, `getEnvironmentSpeechStreamUrl`, `openSpeechStream`, `throwIfVoiceTranscriptionAborted`, `transcribeEnvironmentPcm`, `postProcessEnvironmentTranscript`, `VoiceInputController`, `voiceInputBlocksSubmission`, `VoiceDraftSnapshot`, `VoiceInputControllerDependencies`, `VoiceInputState`, `VoiceStreamingSession`
-  - `packages/contracts/src/index.ts`: `SpeechStreamText`, `SpeechTranscriptionOptions`, `EnvironmentSpeechStatus`, `CloudSpeechModelId`, `CloudSpeechProvider`, `ClientSettings`, `EnvironmentId`, `SpeechCustomWords`, `SpeechPostProcessingOptions`, `CLOUD_SPEECH_LABELS`, `DEFAULT_CLIENT_SETTINGS`, `EnvironmentInternalError`
+  - `packages/contracts/src/index.ts`: `SpeechStreamText`, `SpeechTranscriptionOptions`, `EnvironmentSpeechStatus`, `CloudSpeechModelId`, `CloudSpeechProvider`, `ClientSettings`, `EnvironmentId`, `SpeechCustomWords`, `SpeechPostProcessingOptions`, `CLOUD_SPEECH_LABELS`, `DEFAULT_CLIENT_SETTINGS`, `EnvironmentInternalError`, `DesktopBridge`
   - `packages/shared/src/speech.ts`: `cloudSpeechLanguages`, `effectiveSpeechLanguage`, `resolveSpeechVocabulary`
 - **Keywords the audit matches:** long dictation, long recording, transcription, five-minute, recording limit, voice input, dictation
 
