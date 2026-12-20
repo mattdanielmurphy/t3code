@@ -331,6 +331,8 @@
         "voiceRecordingCopy.ts",
         "dictationFormatContract.ts",
         "inlineDictation.ts",
+        "archiveVoiceRecording.ts",
+        "streamVoiceArchive.ts",
         "microphoneCheck.ts",
         "MicrophonePicker.tsx",
         "MicrophoneCheckPill.tsx"

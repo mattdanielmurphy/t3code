@@ -350,7 +350,7 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
 
 - **ID:** `long-dictation`
 - **Overlaps upstream:** Web voice input (apps/web/src/speech) and its translations
-- **Slub files:** `overrides/browserPcmCapture.ts`, `overrides/browserVoiceInput.ts`, `overrides/pcmWorklet.ts`, `overrides/voiceInputSession.ts`, `overrides/segmentedTranscription.ts`, `microphoneWatchdog.ts`, `voiceRecordingStore.ts`, `recordingRecovery.ts`, `RecentVoiceRecordings.tsx`, `useVoiceRecordingRecovery.ts`, `voiceRecordingCopy.ts`, `dictationFormatContract.ts`, `inlineDictation.ts`, `microphoneCheck.ts`, `MicrophonePicker.tsx`, `MicrophoneCheckPill.tsx`
+- **Slub files:** `overrides/browserPcmCapture.ts`, `overrides/browserVoiceInput.ts`, `overrides/pcmWorklet.ts`, `overrides/voiceInputSession.ts`, `overrides/segmentedTranscription.ts`, `microphoneWatchdog.ts`, `voiceRecordingStore.ts`, `recordingRecovery.ts`, `RecentVoiceRecordings.tsx`, `useVoiceRecordingRecovery.ts`, `voiceRecordingCopy.ts`, `dictationFormatContract.ts`, `inlineDictation.ts`, `archiveVoiceRecording.ts`, `streamVoiceArchive.ts`, `microphoneCheck.ts`, `MicrophonePicker.tsx`, `MicrophoneCheckPill.tsx`
 - **Upstream overrides:**
   - `apps/web/src/speech/browserPcmCapture.ts`: replaced by `overrides/browserPcmCapture.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
@@ -396,7 +396,7 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
   - `apps/web/src/speech/voiceConsent.ts`: `bindAudioGrant`, `readCleanupGrant`
   - `packages/client-runtime/src/connection/index.ts`: `PreparedConnection`
   - `packages/client-runtime/src/voice-input/index.ts`: `VoiceTranscriptionError`, `PreparedVoiceTranscription`, `VoiceRecorder`, `VoiceInputErrorCode`, `VoiceTranscriptionOptions`, `getCloudSpeechKeys`, `transcribeCloudPcm`, `getEnvironmentSpeechStatus`, `getEnvironmentSpeechStreamUrl`, `openSpeechStream`, `throwIfVoiceTranscriptionAborted`, `transcribeEnvironmentPcm`, `postProcessEnvironmentTranscript`, `VoiceInputController`, `voiceInputBlocksSubmission`, `VoiceDraftSnapshot`, `VoiceInputControllerDependencies`, `VoiceInputState`, `VoiceStreamingSession`
-  - `packages/contracts/src/index.ts`: `SpeechStreamText`, `SpeechTranscriptionOptions`, `EnvironmentSpeechStatus`, `CloudSpeechModelId`, `CloudSpeechProvider`, `ClientSettings`, `EnvironmentId`, `SpeechCustomWords`, `SpeechPostProcessingOptions`, `CLOUD_SPEECH_LABELS`, `DEFAULT_CLIENT_SETTINGS`, `EnvironmentInternalError`
+  - `packages/contracts/src/index.ts`: `SpeechStreamText`, `SpeechTranscriptionOptions`, `EnvironmentSpeechStatus`, `CloudSpeechModelId`, `CloudSpeechProvider`, `ClientSettings`, `EnvironmentId`, `SpeechCustomWords`, `SpeechPostProcessingOptions`, `CLOUD_SPEECH_LABELS`, `DEFAULT_CLIENT_SETTINGS`, `EnvironmentInternalError`, `DesktopBridge`
   - `packages/shared/src/speech.ts`: `cloudSpeechLanguages`, `effectiveSpeechLanguage`, `resolveSpeechVocabulary`
 - **Keywords the audit matches:** long dictation, long recording, transcription, five-minute, recording limit, voice input, dictation
 

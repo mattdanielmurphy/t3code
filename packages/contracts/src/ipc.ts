@@ -1100,6 +1100,11 @@ export const DesktopAppleSpeechResultSchema = Schema.Union([
 ]);
 export type DesktopAppleSpeechResult = typeof DesktopAppleSpeechResultSchema.Type;
 
+export type DictationArchivePacket =
+  | { kind: "begin"; metadata: string }
+  | { kind: "audio"; pcm: Uint8Array }
+  | { kind: "finish" | "cancel" };
+
 export const DesktopAppleSpeechTranscribeInputSchema = Schema.Struct({
   locale: Schema.String.check(Schema.isMaxLength(64)),
   // 16 kHz mono Float32 PCM, at most five minutes.
@@ -1117,6 +1122,8 @@ export interface DesktopBridge {
   getPathForFile: (file: File) => string;
   getClientPlatform: () => string;
   restartAudioService?: () => Promise<boolean>;
+  dictationArchiveEnabled?: () => boolean;
+  archiveDictation?: (packet: DictationArchivePacket) => Promise<"ok" | "low" | "error">;
   setNotificationBadge: (badge: { count: number; image: string | null }) => Promise<void>;
   onNotificationBadgeClear: (listener: () => void) => () => void;
   onTrackpadScrollBegin: (listener: () => void) => () => void;

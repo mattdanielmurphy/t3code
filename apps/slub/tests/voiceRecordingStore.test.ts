@@ -34,6 +34,46 @@ function storage(locks = new Set<string>()): RecordingStorage {
 }
 const context = { ownerKey: "draft", label: "My draft", destination: "OpenRouter" };
 
+it("holds a crashed recording through archive failure and exports later recovery under the same id", async () => {
+  const locks = new Set<string>();
+  const backend = storage(locks);
+  const first = new VoiceRecordingStore(backend);
+  first.registerArchive(async () => {});
+  const id = first.create(context);
+  const pcm = new Float32Array(3200).fill(0.3);
+  first.append(id, pcm);
+  first.update(id, { transcript: "partial" });
+  await first.flush();
+  locks.clear();
+  const crashed = new VoiceRecordingStore(backend);
+  const failed = vi.fn(async () => {
+    throw new Error("offline");
+  });
+  crashed.registerArchive(failed);
+  await crashed.initialize();
+  await crashed.flushArchive();
+  crashed.prune(Number.MAX_SAFE_INTEGER);
+  expect(failed).toHaveBeenCalledOnce();
+  expect(crashed.get(id)).toMatchObject({ archivePending: true, status: "interrupted" });
+
+  const resumed = new VoiceRecordingStore(backend);
+  const exports: [string, string, BlobPart | undefined][] = [];
+  resumed.registerArchive(async (record, readChunk) => {
+    exports.push([record.id, record.transcript, await readChunk(0)]);
+  });
+  await resumed.initialize();
+  await resumed.flushArchive();
+  await retryVoiceRecording(id, async () => "complete", resumed);
+  await resumed.flushArchive();
+  expect(exports).toEqual([
+    [id, "partial", pcm],
+    [id, "complete", pcm],
+  ]);
+  expect(resumed.get(id)?.archivePending).toBe(false);
+  resumed.prune(Number.MAX_SAFE_INTEGER);
+  expect(resumed.get(id)).toBeUndefined();
+});
+
 it("persists chunks and partial text before stop, and recovers interrupted recording after reload", async () => {
   const locks = new Set<string>();
   const backend = storage(locks);
