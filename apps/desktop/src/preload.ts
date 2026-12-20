@@ -119,6 +119,10 @@ contextBridge.exposeInMainWorld("desktopBridge", {
   },
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   getClientPlatform: () => clientPlatform,
+  dictationArchiveEnabled: () =>
+    process.platform === "darwin" &&
+    ipcRenderer.sendSync(IpcChannels.DICTATION_ARCHIVE_ENABLED_CHANNEL) === true,
+  archiveDictation: (packet) => ipcRenderer.invoke(IpcChannels.ARCHIVE_DICTATION_CHANNEL, packet),
   restartAudioService: () => ipcRenderer.invoke(IpcChannels.RESTART_AUDIO_SERVICE_CHANNEL),
   setNotificationBadge: (badge) =>
     ipcRenderer.invoke(IpcChannels.SET_NOTIFICATION_BADGE_CHANNEL, badge),
