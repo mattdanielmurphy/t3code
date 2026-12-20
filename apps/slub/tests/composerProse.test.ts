@@ -31,6 +31,7 @@ it("uses the preceding phrase to distinguish short words from initials", () => {
     "Should BE",
     "Just AS",
     "Tell ME",
+    "simplify T3 Code for ME",
   ]) {
     expect(proseEdit(line)?.text, line).toBe(line.slice(-2).toLowerCase());
   }

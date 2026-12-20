@@ -259,6 +259,9 @@ export function predictionExtension(
         });
         return spelling;
       }
+      // Keep spelling and prose edits active. Only the comparison tests opt into completions.
+      const completions =
+        import.meta.env.MODE === "test" && import.meta.env.VITE_TEST_COMPLETIONS === "1";
       let requests: ReturnType<typeof sentenceRequests> | undefined;
       let freshText: string | undefined;
       function finishWord(view: EditorView, boundary: string, submit?: KeyboardEvent | MouseEvent) {
@@ -483,6 +486,7 @@ export function predictionExtension(
                   tr.getMeta("preventUpdate"))
               )
                 typedEnd = -1;
+              if (!completions) return DecorationSet.empty;
               const generated = tr.getMeta(key);
               if (typeof generated === "string") return preview(tr, generated);
               freshText = undefined;
@@ -538,7 +542,7 @@ export function predictionExtension(
             },
           },
           view(view) {
-            const engine = sentenceEngine(view.dom.ownerDocument.defaultView!);
+            const engine = completions ? sentenceEngine(view.dom.ownerDocument.defaultView!) : null;
             if (engine)
               requests = sentenceRequests(engine, (suffix) => {
                 if (

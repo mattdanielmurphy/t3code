@@ -150,6 +150,7 @@ export const contextualEmphasis = new RegExp(
   String.raw`(?:^|\s)(?:` +
     [
       `(?:${beforeOf.join("|")}|all|both|each|half|many|much|more|few|several|cup|glass|side|point|name|middle|because|aware|scared|made|heard|thinking)\\*? +of`,
+      "for +me",
       "(?:give|tell|show|let|help|send|ask|remind|teach) +(?:us|me)",
       "(?:fix|make|do|did|does|try|put|keep|change|move|delete|use|want|need) +it",
       "(?:should|would|could|can|will|must|might|to) +be",

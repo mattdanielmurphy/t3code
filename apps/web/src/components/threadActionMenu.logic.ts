@@ -303,10 +303,10 @@ export function buildThreadActionMenuItems(
           : []),
         {
           id: "copy-thread",
-          label: resolve(msg("Thread", { $context: "copy the thread contents" })),
+          label: resolve(msg("Thread link")),
           icon: "message-square",
         },
-        { id: "copy-thread-id", label: resolve(msg("Thread ID")), icon: "hash" },
+        { id: "copy-thread-id", label: resolve(msg("Thread ID only")), icon: "hash" },
       ],
     },
     { id: "project-settings", label: resolve(msg("Project settings")), icon: "settings" },

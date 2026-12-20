@@ -5,6 +5,11 @@ import type * as Context from "effect/Context";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { serializeEditorDoc } from "../../web/src/composer-rich-text-doc";
+import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
+import { formatInlineContextReference } from "../../web/src/lib/composerContextReferences";
+import { threadContextReference } from "../../web/src/lib/composerContextRecords";
+import { useComposerDraftStore } from "../../web/src/composerDraftStore";
+import { requestNewThread } from "../newThreadClient";
 import { AppRoot } from "../../web/src/AppRoot";
 import "../../web/src/components/ChatView";
 import "../../web/src/index.css";
@@ -30,11 +35,16 @@ vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (orig
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
 
+vi.mock("../newThreadClient", () => ({ requestNewThread: vi.fn() }));
+
 beforeEach(() => {
   appAtomRegistry.reset();
   setTypingHoldTimingsForTests({ graceMs: 400, typingIdleMs: 1_200, maxMs: 20_000 });
 });
-afterEach(() => setTypingHoldTimingsForTests());
+afterEach(() => {
+  vi.unstubAllEnvs();
+  setTypingHoldTimingsForTests();
+});
 
 async function openIdleThread(name: string, assistant?: string) {
   const thread = threadWithHistory(name, 1);
@@ -75,6 +85,7 @@ const editor = page.getByTestId("composer-editor");
 const prediction = () => editor.element().querySelector<HTMLElement>("[data-slub-prediction]");
 
 it("keeps the preview out of the document and the dispatched message", async () => {
+  vi.stubEnv("VITE_TEST_COMPLETIONS", "1");
   const { app, environment } = await openIdleThread("prediction-send");
   await using _app = app;
   using _environment = environment;
@@ -88,6 +99,7 @@ it("keeps the preview out of the document and the dispatched message", async () 
 });
 
 it("dismisses, accepts with Tab, and undoes the suffix separately", async () => {
+  vi.stubEnv("VITE_TEST_COMPLETIONS", "1");
   const { app, environment } = await openIdleThread("prediction-keys");
   await using _app = app;
   using _environment = environment;
@@ -111,6 +123,7 @@ it("dismisses, accepts with Tab, and undoes the suffix separately", async () => 
 });
 
 it("drops stale hints on movement and accepts the visible suffix by touch", async () => {
+  vi.stubEnv("VITE_TEST_COMPLETIONS", "1");
   const { app, environment } = await openIdleThread("prediction-touch");
   await using _app = app;
   using _environment = environment;
@@ -128,6 +141,7 @@ it("drops stale hints on movement and accepts the visible suffix by touch", asyn
 });
 
 it("uses the open thread's wording and drops it when the composer switches threads", async () => {
+  vi.stubEnv("VITE_TEST_COMPLETIONS", "1");
   const { app, environment, router, other } = await openIdleThread("prediction-context");
   await using _app = app;
   using _environment = environment;
@@ -165,6 +179,7 @@ it("holds an interrupted contraction without needing a two-character suggestion"
 });
 
 it("still protects a dismissed suggestion and honors a second deliberate Enter", async () => {
+  vi.stubEnv("VITE_TEST_COMPLETIONS", "1");
   const { app, environment } = await openIdleThread("prediction-confirm");
   await using _app = app;
   using _environment = environment;
@@ -397,6 +412,7 @@ it("leaves file names and commands alone and finishes a word on click", async ()
 });
 
 it("keeps a local sentence ahead of typing and ignores results after dismissal", async () => {
+  vi.stubEnv("VITE_TEST_COMPLETIONS", "1");
   const model = Promise.withResolvers<string>();
   const next = Promise.withResolvers<string>();
   const firstPrompt = "When the window moves";
@@ -435,6 +451,7 @@ it("keeps a local sentence ahead of typing and ignores results after dismissal",
 });
 
 it("keeps the same sentence as a fast typist crosses the space after 'I want to'", async () => {
+  vi.stubEnv("VITE_TEST_COMPLETIONS", "1");
   const { app, environment } = await openIdleThread("prediction-matching-space");
   await using _app = app;
   using _environment = environment;
@@ -793,3 +810,89 @@ it("comments on a completed reply without sending the existing draft", async () 
   await expect.poll(() => sentMessages()[0]?.text).toBe("> Keep this answer.\n\nWhy Friday?");
   await expect.element(editor).toHaveTextContent("Keep my draft");
 });
+
+it("leaves completions to Cotypist while correcting emphasis", async () => {
+  const complete = vi.fn(async () => "unwanted");
+  vi.stubGlobal("slubSentence", { complete });
+  try {
+    const { app, environment } = await openIdleThread("no-completions");
+    await using _app = app;
+    using _environment = environment;
+    await editor.click();
+    await userEvent.keyboard("Can you take a look");
+    expect(prediction()).toBeNull();
+    await userEvent.keyboard(" for ME ");
+    await userEvent.keyboard("{Enter}");
+    await expect.poll(() => sentMessages()[0]?.text).toBe("Can you take a look for *me*");
+    expect(complete).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("keeps a linked thread for the next message when /new prepares a handoff", async () => {
+  const { app, environment, other } = await openIdleThread("linked-handoff");
+  await using _app = app;
+  using _environment = environment;
+  const ref = {
+    environmentId: ENVIRONMENT_ID,
+    threadId: threadWithHistory("linked-handoff", 1).id,
+  };
+  const record = threadContextRecord({ ...ref, threadId: other.id }, "Design");
+  const link = formatInlineContextReference(threadContextReference(record));
+  const store = useComposerDraftStore.getState();
+  store.setThreadContexts(ref, [record]);
+  store.setPrompt(ref, "/new See " + link);
+  await expect.poll(() => editor.element().textContent).toContain("/new See");
+  vi.mocked(requestNewThread).mockResolvedValueOnce({
+    threadId: ref.threadId,
+    parentThreadId: ref.threadId,
+    title: "New",
+    path: "agent",
+    reason: null,
+  });
+  await userEvent.click(
+    editor.element().closest("form")!.querySelector<HTMLButtonElement>('button[type="submit"]')!,
+  );
+  await expect.poll(() => vi.mocked(requestNewThread).mock.calls.length).toBe(1);
+  const draft = () => useComposerDraftStore.getState().getComposerDraft(ref);
+  await expect.poll(() => draft()?.prompt).toBe("See " + link);
+  expect(draft()?.threadContexts).toEqual([record]);
+  expect(sentMessages()).toHaveLength(0);
+});
+
+it.each(["failure", "editing"])(
+  "preserves /new drafts during a handoff on %s",
+  async (scenario) => {
+    const name = "handoff-" + scenario;
+    const { app, environment } = await openIdleThread(name);
+    await using _app = app;
+    using _environment = environment;
+    const ref = { environmentId: ENVIRONMENT_ID, threadId: threadWithHistory(name, 1).id };
+    const pending = Promise.withResolvers<Awaited<ReturnType<typeof requestNewThread>>>();
+    const request = vi.mocked(requestNewThread).mockClear().mockReturnValueOnce(pending.promise);
+    await editor.click();
+    await userEvent.keyboard("/new focus");
+    await userEvent.click(
+      editor.element().closest("form")!.querySelector<HTMLButtonElement>('button[type="submit"]')!,
+    );
+    await expect.poll(() => request.mock.calls.length).toBe(1);
+    const changed = scenario === "editing";
+    const store = useComposerDraftStore.getState();
+    if (changed) store.setPrompt(ref, "Another thought");
+    pending.resolve(
+      changed
+        ? {
+            threadId: ref.threadId,
+            parentThreadId: ref.threadId,
+            title: "New",
+            path: "agent",
+            reason: null,
+          }
+        : null,
+    );
+    await pending.promise;
+    await expect.element(editor).toHaveTextContent(changed ? "Another thought" : "/new focus");
+    expect(sentMessages()).toHaveLength(0);
+  },
+);

@@ -334,17 +334,12 @@ it("wraps a long answer and grows line by line up to a limit, then scrolls", asy
   await page.screenshot({ path: "../../slub/tmp/question-answer-grows.png" });
 });
 
-it("offers the composer's inline prediction and typing fixes in the answer", async () => {
+it("keeps typing fixes without inline completions in the answer", async () => {
   await using _app = await openThreadWithQuestion("answer-predicts");
   await userEvent.click(answer);
   await userEvent.keyboard("Can you take a look");
-  expect(prediction()?.dataset.slubPrediction).toBe(" at this?");
-  expect(answerText()).toBe("Can you take a look");
-  await userEvent.keyboard("{Tab}");
-  expect(answerText()).toBe("Can you take a look at ");
-  expect(prediction()?.dataset.slubPrediction).toBe("this?");
-  await userEvent.keyboard("{Tab}");
-  expect(answerText()).toBe("Can you take a look at this?");
+  expect(prediction()).toBeNull();
+  await userEvent.keyboard(" at this?");
   expect(prediction()).toBeNull();
   await expect.element(answer).toHaveFocus();
 
@@ -541,9 +536,8 @@ it("Escape closes only the menu, and Tab with no menu still takes the prediction
   expect(answerText()).toBe("");
   await userEvent.keyboard("Can you take a look");
   expect(answerMenu()).toBeNull();
-  expect(prediction()?.dataset.slubPrediction).toBe(" at this?");
-  await userEvent.keyboard("{Tab}");
-  expect(answerText()).toBe("Can you take a look at ");
+  expect(prediction()).toBeNull();
+  expect(answerText()).toBe("Can you take a look");
 });
 
 const COMMANDED_CODEX = {
