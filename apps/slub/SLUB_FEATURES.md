@@ -10,7 +10,7 @@ Pinned to T3 v0.1.13: 83 features covering 322 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
-Typing an opening quote, backtick or bracket in a message puts the cursor between the pair. Typing its closing mark moves past it. Backspace removes an empty pair. Inside backticks, quotes and brackets are literal. Typed prose gets sentence capitals, missing apostrophes and italics for recognized all-caps words. Punctuation finishes emphasis immediately. Nearby words distinguish one OF from on OF. Backspace keeps italics and capitalization, but restores a spelling change. Use Undo to restore the original capitals. Lowercase shortcuts expand in prose. Matching initials hint at shortcuts while you type. Nearby words can clarify its and the current conversation can supply spelling.
+Typing an opening quote, backtick or bracket in a message puts the cursor between the pair. Typing its closing mark moves past it. Backspace removes an empty pair. Inside backticks, quotes and brackets are literal. Typed prose gets sentence capitals, missing apostrophes and italics for recognized all-caps words. Punctuation finishes emphasis immediately. Nearby words distinguish one OF from on OF. You can fix a typo with Backspace before finishing an all-caps word. Immediately after automatic italics, Backspace restores the original capitals and removes the triggering character. A second Backspace deletes normally. Spelling changes still undo with Backspace. Lowercase shortcuts expand in prose. Matching initials hint at shortcuts while you type. Nearby words can clarify its and the current conversation can supply spelling.
 
 - **ID:** `composer-pairs`
 - **Overlaps upstream:** Desktop, web and iOS composers
