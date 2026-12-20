@@ -55,6 +55,16 @@ it("uses the preceding phrase to distinguish short words from initials", () => {
   expect(proseEdit("part OF", undefined, 1)).toBeNull();
 });
 
+it("emphasizes MAX and MAXIMUM in prose without rewriting literal or partial input", () => {
+  expect(proseEdit("to the MAX")).toEqual({ length: 3, text: "max", emphasis: true });
+  expect(proseEdit("its MAXIMUM")).toEqual({ length: 7, text: "maximum", emphasis: true });
+  expect(proseEdit("its MAXMIU")).toBeNull();
+  expect(proseEdit("its MAXIMUM", undefined, 4)).toBeNull();
+  expect(proseEdit("const MAX")).toBeNull();
+  expect(proseEdit("see `MAX")).toBeNull();
+  expect(spellingFix("max", "mix")).toBeUndefined();
+});
+
 it("formats only the newly typed parts of uppercase phrases", () => {
   const typed = (value: string) => proseEdit(value, undefined, value.length);
   expect(typed("Say OR A SENTENCE")).toEqual({ length: 13, text: "or a sentence", emphasis: true });

@@ -5,6 +5,7 @@ import { readThreadSpelling } from "./readThreadSpelling";
 import { shortcutDiscovery } from "./shortcutDiscovery";
 import { closeHistory, isHistoryTransaction } from "@tiptap/pm/history";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
+import { ReplaceStep } from "@tiptap/pm/transform";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { sentenceEngine, sentenceRequests } from "./sentenceCompletion";
 import { toastManager } from "../web/src/components/ui/toast";
@@ -133,6 +134,7 @@ export function predictionExtension(
       // paste, Undo or switching drafts must not rewrite the preceding text.
       let typedStart = -1;
       let typedEnd = -1;
+      let typedChange: { from: number; to: number; text: string } | undefined;
       let typedThread: ScopedThreadRef | null = null;
       const sameThread = () => {
         const ref = scope();
@@ -238,6 +240,36 @@ export function predictionExtension(
         if (italic) tr.addMark(start, start + text.length, italic.create()).setStoredMarks([]);
         view.dispatch(tr.scrollIntoView());
         revert = { ...correction, boundary };
+        return true;
+      }
+
+      function deleteTypedText(view: EditorView) {
+        const { state } = view;
+        const { empty, from, $from } = state.selection;
+        if (!empty || !view.editable || view.composing || !sameThread()) return false;
+        if (revert?.emphasis) {
+          const { original, start } = revert;
+          typedEnd = -1;
+          view.dispatch(
+            closeHistory(state.tr)
+              .replaceWith(start, from, state.schema.text(original))
+              .setStoredMarks([])
+              .scrollIntoView(),
+          );
+          return true;
+        }
+        // Keep the untouched prefix of the current run of direct keystrokes.
+        if (
+          from !== typedEnd ||
+          from <= typedStart ||
+          !$from.parentOffset ||
+          $from.marks().length > 0 ||
+          !/^[a-z .'’]$/i.test(state.doc.textBetween(from - 1, from))
+        )
+          return false;
+        typedEnd = from - 1;
+        typedChange = { from: typedEnd, to: from, text: "" };
+        view.dispatch(state.tr.delete(typedEnd, from).scrollIntoView());
         return true;
       }
 
@@ -475,17 +507,31 @@ export function predictionExtension(
                 if (revert.local === "phrase") declinedPhrases.add(revert.word);
                 else declinedWords.add(revert.original.replace(/\.$/, ""));
               }
-              if (tr.docChanged || tr.selectionSet || tr.getMeta("blur")) revert = undefined;
+              if (tr.docChanged || tr.selectionSet || tr.storedMarksSet || tr.getMeta("blur"))
+                revert = undefined;
               trackFixes(tr);
+              const step = tr.steps[0];
+              const directChange =
+                typedChange &&
+                tr.steps.length === 1 &&
+                step instanceof ReplaceStep &&
+                step.from === typedChange.from &&
+                step.to === typedChange.to &&
+                step.slice.size === typedChange.text.length &&
+                step.slice.content.textBetween(0, step.slice.content.size) === typedChange.text;
               if (
-                (tr.docChanged || tr.selectionSet) &&
-                (tr.selection.from !== typedEnd ||
-                  !tr.selection.empty ||
-                  isHistoryTransaction(tr) ||
-                  tr.getMeta("paste") ||
-                  tr.getMeta("preventUpdate"))
-              )
+                tr.getMeta("preventUpdate") ||
+                (!tr.docChanged && tr.storedMarksSet) ||
+                (tr.docChanged &&
+                  (!directChange || isHistoryTransaction(tr) || tr.getMeta("paste"))) ||
+                ((tr.docChanged || tr.selectionSet) &&
+                  (!tr.selection.empty || tr.selection.from !== typedEnd))
+              ) {
                 typedEnd = -1;
+                typedChange = undefined;
+              } else if (tr.docChanged) {
+                typedChange = undefined;
+              }
               if (!completions) return DecorationSet.empty;
               const generated = tr.getMeta(key);
               if (typeof generated === "string") return preview(tr, generated);
@@ -618,6 +664,16 @@ export function predictionExtension(
             handleDOMEvents: {
               beforeinput(view, event) {
                 const ch = event.data;
+                if (
+                  event.inputType === "deleteContentBackward" &&
+                  !event.isComposing &&
+                  event.cancelable &&
+                  !event.defaultPrevented &&
+                  deleteTypedText(view)
+                ) {
+                  event.preventDefault();
+                  return true;
+                }
                 const direct =
                   event.inputType === "insertText" &&
                   !event.isComposing &&
@@ -631,13 +687,20 @@ export function predictionExtension(
                   /^[!?]$/.test(ch) &&
                   revert?.emphasis &&
                   /^[!?]+$/.test(revert.boundary) &&
+                  sameThread() &&
                   view.editable &&
                   history() !== undefined
                 ) {
                   event.preventDefault();
                   return emphasize(view, revert, revert.boundary + ch);
                 }
-                if (direct && ch && revert?.boundary === "." && /^[a-z0-9_-]$/i.test(ch)) {
+                if (
+                  direct &&
+                  ch &&
+                  revert?.boundary === "." &&
+                  sameThread() &&
+                  /^[a-z0-9_-]$/i.test(ch)
+                ) {
                   event.preventDefault();
                   view.dispatch(
                     view.state.tr.insertText(
@@ -662,12 +725,18 @@ export function predictionExtension(
                   direct && ch && (/^[a-z]$/i.test(ch) || (". '’".includes(ch) && at === typedEnd))
                     ? at + 1
                     : -1;
+                typedChange = typedEnd !== -1 && ch ? { from: at, to: at, text: ch } : undefined;
                 return false;
               },
               keydown(view, event) {
+                // Browsers can coalesce rapid left/right movement into no selection change.
+                if (/^(?:Arrow(?:Left|Right|Up|Down)|Home|End|PageUp|PageDown)$/.test(event.key)) {
+                  typedEnd = -1;
+                  typedChange = undefined;
+                  revert = undefined;
+                }
                 if (
                   event.key === "Backspace" &&
-                  revert &&
                   !event.isComposing &&
                   !view.composing &&
                   !event.metaKey &&
@@ -675,28 +744,12 @@ export function predictionExtension(
                   !event.ctrlKey &&
                   view.editable
                 ) {
-                  // Formatting is still needed for punctuation and filename detection.
-                  // Only a change of spelling earns a Backspace shortcut.
-                  if (revert.emphasis) {
-                    // Keep the end of this automatic span explicit. Native deletion
-                    // otherwise inherits the italic mark for the next space and word.
+                  if (!event.shiftKey && deleteTypedText(view)) {
                     event.preventDefault();
-                    if (revert.boundary)
-                      return emphasize(view, revert, revert.boundary.slice(0, -1));
-                    const text = revert.emphasis.text.slice(0, -1);
-                    if (text)
-                      return emphasize(
-                        view,
-                        { ...revert, emphasis: { ...revert.emphasis, text } },
-                        "",
-                      );
-                    view.dispatch(
-                      view.state.tr
-                        .delete(revert.start, view.state.selection.from)
-                        .setStoredMarks([]),
-                    );
                     return true;
                   }
+                  if (!revert || revert.emphasis || !sameThread() || !view.state.selection.empty)
+                    return false;
                   const current = view.state.doc.textBetween(
                     revert.start,
                     view.state.selection.from - revert.boundary.length,
@@ -728,6 +781,7 @@ export function predictionExtension(
               compositionstart(view) {
                 requests?.cancel();
                 typedEnd = -1;
+                typedChange = undefined;
                 if (key.getState(view.state)?.find().length)
                   view.dispatch(view.state.tr.setMeta(key, true));
                 return false;

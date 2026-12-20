@@ -28,7 +28,7 @@ class SlubPairingTextView: UITextView {
   private struct Correction {
     let start: Int
     let original: String
-    var replacement: String
+    let replacement: String
     let emphasis: Bool
     let standalone: Bool
     var boundary: String
@@ -43,6 +43,36 @@ class SlubPairingTextView: UITextView {
     }
   }
   private var correction: Correction?
+
+  private func invalidateTyping() {
+    typedEnd = nil
+    correction = nil
+  }
+
+  override var selectedRange: NSRange {
+    get { super.selectedRange }
+    set {
+      if newValue != super.selectedRange { invalidateTyping() }
+      super.selectedRange = newValue
+    }
+  }
+
+  override var selectedTextRange: UITextRange? {
+    get { super.selectedTextRange }
+    set {
+      let previous = selectedRange
+      super.selectedTextRange = newValue
+      if selectedRange != previous { invalidateTyping() }
+    }
+  }
+
+  override func replace(_ range: UITextRange, withText text: String) {
+    insertLiterally { super.replace(range, withText: text) }
+  }
+
+  override func setMarkedText(_ markedText: String?, selectedRange: NSRange) {
+    insertLiterally { super.setMarkedText(markedText, selectedRange: selectedRange) }
+  }
 
   private func applyCorrection(_ edit: Correction) {
     typedEnd = nil
@@ -112,9 +142,8 @@ class SlubPairingTextView: UITextView {
 
   func resetProse(_ enabled: Bool) {
     clearShortcut()
-    correction = nil
+    invalidateTyping()
     proseEnabled = enabled
-    typedEnd = nil
   }
 
   @discardableResult
@@ -215,14 +244,25 @@ class SlubPairingTextView: UITextView {
       }
     }
     if direct && " .,!?;:…—–)\n".contains(text) && finishWord(text) { return }
-    if typedEnd != selectedRange.location { typedStart = selectedRange.location }
-    let continuesWord = text.first?.isLetter == true || (". '’".contains(text) && typedEnd == selectedRange.location)
-    typedEnd = direct && continuesWord ? selectedRange.location + 1 : nil
-    guard text.utf16.count == 1, Self.pairs[text] != nil || Self.closers.contains(text), canPair else {
-      super.insertText(text)
+    let offset = selectedRange.location
+    let length = textStorage.length
+    let continuesRun = typedEnd == offset
+    let proseStart = continuesRun ? typedStart : offset
+    let continuesWord = text.first?.isLetter == true || (". '’".contains(text) && continuesRun)
+    typedEnd = nil
+    defer {
+      if direct && continuesWord && textStorage.length == length + 1 &&
+         selectedRange == NSRange(location: offset + 1, length: 0) &&
+         (textStorage.string as NSString).substring(with: NSRange(location: offset, length: 1)) == text {
+        typedStart = proseStart
+        typedEnd = offset + 1
+      }
       if direct && text == " " && !Self.insideCode(textStorage.string as NSString, at: selectedRange.location) {
         discoverShortcut()
       }
+    }
+    guard text.utf16.count == 1, Self.pairs[text] != nil || Self.closers.contains(text), canPair else {
+      super.insertText(text)
       return
     }
     let source = textStorage.string as NSString
@@ -271,33 +311,31 @@ class SlubPairingTextView: UITextView {
 
   override func deleteBackward() {
     clearShortcut()
-    typedEnd = nil
     let offset = selectedRange.location
     let last = correction
-    correction = nil
-    if var last, canPair, matchesCorrection(last) {
-      if last.emphasis {
-        // Delete visible characters inside automatic Markdown, never a hidden star.
-        if !last.boundary.isEmpty {
-          last.boundary.removeLast()
-        } else {
-          last.replacement.removeLast()
-          if last.replacement.isEmpty {
-            selectedRange = NSRange(location: last.start, length: offset - last.start)
-            super.deleteBackward()
-            return
-          }
-        }
-        applyCorrection(last)
-        return
-      }
-      if last.original.lowercased() == last.replacement.lowercased() {
+    let inTypedRun = proseEnabled && canPair && selectedRange.length == 0 &&
+      typedEnd == offset && offset > typedStart && offset <= textStorage.length
+    invalidateTyping()
+    if let last, canPair, matchesCorrection(last) {
+      if !last.emphasis && last.original.lowercased() == last.replacement.lowercased() {
         super.deleteBackward()
         return
       }
-      Self.rejected.insert(last.original.trimmingCharacters(in: .punctuationCharacters).lowercased())
+      if !last.emphasis {
+        Self.rejected.insert(last.original.trimmingCharacters(in: .punctuationCharacters).lowercased())
+      }
       selectedRange = NSRange(location: last.start, length: offset - last.start)
       super.insertText(last.original)
+      return
+    }
+    if inTypedRun {
+      let length = textStorage.length
+      let lastCharacter = (textStorage.string as NSString).rangeOfComposedCharacterSequence(at: offset - 1)
+      super.deleteBackward()
+      if lastCharacter.length == 1 && textStorage.length == length - 1 &&
+         selectedRange == NSRange(location: offset - 1, length: 0) {
+        typedEnd = offset - 1
+      }
       return
     }
     guard canPair, selectedRange.length == 0, offset > 0, offset < textStorage.length else {
@@ -319,6 +357,7 @@ class SlubPairingTextView: UITextView {
   }
 
   private func insertLiterally(_ insert: () -> Void) {
+    invalidateTyping()
     let previous = insertingLiteralText
     insertingLiteralText = true
     defer { insertingLiteralText = previous }

@@ -106,9 +106,9 @@ do {
   check(view.readState()["value"] as? String == expected, "Emphatic punctuation: \(view.text)")
   for key in "\nDid you mean TODAY?!" { editor.insertText(String(key)) }
   editor.deleteBackward()
-  check(view.text.hasSuffix("Did you mean *today*?"), "Failed to restore sentence question: \(view.text)")
+  check(view.text.hasSuffix("Did you mean TODAY"), "Backspace did not undo emphasis and punctuation: \(view.text)")
   editor.deleteBackward()
-  check(view.text.hasSuffix("Did you mean *today*"), "Lost emphasis: \(view.text)")
+  check(view.text.hasSuffix("Did you mean TODA"), "Second Backspace did not delete the final letter: \(view.text)")
 }
 
 do {
@@ -134,24 +134,25 @@ do {
   check(view.text.hasSuffix(" OR A *sentence* "), "Styled text outside the typed phrase")
   for key in "OR A TEST " { editor.insertText(String(key)) }
   editor.deleteBackward()
-  check(view.text.hasSuffix("*or a test*"), "Deleting the space lost emphasis")
+  check(view.text.hasSuffix("OR A TEST"), "Backspace did not restore the original phrase")
   editor.deleteBackward()
-  check(view.text.hasSuffix("*or a tes*"), "Deleted a marker instead of a letter")
+  check(view.text.hasSuffix("OR A TES"), "Second Backspace did not delete a letter")
 }
 
 do {
-  for (draft, expected) in [("one OF,", "One *of*,"), ("A cup OF ", "A cup *of* "), ("The US.", "The US."),
-                            ("On OF!", "On OF!"), ("Fix IT!", "Fix *it!*"), ("hello ", "Hello "),
-                            ("Go NOW…", "Go *now*…"), ("Go NOW!", "Go *now!*"), ("Go NOW—", "Go *now*—"),
-                            ("Go NOW.", "Go *now*."), ("Go NOW,", "Go *now*,")] {
+  for (draft, expected, afterBackspace) in [("one OF,", "One *of*,", "One OF"),
+      ("A cup OF ", "A cup *of* ", "A cup OF"), ("The US.", "The US.", "The US"),
+      ("On OF!", "On OF!", "On OF"), ("Fix IT!", "Fix *it!*", "Fix IT"), ("hello ", "Hello ", "Hello"),
+      ("Go NOW…", "Go *now*…", "Go NOW"), ("Go NOW!?", "Go *now!?*", "Go NOW"),
+      ("Go NOW—", "Go *now*—", "Go NOW"), ("Go NOW.", "Go *now*.", "Go NOW"),
+      ("Go NOW,", "Go *now*,", "Go NOW")] {
     let view = makeEditor("")
     let editor = view.editor as! SlubPairingTextView
     editor.resetProse(true)
     for key in draft { editor.insertText(String(key)) }
     check(view.text == expected, "At the boundary: \(draft) -> \(view.text)")
     editor.deleteBackward()
-    let edited = expected.replacingOccurrences(of: "!*", with: "*")
-    check(view.text == (edited == expected ? String(expected.dropLast()) : edited), "Backspace after \(draft): \(view.text)")
+    check(view.text == afterBackspace, "Backspace after \(draft): \(view.text)")
     check(editor.selectedRange.location == view.text.utf16.count, "Lost caret after deletion")
   }
   let view = makeEditor("")
@@ -161,6 +162,45 @@ do {
   check(view.text == "We wouldn't ", "No apostrophe supplied")
   editor.deleteBackward()
   check(view.text == "We wouldnt", "Backspace failed to restore the typed spelling")
+}
+
+do {
+  let view = makeEditor("")
+  let editor = view.editor as! SlubPairingTextView
+  editor.resetProse(true)
+  for key in "Go MAXMIU" { editor.insertText(String(key)) }
+  for _ in 0..<3 { editor.deleteBackward() }
+  check(view.text == "Go MAX", "Lost the prefix of a directly typed word")
+  for key in "IMUM " { editor.insertText(String(key)) }
+  check(view.text == "Go *maximum* ", "Did not emphasize a word corrected with Backspace")
+  editor.deleteBackward()
+  check(view.text == "Go MAXIMUM", "Did not undo emphasis on the entire original word")
+  editor.insertText(" ")
+  check(view.text == "Go MAXIMUM ", "A space reapplied automatic emphasis")
+  for key in "MAXIMUM!" { editor.insertText(String(key)) }
+  check(view.text == "Go MAXIMUM *maximum!*", "Undoing the formatting suppressed later emphasis")
+  editor.deleteBackward()
+  editor.deleteBackward()
+  check(view.text == "Go MAXIMUM MAXIMU", "Second Backspace did not delete a letter")
+  for key in " and MAXMIU" { editor.insertText(String(key)) }
+  for _ in 0..<3 { editor.deleteBackward() }
+  for key in "IMUM" { editor.insertText(String(key)) }
+  check(view.readState()["value"] as? String == "Go MAXIMUM MAXIMU and *maximum*", "Send missed corrected emphasis")
+}
+
+do {
+  let view = makeEditor("Go MAXMIU")
+  let editor = view.editor as! SlubPairingTextView
+  editor.resetProse(true)
+  editor.selectedRange = NSRange(location: view.text.utf16.count, length: 0)
+  for _ in 0..<3 { editor.deleteBackward() }
+  for key in "IMUM MAXMIU" { editor.insertText(String(key)) }
+  let end = editor.selectedRange.location
+  editor.selectedRange = NSRange(location: end - 1, length: 0)
+  editor.selectedRange = NSRange(location: end, length: 0)
+  for _ in 0..<3 { editor.deleteBackward() }
+  for key in "IMUM " { editor.insertText(String(key)) }
+  check(view.text == "Go MAXIMUM MAXIMUM ", "Emphasized existing text or text after moving the caret")
 }
 
 do {
@@ -270,7 +310,8 @@ do {
   for key in "NOT " { field.insertText(String(key)) }
   check(aside.text == "You should *not* ) later", "Missed emphasis inside a draft: \(aside.text)")
   field.deleteBackward()
-  check(aside.text == "You should *not*) later", "Backspace damaged the suffix")
+  check(aside.text == "You should NOT) later", "Undo damaged the suffix: \(aside.text)")
+  check(field.selectedRange == NSRange(location: 14, length: 0), "Caret moved into the suffix")
   let named = makeEditor("Try ")
   let n = named.editor as! SlubPairingTextView
   n.resetProse(true)

@@ -255,6 +255,12 @@ iPhone check spelling locally as you finish each word. Backspace immediately
 restores your spelling and skips that correction for the session. A letter
 after a period restores the original file name.
 
+Slub Correct tracks the letters you typed while you fix a typo. Type
+`MAXMIU`, erase the last three letters, then type `IMUM` and a space.
+The composer italicizes the finished word. Press Backspace immediately
+to return to `MAXIMUM` without the space. Another Backspace deletes the
+last letter. Pasted text and manual italics stay outside this shortcut.
+
 When all caps turn into italics, an exclamation point or repeated question
 and exclamation marks go inside the emphasis. A lone question mark goes
 inside for a one-word reaction like _Really?_ and outside for a question

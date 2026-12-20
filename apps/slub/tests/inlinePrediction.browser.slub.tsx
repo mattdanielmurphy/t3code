@@ -265,7 +265,7 @@ it("includes short words inside a typed phrase, gives capitalized names their ca
     );
 });
 
-it("keeps pasted capitals literal and keeps typed emphasis on Backspace", async () => {
+it("keeps pasted capitals literal and undoes only the latest automatic emphasis", async () => {
   const { app, environment } = await openIdleThread("caps-undo");
   await using _app = app;
   using _environment = environment;
@@ -283,7 +283,55 @@ it("keeps pasted capitals literal and keeps typed emphasis on Backspace", async 
   await userEvent.keyboard("{Backspace}{Enter}");
   await expect
     .poll(() => sentMessages()[0]?.text)
-    .toBe("Leave WORDS OR A *sentence* and *or a test*");
+    .toBe("Leave WORDS OR A *sentence* and OR A TEST");
+});
+
+it("emphasizes a directly typed word after fixing it with Backspace, at a boundary or send", async () => {
+  const { app, environment } = await openIdleThread("corrected-caps");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard("Go MAXMIU");
+  await userEvent.keyboard("{Backspace}{Backspace}{Backspace}");
+  expect(text()).toBe("Go MAX");
+  await userEvent.keyboard("IMUM ");
+  const tiptap = (editor.element() as HTMLElement & { editor: Editor }).editor;
+  const draft = () => serializeEditorDoc(tiptap.state.doc).value;
+  expect(draft()).toBe("Go *maximum* ");
+  await userEvent.keyboard("{Backspace}");
+  expect(draft()).toBe("Go MAXIMUM");
+  await userEvent.keyboard(" ");
+  expect(draft()).toBe("Go MAXIMUM ");
+  await userEvent.keyboard("MAXIMUM!{Backspace}{Backspace}");
+  expect(draft()).toBe("Go MAXIMUM MAXIMU");
+  await userEvent.keyboard(" and MAXMIU{Backspace}{Backspace}{Backspace}IMUM");
+  await userEvent.click(
+    editor.element().closest("form")!.querySelector<HTMLButtonElement>('button[type="submit"]')!,
+  );
+  await expect.poll(() => sentMessages()[0]?.text).toBe("Go MAXIMUM MAXIMU and *maximum*");
+});
+
+it("keeps existing capitals and manual italics through Backspace edits", async () => {
+  const { app, environment } = await openIdleThread("literal-caps-edits");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  const tiptap = (editor.element() as HTMLElement & { editor: Editor }).editor;
+  const draft = () => serializeEditorDoc(tiptap.state.doc).value;
+  const data = new DataTransfer();
+  data.setData("text/plain", "Go MAXMIU");
+  editor
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  await userEvent.keyboard("{Backspace}{Backspace}{Backspace}IMUM ");
+  expect(draft()).toBe("Go MAXIMUM ");
+  await userEvent.keyboard("MAXMIU{ArrowLeft}{ArrowRight}{Backspace}{Backspace}{Backspace}IMUM ");
+  expect(draft()).toBe("Go MAXIMUM MAXIMUM ");
+  tiptap.commands.toggleItalic();
+  await userEvent.keyboard("MAXIMUM{Backspace}");
+  expect(draft()).toBe("Go MAXIMUM MAXIMUM *MAXIMU*");
 });
 
 it("includes emphatic punctuation and leaves sentence punctuation outside on send", async () => {
@@ -301,16 +349,16 @@ it("includes emphatic punctuation and leaves sentence punctuation outside on sen
     );
 });
 
-it("returns a single question mark to the sentence after Backspace", async () => {
+it("restores the original capitals through compounded punctuation", async () => {
   const { app, environment } = await openIdleThread("emphatic-backspace");
   await using _app = app;
   using _environment = environment;
   await userEvent.click(editor);
   await userEvent.keyboard("Did you mean TODAY?!{Backspace} NOW!{Backspace}{Enter}");
-  await expect.poll(() => sentMessages()[0]?.text).toBe("Did you mean *today*? *Now*");
+  await expect.poll(() => sentMessages()[0]?.text).toBe("Did you mean TODAY NOW");
 });
 
-it("formats on punctuation itself and preserves emphasis and case through deletion", async () => {
+it("formats on punctuation and restores capitals before ordinary deletion", async () => {
   const { app, environment } = await openIdleThread("punctuation-edit");
   await using _app = app;
   using _environment = environment;
@@ -324,9 +372,9 @@ it("formats on punctuation itself and preserves emphasis and case through deleti
   await userEvent.keyboard("{Backspace}{Backspace} NOW!");
   // The editor can reveal Markdown markers at the caret. Check the actual draft.
   const tiptap = (editor.element() as HTMLElement & { editor: Editor }).editor;
-  expect(serializeEditorDoc(tiptap.state.doc).value).toBe("Hello one *of* those *reall* *now!*");
+  expect(serializeEditorDoc(tiptap.state.doc).value).toBe("Hello one *of* those REALL *now!*");
   await userEvent.keyboard("{Backspace}{Enter}");
-  await expect.poll(() => sentMessages()[0]?.text).toBe("Hello one *of* those *reall* *now*");
+  await expect.poll(() => sentMessages()[0]?.text).toBe("Hello one *of* those REALL NOW");
 });
 
 it("keeps explicit Undo available for an intended acronym", async () => {
