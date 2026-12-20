@@ -40,6 +40,7 @@ import { ThreadSwipeable } from "../home/thread-swipe-actions";
 import { ListActionRow as SettingsActionRow } from "../../components/ui/ListActionRow";
 import { SettingsDragHandle } from "./components/SettingsDragHandle";
 import { SettingsScreen } from "./components/SettingsScreen";
+import { SettingsSwitchRow } from "./components/SettingsSwitchRow";
 import { SettingsSection } from "./components/SettingsSection";
 import {
   deviceMicrophoneOrder,
@@ -343,6 +344,20 @@ export function SettingsVoiceRouteScreen() {
         {!grant && transcriber === null ? (
           <Text className="px-2 text-sm text-foreground-muted">{m(UNAVAILABLE_EXPLANATION)}</Text>
         ) : null}
+        <SettingsSection title={gt("Writing")}>
+          <SettingsSwitchRow
+            label={gt("Flag “I think”")}
+            subtitle={gt(
+              "Feel a light tap when you type or dictate the phrase. Choose whether to remove it.",
+            )}
+            value={
+              AsyncResult.isSuccess(preferencesResult) &&
+              preferencesResult.value.flagIThink === true
+            }
+            disabled={!ready}
+            onValueChange={(flagIThink) => void savePreferences({ flagIThink })}
+          />
+        </SettingsSection>
         {permission === "ask" || permission === "denied" ? (
           <>
             <SettingsSection title={gt("Microphone access")}>
