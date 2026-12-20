@@ -100,7 +100,21 @@ import {
   replaceTextRange,
 } from "../../composer-logic";
 import { DEFAULT_COMPOSER_PLACEHOLDER } from "../../composerPlaceholder";
-import { deriveComposerSendState, getAntigravitySendBlockReason } from "../ChatView.logic";
+import {
+  cloneComposerImageForRetry,
+  deriveComposerSendState,
+  getAntigravitySendBlockReason,
+} from "../ChatView.logic";
+import { requestConfirmDialog } from "~/confirmDialog";
+import {
+  AlertDialog,
+  AlertDialogClose,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogPopup,
+  AlertDialogTitle,
+} from "../ui/alert-dialog";
 import { threadHasStarted } from "../../lib/chatThreadActions";
 import {
   dataTransferHasComposerMention,
@@ -213,7 +227,10 @@ import {
   environmentContextRecord,
   environmentContextReference,
 } from "~/lib/composerContextRecords";
-import { rememberCopiedComposerAttachments } from "~/lib/copiedComposerAttachments";
+import {
+  copiedComposerAttachmentFile,
+  rememberCopiedComposerAttachments,
+} from "~/lib/copiedComposerAttachments";
 import { useThreadContextDrop, threadContextDropTargetProps } from "./threadContextDrag";
 import { droppedThreadContextRecord } from "./threadContextDrop.logic";
 import { readThreadShell } from "~/state/entities";
@@ -667,6 +684,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   });
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const composerDraftTargetKey = composerTargetKey(composerDraftTarget);
+  const retainedContextPayloads = useRetainedContextPayloads(composerDraftTargetKey);
   // Answers live in the thread (inside the agent message that asked) and leave with the next Send.
   const inlineReply = useInlineReplyDraft(composerDraftTargetKey);
   const inlineReactions = Object.values(inlineReply.reactions);
@@ -1448,12 +1466,31 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     messageHasPreparingImages ||
     openQuestions.length > 0 ||
     inlineReactions.length > 0;
-  const hasSendableMessage = hasMessageToSend || includeDesignAnswers;
+  const detachedCutImages = () => {
+    if (questionAttachmentTarget !== null || retainedContextPayloads.cutImages.size === 0)
+      return [];
+    const liveImageIds = new Set([
+      ...(getComposerDraft(attachmentDraftTarget)?.images ?? []).map(
+        (image) => imageContextReference(image).contextId,
+      ),
+      ...(activeEditingQueuedAttachments ?? []).flatMap(({ attachment, contextIds }) =>
+        isQueuedImageAttachment(attachment) ? (contextIds ?? []) : [],
+      ),
+    ]);
+    return [...retainedContextPayloads.cutImages.values()].filter(
+      (reference) => !liveImageIds.has(reference.contextId),
+    );
+  };
+  const hasActualSendableMessage = hasMessageToSend || includeDesignAnswers;
+  const cutImageCount = detachedCutImages().length;
+  const hasDetachedCutImages = cutImageCount > 0;
+  const hasSendableMessage = hasActualSendableMessage || hasDetachedCutImages;
   const showResumeAction =
     openQuestions.length === 0 &&
     !includeDesignAnswers &&
     canResume &&
     !composerDraftHasUserContent(composerDraft) &&
+    !hasDetachedCutImages &&
     !messageHasPreparingImages &&
     !isEditingQueuedMessage;
   const collapsedComposerPrimaryActionDisabled =
@@ -1605,7 +1642,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     countReservedAttachmentsStable,
     importContextRecords,
     importContextFragment,
-    importContextFragmentStable,
   } = useComposerContextImport({
     environmentId,
     linkedEnvironments,
@@ -1626,6 +1662,29 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     removedQueuedAttachments: activeRemovedEditingQueuedAttachments,
     onRestoreQueuedAttachment: onRestoreEditingQueuedAttachment,
   });
+  const importEditorContextFragment: typeof importContextFragment = (fragment) => {
+    if (fragment.source.environmentId !== environmentId) return importContextFragment(fragment);
+    const records = fragment.records.filter((record) => {
+      if (record.kind !== "image" || !("attachmentId" in record)) return true;
+      if (
+        activeRemovedEditingQueuedAttachments?.some(
+          ({ attachment, contextIds }) =>
+            isQueuedImageAttachment(attachment) &&
+            attachment.id === record.attachmentId &&
+            contextIds?.includes(record.contextId),
+        )
+      )
+        return false;
+      const retained = retainedContextPayloads.images.get(record.contextId);
+      // Reuse the chip ID for app-owned bytes. An unrelated clipboard record follows import.
+      return (
+        !retained ||
+        retained.file !== copiedComposerAttachmentFile(environmentId, record.attachmentId)
+      );
+    });
+    return importContextFragment({ ...fragment, records });
+  };
+  const importEditorContextFragmentStable = useStableCallback(importEditorContextFragment);
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- keeps the shared prompt ref in step with the committed draft prompt for imperative handlers
   useEffect(() => {
@@ -1821,8 +1880,6 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     syncComposerDraftPersistedAttachments,
   ]);
 
-  const retainedContextPayloads = useRetainedContextPayloads(composerDraftTargetKey);
-
   const onPromptChange = (
     nextPrompt: string,
     nextCursor: number,
@@ -1831,6 +1888,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     contextIds: string[],
     textChanged: boolean,
     fromHistory = false,
+    edit?: "cut",
   ) => {
     if (textChanged) stopReadAloud();
     refreshWorkspaceSnapshotOnTyping();
@@ -1851,6 +1909,9 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       );
       return;
     }
+    const previousImages = textChanged
+      ? collectComposerContextReferences(promptRef.current).filter(({ kind }) => kind === "image")
+      : [];
     onTypingGuardDraftChange();
     promptRef.current = nextPrompt;
     setPrompt(nextPrompt);
@@ -1941,6 +2002,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
 
     const attachmentChanges = reconcileAttachmentContextReferences({
       referencedContextIds: referenced,
+      previouslyReferencedContextIds: new Set(previousImages.map(({ contextId }) => contextId)),
       files: composerFiles,
       queuedAttachments: (activeEditingQueuedAttachments ?? []).map(
         ({ attachment, contextIds }) => ({
@@ -1949,11 +2011,40 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         }),
       ),
       removedQueuedAttachments: activeRemovedEditingQueuedAttachments ?? [],
-      fromHistory,
-      images: composerImages,
+      images: getComposerDraft(attachmentDraftTarget)?.images ?? [],
       previewAnnotations: composerPreviewAnnotations,
       retained: retainedContextPayloads,
     });
+    const removedImageContextIds = new Set([
+      ...attachmentChanges.imagesToRemove.map((image) => imageContextReference(image).contextId),
+      ...(activeEditingQueuedAttachments ?? []).flatMap(({ attachment, contextIds }) =>
+        isQueuedImageAttachment(attachment) &&
+        attachmentChanges.queuedAttachmentIdsToRemove.includes(attachment.id)
+          ? (contextIds ?? [])
+          : [],
+      ),
+    ]);
+    for (const reference of previousImages) {
+      if (!removedImageContextIds.has(reference.contextId)) continue;
+      if (edit === "cut") retained.cutImages.set(reference.contextId, reference);
+      else if (!fromHistory) retained.cutImages.delete(reference.contextId);
+    }
+    for (const image of attachmentChanges.imagesToRemove) removeComposerImageFromDraft(image.id);
+    if (attachmentChanges.imagesToRestore.length > 0) {
+      addComposerDraftImages(
+        attachmentDraftTarget,
+        attachmentChanges.imagesToRestore.map(cloneComposerImageForRetry),
+        {
+          allowDuplicates: true,
+          onCapacityExceeded: () => {
+            toastManager.add({
+              type: "error",
+              title: gt("The attachment limit has been reached."),
+            });
+          },
+        },
+      );
+    }
     for (const annotationId of attachmentChanges.annotationIdsToRemove) {
       removeComposerDraftPreviewAnnotation(composerDraftTarget, annotationId);
     }
@@ -1979,6 +2070,20 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     updateTrigger(trigger);
   };
   const onPromptChangeStable = useStableCallback(onPromptChange);
+  const confirmRemoveImagesStable = useStableCallback(async (contextIds: readonly string[]) => {
+    const confirmation = requestConfirmDialog(
+      contextIds.length === 1
+        ? gt("Remove this image from the message?")
+        : gt("Remove these images from the message?"),
+      { variant: "destructive", initialFocus: "cancel" },
+    );
+    const confirmed = await (confirmation ?? false);
+    return (
+      confirmed &&
+      composerMountedRef.current &&
+      attachmentTargetKeyRef.current === attachmentTargetKey
+    );
+  });
 
   const applyPromptReplacement = (
     rangeStart: number,
@@ -2416,18 +2521,33 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     return hasSendableMessage;
   };
 
+  type SubmitOptions = {
+    readonly afterDictation?: boolean;
+    readonly sendAnsweredQuestions?: boolean;
+    readonly omitCutImageIds?: ReadonlySet<string>;
+  };
+  const [cutImageSubmission, setCutImageSubmission] = useState<{
+    readonly targetKey: string;
+    readonly prompt: string;
+    readonly dispatchMode: ComposerDispatchMode | undefined;
+    readonly intent: ComposerSubmissionIntent | undefined;
+    readonly options: SubmitOptions | undefined;
+  } | null>(null);
+  if (cutImageSubmission && cutImageSubmission.targetKey !== attachmentTargetKey) {
+    setCutImageSubmission(null);
+  }
   const submitComposerRef = useRef<
     (
       dispatchMode?: ComposerDispatchMode,
       submissionIntent?: ComposerSubmissionIntent,
-      options?: { readonly afterDictation?: boolean; readonly sendAnsweredQuestions?: boolean },
+      options?: SubmitOptions,
     ) => void
   >(() => {});
   const submitComposer = (
     event?: { preventDefault: () => void },
     dispatchMode?: ComposerDispatchMode,
     submissionIntent?: ComposerSubmissionIntent,
-    options?: { readonly afterDictation?: boolean; readonly sendAnsweredQuestions?: boolean },
+    options?: SubmitOptions,
   ) => {
     const questionSend = resolveQuestionSend({
       // An explicit answer can ship without dismissing other optional questions.
@@ -2440,6 +2560,22 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     if (options?.sendAnsweredQuestions && questionSend.kind === "hold") {
       event?.preventDefault();
       setHeldQuestionsKey(openQuestionsKey);
+      return false;
+    }
+    if (
+      !submissionBlocked &&
+      !composerSendHeld &&
+      readEnvironmentScope(environmentId, AuthOrchestrationOperateScope) &&
+      detachedCutImages().some(({ contextId }) => !options?.omitCutImageIds?.has(contextId))
+    ) {
+      event?.preventDefault();
+      setCutImageSubmission({
+        targetKey: attachmentTargetKey,
+        prompt: promptRef.current,
+        dispatchMode,
+        intent: submissionIntent,
+        options,
+      });
       return false;
     }
     if (voiceInputActive && !options?.afterDictation) {
@@ -2580,6 +2716,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     });
     setComposerSubmissionError(submission.validationMessage);
     if (!submission.didDispatch) return false;
+    retainedContextPayloads.cutImages.clear();
     setHeldQuestionsKey(null);
     // The answers and reactions leave the thread now; a send that fails puts them back.
     useInlineReplyStore.getState().beginSend(composerDraftTargetKey);
@@ -2590,6 +2727,51 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
     return true;
   };
   const submitComposerStable = useStableCallback(submitComposer);
+  const resolveCutImageSubmission = (reattach: boolean) => {
+    const decision = cutImageSubmission;
+    setCutImageSubmission(null);
+    if (
+      !decision ||
+      attachmentTargetKeyRef.current !== decision.targetKey ||
+      promptRef.current !== decision.prompt
+    )
+      return;
+    const references = detachedCutImages();
+    if (reattach) {
+      if (
+        countReservedAttachments() +
+          (activeEditingQueuedAttachments?.length ?? 0) +
+          references.length >
+        PROVIDER_SEND_TURN_MAX_ATTACHMENTS
+      ) {
+        toastManager.add({ type: "error", title: gt("The attachment limit has been reached.") });
+        return;
+      }
+      flushSync(() => {
+        const imageIds = new Set(references.map((reference) => reference.contextId));
+        const images = [...retainedContextPayloads.images].flatMap(([contextId, image]) =>
+          imageIds.has(contextId) ? [cloneComposerImageForRetry(image)] : [],
+        );
+        addComposerDraftImages(attachmentDraftTarget, images, { allowDuplicates: true });
+        for (const { attachment, contextIds } of activeRemovedEditingQueuedAttachments ?? []) {
+          if (contextIds?.some((contextId) => imageIds.has(contextId))) {
+            onRestoreEditingQueuedAttachment?.(attachment);
+          }
+        }
+        const prompt = promptRef.current;
+        const next = ensureInlineContextReferences(prompt, references);
+        applyPromptReplacementStable(prompt.length, prompt.length, next.slice(prompt.length), {
+          focusEditorAfterReplace: false,
+        });
+      });
+    }
+    submitComposerStable(undefined, decision.dispatchMode, decision.intent, {
+      ...decision.options,
+      ...(reattach
+        ? {}
+        : { omitCutImageIds: new Set(references.map(({ contextId }) => contextId)) }),
+    });
+  };
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- publishes the committed submission handler to the asynchronous dictation completion
   useLayoutEffect(() => {
     submitComposerRef.current = (mode, intent, options) =>
@@ -3675,7 +3857,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           .map((approval) => approval.requestId)
           .filter((requestId) => !heldRequestIds.has(requestId)),
         prompt: promptRef.current,
-        images: composerImagesRef.current,
+        images: getComposerDraft(attachmentDraftTarget)?.images ?? [],
         files: composerFilesRef.current,
         terminalContexts: composerTerminalContextsRef.current,
         previewAnnotations: composerPreviewAnnotations,
@@ -3721,6 +3903,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       addComposerAttachments,
       addComposerFoldersStable,
       foldPastedText,
+      attachmentDraftTarget,
       composerDraftTarget,
       composerModelOptions,
       isEditingQueuedMessage,
@@ -3733,8 +3916,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
       setComposerDraftReplyTo,
       insertComposerTextStable,
       insertComposerTextAtEndStable,
+      getComposerDraft,
       promptRef,
-      composerImagesRef,
       composerFilesRef,
       composerTerminalContextsRef,
       composerPreviewAnnotations,
@@ -4201,7 +4384,8 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
                     cursor={composerCursor}
                     contextRecords={composerContextRecords}
                     buildContextClipboardFragment={buildContextClipboardFragmentStable}
-                    importContextFragment={importContextFragmentStable}
+                    importContextFragment={importEditorContextFragmentStable}
+                    onConfirmRemoveImages={confirmRemoveImagesStable}
                     skills={selectedProviderSkills}
                     className={cn(showMobilePendingAnswerActions && "max-sm:pb-12")}
                     onChange={onPromptChangeStable}
@@ -4479,6 +4663,48 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           </div>
         </ComposerSurface.Main>
       </div>
+      <AlertDialog
+        open={cutImageSubmission?.targetKey === attachmentTargetKey}
+        onOpenChange={(open) => {
+          if (!open) setCutImageSubmission(null);
+        }}
+      >
+        <AlertDialogPopup>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {cutImageCount === 1
+                ? gt("Reattach the cut picture?")
+                : gt("Reattach the cut pictures?")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {cutImageCount === 1
+                ? gt(
+                    "You haven’t pasted it back. Slub can reattach it even if your clipboard has changed.",
+                  )
+                : gt(
+                    "You haven’t pasted them back. Slub can reattach them even if your clipboard has changed.",
+                  )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogClose render={<Button type="button" variant="outline" />}>
+              {gt("Cancel")}
+            </AlertDialogClose>
+            {hasActualSendableMessage && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => resolveCutImageSubmission(false)}
+              >
+                {cutImageCount === 1 ? gt("Send without it") : gt("Send without them")}
+              </Button>
+            )}
+            <Button type="button" onClick={() => resolveCutImageSubmission(true)}>
+              {gt("Reattach and send")}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogPopup>
+      </AlertDialog>
     </form>
   );
 });

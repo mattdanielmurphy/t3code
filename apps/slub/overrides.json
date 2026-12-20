@@ -3568,7 +3568,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
-      "blob": "0ae27d7f1ca940ed16530dcdc8c85cdae1e2e7e2",
+      "blob": "46cf8f7d0059574fa6150357464c108ddfa168f5",
       "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in; a footer too full for one row puts the model, level and mic on a row above Send",
       "edits": [
         {
@@ -3664,8 +3664,8 @@
           "after": "  // Recheck a revised reply so it cannot inherit confirmation for an earlier draft.\n  const openQuestionsKey = JSON.stringify([\n    composerDraftTargetKey,\n    openQuestions.map((question) => question.id),\n  ]);\n  const [questionHold, setQuestionHold] = useState<{ key: string; draft: string; since: number } | null>(null);\n  const holdOpenQuestions = () => {\n    const draft = promptRef.current;\n    const since = performance.now();\n    setQuestionHold((current) => current?.key === openQuestionsKey && current.draft === draft\n      ? current\n      : { key: openQuestionsKey, draft, since });\n  };\n"
         },
         {
-          "before": "      options?: { readonly afterDictation?: boolean; readonly sendAnsweredQuestions?: boolean },\n    ) => void\n  >(() => {});\n  const submitComposer = (\n    event?: { preventDefault: () => void },\n    dispatchMode?: ComposerDispatchMode,\n    submissionIntent?: ComposerSubmissionIntent,\n    options?: { readonly afterDictation?: boolean; readonly sendAnsweredQuestions?: boolean },\n",
-          "after": "      options?: { readonly afterDictation?: boolean; readonly sendAnsweredQuestions?: boolean; readonly confirmQuestionReply?: boolean },\n    ) => void\n  >(() => {});\n  const submitComposer = (\n    event?: { preventDefault: () => void },\n    dispatchMode?: ComposerDispatchMode,\n    submissionIntent?: ComposerSubmissionIntent,\n    options?: { readonly afterDictation?: boolean; readonly sendAnsweredQuestions?: boolean; readonly confirmQuestionReply?: boolean },\n"
+          "before": "    readonly sendAnsweredQuestions?: boolean;\n    readonly omitCutImageIds?: ReadonlySet<string>;",
+          "after": "    readonly sendAnsweredQuestions?: boolean;\n    readonly confirmQuestionReply?: boolean;\n    readonly omitCutImageIds?: ReadonlySet<string>;"
         },
         {
           "before": "    if (options?.sendAnsweredQuestions && questionSend.kind === \"hold\") {\n      event?.preventDefault();\n      setHeldQuestionsKey(openQuestionsKey);",
@@ -6251,7 +6251,7 @@
     },
     {
       "upstream": "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
-      "blob": "003227c6671013b442ef457d9efe1008acdc4f0c",
+      "blob": "9136e9e6fed995d51cf1e3d5b644a7918b34bb7e",
       "reason": "project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide",
       "edits": [
         {
@@ -6275,8 +6275,8 @@
           "after": "import { useNativeFileDrag } from \"../useNativeFileDrag\";\nimport { ProjectTagExtension } from \"../../../slub/ProjectTagExtension\";"
         },
         {
-          "before": "extensions: richText ? RICH_TEXT_EXTENSIONS : PLAIN_TEXT_EXTENSIONS,",
-          "after": "extensions: [...(richText ? RICH_TEXT_EXTENSIONS : PLAIN_TEXT_EXTENSIONS), ProjectTagExtension.configure({ environmentId: environmentId || null })],"
+          "before": "        ...imageRemovalExtensions,",
+          "after": "        ...imageRemovalExtensions,\n        ProjectTagExtension.configure({ environmentId: environmentId || null }),"
         },
         {
           "before": "min-h-[calc(2lh+--spacing(2))]",
@@ -6359,8 +6359,8 @@
           "after": "export interface ComposerPromptEditorProps {\n  callTranscript?: string | undefined;"
         },
         {
-          "before": "      extensions: [...(richText",
-          "after": "      extensions: [callTranscriptExtension, ...(richText"
+          "before": "      extensions: [\n        ...(richText",
+          "after": "      extensions: [\n        callTranscriptExtension,\n        ...(richText"
         },
         {
           "before": "  const resumeEditingFocusRef = useRef(false);",

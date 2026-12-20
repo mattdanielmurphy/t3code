@@ -41,7 +41,7 @@ const annotation = {
 } satisfies PreviewAnnotationPayload;
 
 function retention(): RetainedAttachmentContextPayloads {
-  return { files: new Map(), previewAnnotations: new Map(), restoredQueuedImageIds: new Set() };
+  return { files: new Map(), previewAnnotations: new Map(), images: new Map() };
 }
 
 describe("reconcileAttachmentContextReferences", () => {
@@ -93,7 +93,7 @@ describe("reconcileAttachmentContextReferences", () => {
     ]);
   });
 
-  it("drops a queued file with its chip, keeps a queued image, and lets undo and redo restore and remove either", () => {
+  it("detaches queued files and images with their chips and restores them with their references", () => {
     const file = {
       attachment: {
         type: "file" as const,
@@ -119,9 +119,13 @@ describe("reconcileAttachmentContextReferences", () => {
     const deleted = reconcileAttachmentContextReferences({
       ...base,
       referencedContextIds: new Set(),
+      previouslyReferencedContextIds: new Set(["image_local"]),
       queuedAttachments: [file, queuedImage],
     });
-    expect(deleted.queuedAttachmentIdsToRemove).toEqual([file.attachment.id]);
+    expect(deleted.queuedAttachmentIdsToRemove).toEqual([
+      file.attachment.id,
+      queuedImage.attachment.id,
+    ]);
 
     const undone = reconcileAttachmentContextReferences({
       ...base,
@@ -133,24 +137,62 @@ describe("reconcileAttachmentContextReferences", () => {
     const redone = reconcileAttachmentContextReferences({
       ...base,
       referencedContextIds: new Set(),
+      previouslyReferencedContextIds: new Set(["image_local"]),
       queuedAttachments: [file, queuedImage],
-      fromHistory: true,
     });
     expect(redone.queuedAttachmentIdsToRemove).toEqual([
       file.attachment.id,
       queuedImage.attachment.id,
     ]);
 
-    reconcileAttachmentContextReferences({
-      ...base,
-      referencedContextIds: new Set(["image_local"]),
-      removedQueuedAttachments: [queuedImage],
-    });
-    const backspaced = reconcileAttachmentContextReferences({
+    const unreferenced = reconcileAttachmentContextReferences({
       ...base,
       referencedContextIds: new Set(),
       queuedAttachments: [queuedImage],
     });
-    expect(backspaced.queuedAttachmentIdsToRemove).toEqual([]);
+    expect(unreferenced.queuedAttachmentIdsToRemove).toEqual([]);
+  });
+
+  it("detaches a draft image when its final chip disappears and restores it when the chip returns", () => {
+    const retained = retention();
+    const base = { files: [], previewAnnotations: [], retained };
+    const contextId = "image_annotation-1";
+    const detached = reconcileAttachmentContextReferences({
+      ...base,
+      previouslyReferencedContextIds: new Set([contextId]),
+      referencedContextIds: new Set(),
+      images: [image],
+    });
+    expect(detached.imagesToRemove).toEqual([image]);
+    const restored = reconcileAttachmentContextReferences({
+      ...base,
+      referencedContextIds: new Set([contextId]),
+      images: [],
+    });
+    expect(restored.imagesToRestore).toEqual([image]);
+  });
+
+  it("keeps images that still have a chip or are used by a preview annotation", () => {
+    const base = {
+      files: [],
+      previewAnnotations: [annotation],
+      retained: retention(),
+      images: [image],
+    };
+    const contextId = "image_annotation-1";
+    for (const referencedContextIds of [
+      new Set<string>(),
+      new Set([contextId]),
+      new Set([previewAnnotationContextId(annotation.id)]),
+    ]) {
+      const reconciled = reconcileAttachmentContextReferences({
+        ...base,
+        previouslyReferencedContextIds: referencedContextIds.size
+          ? new Set([contextId])
+          : new Set(),
+        referencedContextIds,
+      });
+      expect(reconciled.imagesToRemove).toEqual([]);
+    }
   });
 });

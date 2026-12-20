@@ -19,6 +19,10 @@ export function isPasteTransaction(tr: Transaction): boolean {
   return tr.getMeta("uiEvent") === "paste" || tr.getMeta(CLIPBOARD_EDIT_META) === "paste";
 }
 
+export function isCutTransaction(tr: Transaction): boolean {
+  return tr.getMeta(CLIPBOARD_EDIT_META) === "cut";
+}
+
 /** Start a replacement undo group, keeping the IME edits together and prior typing separate. */
 export function markAsCompositionReplace(tr: Transaction): Transaction {
   return closeHistory(tr).setMeta(COMPOSITION_REPLACE_META, true);

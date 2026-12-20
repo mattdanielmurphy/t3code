@@ -50,6 +50,13 @@ export function captureComposerAttachmentInsertion(editor: Editor) {
       if (lost || editor.isDestroyed || references.length === 0) return false;
       const nodeType = editor.schema.nodes["composer-context-reference"];
       if (!nodeType) return false;
+      let overlapsImage = false;
+      editor.state.doc.nodesBetween(from, to, (node) => {
+        if (node.type === nodeType && node.attrs.kind === "image") overlapsImage = true;
+        return !overlapsImage;
+      });
+      // Preparing a new attachment never replaces an existing picture behind the user’s back.
+      if (overlapsImage) from = to;
       const map = serializeEditorDoc(editor.state.doc);
       const edit = inlineContextReferenceReplacement(
         map.value,

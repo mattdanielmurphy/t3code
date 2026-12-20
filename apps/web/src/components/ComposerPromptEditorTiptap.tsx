@@ -28,7 +28,7 @@ import {
   type Transaction,
 } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
-import type { NodeType, ResolvedPos } from "@tiptap/pm/model";
+import type { Node as ProseMirrorNode, NodeType, ResolvedPos } from "@tiptap/pm/model";
 import type {
   AssistantCitation,
   ComposerContextClipboardFragment,
@@ -115,6 +115,7 @@ import {
   type ComposerChangeKind,
   groupUndoByChangeKind,
   markAsClipboardEdit,
+  isCutTransaction,
   markAsCompositionReplace,
 } from "~/composer-undo-grouping";
 import { collectInlineContextIds } from "~/lib/composerContextReferences";
@@ -186,6 +187,7 @@ export interface ComposerPromptEditorProps {
   importContextFragment?:
     | ((fragment: ComposerContextClipboardFragment) => ReadonlyMap<string, string>)
     | undefined;
+  onConfirmRemoveImages?: ((contextIds: readonly string[]) => Promise<boolean>) | undefined;
   skills: ReadonlyArray<ServerProviderSkill>;
   disabled: boolean;
   placeholder: string;
@@ -208,6 +210,7 @@ export interface ComposerPromptEditorProps {
     textChanged: boolean,
     /** True when the change came from undo or redo. */
     fromHistory?: boolean,
+    edit?: "cut",
   ) => void;
   onManualEdit?: ((text: string) => void) | undefined;
   onVisibleSelectionChange?: () => void;
@@ -809,6 +812,41 @@ function chipSelectionDecorations({ doc, selection }: EditorState): DecorationSe
 type TiptapEditor = NonNullable<ReturnType<typeof useEditor>>;
 
 const SILENT_SELECTION_META = "composerSilentSelection";
+const CONFIRMED_IMAGE_REMOVAL_META = "composerConfirmedImageRemoval";
+
+function inlineImageIds(doc: ProseMirrorNode): Set<string> {
+  const ids = new Set<string>();
+  doc.descendants((node) => {
+    if (node.type.name === "composer-context-reference" && node.attrs.kind === "image") {
+      ids.add(node.attrs.contextId);
+    }
+  });
+  return ids;
+}
+
+const ComposerImageRemovalExtension = Extension.create<{
+  defer: (view: EditorView, transaction: Transaction, apply: () => void) => boolean;
+}>({
+  name: "composer-image-removal",
+  priority: 1_000,
+  dispatchTransaction({ transaction, next }) {
+    const view = this.editor.view;
+    if (
+      transaction.docChanged &&
+      !transaction.getMeta(CONFIRMED_IMAGE_REMOVAL_META) &&
+      !transaction.getMeta("preventUpdate") &&
+      !isCutTransaction(transaction) &&
+      !isHistoryTransaction(transaction) &&
+      this.options.defer(view, transaction, () => {
+        view.dispatch(transaction.setMeta(CONFIRMED_IMAGE_REMOVAL_META, true));
+      })
+    ) {
+      view.updateState(view.state);
+      return;
+    }
+    next(transaction);
+  },
+});
 
 function replaceSkillChips(
   editor: TiptapEditor,
@@ -1039,7 +1077,41 @@ function ComposerPromptEditorTiptapInner(
     onCommandKeyDown,
     isPathQueryActive,
     importContextFragment,
+    confirmRemoveImages: props.onConfirmRemoveImages,
+    contextRecords,
+    draftKey: props.draftKey,
   }));
+  const imageRemovalPendingRef = useRef(false);
+  const deferImageRemoval = useStableCallback(
+    (view: EditorView, transaction: Transaction, apply: () => void) => {
+      const { confirmRemoveImages, contextRecords, draftKey } = readCallbacks();
+      if (!confirmRemoveImages || !transaction.docChanged) return false;
+      const before = inlineImageIds(transaction.before);
+      if (before.size === 0) return false;
+      const after = inlineImageIds(transaction.doc);
+      const removed = [...before].filter(
+        (contextId) => !after.has(contextId) && contextRecords.get(contextId)?.kind === "image",
+      );
+      if (removed.length === 0) return false;
+      if (imageRemovalPendingRef.current) return true;
+      imageRemovalPendingRef.current = true;
+      void confirmRemoveImages(removed).then((confirmed) => {
+        imageRemovalPendingRef.current = false;
+        if (
+          confirmed &&
+          !view.isDestroyed &&
+          view.state.doc === transaction.before &&
+          readCallbacks().draftKey === draftKey
+        ) {
+          apply();
+        }
+      });
+      return true;
+    },
+  );
+  const imageRemovalExtensions = props.onConfirmRemoveImages
+    ? [ComposerImageRemovalExtension.configure({ defer: deferImageRemoval })]
+    : [];
 
   const { environmentId } = use(ComposerContextActionsContext);
   const modelKeys = useAtomValue(modelMentionKeysAtom(environmentId ?? ""));
@@ -1151,6 +1223,7 @@ function ComposerPromptEditorTiptapInner(
       contextIds,
       previousSnapshot.value !== nextValue,
       isHistoryTransaction(transaction),
+      isCutTransaction(transaction) ? "cut" : undefined,
     );
   };
 
@@ -1185,16 +1258,36 @@ function ComposerPromptEditorTiptapInner(
     view: EditorView,
     clipboardData: DataTransfer,
     newLineAt?: number,
+    confirmedImageRemoval = false,
   ): boolean => {
     const pastedText = readPastedPlainText(clipboardData);
     if (!pastedText) return false;
     const onNewLine = newLineAt !== undefined;
+    if (!onNewLine && !confirmedImageRemoval && !view.state.selection.empty) {
+      const selection = view.state.selection;
+      // A paste can start attachment imports. Confirm the replacement before reading its records.
+      let deferredClipboard: DataTransfer;
+      if (
+        deferImageRemoval(view, view.state.tr.deleteSelection(), () => {
+          if (view.state.selection.eq(selection))
+            insertClipboardText(view, deferredClipboard, undefined, true);
+        })
+      ) {
+        deferredClipboard = new DataTransfer();
+        for (const format of ["text/plain", "text/html", COMPOSER_CONTEXT_CLIPBOARD_MIME]) {
+          deferredClipboard.setData(format, clipboardData.getData(format));
+        }
+        return true;
+      }
+    }
     // Paste verbatim inside fences; markdown parsing would split blocks and create unsupported chips.
     if (!onNewLine && isInCodeBlock(view)) {
       const { from, to } = view.state.selection;
       view.dispatch(
         markAsClipboardEdit(
-          view.state.tr.insertText(pastedText, from, to),
+          view.state.tr
+            .insertText(pastedText, from, to)
+            .setMeta(CONFIRMED_IMAGE_REMOVAL_META, confirmedImageRemoval),
           "paste",
         ).scrollIntoView(),
       );
@@ -1211,7 +1304,9 @@ function ComposerPromptEditorTiptapInner(
     ) {
       view.dispatch(
         markAsClipboardEdit(
-          view.state.tr.insertText(pastedText, pasteFrom, pasteTo),
+          view.state.tr
+            .insertText(pastedText, pasteFrom, pasteTo)
+            .setMeta(CONFIRMED_IMAGE_REMOVAL_META, confirmedImageRemoval),
           "paste",
         ).scrollIntoView(),
       );
@@ -1258,6 +1353,7 @@ function ComposerPromptEditorTiptapInner(
             .chain()
             .command(({ tr }) => {
               markAsClipboardEdit(tr, "paste");
+              if (confirmedImageRemoval) tr.setMeta(CONFIRMED_IMAGE_REMOVAL_META, true);
               if (onNewLine) {
                 tr.insert(newLineAt, tr.doc.type.schema.nodes.paragraph!.create());
                 tr.setSelection(TextSelection.create(tr.doc, newLineAt + 1));
@@ -1290,7 +1386,10 @@ function ComposerPromptEditorTiptapInner(
 
   const editor = useEditor(
     {
-      extensions: richText ? RICH_TEXT_EXTENSIONS : PLAIN_TEXT_EXTENSIONS,
+      extensions: [
+        ...(richText ? RICH_TEXT_EXTENSIONS : PLAIN_TEXT_EXTENSIONS),
+        ...imageRemovalExtensions,
+      ],
       content: buildDocJson(value, (name) => composerSkillMeta(skills, name), {
         styling: richText,
         literalText,
