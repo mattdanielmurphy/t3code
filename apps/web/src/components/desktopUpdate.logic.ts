@@ -203,13 +203,13 @@ export function getDesktopUpdateInstallConfirmationMessage(
   return version
     ? resolve(
         msg(
-          "Install update {version} and restart T3 Code?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
+          "Install update {version} and restart T3 Code?\n\nAny running tasks will be interrupted. Resuming may use more quota or cost extra if agents read the same files again.",
           { version },
         ),
       )
     : resolve(
         msg(
-          "Install update and restart T3 Code?\n\nAny running tasks will be interrupted. Make sure you're ready before continuing.",
+          "Install update and restart T3 Code?\n\nAny running tasks will be interrupted. Resuming may use more quota or cost extra if agents read the same files again.",
         ),
       );
 }

@@ -54,8 +54,17 @@ it("cancels safely by default and interrupts only the confirmed run", async () =
   const interrupts = () =>
     dispatchedCommands().filter((command) => command.type === "run.interrupt");
 
-  await userEvent.click(stop);
+  await expect.element(stop).toBeVisible();
+  await userEvent.keyboard("{Escape}{Escape}");
+  await new Promise((resolve) => setTimeout(resolve, 550));
+  expect(prompt.query()).toBeNull();
+  await userEvent.keyboard("{Escape>}");
   await expect.element(prompt).toBeVisible();
+  document.activeElement?.dispatchEvent(
+    new KeyboardEvent("keydown", { key: "Escape", repeat: true, bubbles: true, cancelable: true }),
+  );
+  await userEvent.keyboard("{/Escape}");
+  await expect.element(page.getByText(/Resuming may use more of your quota/)).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Cancel", exact: true })).toHaveFocus();
   expect(interrupts()).toHaveLength(0);
 

@@ -2933,7 +2933,7 @@
     },
     {
       "upstream": "apps/desktop/src/window/DesktopApplicationMenu.ts",
-      "blob": "6c9cb3fe02bf08624cab33c4ef0dbbb984705bf4",
+      "blob": "96fbb4592a06a6304b860edff1dbabec13c9c246",
       "reason": "Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar",
       "edits": [
         {
@@ -3543,7 +3543,7 @@
         },
         {
           "before": "      !activeThread ||\n      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)\n    )\n      return;\n    const request: BackgroundWorkStopRequest = {",
-          "after": "      !activeThread ||\n      readBackgroundStopTarget() === null ||\n      isConfirmDialogActive() ||\n      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)\n    )\n      return;\n    const confirmed = await requestConfirmDialog(m(msg(\"Stop background work?\")), {\n      variant: \"destructive\",\n    });\n    if (\n      !confirmed ||\n      readBackgroundStopTarget() !== backgroundStopTarget ||\n      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)\n    ) return;\n\n    const request: BackgroundWorkStopRequest = {"
+          "after": "      !activeThread ||\n      readBackgroundStopTarget() === null ||\n      isConfirmDialogActive() ||\n      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)\n    )\n      return;\n    const confirmed = await requestConfirmDialog(m(msg(\"Stop background work?\\n\\nResuming may use more of your quota or cost extra. For example, the agent may need to read the same files again.\")), {\n      variant: \"destructive\",\n    });\n    if (\n      !confirmed ||\n      readBackgroundStopTarget() !== backgroundStopTarget ||\n      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)\n    ) return;\n\n    const request: BackgroundWorkStopRequest = {"
         }
       ]
     },
@@ -4193,6 +4193,10 @@
       "blob": "048aa54ae620aa3028e501b4d2b5c015a3dfa4fd",
       "reason": "Share the running-thread count with the Slub restart offer and update pill.",
       "edits": [
+        {
+          "before": "          </p>\n        ) : null}\n        <AlertDialogClose ref={cancelRef}",
+          "after": "          {\" \"}{gt(\"Resuming may use more of your quota or cost extra. For example, the agent may need to read the same files again.\")}\n          </p>\n        ) : null}\n        <AlertDialogClose ref={cancelRef}"
+        },
         {
           "before": "  status === \"preparing\" || status === \"starting\" || status === \"running\";",
           "after": "  status === \"queued\" || status === \"preparing\" || status === \"starting\" || status === \"running\" || status === \"waiting\";"
@@ -5249,7 +5253,7 @@
         },
         {
           "before": "  const startLocalThread = useAtomCommand(threadEnvironment.startTurn, \"work locally\");",
-          "after": "  const stopConfirmationOpen = useRef(false);\n  const confirmStop = useStableCallback(\n    (environment: EnvironmentId, thread: ThreadId, run: typeof composer.interruptibleRunId, setup: boolean) => {\n      if (\n        !selectedThread ||\n        selectedThread.environmentId !== environment ||\n        selectedThread.id !== thread ||\n        !readEnvironmentScope(environment, AuthOrchestrationOperateScope)\n      ) return;\n      if (setup) {\n        if (awaitingBootstrapTurn) handleCancelWorktreeSetup();\n      } else if (run !== null && composer.interruptibleRunId === run) {\n        void interruptThreadTurn({\n          environmentId: environment,\n          input: { threadId: thread, runId: run },\n        });\n      }\n    },\n  );\n  const handleStopThread = () => {\n    if (!selectedThread || stopConfirmationOpen.current) return;\n    const { environmentId, id } = selectedThread;\n    const runId = composer.interruptibleRunId;\n    if (\n      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope) ||\n      (!awaitingBootstrapTurn && runId === null)\n    ) return;\n\n    stopConfirmationOpen.current = true;\n    Dialog.confirm({\n      title: awaitingBootstrapTurn ? gt(\"Cancel worktree setup?\") : gt(\"Stop the agent?\"),\n      confirmText: awaitingBootstrapTurn\n        ? gt(\"Cancel setup\")\n        : gt(\"Stop\", { $context: \"verb, confirm button\" }),\n      destructive: true,\n      cancelText: awaitingBootstrapTurn ? gt(\"Keep setting up\") : undefined,\n      onCancel: () => {\n        stopConfirmationOpen.current = false;\n      },\n      onConfirm: () => {\n        stopConfirmationOpen.current = false;\n        confirmStop(environmentId, id, runId, awaitingBootstrapTurn);\n      },\n    });\n  };\n  const startLocalThread = useAtomCommand(threadEnvironment.startTurn, \"work locally\");"
+          "after": "  const stopConfirmationOpen = useRef(false);\n  const confirmStop = useStableCallback(\n    (environment: EnvironmentId, thread: ThreadId, run: typeof composer.interruptibleRunId, setup: boolean) => {\n      if (\n        !selectedThread ||\n        selectedThread.environmentId !== environment ||\n        selectedThread.id !== thread ||\n        !readEnvironmentScope(environment, AuthOrchestrationOperateScope)\n      ) return;\n      if (setup) {\n        if (awaitingBootstrapTurn) handleCancelWorktreeSetup();\n      } else if (run !== null && composer.interruptibleRunId === run) {\n        void interruptThreadTurn({\n          environmentId: environment,\n          input: { threadId: thread, runId: run },\n        });\n      }\n    },\n  );\n  const handleStopThread = () => {\n    if (!selectedThread || stopConfirmationOpen.current) return;\n    const { environmentId, id } = selectedThread;\n    const runId = composer.interruptibleRunId;\n    if (\n      !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope) ||\n      (!awaitingBootstrapTurn && runId === null)\n    ) return;\n\n    stopConfirmationOpen.current = true;\n    Dialog.confirm({\n      title: awaitingBootstrapTurn ? gt(\"Cancel worktree setup?\") : gt(\"Stop the agent?\"),\n      message: awaitingBootstrapTurn ? undefined : gt(\"Resuming may use more of your quota or cost extra. For example, the agent may need to read the same files again.\"),\n      confirmText: awaitingBootstrapTurn\n        ? gt(\"Cancel setup\")\n        : gt(\"Stop\", { $context: \"verb, confirm button\" }),\n      destructive: true,\n      cancelText: awaitingBootstrapTurn ? gt(\"Keep setting up\") : undefined,\n      onCancel: () => {\n        stopConfirmationOpen.current = false;\n      },\n      onConfirm: () => {\n        stopConfirmationOpen.current = false;\n        confirmStop(environmentId, id, runId, awaitingBootstrapTurn);\n      },\n    });\n  };\n  const startLocalThread = useAtomCommand(threadEnvironment.startTurn, \"work locally\");"
         },
         {
           "before": "onStopThread={awaitingBootstrapTurn ? handleCancelWorktreeSetup : handleStopThread}",
@@ -5997,6 +6001,10 @@
       "reason": "Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft",
       "edits": [
         {
+          "before": "  useChatShortcuts({",
+          "after": "  useChatShortcuts({\n    stopRunId: canInterruptRunningThread ? interruptibleRunId : null,"
+        },
+        {
           "before": "import { ChatHeader } from \"./chat/ChatHeader\";",
           "after": "import { ChatHeader } from \"./chat/ChatHeader\";\nimport { ThreadVoiceButton } from \"../../../slub/ThreadVoiceButton\";"
         },
@@ -6070,7 +6078,7 @@
         },
         {
           "before": "    const result = await interruptThreadTurn({\n      environmentId,\n      input: { threadId: activeThread.id },\n    });",
-          "after": "    if (!canInterruptRunningThread || interruptibleRunId === null || isConfirmDialogActive()) return;\n    const confirmed = await requestConfirmDialog(gt(\"Stop the agent?\"), { variant: \"destructive\" });\n    if (\n      !confirmed ||\n      currentRouteThreadKeyRef.current !== routeThreadKey ||\n      readInterruptibleRunId() !== interruptibleRunId ||\n      !readEnvironmentScope(activeThread.environmentId, AuthOrchestrationOperateScope)\n    ) return;\n\n    onConfirmed?.();\n    const result = await interruptThreadTurn({\n      environmentId,\n      input: { threadId: activeThread.id, runId: interruptibleRunId },\n    });"
+          "after": "    if (!canInterruptRunningThread || interruptibleRunId === null || isConfirmDialogActive()) return;\n    const confirmed = await requestConfirmDialog(gt(\"Stop the agent?\\n\\nResuming may use more of your quota or cost extra. For example, the agent may need to read the same files again.\"), { variant: \"destructive\" });\n    if (\n      !confirmed ||\n      currentRouteThreadKeyRef.current !== routeThreadKey ||\n      readInterruptibleRunId() !== interruptibleRunId ||\n      !readEnvironmentScope(activeThread.environmentId, AuthOrchestrationOperateScope)\n    ) return;\n\n    onConfirmed?.();\n    const result = await interruptThreadTurn({\n      environmentId,\n      input: { threadId: activeThread.id, runId: interruptibleRunId },\n    });"
         },
         {
           "before": "import { ThreadVoiceButton } from \"../../../slub/ThreadVoiceButton\";\n",
@@ -7643,7 +7651,7 @@
         },
         {
           "before": "  const [goalCommandPending, setGoalCommandPending] = useState(false);",
-          "after": "  const backgroundStopConfirmationOpen = useRef(false);\n  const backgroundStopTarget = JSON.stringify([\n    selectedThreadKey,\n    props.selectedThread.runtime?.activeRunId ?? null,\n    props.selectedThread.pendingBackgroundTasks.map((task) => task.taskId).sort(),\n  ]);\n  const confirmBackgroundStop = useStableCallback((target: string) => {\n    if (target === backgroundStopTarget && props.selectedThread.pendingBackgroundTasks.length > 0) {\n      void runStatusAction(\"stop\");\n    }\n  });\n  const requestBackgroundStop = () => {\n    if (backgroundStopConfirmationOpen.current) return;\n    backgroundStopConfirmationOpen.current = true;\n    Dialog.confirm({\n      title: gt(\"Stop background work?\"),\n      confirmText: gt(\"Stop\", { $context: \"verb, confirm button\" }),\n      destructive: true,\n      onCancel: () => {\n        backgroundStopConfirmationOpen.current = false;\n      },\n      onConfirm: () => {\n        backgroundStopConfirmationOpen.current = false;\n        confirmBackgroundStop(backgroundStopTarget);\n      },\n    });\n  };\n  const [goalCommandPending, setGoalCommandPending] = useState(false);"
+          "after": "  const backgroundStopConfirmationOpen = useRef(false);\n  const backgroundStopTarget = JSON.stringify([\n    selectedThreadKey,\n    props.selectedThread.runtime?.activeRunId ?? null,\n    props.selectedThread.pendingBackgroundTasks.map((task) => task.taskId).sort(),\n  ]);\n  const confirmBackgroundStop = useStableCallback((target: string) => {\n    if (target === backgroundStopTarget && props.selectedThread.pendingBackgroundTasks.length > 0) {\n      void runStatusAction(\"stop\");\n    }\n  });\n  const requestBackgroundStop = () => {\n    if (backgroundStopConfirmationOpen.current) return;\n    backgroundStopConfirmationOpen.current = true;\n    Dialog.confirm({\n      title: gt(\"Stop background work?\"),\n      message: gt(\"Resuming may use more of your quota or cost extra. For example, the agent may need to read the same files again.\"),\n      confirmText: gt(\"Stop\", { $context: \"verb, confirm button\" }),\n      destructive: true,\n      onCancel: () => {\n        backgroundStopConfirmationOpen.current = false;\n      },\n      onConfirm: () => {\n        backgroundStopConfirmationOpen.current = false;\n        confirmBackgroundStop(backgroundStopTarget);\n      },\n    });\n  };\n  const [goalCommandPending, setGoalCommandPending] = useState(false);"
         },
         {
           "before": "onPress: () => void runStatusAction(\"stop\"),",
@@ -8713,12 +8721,16 @@
       "reason": "Require explicit confirmation before stopping a thread",
       "edits": [
         {
+          "before": "    if (stoppingId !== null) return;\n    setStoppingId(subagentId);",
+          "after": "    if (stoppingId !== null || isConfirmDialogActive()) return;\n    const confirmed = await requestConfirmDialog(gt(\"Stop the workflow?\\n\\nThis stops its running agents. Resuming may use more of your quota or cost extra. For example, the agent may need to read the same files again.\"), { variant: \"destructive\" });\n    if (!confirmed) return;\n    setStoppingId(subagentId);"
+        },
+        {
           "before": "import { ThreadDetailsControl } from \"./ThreadDetailsControl\";",
           "after": "import { ThreadDetailsControl } from \"./ThreadDetailsControl\";\nimport { isConfirmDialogActive, requestConfirmDialog } from \"../../confirmDialog\";"
         },
         {
           "before": "    if (stoppingId !== null) return;\n    setStoppingId(childThreadId);",
-          "after": "    if (stoppingId !== null || isConfirmDialogActive()) return;\n    const confirmed = await requestConfirmDialog(gt(\"Stop the agent?\"), { variant: \"destructive\" });\n    if (!confirmed) return;\n    setStoppingId(childThreadId);"
+          "after": "    if (stoppingId !== null || isConfirmDialogActive()) return;\n    const confirmed = await requestConfirmDialog(gt(\"Stop the agent?\\n\\nResuming may use more of your quota or cost extra. For example, the agent may need to read the same files again.\"), { variant: \"destructive\" });\n    if (!confirmed) return;\n    setStoppingId(childThreadId);"
         }
       ]
     },

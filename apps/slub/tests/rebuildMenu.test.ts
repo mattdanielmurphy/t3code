@@ -80,3 +80,19 @@ it.effect("reports a spawn failure instead of an unhandled child error", () =>
     );
   }),
 );
+
+it.effect("keeps agents running when the release restart warning is dismissed", () =>
+  Effect.gen(function* () {
+    vi.mocked(NodeFS.existsSync).mockReturnValueOnce(false);
+    const dialogs = dialog();
+    yield* updateNowFromMenu(dialogs);
+    expect(dialogs.showMessageBox).toHaveBeenCalledWith(
+      expect.objectContaining({
+        defaultId: 0,
+        cancelId: 0,
+        detail: expect.stringContaining("quota"),
+      }),
+    );
+    expect(NodeChildProcess.spawn).not.toHaveBeenCalled();
+  }),
+);

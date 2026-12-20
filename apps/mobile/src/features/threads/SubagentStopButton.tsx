@@ -66,8 +66,14 @@ export function SubagentStopButton(props: {
           Dialog.confirm({
             title: workflow ? gt("Stop workflow?") : gt("Stop agent?"),
             message: workflow
-              ? gt("Every running agent in {label} stops.", { label })
-              : gt("Stop {label}?", { label }),
+              ? gt(
+                  "Every running agent in {label} stops. Resuming may use more of your quota or cost extra. For example, the agent may need to read the same files again.",
+                  { label },
+                )
+              : gt(
+                  "Stop {label}? Resuming may use more of your quota or cost extra. For example, the agent may need to read the same files again.",
+                  { label },
+                ),
             confirmText: gt("Stop", { $context: "verb, confirm button" }),
             destructive: true,
             onConfirm: () => void stop(),

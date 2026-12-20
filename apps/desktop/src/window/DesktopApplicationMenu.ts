@@ -129,7 +129,11 @@ const checkForUpdatesFromMenu = Effect.gen(function* () {
         version === null
           ? m(msg("A new version of T3 Code is ready to install."))
           : m(msg("T3 Code {version} is ready to install."), { version }),
-      detail: m(msg("T3 Code will restart to install it. Any running tasks will be interrupted.")),
+      detail: m(
+        msg(
+          "T3 Code will restart to install it. Any running tasks will be interrupted. Resuming may use more quota or cost extra if agents read the same files again.",
+        ),
+      ),
       buttons: [m(msg("Restart", { $context: "button, restarts the app" })), m(msg("Later"))],
       defaultId: 0,
       cancelId: 1,

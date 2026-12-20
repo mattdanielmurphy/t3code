@@ -66,7 +66,17 @@ export const updateNowFromMenu = Effect.fn("slub.updateNowFromMenu")(function* (
   const home = dataDir();
   const script = updateScript(home);
   if (!NodeFS.existsSync(script) && NodeFS.existsSync(releaseUpdater)) {
-    // No checkout here: install the newest published release (quits, replaces, reopens).
+    // A release install closes the app immediately. Owner builds wait for idle.
+    const choice = yield* dialog.showMessageBox({
+      type: "warning",
+      message: "Restart Slub Code to install the update?",
+      detail:
+        "This interrupts any agents running on this Mac. Resuming may use more quota or cost extra if agents read the same files again.",
+      buttons: ["Keep Running", "Restart"],
+      defaultId: 0,
+      cancelId: 0,
+    });
+    if (choice.response !== 1) return;
     yield* Effect.tryPromise({
       try: () => launchDetached("/bin/zsh", [releaseUpdater]),
       catch: (cause) => ({ _tag: "UpdateLaunchError" as const, cause }),

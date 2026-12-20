@@ -31,6 +31,7 @@ const SIDE_CHAT_PANE_COMMANDS: ReadonlySet<KeybindingCommand> = new Set([
 
 interface ChatShortcutsInput {
   readonly enabled: boolean;
+  readonly stopRunId?: string | null;
   /**
    * A side chat inside another chat leaves the window to the outer chat. It listens on its
    * side chat pane, around `composerElement`: find and Escape closing it anywhere in the pane,
@@ -97,6 +98,8 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
       context: shortcutContext,
     });
     if (!command || (inSideChatPane && !SIDE_CHAT_PANE_COMMANDS.has(command))) return;
+    // Escape is handled by the hold listener below, even with a custom Stop binding.
+    if (command === "thread.stop" && event.key === "Escape" && input.stopRunId) return;
     const run =
       input.commands[command] ??
       composerShortcutCommands(input.composerRef, input.branchToolbarRef)[command] ??
@@ -144,6 +147,71 @@ export function useChatShortcuts(input: ChatShortcutsInput) {
     event.preventDefault();
     event.stopPropagation();
   });
+  const requestStop = useEffectEvent((event: KeyboardEvent) => {
+    input.commands["thread.stop"]?.({ event, terminalFocusOwner: null });
+  });
+  const canHoldEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (
+      event.defaultPrevented ||
+      event.isComposing ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey ||
+      input.threadFindActive ||
+      isCommandPaletteOpen() ||
+      isInSideChatPane(event.target) ||
+      (event.target instanceof Element &&
+        event.target.closest("[data-keybinding-capture], [role=dialog], [role=alertdialog]"))
+    )
+      return false;
+    const context = input.getShortcutContext(event.target);
+    return !context.terminalFocus && !context.modelPickerOpen && !context.previewFocus;
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- scope a physical key hold to one running turn
+  useEffect(() => {
+    if (embedded || !input.enabled || !input.stopRunId) return;
+    let timer: number | undefined;
+    const cancel = () => {
+      window.clearTimeout(timer);
+      timer = undefined;
+    };
+    let promptOpened = false;
+    const release = () => {
+      promptOpened = false;
+      cancel();
+    };
+    const suppressRepeat = (event: KeyboardEvent) => {
+      if (promptOpened && event.key === "Escape" && event.repeat) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    };
+    const start = (event: KeyboardEvent) => {
+      if (event.repeat) return;
+      cancel();
+      if (event.key !== "Escape" || !canHoldEscape(event)) return;
+      timer = window.setTimeout(() => {
+        if (!canHoldEscape(event)) return;
+        promptOpened = true;
+        requestStop(event);
+      }, 500);
+    };
+    // Let overlays and editors consume Escape before considering it for Stop.
+    window.addEventListener("keydown", start);
+    window.addEventListener("keydown", suppressRepeat, true);
+    window.addEventListener("keyup", release, true);
+    window.addEventListener("blur", release);
+    window.addEventListener("focusin", cancel, true);
+    return () => {
+      cancel();
+      window.removeEventListener("keydown", start);
+      window.removeEventListener("keydown", suppressRepeat, true);
+      window.removeEventListener("keyup", release, true);
+      window.removeEventListener("blur", release);
+      window.removeEventListener("focusin", cancel, true);
+    };
+  }, [embedded, input.enabled, input.stopRunId]);
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- attaches keydown listeners for chat shortcuts and find dismissal: on the window, or on an embedded chat's side chat pane
   useEffect(() => {
     const target: Pick<HTMLElement, "addEventListener" | "removeEventListener"> | null = embedded

@@ -22,6 +22,17 @@ function remember(file: string, value: string) {
 }
 
 function quitCompletely() {
+  const choice = Electron.dialog.showMessageBoxSync({
+    type: "warning",
+    message: "Quit Slub Code completely?",
+    detail:
+      "This interrupts any agents running on this Mac. Resuming may use more quota or cost extra if agents read the same files again.",
+    buttons: ["Keep Running", "Quit Completely"],
+    defaultId: 0,
+    cancelId: 0,
+  });
+  if (choice !== 1) return;
+
   // Only an explicit full quit disarms recovery. SIGTERM, system shutdown and updates
   // still use Electron's existing backend drain without changing the user's preference.
   remember(stopFile, String(process.pid));

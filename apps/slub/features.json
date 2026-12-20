@@ -926,7 +926,7 @@
     {
       "id": "confirm-thread-stop",
       "name": "Confirm before stopping a thread",
-      "summary": "Stop asks for confirmation on mobile, desktop and web. A second tap on Send cannot interrupt the newly started turn. Confirmation is scoped to the selected run.",
+      "summary": "Hold Escape for half a second to request a stop. Stop confirmations explain the potential cost of resuming on mobile, desktop and web. A second tap on Send cannot interrupt the newly started turn. Confirmation is scoped to the selected run.",
       "area": "Thread composer, keyboard shortcut, background work and child agent controls",
       "files": [],
       "upstream": [
