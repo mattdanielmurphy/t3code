@@ -23,12 +23,24 @@ export type VoiceRecording = {
   transcript: string;
   lastError: string | null;
   segments: RecordingSegment[];
+  /** Only recordings created with a local archive enabled participate. */
+  archivePending?: boolean;
 };
+
+type RecordingArchive = (
+  record: VoiceRecording,
+  readChunk: (index: number) => Promise<BlobPart | undefined>,
+) => Promise<void>;
 
 export interface RecordingStorage {
   list(): Promise<VoiceRecording[]>;
   put(record: VoiceRecording): Promise<void>;
   append(id: string, index: number, pcm: Float32Array<ArrayBuffer>): Promise<void>;
+  appendWithRecord?(
+    record: VoiceRecording,
+    index: number,
+    pcm: Float32Array<ArrayBuffer>,
+  ): Promise<void>;
   readChunk(id: string, index: number): Promise<BlobPart | undefined>;
   delete(record: VoiceRecording): Promise<void>;
   /** Marks a recording live in this tab until the returned release runs or the tab dies. */
@@ -98,8 +110,20 @@ function browserStorage(): RecordingStorage {
       return request((await db()).transaction("recordings").objectStore("recordings").getAll());
     },
     async put(record) {
-      const transaction = (await db()).transaction("recordings", "readwrite");
+      const transaction = (await db()).transaction("recordings", "readwrite", {
+        durability: "strict",
+      });
       const done = transactionDone(transaction);
+      transaction.objectStore("recordings").put(record);
+      await done;
+    },
+    async appendWithRecord(record, index, pcm) {
+      // A crash must never leave committed audio beyond the last discoverable chunk.
+      const transaction = (await db()).transaction(["recordings", "chunks"], "readwrite", {
+        durability: "strict",
+      });
+      const done = transactionDone(transaction);
+      transaction.objectStore("chunks").put(pcm.slice().buffer, `${record.id}-${index}.pcm`);
       transaction.objectStore("recordings").put(record);
       await done;
     },
@@ -117,7 +141,7 @@ function browserStorage(): RecordingStorage {
       } catch {}
       const transaction = (await db()).transaction("chunks", "readwrite");
       const done = transactionDone(transaction);
-      transaction.objectStore("chunks").put(pcm.buffer, name);
+      transaction.objectStore("chunks").put(pcm.slice().buffer, name);
       await done;
     },
     async readChunk(id, index) {
@@ -177,6 +201,8 @@ export class VoiceRecordingStore {
   private listeners = new Set<() => void>();
   private snapshot: readonly VoiceRecording[] = [];
   private pending: Promise<void> = Promise.resolve();
+  private archiving: Promise<void> = Promise.resolve();
+  private archive?: RecordingArchive;
   private initialized: Promise<VoiceRecording[]> | undefined;
   private active = new Set<string>();
   private holds = new Map<string, () => void>();
@@ -185,6 +211,49 @@ export class VoiceRecordingStore {
   storageFailed = false;
 
   constructor(private storage: RecordingStorage = browserStorage()) {}
+
+  registerArchive(archive: RecordingArchive) {
+    this.archive = archive;
+    for (const record of this.records.values()) this.scheduleArchive(record);
+  }
+
+  private scheduleArchive(record: VoiceRecording) {
+    const { id } = record;
+    const archive = this.archive;
+    if (
+      !archive ||
+      !record.archivePending ||
+      !record.samples ||
+      this.isActive(id) ||
+      record.status === "recording" ||
+      record.status === "transcribing"
+    )
+      return;
+    // Never queue a large export ahead of microphone writes. A later edit supersedes this snapshot.
+    this.archiving = this.archiving
+      .then(async () => {
+        await this.flush();
+        if (this.get(id) !== record || this.isActive(id)) return;
+        await archive(
+          record,
+          async (index) => this.audio.get(id)?.[index] ?? this.storage.readChunk(id, index),
+        );
+        if (this.get(id) !== record) return;
+        const saved = { ...record, archivePending: false };
+        this.records.set(id, saved);
+        this.enqueue(() => this.storage.put(saved));
+        this.publish();
+        this.prune();
+      })
+      .catch(() => {
+        // Keep the persisted pending flag and retry on the next launch.
+      });
+  }
+
+  async flushArchive() {
+    await this.archiving;
+    await this.flush();
+  }
 
   private enqueue(operation: () => Promise<void>): void {
     this.pending = this.pending.then(operation).catch(() => {
@@ -221,6 +290,7 @@ export class VoiceRecordingStore {
             this.enqueue(() => this.storage.put(saved));
           }
           this.records.set(saved.id, saved);
+          this.scheduleArchive(saved);
         }
       } catch {
         this.storageFailed = true;
@@ -248,6 +318,7 @@ export class VoiceRecordingStore {
       transcript: "",
       lastError: null,
       segments: [],
+      ...(this.archive ? { archivePending: true } : {}),
     };
     this.acquire(record.id);
     this.records.set(record.id, record);
@@ -262,7 +333,7 @@ export class VoiceRecordingStore {
   }
 
   isActive(id: string): boolean {
-    return this.active.has(id);
+    return this.active.has(id) || this.elsewhere.has(id);
   }
   acquire(id: string): void {
     this.active.add(id);
@@ -287,6 +358,14 @@ export class VoiceRecordingStore {
     };
     this.records.set(id, next);
     this.enqueue(async () => {
+      if (this.storage.appendWithRecord) {
+        try {
+          await this.storage.appendWithRecord(next, index, pcm);
+          return;
+        } catch {
+          // A browser may still have room for an origin-private file.
+        }
+      }
       try {
         await this.storage.append(id, index, pcm);
       } finally {
@@ -303,8 +382,10 @@ export class VoiceRecordingStore {
     const record = this.get(id);
     if (!record) return;
     const next = structuredClone({ ...record, ...patch });
+    if (record.archivePending !== undefined) next.archivePending = true;
     this.records.set(id, next);
     this.enqueue(() => this.storage.put(next));
+    this.scheduleArchive(next);
     // Saved audio is enough once every chunk is on disk; keep memory if any write failed.
     if (patch.status === "done")
       this.enqueue(async () => {
@@ -317,6 +398,8 @@ export class VoiceRecordingStore {
     this.active.delete(id);
     this.holds.get(id)?.();
     this.holds.delete(id);
+    const record = this.get(id);
+    if (record) this.scheduleArchive(record);
     this.publish();
     this.prune();
   }
@@ -347,7 +430,7 @@ export class VoiceRecordingStore {
   }
 
   delete(id: string): void {
-    if (this.active.has(id)) return;
+    if (this.isActive(id)) return;
     const record = this.get(id);
     if (!record) return;
     this.enqueue(() => this.storage.delete(record));
@@ -359,7 +442,7 @@ export class VoiceRecordingStore {
   prune(now = Date.now()): void {
     let bytes = this.snapshot.reduce((sum, record) => sum + record.samples * 4, 0);
     for (const record of [...this.snapshot].reverse()) {
-      if (this.active.has(record.id) || this.elsewhere.has(record.id)) continue;
+      if (this.isActive(record.id) || record.archivePending) continue;
       if (now - record.createdAt <= RETENTION_MS) {
         // Only transcribed audio makes room; failed and interrupted audio waits for expiry or delete.
         if (record.status !== "done" || bytes <= MAX_BYTES) continue;
@@ -377,6 +460,10 @@ export class VoiceRecordingStore {
 }
 
 export const voiceRecordings = new VoiceRecordingStore();
+
+export function registerVoiceRecordingArchive(archive: RecordingArchive) {
+  voiceRecordings.registerArchive(archive);
+}
 
 export function recordingWav(pcm: ArrayBuffer): Blob {
   const samples = new Float32Array(pcm);
