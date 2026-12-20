@@ -6,7 +6,7 @@ import * as NodeFSP from "node:fs/promises";
 import { build as pack } from "vite-plus/pack";
 import { applyEdits, slubOverlay, type Override } from "./overlay.ts";
 import { buildWebClient } from "./webClient.ts";
-import { buildCommit, buildStamp, compatKey } from "./compatKey.ts";
+import { buildCommit, buildStamp, compatKey, webInterfaceKey } from "./compatKey.ts";
 import { app, repo, slub } from "./paths.ts";
 import manifest from "../overrides.json" with { type: "json" };
 import { checkBuiltBranding, renameSourceMapNames } from "./branding.ts";
@@ -47,6 +47,7 @@ await buildWebClient(client, {
   stamp: buildStamp(repo),
   commit,
   key: compatKey(repo, manifest.overrides as Override[]),
+  interfaceKey: webInterfaceKey(repo, manifest.overrides as Override[]),
 });
 
 process.chdir(serverRoot);

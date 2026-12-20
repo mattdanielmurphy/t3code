@@ -60,6 +60,19 @@ describe("Slub Code self-update presentation", () => {
       logPath: NodePath.join(home, "self-update.log"),
       installQueued: false,
     });
+    NodeFS.writeFileSync(
+      statusPath,
+      JSON.stringify({
+        id: "ca.mattmurphy.slub",
+        state: "waiting",
+        since: 1797737484,
+        reason: "work",
+      }),
+    );
+    expect(readSelfUpdateStatus(home)).toMatchObject({
+      readySince: 1797737484,
+      waitReason: "work",
+    });
     for (const contents of [
       "{broken",
       "null",
@@ -94,6 +107,10 @@ it("checks the owner checkout and staged package without writing updater state",
     NodeFS.mkdirSync(NodePath.dirname(script), { recursive: true });
     NodeFS.mkdirSync(home);
     NodeFS.copyFileSync(NodePath.join(import.meta.dirname, "../scripts/self-update.sh"), script);
+    NodeFS.copyFileSync(
+      NodePath.join(import.meta.dirname, "../scripts/bound-log.sh"),
+      NodePath.join(NodePath.dirname(script), "bound-log.sh"),
+    );
     const git = (...args: string[]) =>
       NodeChildProcess.execFileSync(
         "git",
@@ -154,6 +171,23 @@ it("checks the owner checkout and staged package without writing updater state",
     ]);
     expect(NodeFS.readFileSync(NodePath.join(work, "install-when-ready"), "utf8")).toBe("yes");
     expect(NodeFS.existsSync(NodePath.join(parent, ".local"))).toBe(false);
+    NodeFS.unlinkSync(NodePath.join(work, "install-when-ready"));
+    NodeFS.mkdirSync(NodePath.join(home, "userdata"));
+    NodeChildProcess.execFileSync("sqlite3", [
+      NodePath.join(home, "userdata/statev2.sqlite"),
+      "create table orchestration_v2_projection_runs(status text); insert into orchestration_v2_projection_runs values ('running');",
+    ]);
+    NodeChildProcess.execFileSync("/bin/zsh", [
+      script,
+      "--install-if-idle",
+      "--home",
+      home,
+      "--app",
+      app,
+    ]);
+    expect(readSelfUpdateStatus(home)?.state).toBe("waiting");
+    expect(NodeFS.existsSync(NodePath.join(work, "install-when-ready"))).toBe(false);
+    expect(NodeFS.existsSync(NodePath.join(work, "previous-app"))).toBe(false);
     stamp(app, pendingCommit);
     expect(await check()).toBe("current");
   } finally {

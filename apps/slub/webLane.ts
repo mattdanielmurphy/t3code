@@ -10,6 +10,10 @@ export type WebStamp = {
   readonly stamp: string;
   /** Hash of everything outside the web client; a bundle only runs on an app with the same key. */
   readonly key: string;
+  /** Client-facing contracts, independent of backend implementation changes. */
+  readonly interfaceKey?: string;
+  /** A mixed shipment is only for this installed app, never a later installation. */
+  readonly targetKey?: string;
   /** Full commit the bundle was built from; older builds only carry the short hash in `stamp`. */
   readonly commit?: string;
   /** Set on bundles `ship-web --alpha` shipped. */
@@ -37,6 +41,16 @@ export const WEB_LANE_HEADER = "x-slub-web-lane";
 export const shippedWebDir = (home: string, link: WebLaneLink = "current") =>
   NodePath.join(home, "web", link);
 
+export function compatibleWebBundle(own: WebStamp, candidate: WebStamp | undefined) {
+  if (!candidate || !own.key) return false;
+  if (candidate.targetKey === undefined) return candidate.key === own.key;
+  return (
+    candidate.targetKey === own.key &&
+    !!own.interfaceKey &&
+    candidate.interfaceKey === own.interfaceKey
+  );
+}
+
 export function makeWebDirResolver(
   bundled: string,
   home: string,
@@ -61,7 +75,8 @@ export function makeWebDirResolver(
       // ship-web publishes immutable directories through an atomic symlink flip.
       const next = NodePath.resolve(NodePath.dirname(shipped), target);
       selected =
-        readWebStamp(next)?.key === own.key && NodeFS.existsSync(NodePath.join(next, "index.html"))
+        compatibleWebBundle(own, readWebStamp(next)) &&
+        NodeFS.existsSync(NodePath.join(next, "index.html"))
           ? next
           : undefined;
       lastTarget = target;

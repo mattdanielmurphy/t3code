@@ -24,6 +24,7 @@ import { observeResize } from "~/lib/observeResize";
 import { Button } from "../ui/button";
 import { MESSAGE_ACTION_TOOLBAR_CLASS } from "./actionToolbar";
 import { InlineCommentField } from "./InlineCommentField";
+import { focusThreadComposer, threadComposerForm } from "./threadComposerFocus";
 import { TimelineRowCtx, type TimelineRowSharedState } from "./timelineRowContext";
 import { QuestionFieldset } from "./ComposerQuestions";
 import {
@@ -255,7 +256,7 @@ export function ParagraphReactions({
   const react = (index: number, kind: ParagraphReactionKind, comment = "") => {
     const root = rootRef.current;
     const block = root ? blocksOf(root)[index] : undefined;
-    if (!block) return;
+    if (!block) return false;
     const reaction: ParagraphReaction = {
       messageId,
       paragraphIndex: index,
@@ -264,6 +265,7 @@ export function ParagraphReactions({
       comment,
     };
     useInlineReplyStore.getState().setReaction(replyKey, reaction);
+    return true;
   };
   const remove = (index: number) =>
     useInlineReplyStore.getState().removeReaction(replyKey, messageId, index);
@@ -365,15 +367,24 @@ export function ParagraphReactions({
             environmentId={row?.activeThreadEnvironmentId ?? null}
             projectId={row?.inlineQuestionProjectId ?? null}
             onSave={(text, options) => {
-              if (text.trim()) react(commenting, "comment", text);
-              else if (current(commenting)?.kind === "comment") remove(commenting);
-              setCommenting(null);
-              // The reaction is in the draft now; ⌘/Ctrl+Enter sends the reply that carries it.
-              if (options?.send) {
-                document
-                  .querySelector<HTMLFormElement>('form[data-chat-composer-form="true"]')
-                  ?.requestSubmit();
+              if (text.trim()) {
+                if (!react(commenting, "comment", text)) return false;
+              } else if (current(commenting)?.kind === "comment") {
+                remove(commenting);
+              } else if (options) {
+                return false;
               }
+              setCommenting(null);
+              // Blur saves without stealing focus from the click that closed the editor.
+              const from = rootRef.current;
+              if (options && from) {
+                requestAnimationFrame(() => {
+                  if (!from.isConnected) return;
+                  if (options.send) threadComposerForm(from)?.requestSubmit();
+                  else focusThreadComposer(from);
+                });
+              }
+              return true;
             }}
             onCancel={() => setCommenting(null)}
           />

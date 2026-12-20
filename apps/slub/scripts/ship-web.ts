@@ -11,9 +11,15 @@ import * as NodeOS from "node:os";
 import * as NodePath from "node:path";
 
 import manifest from "../overrides.json" with { type: "json" };
-import { WEB_STAMP_FILE, readWebStamp, shippedWebDir } from "../webLane.ts";
+import {
+  WEB_STAMP_FILE,
+  compatibleWebBundle,
+  readWebStamp,
+  shippedWebDir,
+  type WebStamp,
+} from "../webLane.ts";
 import { checkBuiltBranding, renameSourceMapNames } from "./branding.ts";
-import { buildCommit, buildStamp, compatKey } from "./compatKey.ts";
+import { buildCommit, buildStamp, compatKey, webInterfaceKey } from "./compatKey.ts";
 import type { Override } from "./overlay.ts";
 import { repo, slub } from "./paths.ts";
 import { slubVersion } from "./releaseIdentity.ts";
@@ -60,35 +66,54 @@ if (!installed)
       "  bun run build && bun run package, then scripts/switch-over.sh from Terminal.app",
   );
 const key = compatKey(repo, manifest.overrides as Override[]);
-if (key !== installed!.key)
-  fail(
-    "Server, desktop or shared code changed since the installed app was built, so this needs a full app update:\n" +
-      "  bun run build && bun run package, then scripts/switch-over.sh from Terminal.app",
-  );
+const interfaceKey = webInterfaceKey(repo, manifest.overrides as Override[]);
+const fromBuild = args.includes("--from-build");
+const commit = buildCommit(repo);
+const mixed = key !== installed!.key;
+if (fromBuild && alpha) fail("Only the stable updater can publish a prebuilt client.");
+if (mixed && (!interfaceKey || installed!.interfaceKey !== interfaceKey)) {
+  if (fromBuild) {
+    console.log("Web client needs the new app's interfaces. Keeping the current frontend.");
+    process.exit(0);
+  }
+  fail("The web client needs a full app update. Its interfaces differ from the installed version.");
+}
 
-process.env.APP_VERSION = slubVersion;
-process.env.T3CODE_SINGLE_ORIGIN_DEV = "1";
-process.env.T3CODE_DISABLE_AUTO_UPDATE = "1";
-
-// Same layout as dist/app, so the branding audit's path rules apply unchanged.
 const stageApp = NodePath.join(slub, "tmp/ship-web/app");
 const stage = NodePath.join(stageApp, "apps/server/dist/client");
 NodeFS.rmSync(NodePath.join(slub, "tmp/ship-web"), { recursive: true, force: true });
-const stamp = {
-  stamp: buildStamp(repo),
-  commit: buildCommit(repo),
-  key,
-  ...(alpha ? { lane: "alpha" as const } : {}),
-};
-await buildWebClient(stage, stamp);
-renameSourceMapNames(stageApp);
-checkBuiltBranding(stageApp);
+let stamp: WebStamp;
+if (fromBuild) {
+  // Reuse the audited renderer. Never add old lazy chunks to the signed package.
+  const client = NodePath.join(slub, "dist/app/apps/server/dist/client");
+  const built = readWebStamp(client);
+  if (!built || built.key !== key || built.interfaceKey !== interfaceKey || built.commit !== commit)
+    throw new Error("The staged web client does not match this checkout.");
+  NodeFS.cpSync(client, stage, { recursive: true });
+  stamp = { ...built, ...(mixed ? { targetKey: installed!.key } : {}) };
+  NodeFS.writeFileSync(NodePath.join(stage, WEB_STAMP_FILE), JSON.stringify(stamp));
+} else {
+  process.env.APP_VERSION = slubVersion;
+  process.env.T3CODE_SINGLE_ORIGIN_DEV = "1";
+  process.env.T3CODE_DISABLE_AUTO_UPDATE = "1";
+  stamp = {
+    stamp: buildStamp(repo),
+    commit,
+    key,
+    interfaceKey,
+    ...(mixed ? { targetKey: installed!.key } : {}),
+    ...(alpha ? { lane: "alpha" as const } : {}),
+  };
+  await buildWebClient(stage, stamp);
+  renameSourceMapNames(stageApp);
+  checkBuiltBranding(stageApp);
+}
 
 // Windows still on the old bundle lazy-load chunks by hashed name until they reload.
 const previous = lanes.live(link) ?? (alpha ? lanes.live("current") : undefined);
 const previousBundle = previous ? NodePath.join(webRoot, previous) : undefined;
 const oldBundles =
-  previousBundle && readWebStamp(previousBundle)?.key === key
+  previousBundle && compatibleWebBundle(installed!, readWebStamp(previousBundle))
     ? [previousBundle, bundled]
     : [bundled];
 const newAssets = NodePath.join(stage, "assets");
@@ -101,6 +126,13 @@ for (const dir of oldBundles) {
   }
 }
 
+if (
+  !NodeFS.existsSync(NodePath.join(stage, "index.html")) ||
+  readWebStamp(bundled)?.key !== installed!.key ||
+  !compatibleWebBundle(installed!, readWebStamp(stage))
+) {
+  fail("The web client or the installed app changed while staging the update.");
+}
 const name = String(Date.now());
 NodeFS.mkdirSync(webRoot, { recursive: true });
 // Staged inside the slub checkout, so copy across volumes, then rename into place.

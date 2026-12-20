@@ -21,12 +21,14 @@ const ROOTS = [
 const SLUB_ROOTS = [
   // The server imports this through autoEffortClassifierServer.ts, outside the override manifest.
   "apps/slub/autoEffortClassifier.ts",
+  "apps/slub/*Contract.ts",
   "apps/slub/subscriptionClassifier.ts",
   "apps/slub/webLane.ts",
   "apps/slub/assets",
   "apps/slub/hudkit/stayInMenuBar.ts",
   "apps/slub/scripts/Presence.swift",
   "apps/slub/scripts/build.ts",
+  "apps/slub/scripts/compatKey.ts",
   "apps/slub/scripts/releaseIdentity.ts",
   "apps/slub/package.json",
   "apps/slub/scripts/package.ts",
@@ -65,9 +67,37 @@ export function nonWebOverrideFiles(repo: string, overrides: readonly Override[]
  * bundle from one runs safely on the other. Reads the working tree, so uncommitted edits count.
  */
 export function compatKey(repo: string, overrides: readonly Override[]): string {
+  return hashInputs(repo, overrides, [...ROOTS, ...SLUB_ROOTS]);
+}
+
+// Keep both ends of IPC, RPC, auth, static serving and shared code in lockstep.
+// Changes behind those interfaces (e.g. a provider adapter) need a new app but
+// need not hold its renderer. Add new public surfaces here before using them.
+export function webInterfaceKey(repo: string, overrides: readonly Override[]): string {
+  const roots = [
+    "packages",
+    "package.json",
+    "pnpm-lock.yaml",
+    "pnpm-workspace.yaml",
+    "apps/desktop/src/preload.ts",
+    "apps/desktop/src/ipc",
+    "apps/desktop/src/permissions",
+    "apps/server/src/auth",
+    "apps/server/src/http.ts",
+    "apps/server/src/ws.ts",
+    "apps/slub/webLane.ts",
+    "apps/slub/*Contract.ts",
+  ];
+  const boundary = overrides.filter(({ upstream }) =>
+    roots.some((root) => upstream === root || upstream.startsWith(root + "/")),
+  );
+  return hashInputs(repo, boundary, roots);
+}
+
+function hashInputs(repo: string, overrides: readonly Override[], roots: string[]): string {
   const listed = NodeChildProcess.execFileSync(
     "git",
-    ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...ROOTS, ...SLUB_ROOTS],
+    ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ...roots],
     { cwd: repo, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
   )
     .split("\0")

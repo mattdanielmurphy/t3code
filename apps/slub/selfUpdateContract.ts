@@ -5,6 +5,9 @@ export const SelfUpdateStatus = Schema.Struct({
   logPath: Schema.String,
   /** The user asked to install as soon as the update is ready. */
   installQueued: Schema.Boolean,
+  /** Unix seconds of the package handoff, unchanged across checks. */
+  readySince: Schema.optionalKey(Schema.Number),
+  waitReason: Schema.optionalKey(Schema.Literals(["work", "unknown", "foreground", "quit"])),
 });
 export type SelfUpdateStatus = typeof SelfUpdateStatus.Type;
 export const SelfUpdateStatusResult = Schema.NullOr(SelfUpdateStatus);

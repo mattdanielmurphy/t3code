@@ -1,11 +1,12 @@
 // @effect-diagnostics nodeBuiltinImport:off -- Test fixtures on disk.
+import * as NodeChildProcess from "node:child_process";
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 
 import { afterAll, expect, it } from "vite-plus/test";
 
 import manifest from "../overrides.json" with { type: "json" };
-import { compatKey, nonWebOverrideFiles } from "../scripts/compatKey.ts";
+import { compatKey, nonWebOverrideFiles, webInterfaceKey } from "../scripts/compatKey.ts";
 import type { Override } from "../scripts/overlay.ts";
 import { repo, slub } from "../scripts/paths.ts";
 import {
@@ -13,6 +14,7 @@ import {
   WEB_LANE_HEADER,
   WEB_STAMP_FILE,
   type WebLaneLink,
+  compatibleWebBundle,
   makeDesktopWebLanes,
   makeWebDirResolver,
   shippedWebDir,
@@ -136,4 +138,45 @@ it("counts Slub files imported into the server, desktop and shared packages", ()
   const files = nonWebOverrideFiles(repo, overrides);
   expect(files).toContain("apps/slub/webLane.ts");
   expect(files).toContain("apps/slub/slubTheme.ts");
+});
+
+it("separates backend implementation changes from the web-facing protocol", () => {
+  const key = webInterfaceKey(repo, overrides);
+  expect(
+    webInterfaceKey(
+      repo,
+      withReason((entry) => entry.upstream.startsWith("apps/web/")),
+    ),
+  ).toBe(key);
+  expect(
+    webInterfaceKey(
+      repo,
+      withReason((entry) => entry.upstream.startsWith("packages/contracts/")),
+    ),
+  ).not.toBe(key);
+  expect(
+    webInterfaceKey(
+      repo,
+      withReason((entry) => entry.upstream === "apps/desktop/src/preload.ts"),
+    ),
+  ).not.toBe(key);
+  const rootDir = NodePath.join(root, "keys");
+  const source = NodePath.join(rootDir, "apps/server/src/provider.ts");
+  NodeFS.mkdirSync(NodePath.dirname(source), { recursive: true });
+  NodeChildProcess.execFileSync("git", ["init", "-q", rootDir]);
+  NodeFS.writeFileSync(source, "server");
+  const before = webInterfaceKey(rootDir, []);
+  const full = compatKey(rootDir, []);
+  NodeFS.writeFileSync(source, "updated server");
+  expect(webInterfaceKey(rootDir, [])).toBe(before);
+  expect(compatKey(rootDir, [])).not.toBe(full);
+});
+
+it("accepts mixed builds only on the targeted backend with matching contracts", () => {
+  const base = { stamp: "old", key: "old", interfaceKey: "v1" };
+  const update = { stamp: "new", key: "new", interfaceKey: "v1", targetKey: "old" };
+  expect(compatibleWebBundle(base, update)).toBe(true);
+  expect(compatibleWebBundle({ ...base, key: "later" }, update)).toBe(false);
+  expect(compatibleWebBundle({ ...base, interfaceKey: "v2" }, update)).toBe(false);
+  expect(compatibleWebBundle({ stamp: "old", key: "old" }, update)).toBe(false);
 });

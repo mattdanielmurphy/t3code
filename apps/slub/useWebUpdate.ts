@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { msg } from "gt-react";
 
 import { m } from "../web/src/i18n/messages";
@@ -31,6 +31,25 @@ export async function fetchStamp(): Promise<ServedWebStamp | undefined> {
   }
 }
 
+// Baked into this renderer. A request for the stamp can already return a newer
+// bundle before the first effect runs, or after a cached window wakes up.
+declare const __SLUB_LOADED_WEB__: readonly [string | undefined, string];
+const identity = (value: ServedWebStamp) => JSON.stringify([value.commit, value.stamp]);
+const listeners = new Set<() => void>();
+let available: ServedWebStamp | null = null;
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
+};
+function publish(next: ServedWebStamp | null) {
+  available = next;
+  for (const listener of listeners) listener();
+}
+export function useAvailableWebUpdate() {
+  return useSyncExternalStore(subscribe, () => available);
+}
+export const reloadWeb = () => window.location.reload();
+
 /**
  * Picks up a web bundle shipped with `bun run ship-web` without restarting the app, so
  * agents keep running. A window nobody is looking at reloads by itself; a visible one
@@ -40,31 +59,42 @@ export async function fetchStamp(): Promise<ServedWebStamp | undefined> {
 export function useWebUpdate() {
   useEffect(() => {
     const alpha = isAlphaWindow();
-    let loaded: string | undefined;
-    let offered = false;
+    let loaded =
+      typeof __SLUB_LOADED_WEB__ === "undefined" ? undefined : JSON.stringify(__SLUB_LOADED_WEB__);
+    let toast: ReturnType<typeof toastManager.add> | undefined;
+    let sequence = 0;
     let disposed = false;
 
-    const reload = () => window.location.reload();
+    const clear = () => {
+      if (toast !== undefined) toastManager.close(toast);
+      toast = undefined;
+      if (available) publish(null);
+    };
     const check = async () => {
+      const request = ++sequence;
       const next = await fetchStamp();
-      if (disposed || !next) return;
-      if (loaded === undefined) {
-        loaded = next.stamp;
-        return;
-      }
-      if (next.stamp === loaded) return;
-      if (alpha || document.hidden) return reload();
-      if (offered) return;
-      offered = true;
-      toastManager.add({
-        title: m(msg("Slub Code updated")),
-        description: next.stamp,
+      if (disposed || request !== sequence || !next) return;
+      loaded ??= identity(next);
+      if (identity(next) === loaded) return clear();
+      if (alpha || document.hidden) return reloadWeb();
+      if (available && identity(available) === identity(next)) return;
+      clear();
+      publish(next);
+      // The persistent sidebar action already covers a visible footer. Only
+      // use a toast in windows where the sidebar is offscreen or collapsed.
+      const footer = document
+        .querySelector('[data-slot="sidebar-footer"]')
+        ?.getBoundingClientRect();
+      if (footer && footer.width > 0 && footer.right > 0 && footer.left < window.innerWidth) return;
+      toast = toastManager.add({
+        title: m(msg("Interface update ready")),
+        description: m(msg("Reload this window. Running threads will continue.")),
         timeout: 0,
-        actionProps: { children: m(msg("Reload")), onClick: reload },
+        actionProps: { children: m(msg("Reload interface")), onClick: reloadWeb },
       });
     };
     const onVisibility = () => {
-      if (document.hidden && offered) reload();
+      if (document.hidden && available) reloadWeb();
       else if (!document.hidden) void check();
     };
 
@@ -73,6 +103,7 @@ export function useWebUpdate() {
     document.addEventListener("visibilitychange", onVisibility);
     return () => {
       disposed = true;
+      clear();
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisibility);
     };
