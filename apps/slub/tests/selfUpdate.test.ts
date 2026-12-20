@@ -111,7 +111,7 @@ if [[ -f "$FIXTURE/runtime-next" ]]; then cp "$FIXTURE/runtime-next" "$HOME/.slu
   NodeFS.mkdirSync(NodePath.join(data, "userdata"), { recursive: true });
   command("sqlite3", [
     NodePath.join(data, "userdata/statev2.sqlite"),
-    "create table orchestration_v2_projection_runs (status text); insert into orchestration_v2_projection_runs values ('running');",
+    "create table orchestration_v2_projection_runs (status text, payload_json text default '{}'); insert into orchestration_v2_projection_runs (status) values ('running');",
   ]);
   command("git", ["init", "-b", "slub"]);
   command("git", ["config", "user.email", "test@example.invalid"]);
@@ -514,12 +514,37 @@ describe("local self updater", () => {
     expect(f.log().match(/bun run build/g)).toHaveLength(1);
   });
 
+  it("installs with held messages still queued, but waits for a runnable queue", async () => {
+    const f = fixture("different");
+    f.idle();
+    const db = NodePath.join(f.data, "userdata/statev2.sqlite");
+    f.command("sqlite3", [
+      db,
+      `insert into orchestration_v2_projection_runs values ('queued', '{"queueHeld":true}'), ('queued', '{}');`,
+    ]);
+    f.tick("--install-now");
+    expect(f.status()).toMatchObject({ state: "waiting", reason: "work" });
+    expect(f.log()).not.toContain("open ");
+    f.command("sqlite3", [
+      db,
+      `delete from orchestration_v2_projection_runs where payload_json = '{}';`,
+    ]);
+    expect(await runHealthy(f)).toBe(0);
+    expect(f.status().state).toBe("updated");
+    expect(
+      f.command("sqlite3", [
+        db,
+        "select status, payload_json from orchestration_v2_projection_runs;",
+      ]),
+    ).toBe('queued|{"queueHeld":true}');
+  });
+
   it("checks again at quit if a turn starts during signing verification", () => {
     const f = fixture("different");
     f.idle();
     executable(
       NodePath.join(f.bin, "lsappinfo"),
-      `sqlite3 "$HOME/.slub/userdata/statev2.sqlite" "insert into orchestration_v2_projection_runs values ('starting');"`,
+      `sqlite3 "$HOME/.slub/userdata/statev2.sqlite" "insert into orchestration_v2_projection_runs (status) values ('starting');"`,
     );
     f.tick("--install-now");
     expect(f.status().state).toBe("waiting");

@@ -161,7 +161,11 @@ no_active_runs() {
   [[ ! -s "$SLUB_HOME/menu-bar-quit" ]] || return 1
   WAIT_REASON=unknown
   local busy
-  busy=$(sqlite3 -readonly "file:$SLUB_HOME/userdata/statev2.sqlite?mode=ro" "select count(*) from orchestration_v2_projection_runs where status in ('queued','preparing','starting','running','waiting')") || return 1
+  # A held message survives a restart and needs an explicit resume before it can run.
+  busy=$(sqlite3 -readonly "file:$SLUB_HOME/userdata/statev2.sqlite?mode=ro" \
+    "select count(*) from orchestration_v2_projection_runs
+     where status in ('preparing','starting','running','waiting')
+       or (status = 'queued' and json_extract(payload_json, '\$.queueHeld') is not 1)") || return 1
   WAIT_REASON=work
   [[ "$busy" == 0 ]]
 }

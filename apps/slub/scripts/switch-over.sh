@@ -118,7 +118,11 @@ BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Content
 # Signing and process discovery can take seconds after the updater checked.
 # Recheck at the quit boundary. A queued click never grants permission to interrupt.
 if [[ -n "$PREVIOUS_FILE" ]]; then
-  busy=$(sqlite3 -readonly "file:$SLUB_HOME/userdata/statev2.sqlite?mode=ro" "select count(*) from orchestration_v2_projection_runs where status in ('queued','preparing','starting','running','waiting')") || exit 75
+  # Match the updater's activity check so held messages stay paused across the swap.
+  busy=$(sqlite3 -readonly "file:$SLUB_HOME/userdata/statev2.sqlite?mode=ro" \
+    "select count(*) from orchestration_v2_projection_runs
+     where status in ('preparing','starting','running','waiting')
+       or (status = 'queued' and json_extract(payload_json, '\$.queueHeld') is not 1)") || exit 75
   [[ "$busy" == 0 && ! -s "$SLUB_HOME/menu-bar-quit" ]] || exit 75
 fi
 print -r -- "$NOW" >> "$HISTORY"
