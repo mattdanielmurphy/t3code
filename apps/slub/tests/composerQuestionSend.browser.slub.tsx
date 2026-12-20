@@ -2,6 +2,9 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   ProviderInstanceId,
+  ProviderDriverKind,
+  ProviderThreadId,
+  type OrchestrationV2ProviderThread,
   WS_METHODS,
   type ThreadQuestion,
 } from "@t3tools/contracts";
@@ -20,6 +23,8 @@ import { appAtomRegistry } from "../../web/src/rpc/atomRegistry";
 import { getRouter } from "../../web/src/router";
 import {
   ENVIRONMENT_ID,
+  CLAUDE_PROVIDER,
+  CODEX_PROVIDER,
   PROJECT_ID,
   dispatchedCommands,
   answerRpc,
@@ -66,20 +71,78 @@ async function openThreadWithQuestion(
   running = false,
   check: { readonly verdicts: ReadonlyArray<unknown>; readonly failure?: string } = UNCHECKED,
   questions: readonly ThreadQuestion[] = [QUESTION],
+  limited = false,
 ) {
   const checkInputs: unknown[] = [];
   const checkRpc = answerRpc(QUESTION_CHECK_METHOD, (input) => {
     checkInputs.push(input);
     return Effect.succeed(check);
   });
-  const base = threadWithHistory(name, 1);
-  const thread = running
-    ? {
-        ...base,
-        runs: base.runs.map((run) => ({ ...run, status: "running" as const, completedAt: null })),
-      }
-    : base;
-  const environment = installFakeEnvironment([thread], { acceptCommands: true });
+  const base = threadWithHistory(
+    name,
+    1,
+    limited
+      ? {
+          instanceId: ProviderInstanceId.make(CLAUDE_PROVIDER.instanceId),
+          model: CLAUDE_PROVIDER.models[0]!.slug,
+        }
+      : undefined,
+  );
+  const providerThread: OrchestrationV2ProviderThread = {
+    id: ProviderThreadId.make("session-" + name),
+    driver: ProviderDriverKind.make(CLAUDE_PROVIDER.driver),
+    providerInstanceId: ProviderInstanceId.make(CLAUDE_PROVIDER.instanceId),
+    providerSessionId: null,
+    appThreadId: base.id,
+    ownerNodeId: null,
+    nativeThreadRef: null,
+    nativeConversationHeadRef: null,
+    status: "idle",
+    firstRunOrdinal: 1,
+    lastRunOrdinal: 1,
+    handoffIds: [],
+    forkedFrom: null,
+    pendingBackgroundTasks: [],
+    nativeMetadata: null,
+    goal: null,
+    createdAt: AT,
+    updatedAt: AT,
+  };
+  const thread = limited
+    ? { ...base, providerThreads: [providerThread] }
+    : running
+      ? {
+          ...base,
+          runs: base.runs.map((run) => ({ ...run, status: "running" as const, completedAt: null })),
+        }
+      : base;
+  const environment = installFakeEnvironment([thread], {
+    acceptCommands: true,
+    ...(limited
+      ? {
+          providers: [
+            {
+              ...CLAUDE_PROVIDER,
+              displayName: "Claude",
+              usageLimits: {
+                checkedAt: new Date().toISOString(),
+                windows: [
+                  {
+                    id: "seven_day",
+                    kind: "weekly",
+                    label: "Weekly",
+                    usedPercent: 100,
+                    windowDurationMins: 10080,
+                    resetsAt: new Date(Date.now() + 86_400_000).toISOString(),
+                  },
+                ],
+              },
+            },
+            { ...CODEX_PROVIDER, displayName: "Slub Business" },
+          ],
+        }
+      : {}),
+  });
   const model = thread.modelSelection ?? {
     instanceId: ProviderInstanceId.make("codex"),
     model: "",
@@ -95,7 +158,7 @@ async function openThreadWithQuestion(
     interactionMode: "default",
     branch: "main",
     worktreePath: null,
-    activeProviderThreadId: null,
+    activeProviderThreadId: thread.providerThreads?.[0]?.id ?? null,
     openQuestions: questions,
     lineage: { rootThreadId: thread.id, parentThreadId: null, relationshipToParent: null },
     forkedFrom: null,
@@ -163,7 +226,11 @@ async function openThreadWithQuestion(
     },
   };
   try {
-    const question = questions[0]!;
+    const question = questions[0];
+    if (!question) {
+      await expect.element(page.getByTestId("composer-editor")).toBeInTheDocument();
+      return { app, environment, shellRpc: rpcs, checkInputs };
+    }
     await expect
       .element(
         app.getByRole("group", {
@@ -184,6 +251,88 @@ const sentMessages = () =>
   dispatchedCommands().filter((command) => command.type === "message.dispatch");
 
 const waitForConfirmation = () => new Promise((resolve) => setTimeout(resolve, 1100));
+
+it("falls back on a typed message without sending to the full provider", async () => {
+  const { app, environment, shellRpc } = await openThreadWithQuestion(
+    "limited-typed",
+    false,
+    UNCHECKED,
+    [],
+    true,
+  );
+  await using _app = app;
+  using _environment = environment;
+  using _shellRpc = shellRpc;
+  await userEvent.click(page.getByTestId("composer-editor"));
+  await userEvent.keyboard("Keep the existing summary.{Enter}");
+  await expect.element(page.getByText(/Falling back to Slub Business/)).toBeVisible();
+  expect(sentMessages()).toHaveLength(0);
+  await vi.waitFor(() => expect(sentMessages()).toHaveLength(1), { timeout: 5000 });
+  expect(sentMessages()[0]).toMatchObject({
+    text: "Keep the existing summary.",
+    modelSelection: { instanceId: CODEX_PROVIDER.instanceId },
+  });
+}, 15_000);
+
+it.each(["automatic", "choose", "wait", "cancel"])(
+  "holds an answer-only send before dispatch: %s",
+  async (action) => {
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    using _style = { [Symbol.dispose]: () => style.remove() };
+    await page.viewport(action === "choose" ? 390 : 1280, 850);
+    const { app, environment, shellRpc } = await openThreadWithQuestion(
+      "limited-" + action,
+      false,
+      UNCHECKED,
+      [
+        {
+          id: "build",
+          text: "Build them now?",
+          options: [{ label: "Build now" }, { label: "Later" }],
+        },
+      ],
+      true,
+    );
+    await using _app = app;
+    using _environment = environment;
+    using _shellRpc = shellRpc;
+    await page.getByRole("button", { name: "Build now", exact: true }).click();
+    await page.getByRole("button", { name: "Send Build now", exact: true }).click();
+    await expect.element(page.getByText(/Falling back to Slub Business/)).toBeVisible();
+    expect(sentMessages()).toHaveLength(0);
+    if (action === "choose") {
+      await page.getByRole("button", { name: "Choose model" }).click();
+      await new Promise((resolve) => setTimeout(resolve, 3100));
+      expect(sentMessages()).toHaveLength(0);
+      await page
+        .getByRole("button", { name: "Slub Business · " + CODEX_PROVIDER.models[0]!.name })
+        .click();
+    } else if (action === "wait") {
+      await page.getByRole("button", { name: "Wait for Claude" }).click();
+    } else if (action === "cancel") {
+      await page.getByRole("button", { name: "Cancel", exact: true }).click();
+      await expect
+        .element(page.getByRole("button", { name: "Build now", exact: true }))
+        .toHaveAttribute("aria-pressed", "true");
+      expect(sentMessages()).toHaveLength(0);
+      return;
+    }
+    await vi.waitFor(() => expect(sentMessages()).toHaveLength(1), { timeout: 5000 });
+    const provider = action === "wait" ? CLAUDE_PROVIDER : CODEX_PROVIDER;
+    expect(sentMessages()[0]).toMatchObject({
+      modelSelection: {
+        instanceId: provider.instanceId,
+        model: provider.models[action === "automatic" ? 1 : 0]!.slug,
+      },
+      context: {
+        questionAnswers: [{ questionId: "build", selections: ["Build now"], skipped: false }],
+      },
+    });
+  },
+  15_000,
+);
 
 it("reveals the send arrow on hover and immediately sends a selected option", async () => {
   const style = document.createElement("style");

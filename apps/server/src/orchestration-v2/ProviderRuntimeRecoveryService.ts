@@ -568,6 +568,10 @@ export const make = Effect.gen(function* () {
         ...queuedRunsInDeliveryOrder({ runs: queuedRuns, messages: queuedMessages }),
       ];
       for (const [index, run] of heldRuns.entries()) {
+        // This prompt was deliberately parked before delivery. The quota worker
+        // still owns it across restarts, unless a person explicitly held it.
+        if (run.status === "queued" && run.usageWaitUntil !== undefined && !retryableRuns.length)
+          continue;
         if (bufferedMessageIds.has(run.userMessageId)) {
           runs.push(run);
           continue;

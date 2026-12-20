@@ -30,7 +30,13 @@ import {
   withMessageContext,
   makeThreadErrorSetter,
 } from "../ChatView.logic";
-import { isUsageLimitsCommand } from "@t3tools/shared/usageLimits";
+import {
+  isUsageLimitsCommand,
+  requestUsageLimitChoice,
+  type UsageLimitPlan,
+  type UsageLimitPrompt,
+} from "@t3tools/shared/usageLimits";
+import { getComposerPromptInjectionState, getComposerProviderState } from "./composerProviderState";
 import {
   AuthOrchestrationOperateScope,
   CommandId,
@@ -62,7 +68,7 @@ import {
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
 import { createModelSelection } from "@t3tools/shared/model";
-import { type SetStateAction, useLayoutEffect, useRef } from "react";
+import { type SetStateAction, useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import {
   isAtomCommandInterrupted,
@@ -218,6 +224,7 @@ type UsageLimitsPanel = ReturnType<typeof useUsageLimitsPanel>;
 type TimelineFollow = ReturnType<typeof useTimelineFollow>;
 
 interface ComposerSendInput {
+  readonly readUsagePlan: (selection: ModelSelection, now: number) => UsageLimitPlan | null;
   readonly environmentId: EnvironmentId;
   readonly routeThreadKey: string;
   readonly currentRouteThreadKeyRef: { readonly current: string | null };
@@ -433,6 +440,15 @@ export function useComposerSend(input: ComposerSendInput) {
     setThreadError,
   });
   const { sendInFlight: sendInFlightRef } = draftSendState(routeThreadKey);
+  const [usagePrompt, setUsagePrompt] = useState<UsageLimitPrompt | null>(null);
+  const pendingChoice = useRef<{ key: string; cancel: () => void } | null>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- cancel the countdown timer when its route closes
+  useLayoutEffect(
+    () => () => {
+      if (pendingChoice.current?.key === routeThreadKey) pendingChoice.current.cancel();
+    },
+    [routeThreadKey],
+  );
   const composerSendGenerationRef = useRef(0);
   const environmentUnavailableSendToastSlotRef = useRef(0);
   // A send awaits uploads before it declines, so it reads the approvals pending by then.
@@ -443,6 +459,35 @@ export function useComposerSend(input: ComposerSendInput) {
     pendingApprovalsRef.current = pendingApprovals;
     respondingRequestIdsRef.current = respondingRequestIds;
   }, [pendingApprovals, respondingRequestIds]);
+
+  const waitBeforeSend = async <T>(pending: Promise<T>) => {
+    const finishWatching = watchComposerSendEdits(composerDraftTarget);
+    const fanoutSelectionsAtom = draftFanoutSelectionsAtom(routeThreadKey);
+    const fanoutSelections = appAtomRegistry.get(fanoutSelectionsAtom);
+    sendInFlightRef.current = true;
+    const result = await pending
+      .catch((error: unknown) => {
+        finishWatching();
+        return Promise.reject(error);
+      })
+      .finally(() => {
+        sendInFlightRef.current = false;
+      });
+    const watchedStatus = finishWatching();
+    const draftStatus =
+      watchedStatus === "ready" &&
+      !Equal.equals(fanoutSelections, appAtomRegistry.get(fanoutSelectionsAtom))
+        ? "edited"
+        : watchedStatus;
+    const sameRoute = currentRouteThreadKeyRef.current === routeThreadKey;
+    if (draftStatus === "edited" && sameRoute && activeThread) {
+      setThreadError(
+        activeThread.id,
+        m(msg("Draft changed while preparing this message. Review it and send again.")),
+      );
+    }
+    return { result, draftReady: draftStatus === "ready", sameRoute };
+  };
 
   const onSend = async (
     e?: { preventDefault: () => void },
@@ -908,11 +953,6 @@ export function useComposerSend(input: ComposerSendInput) {
       reviewComments: composerReviewComments,
       threadContexts: composerThreadContexts,
       environmentContexts: composerEnvironmentContexts,
-      selectedProvider: ctxSelectedProvider,
-      selectedModel: ctxSelectedModel,
-      selectedProviderModels: ctxSelectedProviderModels,
-      selectedPromptEffort: ctxSelectedPromptEffort,
-      selectedModelSelection: ctxSelectedModelSelection,
     } = sendCtx;
     const { images: composerImages, previewAnnotations: composerPreviewAnnotations } =
       mergeDirectPreviewAnnotation({
@@ -950,7 +990,7 @@ export function useComposerSend(input: ComposerSendInput) {
       // in place instead of dispatching a new turn.
       await queuedRunEdit.saveEdit(
         {
-          modelSelection: ctxSelectedModelSelection,
+          modelSelection: sendCtx.selectedModelSelection,
           prompt: promptForSend,
           images: composerImages,
           files: composerFiles,
@@ -996,7 +1036,7 @@ export function useComposerSend(input: ComposerSendInput) {
         composerEnvironmentContexts.length,
     });
     const feedbackCommand =
-      ctxSelectedProvider === "codex" &&
+      sendCtx.selectedProvider === "codex" &&
       composerImages.length === 0 &&
       composerFiles.length === 0 &&
       sendableComposerTerminalContexts.length === 0 &&
@@ -1104,6 +1144,64 @@ export function useComposerSend(input: ComposerSendInput) {
       return;
     }
     const threadIdForSend = activeThread.id;
+    let {
+      selectedProvider: ctxSelectedProvider,
+      selectedModel: ctxSelectedModel,
+      selectedProviderModels: ctxSelectedProviderModels,
+      selectedPromptEffort: ctxSelectedPromptEffort,
+      selectedModelSelection: ctxSelectedModelSelection,
+    } = sendCtx;
+    const usagePlan =
+      multipleModelSelections === null && isCurrentRouteThread()
+        ? input.readUsagePlan(ctxSelectedModelSelection, Date.now())
+        : null;
+    if (usagePlan) {
+      const {
+        result: choice,
+        draftReady,
+        sameRoute,
+      } = await waitBeforeSend(
+        requestUsageLimitChoice(usagePlan, (prompt) => {
+          pendingChoice.current = prompt && { key: routeThreadKey, cancel: prompt.cancel };
+          setUsagePrompt(prompt);
+        }),
+      );
+      if (!choice || !draftReady || !sameRoute) return;
+      const waiting = choice === usagePlan.source;
+      const live = input.readUsagePlan(usagePlan.source, Date.now());
+      const target = waiting
+        ? usagePlan.provider
+        : (live ?? usagePlan).alternatives.find(
+            (option) =>
+              option.selection.instanceId === choice.instanceId &&
+              option.selection.model === choice.model,
+          )?.provider;
+      if (!target) {
+        setThreadError(
+          threadIdForSend,
+          m(msg("That model is no longer available. Your message is still here.")),
+        );
+        return;
+      }
+      const state = getComposerProviderState({
+        provider: target.driver,
+        model: choice.model,
+        models: target.models,
+        modelOptions: choice.options,
+        promptInjectionState: getComposerPromptInjectionState(promptForSend),
+      });
+      ctxSelectedProvider = target.driver;
+      ctxSelectedProviderModels = target.models;
+      ctxSelectedModel = choice.model;
+      ctxSelectedPromptEffort = state.promptEffort;
+      ctxSelectedModelSelection = createModelSelection(
+        choice.instanceId,
+        choice.model,
+        state.modelOptionsForDispatch,
+      );
+      // Neither a wait nor a provider switch should inject into the old run.
+      dispatchMode = "queue";
+    }
     const sendSnapshot = snapshotComposerSend({
       prompt: promptForSend,
       images: composerImages,
@@ -1143,7 +1241,7 @@ export function useComposerSend(input: ComposerSendInput) {
       projectIsGitRepo: isGitRepo,
       plainProjectBaseBranch: readWorktreeBaseBranch(activeProject),
       isScratchProject: activeProjectIsScratch,
-      resumeCompactionTokens,
+      resumeCompactionTokens: usagePlan ? null : resumeCompactionTokens,
       keepFullHistory,
       phase,
       dispatchMode,
@@ -1934,34 +2032,6 @@ export function useComposerSend(input: ComposerSendInput) {
   };
 
   const onSendLatest = useStableCallback(onSend);
-  const waitBeforeSend = async <T>(pending: Promise<T>) => {
-    const finishWatching = watchComposerSendEdits(composerDraftTarget);
-    const fanoutSelectionsAtom = draftFanoutSelectionsAtom(routeThreadKey);
-    const fanoutSelections = appAtomRegistry.get(fanoutSelectionsAtom);
-    sendInFlightRef.current = true;
-    const result = await pending
-      .catch((error: unknown) => {
-        finishWatching();
-        return Promise.reject(error);
-      })
-      .finally(() => {
-        sendInFlightRef.current = false;
-      });
-    const watchedStatus = finishWatching();
-    const draftStatus =
-      watchedStatus === "ready" &&
-      !Equal.equals(fanoutSelections, appAtomRegistry.get(fanoutSelectionsAtom))
-        ? "edited"
-        : watchedStatus;
-    const sameRoute = currentRouteThreadKeyRef.current === routeThreadKey;
-    if (draftStatus === "edited" && sameRoute && activeThread) {
-      setThreadError(
-        activeThread.id,
-        m(msg("Draft changed while preparing this message. Review it and send again.")),
-      );
-    }
-    return { result, draftReady: draftStatus === "ready", sameRoute };
-  };
   const sendWithEnvironmentRefresh = async (...args: Parameters<typeof onSend>) => {
     const refresh =
       args[3] || sendInFlightRef.current || readPendingEnvironmentChange() !== null
@@ -1973,6 +2043,10 @@ export function useComposerSend(input: ComposerSendInput) {
   };
   const sendWithEnvironmentRefreshLatest = useStableCallback(sendWithEnvironmentRefresh);
   const onSendWithRouting = async (...args: Parameters<typeof onSend>) => {
+    if (pendingChoice.current) {
+      args[0]?.preventDefault();
+      return;
+    }
     const inlineReplyKey = composerTargetKey(composerDraftTarget);
     try {
       return await routeSend(...args);
@@ -1995,5 +2069,5 @@ export function useComposerSend(input: ComposerSendInput) {
   // No load-balancing refresh: it bails once the draft is no longer displayed, which is the
   // only time a detached send runs, so the draft keeps the environment it was dictated for.
   const captureDetachedSend = useStableCallback(() => onSend);
-  return { onSend: onSendWithRouting, captureDetachedSend };
+  return { onSend: onSendWithRouting, captureDetachedSend, usagePrompt };
 }

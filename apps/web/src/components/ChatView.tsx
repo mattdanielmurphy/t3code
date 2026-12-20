@@ -13,6 +13,8 @@ import { sourceControlClients } from "@t3tools/client-runtime/source-control-cli
 import {
   alternateProviderModels,
   exhaustedUsageWindow,
+  planUsageLimitSend,
+  usageProviderName,
   resolveNewThreadModelSelection,
 } from "@t3tools/shared/usageLimits";
 import { queuedRunEditBlockedReason } from "@t3tools/client-runtime/queued-run-edit";
@@ -46,6 +48,7 @@ import { useThreadLifecycle } from "./chat/useThreadLifecycle";
 import { useRightPanelActions } from "./chat/useRightPanelActions";
 import { type TerminalLaunchContext, useChatTerminalActions } from "./chat/useChatTerminalActions";
 import { useComposerSend } from "./chat/useComposerSend";
+import { UsageLimitSendDialog } from "./chat/UsageLimitSendDialog";
 import { useComposerResume } from "./chat/useComposerResume";
 import { ThreadFind, ThreadFindCanvas } from "./chat/ThreadFindProvider";
 import { closeThreadFind, openThreadFind, useThreadFindOpen } from "./chat/threadFindStore";
@@ -373,7 +376,7 @@ import { useProactivePanels } from "../hooks/useProactivePanels";
 import { useIncrementalTimelineEntries } from "../hooks/useIncrementalTimelineEntries";
 import { useRightPanelSurfaceClose } from "../hooks/useRightPanelSurfaceClose";
 import { ComposerBannerStack, type ComposerBannerStackItem } from "./chat/ComposerBannerStack";
-import { modelFallbackBannerItem } from "./chat/ComposerUsageLimits";
+import { modelFallbackBannerItem, quotaWaitBannerItem } from "./chat/ComposerUsageLimits";
 import { ComposerSurface } from "./chat/ComposerSurface";
 import { resolveThreadSyncPhase } from "../threadSync";
 import { hasAvailableCompactionProvider } from "./chat/compaction.logic";
@@ -2906,7 +2909,24 @@ export default function ChatView(props: ChatViewProps) {
             ),
           ]
         : [];
-    const limitRecoveryItems = limitRecoveryBanner === null ? [] : [limitRecoveryBanner];
+    const waiting = serverProjection?.runs.find(
+      (run) => run.status === "queued" && !run.queueHeld && run.usageWaitUntil !== undefined,
+    );
+    const waitingProvider =
+      waiting &&
+      providerStatuses.find((provider) => provider.instanceId === waiting.providerInstanceId);
+    const limitRecoveryItems = waiting
+      ? [
+          quotaWaitBannerItem(
+            waitingProvider ? usageProviderName(waitingProvider) : waiting.providerInstanceId,
+            waiting.usageWaitUntil ?? null,
+            timestampFormat,
+            messages,
+          ),
+        ]
+      : limitRecoveryBanner === null
+        ? []
+        : [limitRecoveryBanner];
     const extensionStatusBanner = extensionStatusBannerItem(
       deriveProviderExtensionStatuses(serverProjection),
     );
@@ -3198,7 +3218,36 @@ export default function ChatView(props: ChatViewProps) {
     (threadId === HOOTIE_CONVERSATION_THREAD_ID ||
       settings.hootieConversation?.threadId === threadId ||
       serverProjection?.thread.hootie?.conversation === true);
-  const { onSend, captureDetachedSend } = useComposerSend({
+  const readUsagePlan = useStableCallback((selection: ModelSelection, now: number) => {
+    if (!activeProject) return null;
+    // A new draft can already preview an automatic fallback. The user still gets
+    // the countdown and the option to queue with the original default on Send.
+    const original =
+      !composerModelSelectionExplicit &&
+      draftFallback &&
+      draftFallback.selection?.instanceId === selection.instanceId &&
+      draftFallback.selection.model === selection.model
+        ? (draftDefaultModelSelection ??
+          resolveProjectDefaultProviderModelSelection(providerStatuses, settings, activeProject.id))
+        : null;
+    return planUsageLimitSend({
+      selection: original ?? selection,
+      providers: providerStatuses,
+      settings,
+      projectId: activeProject.id,
+      canSwitch: modelPickerLockedProvider === null,
+      managedPolicy: serverConfig?.managedPolicy,
+      now,
+      lastLimitReset:
+        limitRecoveryRun &&
+        serverRuntime?.providerInstanceId === selection.instanceId &&
+        activeThreadShell?.modelSelection.model === selection.model
+          ? serverRuntime.usageLimitResetAt
+          : undefined,
+    });
+  });
+  const { onSend, captureDetachedSend, usagePrompt } = useComposerSend({
+    readUsagePlan,
     environmentId,
     isHootieConversation,
     routeThreadKey,
@@ -4429,6 +4478,7 @@ export default function ChatView(props: ChatViewProps) {
       {embedded ? null : <LinkPullRequestDialogHost />}
       <ThreadVisitWatermark threadRef={routeThreadRef} />
       <ExpandedImageDialogHost threadKey={routeThreadKey} />
+      {usagePrompt && <UsageLimitSendDialog prompt={usagePrompt} />}
     </div>
   );
   return (

@@ -89,6 +89,7 @@ import {
   selectPendingAcknowledgedMessages,
 } from "../features/threads/pending-thread-feed";
 import { threadAllowsProviderSwitch } from "./thread-provider-switching";
+import { useUsageLimitChoice } from "../features/threads/UsageLimitSendSheet";
 import { appAtomRegistry } from "./atom-registry";
 import { pendingThreadCreationMessage } from "./pending-thread-creation";
 import type { SideChatMessage } from "../features/threads/useStartSideChat";
@@ -683,6 +684,7 @@ export function useThreadComposerState(input: {
     scheduleUnusedComposerAttachmentCleanup(draft.attachments);
   };
 
+  const usageChoice = useUsageLimitChoice(selectedThreadKey);
   const onSendMessage = async (
     followUpOverride?: ActiveTurnComposerAction,
     beforeDispatch?: (
@@ -751,7 +753,7 @@ export function useThreadComposerState(input: {
     ) {
       return null;
     }
-    const modelSelection = draft.modelSelection ?? thread.modelSelection;
+    let modelSelection = draft.modelSelection ?? thread.modelSelection;
     const serverConfig = selectedEnvironmentRuntime?.serverConfig;
     const hootieConversation =
       thread.id === HOOTIE_CONVERSATION_THREAD_ID ||
@@ -978,6 +980,32 @@ export function useThreadComposerState(input: {
       }
     }
 
+    const decision = hootieConversation
+      ? null
+      : usageChoice.check(
+          modelSelection,
+          serverConfig,
+          thread.projectId,
+          canSwitchThreadProvider,
+          selectedThreadRuntime?.lastErrorClass === "usage_limit" &&
+            selectedThreadRuntime.providerInstanceId === modelSelection.instanceId &&
+            thread.modelSelection.model === modelSelection.model
+            ? selectedThreadRuntime.usageLimitResetAt
+            : undefined,
+        );
+    if (decision) {
+      const choice = await decision;
+      if (!choice) return null;
+      const latest = getComposerDraftSnapshot(threadKey);
+      if (
+        !questionReply?.answersOnly &&
+        (latest.text !== draft.text ||
+          latest.attachments !== draft.attachments ||
+          latest.context !== draft.context)
+      )
+        return null;
+      modelSelection = choice;
+    }
     // Resolve at send time because outbox delivery may be delayed.
     // An approval redirect must steer the waiting turn instead of queueing behind it.
     const activeTurnDefault = beforeDispatch !== undefined ? "steer" : followUpBehavior;
@@ -989,11 +1017,12 @@ export function useThreadComposerState(input: {
     const setupRunning = [selectedThreadActivityRun?.status, selectedThreadRuntime?.status].some(
       (status) => status === "preparing" || status === "starting",
     );
-    const followUpDispatchMode = setupRunning
-      ? "queue"
-      : followUpAction === "auto"
-        ? null
-        : followUpAction;
+    const followUpDispatchMode =
+      setupRunning || (decision && activeThreadBusy)
+        ? "queue"
+        : followUpAction === "auto"
+          ? null
+          : followUpAction;
 
     // A redirect belongs to the approval it answers; the armed session waits for the next message.
     const freshContext = beforeDispatch === undefined && isFreshSessionPending(threadKey);
@@ -1001,6 +1030,7 @@ export function useThreadComposerState(input: {
     // A fresh session drops the context a compaction would summarize. Only a send the notice
     // announced compacts, since the notice's minute clock can trail the exact deadline.
     const compactBeforeSend =
+      !decision &&
       compactTokens !== null &&
       !freshContext &&
       followUpDispatchMode === null &&
@@ -1207,6 +1237,7 @@ export function useThreadComposerState(input: {
     onNativePasteImages,
     onNativePasteText,
     onRemoveDraftImage,
+    usagePrompt: usageChoice.prompt,
     onSendMessage,
     onSendCommand,
     sideChatUnavailableReason,

@@ -27,6 +27,7 @@ it.effect("idle sweeps skip SQL until the next wake time or a relevant event", (
         Layer.mergeAll(
           Scheduler.layer,
           Layer.mock(ProjectionStore.ProjectionStoreV2)({
+            getRecoveryThreadIds: () => Effect.succeed([]),
             getLimitRecoveryCandidates: () =>
               Clock.currentTimeMillis.pipe(
                 Effect.flatMap((nowMs) => Queue.offer(queries, nowMs - startMs)),
@@ -66,6 +67,43 @@ it.effect("idle sweeps skip SQL until the next wake time or a relevant event", (
       yield* TestClock.adjust("5 seconds");
       // A streaming item at 90s does not wake it; the failed run does on the 95s tick.
       assert.equal(yield* Queue.take(queries), 95_000);
+    }).pipe(Effect.provide(layer));
+  }),
+);
+
+it.effect("rechecks an explicit wait even with automatic failed-run recovery off", () =>
+  Effect.gen(function* () {
+    const threadId = ThreadId.make("thread:quota-wait");
+    const checks = yield* Queue.unbounded<ThreadId>();
+    const layer = UsageLimitRecoveryWorker.layer.pipe(
+      Layer.provide(
+        Layer.mergeAll(
+          Scheduler.layer,
+          Layer.mock(ProjectionStore.ProjectionStoreV2)({
+            getRecoveryThreadIds: (kind) =>
+              Effect.succeed(kind === "usage-waits" ? [threadId] : []),
+            getLimitRecoveryCandidates: () => Effect.succeed([]),
+            getLimitRecoveryWakeAt: () => Effect.succeed(null),
+          }),
+          Layer.mock(ThreadManagement.ThreadManagementService)({}),
+          Layer.mock(Orchestrator.OrchestratorV2)({
+            streamDomainEvents: Stream.never,
+            resumeUsageWait: (id) => Queue.offer(checks, id).pipe(Effect.asVoid),
+          }),
+          Layer.mock(ServerSettings.ServerSettingsService)({
+            getSettings: Effect.succeed({
+              autoResumeLimitedThreads: false,
+              snoozeLimitedThreads: false,
+            } as never),
+            streamChanges: Stream.never,
+          }),
+        ),
+      ),
+    );
+    yield* Effect.gen(function* () {
+      assert.equal(yield* Queue.take(checks), threadId);
+      yield* TestClock.adjust("30 seconds");
+      assert.equal(yield* Queue.take(checks), threadId);
     }).pipe(Effect.provide(layer));
   }),
 );

@@ -577,6 +577,228 @@ class ClaudeMcpRegistrationTimeoutError extends Schema.TaggedError<ClaudeMcpRegi
 
 describe("orchestration v2 provider switching", () => {
   it.live.each([
+    ["web", "wait"],
+    ["mobile", "wait"],
+    ["web", "prepared"],
+    ["web", "handoff"],
+  ] as const)(
+    "parks a full provider or hands off the answer exactly once for %s",
+    ([creationSource, scenario]) =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const prepared = scenario === "prepared";
+          const handoff = scenario === "handoff";
+          const cwd = yield* checkpointWorkspace("quota-wait-" + creationSource);
+          const capturedTurns = yield* Ref.make<ReadonlyArray<CapturedTurn>>([]);
+          const starts = yield* Ref.make<ReadonlyArray<string>>([]);
+          const usage = yield* Ref.make<number | null>(100);
+          const resetAt = "2099-01-01T00:00:00.000Z";
+          const adapter = makeTestAdapter({
+            driver: CLAUDE_DRIVER,
+            instanceId: CLAUDE_MODEL_SELECTION.instanceId,
+            capabilities: ClaudeProviderCapabilitiesV2,
+            modelSelection: CLAUDE_MODEL_SELECTION,
+            capturedTurns,
+            runtimeStarts: starts,
+            responseByRunOrdinal: { 1: "Summary context marker." },
+          });
+          const fallback = makeTestAdapter({
+            driver: CODEX_DRIVER,
+            instanceId: CODEX_MODEL_SELECTION.instanceId,
+            capabilities: CodexProviderCapabilitiesV2,
+            modelSelection: CODEX_MODEL_SELECTION,
+            capturedTurns,
+            responseByRunOrdinal: {},
+          });
+          const registry = Layer.effect(
+            ProviderAdapterRegistry.ProviderAdapterRegistryV2,
+            Effect.gen(function* () {
+              const base = yield* ProviderAdapterRegistry.ProviderAdapterRegistryV2;
+              return ProviderAdapterRegistry.ProviderAdapterRegistryV2.of({
+                ...base,
+                getSnapshot: (instanceId) =>
+                  Ref.get(usage).pipe(
+                    Effect.map((usedPercent) =>
+                      usedPercent === null || instanceId !== CLAUDE_MODEL_SELECTION.instanceId
+                        ? undefined
+                        : {
+                            instanceId,
+                            driver: CLAUDE_DRIVER,
+                            enabled: true,
+                            installed: true,
+                            version: null,
+                            status: "ready" as const,
+                            auth: { status: "authenticated" as const },
+                            models: [],
+                            skills: [],
+                            slashCommands: [],
+                            checkedAt: resetAt,
+                            usageLimits: {
+                              checkedAt: resetAt,
+                              windows: [
+                                {
+                                  id: "seven_day",
+                                  label: "Weekly",
+                                  kind: "weekly" as const,
+                                  usedPercent,
+                                  ...(prepared ? {} : { resetsAt: resetAt }),
+                                },
+                              ],
+                            },
+                          },
+                    ),
+                  ),
+              });
+            }),
+          ).pipe(Layer.provide(ProviderAdapterRegistry.layerFromAdapters([adapter, fallback])));
+          // Keep only SQLite alive while the orchestrator and its recovery services restart.
+          const databaseLayer = Layer.succeedContext(
+            yield* Layer.build(SqlitePersistence.layerMemory),
+          );
+          const harness = ProviderReplayHarness.layerWithRegistry(
+            { name: "quota-" + creationSource },
+            registry,
+            { databaseLayer },
+          );
+          const projections = ProjectionStore.layer.pipe(Layer.provide(databaseLayer));
+          yield* Effect.gen(function* () {
+            const store = yield* ProjectionStore.ProjectionStoreV2;
+            const orchestrator = yield* Orchestrator.OrchestratorV2;
+            const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+            yield* orchestrator.dispatch({
+              type: "thread.create",
+              commandId: CommandId.make("create"),
+              threadId,
+              projectId,
+              createdBy: "user",
+              creationSource,
+              title: "Usage wait",
+              modelSelection: CLAUDE_MODEL_SELECTION,
+              runtimeMode: "full-access",
+              interactionMode: "default",
+              branch: null,
+              worktreePath: cwd,
+            });
+            if (handoff) {
+              yield* Ref.set(usage, 0);
+              yield* orchestrator.dispatch({
+                type: "message.dispatch",
+                commandId: CommandId.make("summary"),
+                messageId: MessageId.make("summary"),
+                threadId,
+                modelSelection: CLAUDE_MODEL_SELECTION,
+                text: "Summarize the current work.",
+                attachments: [],
+                createdBy: "user",
+                creationSource,
+                dispatchMode: { type: "start_immediately" },
+              });
+              yield* worker.drain();
+              yield* waitForIdle(threadId);
+              yield* Ref.set(usage, 100);
+            }
+            yield* orchestrator.dispatch({
+              type: "thread.metadata.update",
+              commandId: CommandId.make("ask"),
+              threadId,
+              addQuestions: [
+                {
+                  id: "build",
+                  text: "Build them now?",
+                  options: [{ label: "Build now" }, { label: "Later" }],
+                },
+              ],
+            });
+            const submit = {
+              type: "message.dispatch",
+              commandId: CommandId.make("send"),
+              messageId: MessageId.make("answer"),
+              threadId,
+              modelSelection: handoff ? CODEX_MODEL_SELECTION : CLAUDE_MODEL_SELECTION,
+              text: "",
+              attachments: [],
+              context: {
+                version: 1,
+                records: [],
+                questionAnswers: [
+                  { questionId: "build", selections: ["Build now"], text: "", skipped: false },
+                ],
+              },
+              createdBy: "user",
+              creationSource,
+              dispatchMode: {
+                type: prepared ? ("defer_start" as const) : ("start_immediately" as const),
+              },
+            } as const;
+            yield* orchestrator.dispatch(submit);
+            yield* orchestrator.dispatch(submit);
+            if (handoff) {
+              yield* worker.drain();
+              yield* waitForIdle(threadId);
+              const sent = yield* Ref.get(capturedTurns);
+              assert.deepEqual(
+                sent.map((turn) => turn.driver),
+                [CLAUDE_DRIVER, CODEX_DRIVER],
+              );
+              assert.include(sent[1]!.text, "Summary context marker.");
+              assert.include(sent[1]!.text, "Build them now?");
+              assert.include(sent[1]!.text, "Build now");
+              return;
+            }
+            if (prepared) {
+              const [run] = (yield* orchestrator.getThreadProjection(threadId)).runs;
+              assert.equal(run?.status, "preparing");
+              yield* orchestrator.dispatch({
+                type: "prepared-run.release",
+                commandId: CommandId.make("release"),
+                threadId,
+                runId: run!.id,
+              });
+            }
+            assert.deepEqual(yield* store.getRecoveryThreadIds("usage-waits"), [threadId]);
+            yield* Ref.set(usage, null);
+            yield* orchestrator.resumeUsageWait(threadId);
+            yield* worker.drain();
+            const parked = yield* orchestrator.getThreadProjection(threadId);
+            assert.lengthOf(parked.runs, 1);
+            assert.equal(parked.runs[0]?.status, "queued");
+            assert.equal(parked.runs[0]?.usageWaitUntil, prepared ? null : resetAt);
+            assert.isEmpty(yield* Ref.get(starts));
+            assert.isEmpty(yield* Ref.get(capturedTurns));
+          }).pipe(Effect.provide(Layer.merge(harness, projections)));
+          if (handoff) return;
+          const restarted = ProviderReplayHarness.layerWithRegistry(
+            { name: "quota-restart-" + creationSource },
+            registry,
+            { databaseLayer, recoverOnStartup: true },
+          );
+          yield* Effect.gen(function* () {
+            const store = yield* ProjectionStore.ProjectionStoreV2;
+            const orchestrator = yield* Orchestrator.OrchestratorV2;
+            const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+            yield* orchestrator.resumeQueuedRuns;
+            yield* worker.drain();
+            assert.deepEqual(yield* store.getRecoveryThreadIds("usage-waits"), [threadId]);
+            assert.isEmpty(yield* Ref.get(starts));
+            yield* Ref.set(usage, 0);
+            yield* Effect.all(
+              [orchestrator.resumeUsageWait(threadId), orchestrator.resumeUsageWait(threadId)],
+              { concurrency: 2 },
+            );
+            yield* worker.drain();
+            const complete = yield* waitForIdle(threadId);
+            assert.equal(complete.runs[0]?.status, "completed");
+            assert.deepEqual(yield* store.getRecoveryThreadIds("usage-waits"), []);
+            const sent = yield* Ref.get(capturedTurns);
+            assert.lengthOf(sent, 1);
+            assert.include(sent[0]!.text, "Build now");
+            assert.include(sent[0]!.text, "Build them now?");
+          }).pipe(Effect.provide(Layer.merge(restarted, projections)));
+        }),
+      ),
+  );
+
+  it.live.each([
     "compact-native",
     "compact-legacy",
     "large-current-input",

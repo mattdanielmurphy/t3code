@@ -105,6 +105,18 @@ const makeSweep = Effect.gen(function* () {
     const nowMs = DateTime.toEpochMillis(now);
     if (yield* due.isIdle(nowMs)) return;
     const readVersion = yield* due.version;
+    // These are original user messages, independent of automatic recovery of failed runs.
+    // The thread lock and queue order own delivery, including after a server restart.
+    const waiting = new Set(yield* projections.getRecoveryThreadIds("usage-waits"));
+    for (const threadId of waiting) {
+      yield* orchestrator
+        .resumeUsageWait(threadId)
+        .pipe(
+          Effect.catchCause((cause) =>
+            Effect.logWarning("Could not recheck a queued usage limit", { threadId, cause }),
+          ),
+        );
+    }
     const preferences = yield* settings.getSettings;
     const candidates = yield* projections.getLimitRecoveryCandidates({
       now,
@@ -113,6 +125,7 @@ const makeSweep = Effect.gen(function* () {
     });
     let acted = false;
     for (const thread of candidates) {
+      if (waiting.has(thread.id)) continue;
       const command = limitRecoveryCommand(
         thread,
         preferences.autoResumeLimitedThreads,
@@ -143,7 +156,11 @@ const makeSweep = Effect.gen(function* () {
     // A sweep that acted, or failed to, re-checks on the next tick.
     if (acted) return;
     const wakeAt = yield* projections.getLimitRecoveryWakeAt(now);
-    yield* due.record(readVersion, wakeAt ?? Infinity, nowMs);
+    yield* due.record(
+      readVersion,
+      Math.min(wakeAt ?? Infinity, waiting.size ? nowMs + 30_000 : Infinity),
+      nowMs,
+    );
   });
 });
 

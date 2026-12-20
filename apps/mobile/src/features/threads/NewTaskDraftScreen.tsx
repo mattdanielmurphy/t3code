@@ -82,6 +82,7 @@ import {
   useRemoteEnvironmentRuntime,
 } from "../../state/use-remote-environment-registry";
 import { useNewTaskFlow } from "./new-task-flow-provider";
+import { useUsageLimitChoice, UsageLimitSendSheet } from "./UsageLimitSendSheet";
 import {
   nextEnvironmentId,
   useHardwareKeyboardCommand,
@@ -173,6 +174,7 @@ export function NewTaskDraftScreen(props: {
   const [creationMetadata] = useState(makeTurnCommandMetadata);
   const projects = useProjects();
   const flow = useNewTaskFlow();
+  const usageChoice = useUsageLimitChoice(flow.draftKey);
   const navigation = useNavigation();
   const isFocused = useIsFocused();
   const goBack = useWorkspaceBackNavigation();
@@ -629,7 +631,7 @@ export function NewTaskDraftScreen(props: {
     }
     const draft = getComposerDraftSnapshot(draftKey);
     if (appAtomRegistry.get(composerContextImportsAtom)[draftKey]) return null;
-    const modelSelection =
+    let modelSelection =
       resolveSelectableModelSelection(
         selectedEnvironmentServerConfig,
         draft.modelSelection ?? null,
@@ -706,12 +708,31 @@ export function NewTaskDraftScreen(props: {
       return null;
     }
 
-    const message = flow.buildPendingTaskMessage(creationMetadata, {
+    const decision = usageChoice.check(
+      modelSelection,
+      selectedEnvironmentServerConfig,
+      selectedProject.id,
+      true,
+    );
+    if (decision) {
+      const choice = await decision;
+      if (!choice) return null;
+      const latest = getComposerDraftSnapshot(draftKey);
+      if (
+        latest.text !== draft.text ||
+        latest.attachments !== draft.attachments ||
+        latest.context !== draft.context
+      )
+        return null;
+      modelSelection = choice;
+    }
+    const pending = flow.buildPendingTaskMessage(creationMetadata, {
       currentCheckoutBranch: queuesInsteadOfStarting ? null : flow.currentCheckoutBranchName,
     });
-    if (!message) {
+    if (!pending) {
       return null;
     }
+    const message = { ...pending, modelSelection };
     // Persist locally before clearing or leaving the draft; server setup runs on the thread.
     flow.setSubmitting(true);
     const queued = await settlePromise(() => enqueueThreadOutboxMessage(message));
@@ -1086,6 +1107,7 @@ export function NewTaskDraftScreen(props: {
   );
   return (
     <>
+      {usageChoice.prompt && <UsageLimitSendSheet prompt={usageChoice.prompt} />}
       <ThreadScreenBinding
         environmentId={selectedProject.environmentId}
         header={

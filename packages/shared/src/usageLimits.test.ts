@@ -1,13 +1,14 @@
 import {
   DEFAULT_SERVER_SETTINGS,
   EnvironmentId,
+  ProjectId,
   ProviderDriverKind,
   ProviderInstanceId,
   type ServerProvider,
   type UsageLimitSourceAccount,
   UsageLimitSourceId,
 } from "@t3tools/contracts";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import {
   type LimitAccount,
@@ -25,6 +26,9 @@ import {
   paceRemainingPercent,
   usesChatGptSharing,
   resolveNewThreadModelSelection,
+  planUsageLimitSend,
+  requestUsageLimitChoice,
+  type UsageLimitPrompt,
 } from "./usageLimits.ts";
 import { collectLimitNotices } from "./usageLimitsCopy.ts";
 
@@ -55,6 +59,112 @@ function provider(overrides: Partial<ServerProvider>): ServerProvider {
     ...overrides,
   };
 }
+
+describe("send-time quota check", () => {
+  const selection = { instanceId: ProviderInstanceId.make("claude"), model: "source-opus" };
+  const sol = { slug: "fixture-sol", name: "Sol", capabilities: null, isCustom: false };
+  const astra = { ...sol, slug: "fixture-astra", name: "Astra" };
+  const weekly = { ...window, id: "seven_day", kind: "weekly" as const, usedPercent: 100 };
+  const source = provider({
+    instanceId: selection.instanceId,
+    driver: ProviderDriverKind.make("claudeAgent"),
+    usageLimits: { checkedAt: window.resetsAt, windows: [window, weekly] },
+  });
+  const target = provider({ displayName: "Slub Business", models: [astra, sol] });
+  const input = {
+    selection,
+    now,
+    providers: [source, target],
+    canSwitch: true,
+    projectId: ProjectId.make("test"),
+    settings: DEFAULT_SERVER_SETTINGS,
+  };
+
+  it("checks weekly even with session quota left and ignores expired or unrelated windows", () => {
+    expect(planUsageLimitSend(input)?.automatic?.selection.model).toBe(sol.slug);
+    expect(planUsageLimitSend({ ...input, now: Date.parse(window.resetsAt) })).toBeNull();
+    const scoped = {
+      ...source,
+      usageLimits: { checkedAt: window.resetsAt, windows: [{ ...weekly, id: "seven_day_opus" }] },
+    };
+    expect(exhaustedUsageWindow(scoped, now, "source-sonnet")).toBeUndefined();
+    expect(exhaustedUsageWindow(scoped, now, selection.model)?.id).toBe("seven_day_opus");
+  });
+
+  it("keeps a reported failure until its reset when the quota probe is missing", () => {
+    const providers = [{ ...source, usageLimits: undefined }, target];
+    const failed = { ...input, providers, lastLimitReset: window.resetsAt };
+    expect(planUsageLimitSend(failed)?.automatic?.selection.model).toBe(sol.slug);
+    expect(planUsageLimitSend({ ...failed, now: Date.parse(window.resetsAt) })).toBeNull();
+    expect(planUsageLimitSend({ ...failed, lastLimitReset: undefined })).toBeNull();
+  });
+
+  it("honors a configured pick once and skips unavailable targets", () => {
+    const settings = {
+      ...input.settings,
+      fallbackModelSelection: {
+        instanceId: target.instanceId,
+        model: astra.slug,
+      },
+    };
+    const plan = planUsageLimitSend({ ...input, settings });
+    expect(plan?.automatic?.selection).toEqual(settings.fallbackModelSelection);
+    expect(plan?.alternatives).toHaveLength(2);
+    for (const override of [
+      { enabled: false },
+      { usageLimits: source.usageLimits },
+      { models: [] },
+    ]) {
+      expect(
+        planUsageLimitSend({ ...input, settings, providers: [source, { ...target, ...override }] })
+          ?.alternatives,
+      ).toEqual([]);
+    }
+    expect(planUsageLimitSend({ ...input, canSwitch: false })?.automatic).toBeUndefined();
+  });
+
+  it.each(["timeout", "pick", "wait", "cancel", "no target"])(
+    "settles just once on %s",
+    async (action) => {
+      vi.useFakeTimers();
+      try {
+        const plan = planUsageLimitSend({ ...input, canSwitch: action !== "no target" })!;
+        const updates: (UsageLimitPrompt | null)[] = [];
+        const result = requestUsageLimitChoice(plan, (prompt) => updates.push(prompt));
+        const first = updates[0]!;
+        vi.advanceTimersByTime(2999);
+        expect(updates.map((item) => item?.seconds)).toEqual(
+          action === "no target" ? [null] : [3, 2, 1],
+        );
+        if (action === "pick" || action === "no target") {
+          first.pause();
+          vi.advanceTimersByTime(5000);
+          expect(updates.at(-1)?.seconds).toBeNull();
+          if (action === "pick") first.choose(plan.alternatives[1]!);
+          else first.wait();
+        } else if (action === "wait") first.wait();
+        else if (action === "cancel") first.cancel();
+        else vi.advanceTimersByTime(1);
+        expect(updates.at(-1)).toBeNull();
+        first.wait();
+        first.cancel();
+        vi.advanceTimersByTime(5000);
+        expect(updates.filter((item) => item === null)).toHaveLength(1);
+        expect(await result).toEqual(
+          action === "timeout"
+            ? plan.automatic!.selection
+            : action === "pick"
+              ? plan.alternatives[1]!.selection
+              : action === "cancel"
+                ? null
+                : selection,
+        );
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+});
 
 describe("new thread model fallback", () => {
   const selection = { instanceId: ProviderInstanceId.make("codex"), model: "gpt-6.1-sol" };

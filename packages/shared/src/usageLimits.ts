@@ -9,6 +9,8 @@ import {
   type ProviderConsumeResetCreditInput,
   type ServerProviderSlashCommand,
   isProviderAvailable,
+  isManagedDriverAllowed,
+  type ManagedPolicySummary,
   PROVIDER_DISPLAY_NAMES,
   type ServerProvider,
   type ServerProviderModel,
@@ -24,6 +26,22 @@ import * as DateTime from "effect/DateTime";
 import { isLocalLoopbackHost, isWildcardHost } from "./hostClassification.ts";
 
 const MINUTE = 60_000;
+
+/** Claude labels model-specific weekly buckets by family instead of sending modelIds. */
+export function claudeWindowLimitsModel(
+  window: Pick<ServerProviderUsageWindow, "id">,
+  model: string | null,
+): boolean {
+  const prefix = "seven_day_";
+  return (
+    !window.id.startsWith(prefix) ||
+    (model !== null &&
+      model
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "_")
+        .includes(window.id.slice(prefix.length)))
+  );
+}
 
 export function exhaustedUsageWindow(
   provider: ServerProvider | undefined,
@@ -44,6 +62,8 @@ export function exhaustedUsageWindow(
   );
   if (model === undefined) return exhausted[0];
   switch (provider?.driver) {
+    case "claudeAgent":
+      return exhausted.find((window) => claudeWindowLimitsModel(window, model));
     case "cursor": {
       const api = exhausted.find((window) => window.id === "apiPercentUsed");
       const auto = exhausted.find((window) => window.id === "autoPercentUsed");
@@ -63,6 +83,19 @@ export function exhaustedUsageWindow(
     default:
       return exhausted[0];
   }
+}
+
+/** A missing probe on startup cannot clear a previously observed limit. */
+export function isPendingUsageReset(
+  provider: ServerProvider | undefined,
+  now: number,
+  reset: string | null | undefined,
+) {
+  return (
+    reset !== undefined &&
+    (!provider?.usageLimits?.windows.length || !!provider.usageLimits.unavailable) &&
+    (reset === null || Date.parse(reset) > now)
+  );
 }
 
 export function resolveNewThreadModelSelection(input: {
@@ -143,6 +176,7 @@ export function alternateProviderModels(input: {
   readonly projectId?: ProjectId | null;
   readonly preferAstra?: boolean;
   readonly automaticCodexOnly?: boolean;
+  readonly allModels?: boolean;
 }) {
   const options: { selection: ModelSelection; provider: ServerProvider; label: string }[] = [];
   const family = input.preferAstra ? /\bastra\b/i : /\bsol\b/i;
@@ -155,8 +189,17 @@ export function alternateProviderModels(input: {
   for (const provider of input.providers) {
     if (provider.instanceId === input.source || !canUseProvider(provider, input)) continue;
     const configured = input.fallbackSelection;
+    const hidden =
+      input.settings?.providerModelPreferences?.[provider.instanceId]?.hiddenModels ?? [];
+    const models = provider.models.filter(
+      (model) =>
+        !model.isLegacy &&
+        !hidden.includes(model.slug) &&
+        canUseModel(provider, model.slug, input.now),
+    );
     if (
       configured?.instanceId === provider.instanceId &&
+      (!input.allModels || models.some((model) => model.slug === configured.model)) &&
       canUseModel(provider, configured.model, input.now)
     ) {
       options.unshift({
@@ -166,32 +209,137 @@ export function alternateProviderModels(input: {
           provider.models.find((model) => model.slug === configured.model)?.name ??
           configured.model,
       });
-      continue;
+      if (!input.allModels) continue;
     }
     if (input.automaticCodexOnly && provider.driver !== "codex") continue;
-    const hidden =
-      input.settings?.providerModelPreferences?.[provider.instanceId]?.hiddenModels ?? [];
-    const models = provider.models.filter(
-      (model) =>
-        !model.isLegacy &&
-        !hidden.includes(model.slug) &&
-        canUseModel(provider, model.slug, input.now),
-    );
-    const model =
-      provider.driver === "codex"
-        ? models.sort(
-            (left, right) => rank(left) - rank(right) || versions.compare(right.slug, left.slug),
-          )[0]
-        : (models.find((entry) => entry.isDefault) ?? models[0]);
-    if (model && (!input.automaticCodexOnly || rank(model) < 2)) {
+    if (provider.driver === "codex") {
+      models.sort(
+        (left, right) => rank(left) - rank(right) || versions.compare(right.slug, left.slug),
+      );
+    } else {
+      models.sort((left, right) => Number(!!right.isDefault) - Number(!!left.isDefault));
+    }
+    for (const model of models) {
+      if (configured?.instanceId === provider.instanceId && configured.model === model.slug)
+        continue;
+      if (input.automaticCodexOnly && rank(model) >= 2) continue;
       options.push({
         selection: { instanceId: provider.instanceId, model: model.slug },
         provider,
         label: model.name,
       });
+      if (!input.allModels) break;
     }
   }
   return options;
+}
+
+type UsageFallbackOption = ReturnType<typeof alternateProviderModels>[number];
+
+export function usageProviderName(provider: ServerProvider): string {
+  return (
+    provider.displayName?.trim() || PROVIDER_DISPLAY_NAMES[provider.driver] || provider.instanceId
+  );
+}
+
+/** Plan against the actual send selection, including explicit picks and existing threads. */
+export function planUsageLimitSend(input: {
+  readonly selection: ModelSelection;
+  readonly providers: readonly ServerProvider[];
+  readonly settings: ServerSettings;
+  readonly projectId: ProjectId;
+  readonly now: number;
+  readonly canSwitch: boolean;
+  readonly lastLimitReset?: string | null | undefined;
+  readonly managedPolicy?: ManagedPolicySummary | undefined;
+}) {
+  const provider = input.providers.find((item) => item.instanceId === input.selection.instanceId);
+  const window = exhaustedUsageWindow(provider, input.now, input.selection.model);
+  if (
+    !provider ||
+    (!window && !isPendingUsageReset(provider, input.now, input.lastLimitReset ?? undefined))
+  )
+    return null;
+  const configured = input.settings.fallbackModelSelection;
+  const alternatives = input.canSwitch
+    ? alternateProviderModels({
+        ...input,
+        providers: input.providers.filter(
+          (item) =>
+            (item.status === "ready" || item.status === "warning") &&
+            isManagedDriverAllowed(input.managedPolicy, item.driver),
+        ),
+        source: provider.instanceId,
+        fallbackSelection: configured,
+        allModels: true,
+      })
+    : [];
+  // Prefer the configured target, then the business subscription over a personal sign-in.
+  const automatic =
+    alternatives.find(
+      ({ selection }) =>
+        configured?.instanceId === selection.instanceId && configured.model === selection.model,
+    ) ??
+    alternatives.find(
+      ({ provider }) =>
+        provider.driver === "codex" &&
+        /slub[ _-]+business/i.test(provider.instanceId + " " + usageProviderName(provider)),
+    ) ??
+    alternatives.find(({ provider }) => provider.driver === "codex") ??
+    alternatives[0];
+  return { source: input.selection, provider, alternatives, automatic };
+}
+
+export type UsageLimitPlan = NonNullable<ReturnType<typeof planUsageLimitSend>>;
+export type UsageLimitPrompt = UsageLimitPlan & {
+  readonly seconds: number | null;
+  readonly pause: () => void;
+  readonly choose: (option: UsageFallbackOption) => void;
+  readonly wait: () => void;
+  readonly cancel: () => void;
+};
+
+/** Only the original submitter continues. The timer and every button settle the same promise. */
+export function requestUsageLimitChoice(
+  plan: UsageLimitPlan,
+  show: (prompt: UsageLimitPrompt | null) => void,
+): Promise<ModelSelection | null> {
+  return new Promise((resolve) => {
+    let settled = false;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let seconds: number | null = plan.automatic ? 3 : null;
+    const finish = (selection: ModelSelection | null) => {
+      if (settled) return;
+      settled = true;
+      clearInterval(timer);
+      show(null);
+      resolve(selection);
+    };
+    const display = () =>
+      show({
+        ...plan,
+        seconds,
+        pause: () => {
+          if (settled || seconds === null) return;
+          clearInterval(timer);
+          seconds = null;
+          display();
+        },
+        choose: (option) => finish(option.selection),
+        wait: () => finish(plan.source),
+        cancel: () => finish(null),
+      });
+    if (plan.automatic) {
+      const target = plan.automatic.selection;
+      // @effect-diagnostics-next-line globalTimers:off - Web and mobile submit handlers own this cancellable UI countdown.
+      timer = setInterval(() => {
+        if (seconds === null || settled) return;
+        if (--seconds === 0) finish(target);
+        else display();
+      }, 1000);
+    }
+    display();
+  });
 }
 
 export const CHATGPT_USAGE_URL = "https://chatgpt.com/#settings/Usage";

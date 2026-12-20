@@ -55,3 +55,24 @@ export function modelFallbackBannerItem(
     onDismiss,
   };
 }
+
+export function quotaWaitBannerItem(
+  provider: string,
+  reset: string | null,
+  timestampFormat: TimestampFormat,
+  resolve: MessageResolver,
+): ComposerBannerStackItem {
+  return {
+    id: "usage-wait",
+    variant: "info",
+    icon: <GaugeIcon />,
+    title: resolve(msg("Waiting for {provider}", { provider })),
+    description: reset
+      ? resolve(
+          msg("Your queued message will send when quota returns. Expected reset {time}.", {
+            time: formatUpcomingTimestamp(reset, timestampFormat, Date.now(), undefined, resolve),
+          }),
+        )
+      : resolve(msg("Your queued message will send when quota returns.")),
+  };
+}
