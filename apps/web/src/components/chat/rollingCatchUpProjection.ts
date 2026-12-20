@@ -1,8 +1,15 @@
 import { resolveUserMessagePresentation } from "@t3tools/client-runtime/user-message";
 import * as DateTime from "effect/DateTime";
 import type { TimelineEntry } from "../../session-logic";
-import type { MessagesTimelineRow } from "./MessagesTimeline.logic";
-import { classifyRollingCatchUpEntry, summarizeRollingCatchUp } from "./rollingCatchUp.logic";
+import {
+  deriveTerminalAssistantMessageIds,
+  type MessagesTimelineRow,
+} from "./MessagesTimeline.logic";
+import {
+  classifyMessageEntry,
+  classifyRollingCatchUpEntry,
+  summarizeRollingCatchUp,
+} from "./rollingCatchUp.logic";
 
 type Update = NonNullable<ReturnType<typeof classifyRollingCatchUpEntry>>;
 
@@ -22,6 +29,7 @@ export function rollingCatchUpScope(entries: readonly TimelineEntry[]) {
   const newestReply = stretch.findLast(
     (entry) => entry.kind === "message" && entry.message.role === "assistant",
   );
+  const terminalIds = deriveTerminalAssistantMessageIds(stretch);
   const updates = new Map<string, Update>();
   let latestUpdateAt = 0;
   for (const entry of stretch) {
@@ -32,7 +40,11 @@ export function rollingCatchUpScope(entries: readonly TimelineEntry[]) {
           ? entry.entry.projectedItem?.item
           : undefined;
     const update =
-      entry === newestReply || item?.deferredWork ? null : classifyRollingCatchUpEntry(entry);
+      entry === newestReply || item?.deferredWork
+        ? null
+        : entry.kind === "message"
+          ? classifyMessageEntry(entry, terminalIds)
+          : classifyRollingCatchUpEntry(entry);
     if (update) updates.set(entry.id, update);
     const at =
       update?.updatedAt ??

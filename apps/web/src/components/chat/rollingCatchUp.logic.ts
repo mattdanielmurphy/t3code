@@ -237,8 +237,9 @@ function commandOutputIndicatesFailure(output: string): boolean {
   return COMMAND_OUTPUT_FAILURE_PATTERNS.some((pattern) => pattern.test(sample));
 }
 
-function classifyMessageEntry(
+export function classifyMessageEntry(
   entry: Extract<TimelineEntry, { readonly kind: "message" }>,
+  terminalIds?: ReadonlySet<string>,
 ): RollingCatchUpCandidate | null {
   if (entry.message.role !== "assistant") return null;
   if (entry.message.streaming) return null;
@@ -270,7 +271,14 @@ function classifyMessageEntry(
     }
   }
 
-  if (!isKnownCommentary && !isSupersededNonFinal) return null;
+  // Some providers omit the phase for both progress and the final answer.
+  // Another reply in this same run is required before folding unmarked prose.
+  const supersededInRun =
+    item.phase === undefined &&
+    entry.message.runId != null &&
+    entry.attempt?.status !== "superseded" &&
+    terminalIds?.has(entry.message.id) === false;
+  if (!isKnownCommentary && !isSupersededNonFinal && !supersededInRun) return null;
 
   const rawText = entry.message.text.trim().length > 0 ? entry.message.text : (item.text ?? "");
   if (rawText.trim().length === 0) return null;

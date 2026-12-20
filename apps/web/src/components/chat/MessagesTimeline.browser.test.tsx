@@ -317,6 +317,38 @@ describe("MessagesTimeline rolling catch-up", () => {
     } as Entry;
   }
 
+  it("folds unmarked progress only when the same run has a newer reply", async () => {
+    const unmarked = (id: string, text: string, run = "first") =>
+      ({
+        ...message(text, { role: "assistant", runId: RunId.make(run) }, id),
+        projectedItem: v2Item("assistant_message", {
+          id,
+          runId: RunId.make(run),
+          updatedAt: DateTime.makeUnsafe(CREATED_AT),
+        }),
+      }) as Entry;
+    await using screen = await renderTimeline(
+      [
+        message("Please check the build"),
+        unmarked("interim", "I checked the build configuration."),
+        unmarked("question", "Which release do you want?"),
+        unmarked("fault", "The deployment failed."),
+        unmarked("previous", "The build is ready."),
+        unmarked("current", "The second check is ready.", "second"),
+      ],
+      { rollingCatchUp: { lastVisitedAt: undefined, loading: false } },
+    );
+    await expect.element(page.getByText("1 update since your message")).toBeVisible();
+    expect(screen.container.querySelector("[data-message-id=interim]")).toBeNull();
+    for (const id of ["question", "fault", "previous", "current"]) {
+      expect(screen.container.querySelector(`[data-message-id=${id}]`)).not.toBeNull();
+    }
+    await click(screen.button("Show originals"));
+    await expect
+      .poll(() => screen.container.querySelector("[data-message-id=interim]"))
+      .not.toBeNull();
+  });
+
   it("keeps the latest reply and failure visible and restores originals in place", async () => {
     const entries: Entry[] = [
       message("Please check the build"),
