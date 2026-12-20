@@ -274,7 +274,14 @@ it("optional filler feedback is silent until enabled, leaves quotes and allows u
     await expect.element(finish).toBeVisible();
     capture.preview({ committed: "", tentative: "I think we should wait" });
     capture.preview({ committed: "I think we should", tentative: " wait here" });
-    capture.result = "I think we should wait here.";
+    await expect.element(main).toHaveTextContent("I think we should wait here");
+    await userEvent.click(remove);
+    await expect.element(main).toHaveTextContent("we should wait here");
+    capture.preview({ committed: "I think we should wait", tentative: " here a little" });
+    await expect.element(main).toHaveTextContent("we should wait here a little");
+    await userEvent.click(page.getByRole("button", { name: "Undo", exact: true }));
+    await expect.element(main).toHaveTextContent("I think we should wait here a little");
+    capture.result = "I think we should wait here a little.";
     await userEvent.click(finish);
     await expect.element(main).toHaveTextContent(capture.result);
     expect(cue).toHaveBeenCalledTimes(2);

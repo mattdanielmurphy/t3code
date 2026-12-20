@@ -4,6 +4,15 @@ type Range = { readonly start: number; readonly end: number };
 type Draft = { readonly text: string; readonly selection: Range };
 type Edit = Range & { readonly text: string };
 
+function replacement(before: string | string[], after: string | string[]) {
+  const length = Math.min(before.length, after.length);
+  let start = 0;
+  while (start < length && before[start] === after[start]) start++;
+  let suffix = 0;
+  while (suffix < length - start && before.at(-1 - suffix) === after.at(-1 - suffix)) suffix++;
+  return { start, end: before.length - suffix, to: after.length - suffix };
+}
+
 function tokens(text: string) {
   return text.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*|[ \t]+|[^\n]|\n/gu) ?? [];
 }
@@ -15,7 +24,10 @@ function changes(before: string[], after: string[], foldCase = false) {
     maxEditLength: 512,
     comparator: (a, b) => a === b || (foldCase && a.toLowerCase() === b.toLowerCase()),
   });
-  if (!parts) return [{ start: 0, end: before.length, text: after.join("") }];
+  if (!parts) {
+    const { start, end, to } = replacement(before, after);
+    return [{ start, end, text: after.slice(start, to).join("") }];
+  }
   const edits: Edit[] = [];
   let at = 0;
   for (const part of parts) {
@@ -37,7 +49,9 @@ function changes(before: string[], after: string[], foldCase = false) {
 
 function replay(base: string[], edits: Edit[], next: string) {
   const incoming = tokens(next);
-  const updates = changes(base, incoming, true);
+  // Align only the original passage plus room for recognition revisions. A long
+  // continuation must not exhaust the diff budget or move earlier edits.
+  const updates = changes(base, incoming.slice(0, base.length + 64), true);
   function locate(point: number, right: boolean) {
     let offset = 0;
     for (const change of updates) {
@@ -72,13 +86,18 @@ function replay(base: string[], edits: Edit[], next: string) {
 // Keep both ends of a selection attached to the same text across disjoint revisions.
 function remap(before: string, after: string, range: Range, enclose: boolean): Range {
   if (before === after) return range;
-  const diff = diffChars(before, after, { maxEditLength: 1024 });
+  const diff =
+    Math.abs(before.length - after.length) <= 1024
+      ? diffChars(before, after, { maxEditLength: 1024 })
+      : undefined;
+  const fallback = diff ? undefined : replacement(before, after);
   function map(point: number, right: boolean) {
     let old = 0;
     let next = 0;
     if (!diff) {
-      if (point === before.length) return after.length;
-      return Math.min(point, after.length);
+      if (!fallback || point < fallback.start || (point === fallback.start && !right)) return point;
+      if (point >= fallback.end) return point + fallback.to - fallback.end;
+      return fallback.start;
     }
     for (const part of diff) {
       if (part.added) {

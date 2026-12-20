@@ -47,6 +47,25 @@ it("retains arbitrary typed changes between interim updates, including an insert
   });
 });
 
+it("tracks a large paste before the dictated span without learning any of it", () => {
+  const live = new InlineDictation(draft("lead  tail", 5));
+  const first = live.update(draft("lead  tail", 5), "hello");
+  const prefix = "pasted ".repeat(400);
+  const changed = live.update(draft(prefix + first.text, 2), "hello world");
+  expect(changed.text === prefix + "lead hello world tail").toBe(true);
+  expect(live.dictatedText).toBe("hello world");
+  expect(live.correction()).toBeNull();
+});
+
+it("anchors a manual edit after the recognizer inserts words and much more speech arrives", () => {
+  const live = new InlineDictation(draft(""));
+  live.update(draft(""), "a small room");
+  const tail = " more".repeat(400);
+  const result = live.update(draft("a small room!"), "a very small room" + tail);
+  expect(result.text.slice(0, 23)).toBe("a very small room! more");
+  expect(result.text).toHaveLength("a very small room!".length + tail.length);
+});
+
 it("keeps prefix and suffix outside learning and abstains after a machine-only revision", () => {
   const live = new InlineDictation(draft("private  tail", 8));
   const partial = live.update(draft("private  tail", 8), "wold");

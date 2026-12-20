@@ -66,9 +66,20 @@ function phrases(doc: Node) {
 
 type Suggestion = { doc: Node; from: number; toast: string };
 const suggestions = new WeakMap<Editor, Suggestion>();
+const removals = new WeakMap<Editor, { doc: Node; toast: string }>();
 
 export function checkFiller(editor: Editor, tr: Transaction) {
-  if (!tr.docChanged || !enabled()) return;
+  if (!tr.docChanged) return;
+  const removed = removals.get(editor);
+  if (removed) {
+    if (tr.getMeta("dictation") && removed.doc === tr.before) {
+      removed.doc = tr.doc;
+    } else {
+      removals.delete(editor);
+      toastManager.close(removed.toast);
+    }
+  }
+  if (!enabled()) return;
   const active = suggestions.get(editor);
   const before = phrases(tr.before);
   const after = phrases(tr.doc);
@@ -121,19 +132,22 @@ export function checkFiller(editor: Editor, tr: Transaction) {
             .delete(point.start() + range.start, point.start() + range.end)
             .setMeta("filler", true),
         );
-        const removed = view.state.doc;
         view.dispatch(closeHistory(view.state.tr));
         const confirmation = toastManager.add({
           title: m(msg("Removed “I think”")),
           actionProps: {
             children: m(msg("Undo")),
             onClick: () => {
-              if (!editor.isDestroyed && editor.isEditable && view.state.doc === removed)
+              const removal = removals.get(editor);
+              if (removal?.toast !== confirmation) return;
+              removals.delete(editor);
+              if (!editor.isDestroyed && editor.isEditable && view.state.doc === removal.doc)
                 undo(view.state, view.dispatch);
               toastManager.close(confirmation);
             },
           },
         });
+        removals.set(editor, { doc: view.state.doc, toast: confirmation });
       },
     },
   });
