@@ -443,7 +443,7 @@ export function predictionExtension(
             original: word + period,
             word: lower,
             boundary,
-            ...(name || edit.text.includes(" ") ? { local: "word" as const } : {}),
+            ...(name || edit.reaction || edit.text.includes(" ") ? { local: "word" as const } : {}),
           };
         if (
           boundary === " " &&

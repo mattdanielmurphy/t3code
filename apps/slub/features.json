@@ -1836,6 +1836,18 @@
       ]
     },
     {
+      "id": "sent-message-edits",
+      "name": "Edit or comment on sent messages without losing replies",
+      "summary": "Save a correction on this device, restore the original, send a quoted correction or comment, or take revised text into a new thread draft. Rewind remains a separate action.",
+      "area": "User message actions",
+      "files": ["SentMessage.tsx"],
+      "upstream": [
+        "apps/web/src/components/chat/TimelineUserMessageRow.tsx",
+        "apps/web/src/components/chat/TimelineAssistantRows.tsx"
+      ],
+      "keywords": ["sent message", "edit message", "comment on message"]
+    },
+    {
       "id": "shared-text-area",
       "name": "One shared text area for everything you write",
       "summary": "Question answers, selection comments, paragraph comments and Design Studio comments use one Slub text area built on the thread composer's editor, so they type the same way: predictions, spelling and all-caps emphasis, quote and bracket pairs, wrapping a selection, dictation, growing with the text. HUD Kit's text area rules (hud-kit web/textarea, copied into hudkit/) add smart symbols (-> becomes →, <- ←, => ⇒, >= ≥, != ≠, a spaced -- an em dash) in every composer field; Backspace or Undo right after brings back what was typed, and code spans, fences, links, paths and command lines stay literal. Every field's / menu offers local commands that edit the field and send nothing (/code, /quote, /todo, /date, /time, /plain to type literally, /prose to switch back); the answer field keeps the provider's commands after them. Both Comment entry points open the same editor: Enter saves, Cmd/Ctrl+Enter saves and sends, Shift+Enter adds a line, Escape cancels. A Design Studio option's Comment opens it too: Enter saves the comment with the round's answers and moves the caret to the thread's message box, an empty Enter saves nothing, and Escape keeps what was typed for next time. Only one Comment shows at a time: the paragraph toolbar steps aside while text is selected, and both toolbars share an opaque, non-glass look.",

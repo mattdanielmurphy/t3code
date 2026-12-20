@@ -135,6 +135,7 @@
         // The shared comment text area: imported only by override edits and a replacement.
         "TextArea.tsx",
         "ParagraphCommentEditor.tsx",
+        "SentMessage.tsx",
         "StudioCommentEditor.tsx",
         "composerTextRules.ts",
         // Run by hand to rebuild techWords.ts (needs the network and swiftc); nothing imports it.

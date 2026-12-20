@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 82 features covering 322 upstream overrides.
+Pinned to T3 v0.1.13: 83 features covering 322 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -1038,7 +1038,7 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
   - `apps/server/src/ws.ts`: 25 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/server.ts`: 11 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card; lists threads that wait on the user or hold an unseen reply for the Mac Bottom Bar.
   - `packages/client-runtime/src/state/server.ts`: 9 exact edits. Slub's settings-defaults commands on the environment server atoms.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 6 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 11 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 19 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard); use native streaming Markdown only for the unfinished fragment and show compact previews without formatting markers.
   - `apps/web/src/i18n/translations/de.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
@@ -1134,7 +1134,7 @@ Claude and Codex support Auto and fixed effort levels. The web composer offers a
   - `apps/web/src/components/chat/useComposerSend.ts`: 26 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message; project-tags: open a tagged block in a new thread from its chip; the new draft sends the rest of the original message as context once.
   - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 7 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread; model and effort share one neutral chip (same surface as the Settle pill) with two hit areas.
   - `apps/web/src/composerDraftStore.ts`: 6 exact edits. thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 6 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 11 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/mobile/src/features/threads/ThreadSettingsSheet.tsx`: 10 exact edits. Thinking defaults in the mobile thread settings sheet.
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 19 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard); use native streaming Markdown only for the unfinished fragment and show compact previews without formatting markers.
   - `apps/mobile/src/i18n/translations/de.json`: 4 exact edits. chain-rotation divider label; thinking-effort strings.
@@ -1147,7 +1147,7 @@ Claude and Codex support Auto and fixed effort levels. The web composer offers a
   - `apps/mobile/src/i18n/translations/sv.json`: 4 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/zh.json`: 4 exact edits. chain-rotation divider label; thinking-effort strings.
   - `apps/mobile/src/i18n/translations/en.json`: 4 exact edits. chain-rotation divider label; thinking-effort strings.
-  - `apps/web/src/components/chat/ComposerModelEffort.tsx`: 11 exact edits. thinking-effort: Auto-capable drivers use the dedicated thinking chip for their label and levels; reuse the reasoning glyphs in the docked level rows.
+  - `apps/web/src/components/chat/ComposerModelEffort.tsx`: 12 exact edits. thinking-effort: Auto-capable drivers use the dedicated thinking chip for their label and levels; reuse the reasoning glyphs in the docked level rows.
   - `apps/web/src/components/chat/ProviderModelPicker.tsx`: 7 exact edits. thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal); the docked picker is as tall as its content up to the old maximum, then scrolls.
   - `apps/web/src/components/chat/composerProviderState.tsx`: 2 exact edits. Auto thinking level: keep the one-message pick and thread lock markers when options are rebuilt from the model's descriptors, so a pick reaches the server and a new thread can start locked.
   - `packages/contracts/src/settings.ts`: 19 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
@@ -1722,8 +1722,8 @@ Type /new (or /new <focus>) in a thread's composer: the box clears at once and a
   - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 11 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/mcp/toolkits/thread/tools.ts`: 9 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 6 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
-  - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 3 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 11 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 4 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`
   - `apps/server/src/provider/ProviderRegistry.ts`
@@ -1847,7 +1847,7 @@ In the composer, the model icon and the thinking level sit in one neutral box (t
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ProviderModelPicker.tsx`: 7 exact edits. thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal); the docked picker is as tall as its content up to the old maximum, then scrolls.
   - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 7 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread; model and effort share one neutral chip (same surface as the Settle pill) with two hit areas.
-  - `apps/web/src/components/chat/ModelListRow.tsx`: 8 exact edits. model-default: a Default tag on the model new threads start with and a Set default button on the other rows; restore Slub model family artwork in all picker lists and display account labels beside it.
+  - `apps/web/src/components/chat/ModelListRow.tsx`: 9 exact edits. model-default: a Default tag on the model new threads start with and a Set default button on the other rows; restore Slub model family artwork in all picker lists and display account labels beside it.
   - `apps/mobile/src/features/threads/ThreadSettingsRows.shared.tsx`: 2 exact edits. Use the same Slub model family drawings in native model picker rows.
 - **Upstream code it imports:**
   - `apps/web/src/lib/utils.ts`: `cn`
@@ -1862,7 +1862,7 @@ The composer's model picker (also opened by its keyboard shortcut) is as tall as
 - **Slub files:** `DefaultModel.tsx`, `ModelPickerHeight.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ModelPickerContent.tsx`: 5 exact edits. model-default: the docked picker fits its tallest tab, and rows can set and show the default model.
-  - `apps/web/src/components/chat/ModelListRow.tsx`: 8 exact edits. model-default: a Default tag on the model new threads start with and a Set default button on the other rows; restore Slub model family artwork in all picker lists and display account labels beside it.
+  - `apps/web/src/components/chat/ModelListRow.tsx`: 9 exact edits. model-default: a Default tag on the model new threads start with and a Set default button on the other rows; restore Slub model family artwork in all picker lists and display account labels beside it.
   - `apps/web/src/components/chat/ProviderModelPicker.tsx`: 7 exact edits. thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal); the docked picker is as tall as its content up to the old maximum, then scrolls.
 - **Upstream code it imports:**
   - `apps/web/src/components/ui/button.tsx`: `Button`
@@ -1979,8 +1979,8 @@ First run explains what needs an account and which threads are imported. Search 
   - `apps/web/src/components/NoProjectsHero.tsx`: 2 exact edits. Make starting a conversation the first action when there is no project..
   - `apps/web/src/components/chat/DraftHeroHeadline.tsx`: 2 exact edits. Keep the empty draft in sync with the actual Send choice instead of labeling Auto as No project..
   - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
-  - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 3 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 6 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 4 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 11 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/web/src/index.css`: 11 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
   - `apps/web/src/components/settings/settingsSearch.ts`: 2 exact edits. Settings search finds the Slub toolbar icon picker..
   - `apps/server/src/project/AgentSessionScanner.ts`: 9 exact edits. Classify each skipped local history file without sending a path or message to the client..
@@ -2053,6 +2053,25 @@ Connector results, Copy thread and copied thread chips hand out https://open.slu
 - **Upstream overrides:**
   - `packages/shared/src/threadLinks.ts`: 5 exact edits. Thread links Slub hands out (connector results, Copy thread) open through open.slub.cc, which Dot and the desktop app open in place; app.t3.codes links still parse as thread chips..
 - **Keywords the audit matches:** thread link, open.slub.cc, app.t3.codes, Dot, connector link, Copy thread
+
+## Edit or comment on sent messages without losing replies
+
+Save a correction on this device, restore the original, send a quoted correction or comment, or take revised text into a new thread draft. Rewind remains a separate action.
+
+- **ID:** `sent-message-edits`
+- **Overlaps upstream:** User message actions
+- **Slub files:** `SentMessage.tsx`
+- **Upstream overrides:**
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 11 exact edits. A lone small image shows at its own size instead of being stretched to the full preview height; A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 4 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
+- **Upstream code it imports:**
+  - `apps/web/src/components/chat/timelineRowContext.ts`: `TimelineRowCtx`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogPopup`, `DialogPanel`, `DialogHeader`, `DialogTitle`, `DialogDescription`, `DialogFooter`
+  - `apps/web/src/hooks/useHandleNewThread.ts`: `useNewThreadHandler`
+  - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`
+  - `packages/shared/src/composerContextReferences.ts`: `collectComposerContextReferences`, `replaceComposerContextReferences`
+- **Keywords the audit matches:** sent message, edit message, comment on message
 
 ## One shared text area for everything you write
 

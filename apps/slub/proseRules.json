@@ -1,4 +1,8 @@
 {
+  "emoji": {
+    "lol": "😂",
+    "lmfao": "🤣"
+  },
   "shortcuts": {
     "afaic": "as far as I'm concerned",
     "afaik": "as far as I know",
@@ -48,9 +52,7 @@
     "jic": "just in case",
     "jsyk": "just so you know",
     "lmao": "laughing my ass off",
-    "lmfao": "laughing my fucking ass off",
     "lmk": "let me know",
-    "lol": "laughing out loud",
     "myob": "mind your own business",
     "nbd": "no big deal",
     "ngl": "not gonna lie",

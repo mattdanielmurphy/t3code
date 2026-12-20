@@ -517,7 +517,7 @@ it("leaves pasted prefixes and code alone when later words arrive", async () => 
       new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
     );
   await userEvent.keyboard("been good. \x60its been ");
-  expect(text()).toBe("I wonder if its been good. \x60its been ");
+  expect(text()).toBe("I wonder if its been good. \x60its been \x60");
 });
 
 it("emphasizes ordinary capitals inside a draft without eating the following words", async () => {
@@ -535,6 +535,28 @@ it("emphasizes ordinary capitals inside a draft without eating the following wor
   await expect
     .poll(() => sentMessages()[0]?.text)
     .toBe("This should *not* work. Maybe *she* is *somewhat* sure about HDMI.");
+});
+
+it("puts back the exact laughter shortcut when its trailing space is deleted", async () => {
+  const { app, environment } = await openIdleThread("emoji-shortcut");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  let draft = "";
+  for (const [key, reaction] of [
+    ["lol", "😂"],
+    ["LMFAO", "🤣"],
+    ["LOL", "😂"],
+    ["lmfao", "🤣"],
+  ] as const) {
+    await userEvent.keyboard(key + " ");
+    expect(text()).toBe(draft + reaction + " ");
+    await userEvent.keyboard("{Backspace}");
+    expect(text()).toBe(draft + key);
+    await userEvent.keyboard(" ");
+    draft += key + " ";
+    expect(text()).toBe(draft);
+  }
 });
 
 it("respects an explicitly undone abbreviation while still expanding other phrases", async () => {
@@ -713,4 +735,61 @@ it("keeps the Mac's capitals on Backspace without learning a rejection", async (
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+it.each(["Save on this device", "Send edit", "Send comment", "New thread"])(
+  "sent messages preserve history via %s",
+  async (action) => {
+    const { app, environment } = await openIdleThread(
+      "sent-" + action.replaceAll(" ", "-"),
+      "Keep this answer.",
+    );
+    await using _app = app;
+    using _environment = environment;
+    const comment = action === "Send comment";
+    const button = (name: string) => page.getByRole("button", { name, exact: true });
+    await button(comment ? "Comment on message" : "Edit message").click();
+    const field = page.getByTestId("sent-message-editor");
+    await field.click();
+    await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}Try Monday.");
+    await button(action).click();
+    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+    if (action === "New thread") {
+      await expect.element(editor).toHaveTextContent("Try Monday.");
+      expect(sentMessages()).toHaveLength(0);
+      return;
+    }
+    await expect.element(page.getByText("Keep this answer.")).toBeInTheDocument();
+    if (action === "Save on this device") {
+      await expect.element(page.getByText("Try Monday.")).toBeInTheDocument();
+      await button("Edit message").click();
+      await button("Restore original").click();
+      await expect
+        .element(page.getByText("Move the rehearsal to Friday afternoon."))
+        .toBeInTheDocument();
+      expect(sentMessages()).toHaveLength(0);
+    } else {
+      await expect
+        .poll(() => sentMessages()[0]?.text)
+        .toBe(
+          "> Move the rehearsal to Friday afternoon.\n\n" +
+            (comment ? "" : "Correction to my earlier message:\n") +
+            "Try Monday.",
+        );
+    }
+  },
+);
+
+it("comments on a completed reply without sending the existing draft", async () => {
+  const { app, environment } = await openIdleThread("sent-reply", "Keep this answer.");
+  await using _app = app;
+  using _environment = environment;
+  await editor.click();
+  await userEvent.keyboard("Keep my draft");
+  await page.getByRole("button", { name: "Comment on reply", exact: true }).click();
+  await page.getByTestId("sent-message-editor").click();
+  await userEvent.keyboard("Why Friday?");
+  await page.getByRole("button", { name: "Send comment", exact: true }).click();
+  await expect.poll(() => sentMessages()[0]?.text).toBe("> Keep this answer.\n\nWhy Friday?");
+  await expect.element(editor).toHaveTextContent("Keep my draft");
 });

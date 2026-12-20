@@ -156,10 +156,10 @@ class SlubPairingTextView: UITextView {
     let emphasis = name != nil || (word == word.uppercased() &&
       (emphasisWords.contains(normalized[...]) ||
        (word.count == 2 && contextualEmphasis.firstMatch(in: source as String, range: line) != nil)))
-    guard emphasis || (word.dropFirst() == lower.dropFirst() && (word.count > 1 || word == lower)) else { return false }
+    guard emphasis || ProseRules.emoji[lower] != nil || (word.dropFirst() == lower.dropFirst() && (word.count > 1 || word == lower)) else { return false }
     var prefix = NSRange(location: line.location, length: range.location - line.location)
     var lead = ""
-    if emphasis && (range.location < typedStart || literalPrefix.firstMatch(in: source as String, range: line) != nil) { return false }
+    if (emphasis || ProseRules.emoji[lower] != nil) && (range.location < typedStart || literalPrefix.firstMatch(in: source as String, range: line) != nil) { return false }
     if emphasis, let match = emphasisLead.firstMatch(in: source as String, range: prefix),
        match.range(at: 1).location >= typedStart {
       lead = source.substring(with: match.range(at: 1))
@@ -172,7 +172,7 @@ class SlubPairingTextView: UITextView {
       guard candidate.lowercased() == lower, candidate != lower, candidate != candidate.uppercased() else { return nil }
       return candidate
     }
-    let shared = emphasis ? nil : (contextualName ?? ProseRules.replacement(word, sentenceStart: start))
+    let shared = emphasis ? nil : (ProseRules.emoji[lower] ?? contextualName ?? ProseRules.replacement(word, sentenceStart: start))
     let corrected = shared == nil && !emphasis && (word == lower || start) && contractions[lower] == nil ? spelling(lower) : nil
     var replacement = shared ?? contractions[lower] ?? corrected ?? name ?? (emphasis ? lower : word)
     replacement = lead.lowercased() + replacement

@@ -237,6 +237,22 @@ it("recognizes ordinary emphasis, bracketed asides and proper nouns", () => {
   }
 });
 
+it("uses emoji for laughter in any case, only for whole words typed in prose", () => {
+  for (const [word, reaction] of [
+    ["lol", "😂"],
+    ["lmfao", "🤣"],
+  ] as const) {
+    for (const line of [word, "how dare you " + word, word.toUpperCase(), "L" + word.slice(1)]) {
+      expect(spellingWord(line), line).toBeNull();
+      expect(proseEdit(line)?.text, line).toBe(reaction);
+      expect(proseEdit(line, undefined, 1), line).toBeNull();
+    }
+    for (const prefix of ["git show ", "see \`", "@", "https://"]) {
+      expect(proseEdit(prefix + word)).toBeNull();
+    }
+  }
+});
+
 it("expands full, newly typed shortcuts before spelling, preserving phrase case", () => {
   for (const [line, result] of [
     ["iirc", "If I recall correctly"],

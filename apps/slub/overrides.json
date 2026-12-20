@@ -4292,7 +4292,7 @@
         },
         {
           "before": "import { FreshSessionRow, ModelSwitchRow } from \"./V2LifecycleRow\";",
-          "after": "import { ModelSwitchRow } from \"./V2LifecycleRow\";\nimport { SlubFreshSessionRow } from \"../../../../slub/ChainRotation\";\nimport { AutoEffortLabel } from \"../../../../slub/AutoEffortLabel.tsx\";\nimport { SlubHandoffPromptRow } from \"../../../../slub/HandoffTurn.tsx\";\nimport { isHandoffPrompt } from \"../../../../slub/newThreadContract.ts\";"
+          "after": "import { useSentMessage } from \"../../../../slub/SentMessage\";\nimport { ModelSwitchRow } from \"./V2LifecycleRow\";\nimport { SlubFreshSessionRow } from \"../../../../slub/ChainRotation\";\nimport { AutoEffortLabel } from \"../../../../slub/AutoEffortLabel.tsx\";\nimport { SlubHandoffPromptRow } from \"../../../../slub/HandoffTurn.tsx\";\nimport { isHandoffPrompt } from \"../../../../slub/newThreadContract.ts\";"
         },
         {
           "before": "      {item?.type === \"user_message\" && item.freshContext ? <FreshSessionRow /> : null}",
@@ -4309,6 +4309,26 @@
         {
           "before": "<T>Edit from here</T>",
           "after": "<T>Go back to this message and edit it. Later replies will be removed.</T>"
+        },
+        {
+          "before": "  const resolvedContext = resolveUserMessageContext({ ...row.message, text: userMessage.text });",
+          "after": "  const originalContext = resolveUserMessageContext({ ...row.message, text: userMessage.text });\n  const sent = useSentMessage(row.message.id, originalContext.text, userMessage.attribution === null);\n  const resolvedContext = { ...originalContext, text: sent.text };"
+        },
+        {
+          "before": "        {typeof revertTurnCount === \"number\" && (\n          <RevertUserMessageButton",
+          "after": "        {sent.actions}\n        {typeof revertTurnCount === \"number\" && (\n          <RevertUserMessageButton"
+        },
+        {
+          "before": "aria-label={gt(\"Edit from here\")}",
+          "after": "aria-label={gt(\"Rewind and edit, removing later replies\")}"
+        },
+        {
+          "before": "  PencilIcon,\n",
+          "after": ""
+        },
+        {
+          "before": "      <PencilIcon className=\"size-3\" />",
+          "after": "      <Redo2Icon className=\"size-3\" />"
         }
       ]
     },
@@ -4319,7 +4339,7 @@
       "edits": [
         {
           "before": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";",
-          "after": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";\nimport { isHandoffRun, SlubHandoffBriefRow } from \"../../../../slub/HandoffTurn.tsx\";"
+          "after": "import { SentActions } from \"../../../../slub/SentMessage\";\nimport { SharedTooltipTrigger } from \"../ui/shared-tooltip\";\nimport { isHandoffRun, SlubHandoffBriefRow } from \"../../../../slub/HandoffTurn.tsx\";"
         },
         {
           "before": "    text || (row.message.streaming || row.suppressEmptyResponse ? \"\" : gt(\"(empty response)\"));\n\n  return (",
@@ -4328,6 +4348,10 @@
         {
           "before": "<T>Fork from this response</T>",
           "after": "<T>Start a new thread from here and keep the original</T>"
+        },
+        {
+          "before": "        <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />",
+          "after": "        <>\n          <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />\n          {message.text.trim() && <SentActions owner={JSON.stringify([\"reply-comment\", ctx.routeThreadKey, message.id])} original={message.text} text={message.text} />}\n        </>"
         }
       ]
     },
@@ -4358,7 +4382,7 @@
         },
         {
           "before": "        {session.displayedDescriptors.map((descriptor) => {",
-          "after": "        {session.effortDefaults && ([\"thread\", \"project\", \"app\"] as const).map((layer) => {\n          const defaults = session.effortDefaults;\n          if (!defaults || (layer === \"project\" && !defaults.hasProject)) return null;\n          return (\n            <DisclosureRow\n              key={layer}\n              label={effortDefaultLabel(gt, layer)}\n              value={effortLevelLabel(gt, defaults.values[layer])}\n              onPress={() => props.onOpenSubmenu({ kind: \"effort-default\", layer })}\n            />\n          );\n        })}\n        {session.displayedDescriptors.map((descriptor) => {\n          if (descriptor.id === session.effortDefaults?.optionId) return null;"
+          "after": "        {session.effortDefaults && ([\"thread\", \"project\", \"app\"] as const).map((layer) => {\n          const defaults = session.effortDefaults;\n          if (!defaults || (layer === \"project\" && !defaults.hasProject)) return null;\n          return (\n            <DisclosureRow\n              key={layer}\n              label={effortDefaultLabel(gt, layer)}\n              value={effortLevelLabel(gt, defaults.values[layer])}\n              onPress={() => props.onOpenSubmenu({ kind: \"effort-default\", layer })}\n            />\n          );\n        })}\n        {session.displayedDescriptors.map((descriptor) => {\n          if (descriptor.id === \"cyberAccessProgram\" || descriptor.id === session.effortDefaults?.optionId) return null;"
         },
         {
           "before": "  const submenuContent =\n    props.submenu.kind === \"runtime\"",
@@ -5861,7 +5885,7 @@
         },
         {
           "before": "  return (\n    <>\n      {/* Matches the search row",
-          "after": "  if (props.traits && supportsAutoEffort(props.traits.provider) && !controls?.others.length)\n    return null;\n  return (\n    <>\n      {/* Matches the search row"
+          "after": "  if (!props.traits || !controls ||\n      (!controls.others.length && (!controls.effort || supportsAutoEffort(props.traits.provider)))) {\n    return null;\n  }\n  return (\n    <>\n      {/* Matches the search row"
         },
         {
           "before": "            {controls?.effort?.descriptor.label ??",
@@ -5869,7 +5893,7 @@
         },
         {
           "before": "        {traits.descriptors.map((descriptor) => {",
-          "after": "        {traits.descriptors.filter((descriptor) =>\n          !supportsAutoEffort(props.traits.provider) || !isReasoningControl(descriptor)\n        ).map((descriptor) => {"
+          "after": "        {traits.descriptors.filter((descriptor) =>\n          descriptor.id !== \"cyberAccessProgram\" &&\n          (!supportsAutoEffort(props.traits.provider) || !isReasoningControl(descriptor))\n        ).map((descriptor) => {"
         },
         {
           "before": "function ColumnRow(props: {\n  label: string;",
@@ -5886,6 +5910,10 @@
         {
           "before": "          label={option.label}\n          selected={option.id === value}",
           "after": "          label={option.label}\n          glyph={isReasoningControl(descriptor) ? resolveEffortGlyph(control.descriptor, option.id) : null}\n          selected={option.id === value}"
+        },
+        {
+          "before": "    columnSelects: selects.filter((descriptor) => descriptor !== speedSelect),",
+          "after": "    columnSelects: selects.filter(\n      (descriptor) => descriptor !== speedSelect && descriptor.id !== \"cyberAccessProgram\",\n    ),"
         }
       ]
     },
@@ -5920,7 +5948,7 @@
         },
         {
           "before": "              {/* One fixed height, so a model with more options never resizes the popup. Short\n                  windows shrink it and keep the footer. */}\n              <div className=\"flex h-86.5 min-h-0 max-sm:h-auto max-sm:flex-col\">",
-          "after": "              {/* Fits the list's tallest tab, up to the old fixed height; the effort column never\n                  drives it, so a model with more options never resizes the popup. Short windows\n                  shrink it and keep the footer. */}\n              <div className=\"flex max-h-86.5 min-h-0 overflow-hidden max-sm:h-auto max-sm:flex-col\">"
+          "after": "              {/* Fits the list's tallest tab, up to the old fixed height; the effort column never\n                  drives it, so a model with more options never resizes the popup. Short windows\n                  shrink it and keep the footer. */}\n              <div className=\"flex max-h-86.5 min-h-0 max-w-(--available-width) overflow-hidden max-sm:h-auto max-sm:w-(--available-width) max-sm:flex-col\">"
         }
       ]
     },
@@ -6528,7 +6556,7 @@
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
-          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/AsanaBoard.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] pe-20 sm:pe-19 -end-2 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:[contain:size] md:ml-[var(--workspace-titlebar-content-left)] sm:h-180 sm:max-h-none sm:max-w-2xl\");\n@source inline(\"@container/thread-header @max-[480px]/thread-header:hidden mr-[calc(var(--workspace-controls-right)-var(--workspace-gutter-end)+1px)] wco:mr-px sm:pl-[11px]\");"
+          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/AsanaBoard.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] pe-20 sm:pe-19 -end-2 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:max-w-[34.5rem] max-sm:w-(--available-width) wrap-anywhere sm:[contain:size] md:ml-[var(--workspace-titlebar-content-left)] sm:h-180 sm:max-h-none sm:max-w-2xl\");\n@source inline(\"@container/thread-header @max-[480px]/thread-header:hidden mr-[calc(var(--workspace-controls-right)-var(--workspace-gutter-end)+1px)] wco:mr-px sm:pl-[11px]\");"
         },
         {
           "before": "@source \"../../slub/InlineCode.tsx\";\n",
@@ -7153,7 +7181,7 @@
         },
         {
           "before": "props.docked ? \"max-sm:h-56 max-sm:w-full max-sm:max-w-none\" : \"max-h-86.5\",",
-          "after": "props.docked\n            ? \"max-sm:h-56 max-sm:w-full max-sm:max-w-none sm:min-h-(--slub-fit-height)\"\n            : \"max-h-86.5\","
+          "after": "props.docked\n            ? \"max-sm:h-56 max-sm:w-full max-sm:max-w-none sm:max-w-[34.5rem] sm:min-h-(--slub-fit-height)\"\n            : \"max-h-86.5\","
         },
         {
           "before": "        // Docked, the popup sets the height; a minimum here would overflow short windows.\n        style={\n          props.docked\n            ? undefined\n",
@@ -7196,11 +7224,15 @@
         },
         {
           "before": "          className=\"min-w-0 truncate text-sm font-normal leading-snug\"",
-          "after": "          className={cn(\"min-w-0 truncate text-sm leading-snug\", props.isSelected && \"font-medium\")}"
+          "after": "          data-slub-model-name\n          className={cn(\"min-w-0 whitespace-normal wrap-anywhere text-sm leading-snug\", props.isSelected && \"font-medium\")}"
         },
         {
           "before": "        {props.subProvider ? (",
-          "after": "        {FamilyIcon && props.showInstanceBadge ? (\n          <span\n            aria-hidden=\"true\"\n            className=\"min-w-0 shrink truncate text-xs text-muted-foreground\"\n            title={props.providerDisplayName}\n          >\n            {props.providerDisplayName}\n          </span>\n        ) : null}\n        {props.subProvider ? ("
+          "after": "        {FamilyIcon && props.showInstanceBadge ? (\n          <span\n            aria-hidden=\"true\"\n            className=\"min-w-0 whitespace-normal wrap-anywhere text-xs text-muted-foreground\"\n            title={props.providerDisplayName}\n          >\n            {props.providerDisplayName}\n          </span>\n        ) : null}\n        {props.subProvider ? ("
+        },
+        {
+          "before": "flex min-w-0 flex-1 items-center gap-2 text-left",
+          "after": "flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-0 text-left"
         }
       ]
     },

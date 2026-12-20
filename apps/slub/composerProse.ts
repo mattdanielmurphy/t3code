@@ -2,6 +2,7 @@ import { correctTypedWord } from "./dictationCorrections";
 import rules from "./proseRules.json" with { type: "json" };
 import { continuations, vocabulary } from "./predictionTable";
 
+const emoji = new Map(Object.entries(rules.emoji));
 const shortcuts = new Map(Object.entries(rules.shortcuts));
 const properNames = new Map(Object.entries(rules.names));
 
@@ -103,7 +104,13 @@ export function spellingWord(line: string) {
   const word = proseWord(line);
   if (!word || !/^[A-Za-z][a-z]{2,23}$/.test(word)) return null;
   const lower = word.toLowerCase();
-  if (shortcuts.has(lower) || properNames.has(lower) || contractions.has(lower) || lower === "lets")
+  if (
+    emoji.has(lower) ||
+    shortcuts.has(lower) ||
+    properNames.has(lower) ||
+    contractions.has(lower) ||
+    lower === "lets"
+  )
     return null;
   if (word !== lower && !sentenceStart(line.slice(0, -word.length))) return null;
   return lower;
@@ -160,6 +167,11 @@ export function proseEdit(line: string, spelling?: string, typedLength?: number)
   const word = proseWord(line);
   if (!word) return null;
   const lower = word.toLowerCase();
+  const reaction = emoji.get(lower);
+  if (reaction) {
+    if (word.length > (typedLength ?? word.length) || literalPrefix.test(line)) return null;
+    return { length: word.length, text: reaction, emphasis: false, reaction: true };
+  }
   const name = word.length > 1 && word === word.toUpperCase() ? nameCasing.get(lower) : undefined;
   const emphasis =
     name !== undefined ||
