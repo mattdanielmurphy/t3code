@@ -226,6 +226,10 @@ private let nameCasing = Dictionary(uniqueKeysWithValues: "${[...nameCasing.valu
           "taskDraftLabels.ts",
           "settlement.ts",
           "defaults.json",
+          "inlineDictation.ts",
+          "dictationCorrections.ts",
+          "sharedCorrections.ts",
+          "keyboardRules.ts",
         ].includes(name)
       ) {
         NodeFS.copyFileSync(

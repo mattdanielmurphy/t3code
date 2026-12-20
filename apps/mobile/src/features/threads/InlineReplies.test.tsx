@@ -265,6 +265,38 @@ it("offers no reactions to viewers", () => {
   expect(() => screen.button("React to a paragraph")).toThrow();
 });
 
+it("keeps the quoted paragraph with the comment field and ignores late speech after removal", () => {
+  let commit = (_text: string) => {};
+  let excerpt = "";
+  const inline: InlineRepliesValue = {
+    ...inlineValue([]),
+    renderComment: ({ reaction, onChange }) => {
+      commit = onChange;
+      excerpt = reaction.paragraph;
+      return null;
+    },
+  };
+  using screen = render(
+    <>
+      <AssistantReactionPicker inline={inline} messageId="quoted" text={PLAN} />
+      <InlineReactButton inline={inline} messageId="quoted" text={PLAN} tintColor="#000" />
+    </>,
+  );
+  screen.press("React to a paragraph");
+  const option = "Comment on: Second paragraph, with a choice.";
+  screen.press(option);
+  expect(excerpt).toBe("Second paragraph, with a choice.");
+  const burst = commit;
+  act(() => {
+    burst("My");
+    burst("My answer");
+  });
+  expect(getInlineReplyDraft(THREAD).reactions[0]?.comment).toBe("My answer");
+  screen.press(option);
+  act(() => commit("Arrived late"));
+  expect(getInlineReplyDraft(THREAD).reactions).toEqual([]);
+});
+
 it("names how many questions are open and scrolls to them", () => {
   const onPress = vi.fn();
   using screen = render(<OpenQuestionsPill count={2} onPress={onPress} />);

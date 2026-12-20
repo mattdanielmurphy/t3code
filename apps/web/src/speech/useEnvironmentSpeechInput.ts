@@ -84,6 +84,10 @@ type HookInput = {
   /** The draft's project: its vocabulary on that environment and its name become recognition hints. */
   readonly projectId?: ProjectId | null | undefined;
   readonly projectName?: string | null | undefined;
+  readonly inlineDictation?: boolean;
+  readonly dictationLimit?: number | undefined;
+  /** Only thread editors opt into recording-local vocabulary. */
+  readonly dictationFocus?: (() => readonly string[]) | undefined;
   readonly ownerKey: string;
   readonly disabled?: boolean | undefined;
   /**
@@ -325,6 +329,8 @@ export function useEnvironmentSpeechInput(input: HookInput) {
     // While this editor shows the owner, the live editor is the draft; otherwise the stored one.
     const live = () => mountedRef.current && latestRef.current.input.ownerKey === owner;
     return {
+      inlineDictation: latestRef.current.input.inlineDictation === true,
+      dictationLimit: latestRef.current.input.dictationLimit,
       ownerKey: owner,
       label: latestRef.current.input.label ?? null,
       persistent: persistent !== null,
@@ -556,12 +562,17 @@ export function useEnvironmentSpeechInput(input: HookInput) {
     },
     state,
     preview:
-      state.phase === "recording" || state.phase === "transcribing" ? activity.preview : null,
+      !input.inlineDictation && (state.phase === "recording" || state.phase === "transcribing")
+        ? activity.preview
+        : null,
     level: activity.level,
     recordingStartedAt: owns ? snapshot.recordingStartedAt : null,
     preparing: state.phase === "preparing",
     blocksSubmission: voiceInputBlocksSubmission(state),
-    freezesEditor: voiceInputBlocksSubmission(state),
+    freezesEditor: !input.inlineDictation && voiceInputBlocksSubmission(state),
+    onManualEdit: useStableCallback((text: string) => {
+      if (owns) session?.manualEdit?.(input.ownerKey, text);
+    }),
     start,
     submitAfterDictation,
     stop: useStableCallback(() => (owns && session ? session.stop() : Promise.resolve())),

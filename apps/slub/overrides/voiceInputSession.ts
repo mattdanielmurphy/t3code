@@ -46,6 +46,10 @@ import { msg } from "gt-react";
 import { m } from "../../web/src/i18n/messages";
 import { postToExtension } from "../extensionFrame";
 import { extensionMicNeedsPermission, onExtensionMicReady } from "../extensionPage";
+import { InlineDictation } from "../inlineDictation";
+import { correctDictation, learnDictationEdit } from "../dictationCorrections";
+import { formatSlubDictation } from "../dictationFormatContract";
+import { correctPreview, type CorrectDictation } from "../dictationContextContract";
 
 const isEnvironmentInternalError = Schema.is(EnvironmentInternalError);
 
@@ -70,6 +74,9 @@ export type VoiceRecordingContext = {
 };
 
 export type VoiceInputTarget = {
+  readonly inlineDictation?: boolean;
+  readonly dictationLimit?: number | undefined;
+  readonly prepareDictation?: () => CorrectDictation | undefined;
   readonly ownerKey: string;
   /** Names the draft in the indicator shown while its editor is off screen. */
   readonly label: string | null;
@@ -120,6 +127,11 @@ function cleanupContext({ text, selection }: DraftInput): DraftInput {
  * recording belongs to the target that started it, not to whichever editor is mounted now.
  */
 export class VoiceInputSession {
+  private inline: InlineDictation | undefined;
+  private manual = false;
+  private completed: InlineDictation | undefined;
+  private learnTimer: ReturnType<typeof setTimeout> | undefined;
+  private correctDictation: CorrectDictation | undefined;
   readonly key: SessionKey;
   private readonly controller: VoiceInputController;
   private readonly stopWatchingExtensionMic: () => void;
@@ -211,19 +223,29 @@ export class VoiceInputSession {
       },
       onDurationLimit: () => void this.controller.stop(),
       onText: (preview: SpeechStreamText) => {
-        if (this.disposed) return;
+        if (
+          this.disposed ||
+          (this.state.phase !== "recording" && this.state.phase !== "transcribing")
+        )
+          return;
+        if (this.correctDictation) preview = correctPreview(preview, this.correctDictation);
         const settings = this.target?.readContext().clientSettings ?? DEFAULT_CLIENT_SETTINGS;
-        this.publishActivity({
-          ...this.activity,
-          // Every live source (Apple's live words, Deepgram, finished segments) loses its fillers here.
-          preview: settings.speechRemoveFillerWords
-            ? previewWithoutFillers(
-                preview,
-                // "um" is a filler only in English ("one" in Portuguese), so Auto reads the system language.
-                settings.speechLanguage === "auto" ? navigator.language : settings.speechLanguage,
-              )
-            : preview,
-        });
+        const locale =
+          settings.speechLanguage === "auto" ? navigator.language : settings.speechLanguage;
+        if (settings.speechRemoveFillerWords) preview = previewWithoutFillers(preview, locale);
+        if (this.inline && this.target) {
+          const draft = this.target.readDraft();
+          const machine = [preview.committed.trimEnd(), preview.tentative.trimStart()]
+            .filter(Boolean)
+            .join(" ");
+          if (draft && machine) {
+            const result = this.reconcile(draft, formatSlubDictation(machine, locale));
+            if (result && result.text !== draft.text)
+              this.target.commitDraft(result.text, result.selection);
+          }
+          return;
+        }
+        this.publishActivity({ ...this.activity, preview });
       },
       live: (live: Parameters<StartLiveTranscription>[0]) =>
         startAppleLive({
@@ -272,7 +294,25 @@ export class VoiceInputSession {
         options,
       ).then((result) => result.text);
     };
-    this.controller = new VoiceInputController({
+    const dependencies: VoiceInputControllerDependencies & {
+      correctDictation: (text: string, owner: string) => string;
+    } = {
+      correctDictation: (text, owner) =>
+        this.target?.ownerKey === owner ? (this.correctDictation?.(text) ?? text) : text,
+      resolveTranscript: (transcript) => {
+        if (!this.inline) return undefined;
+        const draft = this.target?.readDraft();
+        if (!draft) return { kind: "stale" };
+        const result = this.reconcile(draft, transcript);
+        if (!result) {
+          toastManager.add({
+            type: "warning",
+            title: m(msg("The recording is saved. Shorten the answer and retry.")),
+          });
+          return { kind: "stale" };
+        }
+        return { kind: "commit", ...result };
+      },
       resolve: m,
       retryFailedRecording: true,
       recorder: platform.recorder,
@@ -300,14 +340,24 @@ export class VoiceInputSession {
         return target && draft ? { ownerKey: target.ownerKey, ...draft } : null;
       },
       commitDraft: (text, selection) => {
-        platform.updateRecording({ status: "done", lastError: null });
         const ownerKey = this.target?.ownerKey ?? null;
         this.target?.commitDraft(text, selection);
+        platform.updateRecording({
+          status: "done",
+          lastError: null,
+          ...(this.inline ? { editedTranscript: this.inline.dictatedText } : {}),
+        });
+        this.completed = this.inline;
+        if (this.manual) this.settleCorrection(text, this.pendingSubmission !== null);
         if (ownerKey !== null && this.pendingSubmission?.ownerKey === ownerKey) {
           this.pendingSubmission.text = text;
         }
       },
       onStateChange: (state) => {
+        if (state.phase === "idle") {
+          this.correctDictation = undefined;
+          this.inline = undefined;
+        }
         if (state.phase === "error" || state.phase === "idle") {
           // Recovery must wait for the worklet's final chunk, including interruption and cancel.
           const settle = () =>
@@ -336,7 +386,8 @@ export class VoiceInputSession {
           if (pending.text !== undefined) pending.submit(pending.text);
         }
       },
-    });
+    };
+    this.controller = new VoiceInputController(dependencies);
     this.stopWatchingExtensionMic = onExtensionMicReady(() => {
       if (this.state.phase === "error" && this.state.errorCode === "microphone-blocked") {
         this.cancel();
@@ -372,10 +423,15 @@ export class VoiceInputSession {
     onSpeechStatus?: (status: EnvironmentSpeechStatus) => void,
   ): Promise<void> {
     if (this.disposed) return Promise.resolve();
-    const busyElsewhere =
-      voiceInputBlocksSubmission(this.controller.currentState) &&
-      this.target?.ownerKey !== target.ownerKey;
-    if (busyElsewhere) return Promise.resolve();
+    if (voiceInputBlocksSubmission(this.controller.currentState)) return Promise.resolve();
+    const draft = target.inlineDictation && target.readDraft();
+    this.inline = draft
+      ? new InlineDictation(draft, target.readContext().clientSettings.speechLanguage)
+      : undefined;
+    this.manual = false;
+    clearTimeout(this.learnTimer);
+    this.completed = undefined;
+    this.correctDictation = target.prepareDictation?.();
     this.pendingSubmission = null;
     this.target = target;
     this.onSpeechStatus = onSpeechStatus;
@@ -384,9 +440,43 @@ export class VoiceInputSession {
     return this.controller.start();
   }
 
+  private reconcile(draft: DraftInput, transcript: string) {
+    const next = this.inline?.fork();
+    if (!next) return null;
+    const result = next.update(draft, correctDictation(transcript));
+    const limit = this.target?.dictationLimit;
+    if (limit !== undefined && result.text.length > limit) return null;
+    this.inline = next;
+    return result;
+  }
+
+  manualEdit(owner: string, text: string): void {
+    const span = this.inline ?? this.completed;
+    if (!span || this.target?.ownerKey !== owner) return;
+    const previous = span.dictatedText;
+    span.observe({ text, selection: { start: 0, end: 0 } });
+    if (previous === span.dictatedText) return;
+    this.manual = true;
+    if (this.completed) this.settleCorrection(text, false);
+  }
+
+  private settleCorrection(text: string, sending: boolean) {
+    clearTimeout(this.learnTimer);
+    const change = this.completed?.correction();
+    if (!change) return;
+    const settle = () => {
+      if (!sending && this.target?.readDraft()?.text !== text) return;
+      this.completed = undefined;
+      learnDictationEdit(change);
+    };
+    if (sending) settle();
+    else this.learnTimer = setTimeout(settle, 1200);
+  }
+
   /** Re-sends the failed recording the error pill offers; only this replays kept audio. */
   retry(): Promise<void> {
     if (this.disposed || !this.target) return Promise.resolve();
+    if (!("hasRecording" in this.state && this.state.hasRecording)) return this.start(this.target);
     this.pendingSubmission = null;
     return (this.controller as RetryableController).start({ retry: true });
   }
@@ -421,6 +511,9 @@ export class VoiceInputSession {
 
   cancel(): void {
     this.pendingSubmission = null;
+    this.inline = undefined;
+    clearTimeout(this.learnTimer);
+    this.completed = undefined;
     this.controller.cancel();
   }
 
@@ -437,6 +530,7 @@ export class VoiceInputSession {
 
   dispose(): void {
     this.disposed = true;
+    clearTimeout(this.learnTimer);
     this.stopWatchingExtensionMic();
     this.pendingSubmission = null;
     this.controller.dispose();

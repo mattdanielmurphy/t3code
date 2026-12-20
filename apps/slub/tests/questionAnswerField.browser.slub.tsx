@@ -2,6 +2,8 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   ProviderInstanceId,
+  ThreadId,
+  ProjectId,
   WS_METHODS,
   type ThreadQuestion,
 } from "@t3tools/contracts";
@@ -17,6 +19,9 @@ import "../../web/src/components/ChatView";
 import "../../web/src/index.css";
 import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
 import { appAtomRegistry } from "../../web/src/rpc/atomRegistry";
+import { FillerFeedbackSetting } from "../FillerFeedback";
+import { readThreadDictation } from "../threadDictation";
+import { chooseAudioDestination, chooseTranscriptCleanup } from "../../web/src/speech/voiceConsent";
 import { getRouter } from "../../web/src/router";
 import {
   CODEX_PROVIDER,
@@ -46,13 +51,38 @@ const QUESTION: ThreadQuestion = {
   options: [{ label: "It typed it" }, { label: "Nothing typed" }],
 };
 
+const capture = vi.hoisted(() => ({
+  result: "",
+  preview: (_update: { committed: string; tentative: string }) => {},
+}));
+vi.mock("../../web/src/speech/appleSpeech", () => ({ useAppleSpeechLocales: () => ["en-US"] }));
+vi.mock("../overrides/browserVoiceInput", () => ({
+  createAppleSpeechVoiceInputPlatform: (input: { onText: typeof capture.preview }) => {
+    capture.preview = input.onText;
+    return {
+      recorder: {
+        uri: "blob:synthetic",
+        prepareToRecordAsync: async () => {},
+        record: () => {},
+        stop: async () => {},
+      },
+      cancelRecording: async () => {},
+      deleteRecording: async () => {},
+      updateRecording: () => {},
+      transcriber: {
+        prepare: async () => ({ locale: "en", transcribe: async () => capture.result }),
+      },
+    };
+  },
+}));
+
 // Every test serves a new shell for the same environment id.
 beforeEach(() => appAtomRegistry.reset());
 
 /** Opens a thread whose shell carries an open question, like composerQuestionSend does. */
 async function openThreadWithQuestion(
   name: string,
-  options?: { readonly providers?: ReadonlyArray<unknown> },
+  options?: { readonly providers?: ReadonlyArray<unknown>; readonly reply?: string },
 ) {
   const base = threadWithHistory(name, 1);
   const thread = {
@@ -60,7 +90,9 @@ async function openThreadWithQuestion(
     items: base.items.map((item) =>
       item.type === "user_message"
         ? { ...item, text: "Move the rehearsal to Friday afternoon." }
-        : item,
+        : item.type === "assistant_message" && options?.reply
+          ? { ...item, text: options.reply }
+          : item,
     ),
   };
   const environment = installFakeEnvironment([thread], {
@@ -161,6 +193,108 @@ async function openThreadWithQuestion(
 
 const answer = page.getByRole("textbox", { name: `Other answer for: ${QUESTION.text}` });
 const answerText = () => answer.element().textContent;
+it("reads the actual visible answer thread once and rejects a different project or thread", async () => {
+  const name = "answer-dictation";
+  await using _app = await openThreadWithQuestion(name, { reply: "Choose Rinse & Spin." });
+  const ref = { environmentId: ENVIRONMENT_ID, threadId: ThreadId.make(name) };
+  const read = () => readThreadDictation(ref, ENVIRONMENT_ID, PROJECT_ID, [], []);
+  await expect.poll(() => read()?.("rinse and spin")).toBe("Rinse & Spin");
+  expect(readThreadDictation(ref, ENVIRONMENT_ID, ProjectId.make("other"), [], [])).toBeUndefined();
+  expect(
+    readThreadDictation(
+      { ...ref, threadId: ThreadId.make("other") },
+      ENVIRONMENT_ID,
+      PROJECT_ID,
+      [],
+      [],
+    ),
+  ).toBeUndefined();
+});
+it.each(["composer", "answer"])(
+  "edits live speech in the %s and preserves punctuation through the final",
+  async (kind) => {
+    chooseAudioDestination({ kind: "device" });
+    chooseTranscriptCleanup(false);
+    try {
+      await using _app = await openThreadWithQuestion("live-" + kind);
+      const field = kind === "answer" ? answer : page.getByTestId("composer-editor");
+      await userEvent.click(field);
+      const mic =
+        kind === "answer"
+          ? card.getByRole("button", { name: /^Start voice input/ })
+          : page.getByRole("button", { name: /^Start voice input/ }).last();
+      await userEvent.click(mic);
+      const finish = page.getByRole("button", { name: /^Finish voice input/ });
+      await expect.element(finish).toBeVisible();
+      capture.preview({ committed: "", tentative: "Hello" });
+      await expect.element(field).toHaveTextContent("Hello");
+      await expect.element(field).toHaveFocus();
+      await userEvent.keyboard(",");
+      capture.preview({ committed: "Hello", tentative: " world" });
+      await expect.element(field).toHaveTextContent("Hello, world");
+      await userEvent.keyboard("!");
+      capture.result = "Hello world. A second sentence.";
+      await userEvent.click(finish);
+      await expect.element(field).toHaveTextContent("Hello, world! A second sentence.");
+      expect(sentMessages()).toHaveLength(0);
+    } finally {
+      chooseAudioDestination(null);
+    }
+  },
+);
+
+it("optional filler feedback is silent until enabled, leaves quotes and allows undo", async () => {
+  const cue = vi.fn();
+  vi.stubGlobal("slubFillerCue", cue);
+  chooseAudioDestination({ kind: "device" });
+  chooseTranscriptCleanup(false);
+  try {
+    await using _app = await openThreadWithQuestion("filler-feedback");
+    await userEvent.click(answer);
+    await userEvent.keyboard("I think ");
+    expect(cue).not.toHaveBeenCalled();
+    await using _settings = await render(<FillerFeedbackSetting />);
+    const toggle = page.getByRole("switch", { name: "Flag “I think”" });
+    await userEvent.click(toggle);
+    await userEvent.click(answer);
+    await userEvent.keyboard("the words “I think” matter. I think ");
+    expect(cue).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard("we can go.");
+    expect(answerText()).toContain("I think we can go.");
+    const remove = page.getByRole("button", { name: "Remove", exact: true });
+    await userEvent.click(remove);
+    expect(answerText()).toBe("I think the words “I think” matter. we can go.");
+    await userEvent.click(page.getByRole("button", { name: "Undo", exact: true }));
+    expect(answerText()).toContain("I think we can go.");
+    expect(cue).toHaveBeenCalledTimes(1);
+    const main = page.getByTestId("composer-editor");
+    await userEvent.click(main);
+    await userEvent.click(page.getByRole("button", { name: /^Start voice input/ }).last());
+    const finish = page.getByRole("button", { name: /^Finish voice input/ });
+    await expect.element(finish).toBeVisible();
+    capture.preview({ committed: "", tentative: "I think we should wait" });
+    capture.preview({ committed: "I think we should", tentative: " wait here" });
+    await expect.element(main).toHaveTextContent("I think we should wait here");
+    await userEvent.click(remove);
+    await expect.element(main).toHaveTextContent("we should wait here");
+    capture.preview({ committed: "I think we should wait", tentative: " here a little" });
+    await expect.element(main).toHaveTextContent("we should wait here a little");
+    await userEvent.click(page.getByRole("button", { name: "Undo", exact: true }));
+    await expect.element(main).toHaveTextContent("I think we should wait here a little");
+    capture.result = "I think we should wait here a little.";
+    await userEvent.click(finish);
+    await expect.element(main).toHaveTextContent(capture.result);
+    expect(cue).toHaveBeenCalledTimes(2);
+    expect(sentMessages()).toHaveLength(0);
+    await userEvent.click(toggle);
+    expect(localStorage.getItem("slub.fillerFeedback")).toBe("off");
+  } finally {
+    localStorage.removeItem("slub.fillerFeedback");
+    chooseAudioDestination(null);
+    vi.unstubAllGlobals();
+  }
+});
+
 const prediction = () => answer.element().querySelector<HTMLElement>("[data-slub-prediction]");
 const sentMessages = () =>
   dispatchedCommands().filter((command) => command.type === "message.dispatch");

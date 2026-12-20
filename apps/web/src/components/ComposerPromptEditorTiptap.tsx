@@ -160,6 +160,7 @@ export interface ComposerPromptEditorHandle {
   focus: () => void;
   focusAt: (cursor: number) => void;
   focusAtEnd: () => void;
+  applyDictation?: (text: string, selection: { start: number; end: number }) => boolean;
   readSelectionRange: () => { start: number; end: number };
   captureAttachmentInsertion: () => ComposerAttachmentInsertion | undefined;
   requestCitationComment: (request: ComposerCitationCommentRequest) => void;
@@ -208,6 +209,7 @@ export interface ComposerPromptEditorProps {
     /** True when the change came from undo or redo. */
     fromHistory?: boolean,
   ) => void;
+  onManualEdit?: ((text: string) => void) | undefined;
   onVisibleSelectionChange?: () => void;
   onCommandKeyDown?: (key: string, event: KeyboardEvent, isTaskItem?: boolean) => boolean;
   onPageScrollKeyDown?: (key: "PageUp" | "PageDown") => void;
@@ -1032,6 +1034,7 @@ function ComposerPromptEditorTiptapInner(
   // The editor config is built once, so its handlers reach the current callbacks through here.
   const readCallbacks = useStableCallback(() => ({
     onChange,
+    onManualEdit: props.onManualEdit,
     onVisibleSelectionChange,
     onCommandKeyDown,
     isPathQueryActive,
@@ -1639,6 +1642,18 @@ function ComposerPromptEditorTiptapInner(
           }
         }
         handleEditorChange(updated, transaction);
+        if (
+          updated.isFocused &&
+          !isApplyingControlledUpdateRef.current &&
+          !transaction.getMeta("dictation") &&
+          !transaction.getMeta("paste") &&
+          !transaction.getMeta("filler") &&
+          transaction.getMeta("uiEvent") !== "drop" &&
+          !transaction.getMeta("preventUpdate") &&
+          !isHistoryTransaction(transaction)
+        ) {
+          readCallbacks().onManualEdit?.(snapshotRef.current.value);
+        }
       },
       onSelectionUpdate: ({ editor: updated, transaction }) => {
         handleEditorChange(updated, transaction);
@@ -1917,6 +1932,32 @@ function ComposerPromptEditorTiptapInner(
         focusAt(snapshotRef.current.cursor, snapshotRef.current.expandedCursor);
       },
       focusAt: (cursor) => focusAt(cursor),
+      applyDictation: (text, range) => {
+        if (!editor || editor.isDestroyed || !editor.isEditable) return false;
+        const { doc, tr, selection } = editor.state;
+        const next = editor.schema.nodeFromJSON(
+          buildDocJson(text, skillLabelFor, { styling: richText, literalText, isKnownModel }),
+        );
+        const start = doc.content.findDiffStart(next.content);
+        const end = doc.content.findDiffEnd(next.content);
+        if (start === null || !end) return true;
+        const overlap = Math.max(0, start - Math.min(end.a, end.b));
+        tr.replace(start, end.a + overlap, next.slice(start, end.b + overlap));
+        const map = serializeEditorDoc(tr.doc);
+        const position = (offset: number) =>
+          flatToPm(map, markdownToFlat(map, serializedMarkdownOffset(text, map.value, offset)));
+        const from = position(range.start);
+        const to = position(range.end);
+        tr.setSelection(
+          selection.anchor > selection.head
+            ? TextSelection.create(tr.doc, to, from)
+            : TextSelection.create(tr.doc, from, to),
+        );
+        // Provisional recognition is not a keystroke. Keep manual undo steps mapped through it.
+        editor.view.dispatch(tr.setMeta("addToHistory", false).setMeta("dictation", true));
+        if (editor.isFocused) scrollTiptapCaretIntoView(editor);
+        return true;
+      },
       focusAtEnd: () => {
         focusAt(
           literalText
@@ -1988,7 +2029,7 @@ function ComposerPromptEditorTiptapInner(
           : edgeRect.bottom - caretRect.bottom < threshold;
       },
     }),
-    [editor, focusAt, literalText, readSnapshot],
+    [editor, focusAt, literalText, readSnapshot, skillLabelFor, richText, isKnownModel],
   );
 
   const handleCopyCut = (event: React.ClipboardEvent, cut: boolean) => {

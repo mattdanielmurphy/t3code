@@ -55,6 +55,8 @@ export type VoiceRecordingContext = {
 };
 
 export type VoiceInputTarget = {
+  readonly inlineDictation?: boolean;
+  readonly dictationLimit?: number | undefined;
   readonly ownerKey: string;
   /** Names the draft in the indicator shown while its editor is off screen. */
   readonly label: string | null;
@@ -105,6 +107,7 @@ function cleanupContext({ text, selection }: DraftInput): DraftInput {
  * recording belongs to the target that started it, not to whichever editor is mounted now.
  */
 export class VoiceInputSession {
+  readonly manualEdit?: (owner: string, text: string) => void;
   readonly key: SessionKey;
   private readonly controller: VoiceInputController;
   private target: VoiceInputTarget | null = null;

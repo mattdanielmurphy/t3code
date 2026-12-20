@@ -25,6 +25,7 @@ import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { cn } from "../../lib/cn";
 import {
+  getInlineReplyDraft,
   isInlineReplyHeld,
   removeParagraphReaction,
   setInlineQuestionAnswer,
@@ -37,6 +38,13 @@ import { ThreadQuestionsCard } from "./ThreadQuestionsCard";
 
 /** What the thread screen hands the feed so agent messages can carry questions and reactions. */
 export interface InlineRepliesValue {
+  readonly renderComment?: (input: {
+    reaction: ParagraphReaction;
+    label: string;
+    disabled: boolean;
+    onChange: (text: string) => void;
+    onFocusChange: (focused: boolean) => void;
+  }) => ReactNode;
   readonly threadKey: string;
   readonly questions: readonly ThreadQuestion[];
   /** False for viewers, a disconnected thread or while a queued message is being edited. */
@@ -270,6 +278,30 @@ function PendingReactionChips(props: {
   );
 }
 
+function useCommentFocus(onInputFocusChange: (focused: boolean) => void) {
+  const focusedRef = useRef(false);
+  const releaseFocus = useEffectEvent(() => {
+    if (focusedRef.current) onInputFocusChange(false);
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- release keyboard ownership when a focused comment closes
+  useEffect(() => () => releaseFocus(), []);
+  return (focused: boolean) => {
+    focusedRef.current = focused;
+    onInputFocusChange(focused);
+  };
+}
+
+// Consecutive speech updates may arrive before the field renders again. Accept
+// only this callback's own revisions, never a removed or replaced reaction.
+function editComment(threadKey: string, reaction: ParagraphReaction) {
+  let expected = reaction;
+  return (comment: string) => {
+    if (!getInlineReplyDraft(threadKey).reactions.includes(expected)) return;
+    expected = { ...expected, comment };
+    setParagraphReaction(threadKey, expected);
+  };
+}
+
 function ParagraphPicker(props: {
   readonly inline: InlineRepliesValue;
   readonly messageId: string;
@@ -279,13 +311,7 @@ function ParagraphPicker(props: {
   const gt = useGT();
   const draft = useInlineReplyDraft(props.inline.threadKey);
   const paragraphs = splitParagraphs(props.text);
-  const { onInputFocusChange } = props.inline;
-  const focusedRef = useRef(false);
-  const releaseFocus = useEffectEvent(() => {
-    if (focusedRef.current) onInputFocusChange(false);
-  });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- releases native keyboard ownership when the picker closes with a comment field focused
-  useEffect(() => () => releaseFocus(), []);
+  const onFocusChange = useCommentFocus(props.inline.onInputFocusChange);
   const disabled = !props.inline.canReply;
   return (
     <View className="mt-3 gap-4 border-l-2 border-primary/40 pl-3">
@@ -361,7 +387,15 @@ function ParagraphPicker(props: {
                   );
                 })}
               </View>
-              {current?.kind === "comment" ? (
+              {current?.kind === "comment" && props.inline.renderComment ? (
+                props.inline.renderComment({
+                  reaction: current,
+                  label: gt("Comment on: {paragraph}", { paragraph: excerpt }),
+                  disabled,
+                  onFocusChange,
+                  onChange: editComment(props.inline.threadKey, current),
+                })
+              ) : current?.kind === "comment" ? (
                 <AppTextInput
                   accessibilityLabel={gt("Comment on: {paragraph}", { paragraph: excerpt })}
                   placeholder={gt("Your comment")}
@@ -369,14 +403,8 @@ function ParagraphPicker(props: {
                   maxLength={4000}
                   multiline
                   editable={!disabled}
-                  onFocus={() => {
-                    focusedRef.current = true;
-                    onInputFocusChange(true);
-                  }}
-                  onBlur={() => {
-                    focusedRef.current = false;
-                    onInputFocusChange(false);
-                  }}
+                  onFocus={() => onFocusChange(true)}
+                  onBlur={() => onFocusChange(false)}
                   onChangeText={(comment) =>
                     setParagraphReaction(props.inline.threadKey, { ...current, comment })
                   }

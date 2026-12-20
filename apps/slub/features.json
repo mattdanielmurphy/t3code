@@ -338,6 +338,9 @@
         "archiveVoiceRecording.ts",
         "streamVoiceArchive.ts",
         "dictationFormatContract.ts",
+        "inlineDictation.ts",
+        "FillerFeedback.tsx",
+        "fillerFeedbackContract.ts",
         "microphoneCheck.ts",
         "MicrophonePicker.tsx",
         "MicrophoneCheckPill.tsx"
@@ -1674,13 +1677,16 @@
     {
       "id": "slub-dictation",
       "name": "Slub Dictation",
-      "summary": "Slub Dictation (the shared speech relay at vps.mattmurphy.ca/slub-dictation, which holds the only Deepgram and Groq keys) is the one cloud dictation engine. Live words stream through the authenticated speech socket to its /v1/live; recordings and failed streams go to its /v1/transcribe. Slub Code keeps only its app token, applies its own aliases and correction word, and Settings → Voice says plainly when the relay cannot be reached. A saved Deepgram, Groq or OpenRouter dictation choice moves to Slub Dictation.",
+      "summary": "Slub Dictation (the shared speech relay at vps.mattmurphy.ca/slub-dictation, which holds the only Deepgram and Groq keys) is the one cloud dictation engine. Live words stream through the authenticated speech socket to its /v1/live; recordings and failed streams go to its /v1/transcribe. Slub Code keeps only its app token, applies its own aliases and correction word, and Settings → Voice says plainly when the relay cannot be reached. A saved Deepgram, Groq or OpenRouter dictation choice moves to Slub Dictation. The thread composer, answers and paragraph comments use local vocabulary from the reply, thread, project and user for live and final text without sending that vocabulary to the relay.",
       "area": "Voice destination, authenticated audio stream, microphone capture",
       "files": [
+        "dictationContextContract.ts",
+        "threadDictation.ts",
         "slubDictationServer.ts",
         "slubDictationHealth.ts",
         "SlubDictationStatus.tsx",
         "mobile/mobileLiveAudio.ts.template",
+        "mobileInlineDictationContract.ts",
         "overrides/browserVoiceInput.ts",
         "scripts/stageUpstream.ts"
       ],

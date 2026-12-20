@@ -112,6 +112,7 @@ export function ComposerAnswerField(props: {
   readonly ownerKey: string;
   /** What dictation says it is writing into. */
   readonly dictationLabel: string;
+  readonly prepareDictation?: (() => (text: string) => string) | undefined;
   readonly maxLength?: number | undefined;
   /** The thread's feed, so predictions can reuse your earlier wording. */
   readonly predictionEntries?: readonly ThreadFeedEntry[] | undefined;
@@ -141,14 +142,27 @@ export function ComposerAnswerField(props: {
   const barOverlap = useBarOverlap();
   const bodyText = useComposerTextRole();
   const textStyle = useComposerTextStyle(bodyText);
-  const change = (text: string) => latest.current.onChange(clampAnswer(text, props.maxLength));
+  const change = (text: string) => {
+    const value = clampAnswer(text, latest.current.maxLength);
+    // A second preview can arrive before React renders the first one.
+    latest.current = { ...latest.current, value };
+    latest.current.onChange(value);
+  };
   const voice = useVoiceInputController({
     ownerKey: props.ownerKey,
+    inline: true,
+    maxLength: props.maxLength,
     label: props.dictationLabel,
-    readDraftMessage: () => latest.current.value,
+    prepareDictation: props.prepareDictation,
+    readDraftMessage: () =>
+      latest.current.ownerKey === props.ownerKey && !latest.current.disabled
+        ? latest.current.value
+        : null,
     selection,
     disabled: props.disabled,
-    onChangeDraftMessage: change,
+    onChangeDraftMessage: (text) => {
+      if (latest.current.ownerKey === props.ownerKey) change(text);
+    },
     onChangeSelection: setSelection,
   });
   const presentation = resolveVoiceComposerPresentation(voice.state, voice.elapsedSeconds);
@@ -257,7 +271,9 @@ export function ComposerAnswerField(props: {
                 }
               : {})}
             onChangeText={(text) => {
-              if (!locked) change(text);
+              if (locked) return;
+              voice.onEdit(clampAnswer(text, props.maxLength));
+              change(text);
             }}
             onSelectionChange={setSelection}
             onContentSizeChange={(size) => measureContent(size.height)}

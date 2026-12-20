@@ -17,6 +17,7 @@ export function InlineCommentField({
   replyKey,
   environmentId,
   projectId,
+  readParagraph,
   onSave,
   onCancel,
 }: InlineCommentFieldProps) {
@@ -60,6 +61,7 @@ export function InlineCommentField({
           editorTestId="paragraph-comment-editor"
           environmentId={environmentId ?? EnvironmentId.make("local")}
           projectId={projectId}
+          dictationFocus={() => [readParagraph?.() ?? ""]}
           ownerKey={JSON.stringify(["paragraph-comment", replyKey])}
           predictionHistory={extras?.predictionHistory}
           // A comment carries only text; a picture pasted here joins the reply, as in answers.
