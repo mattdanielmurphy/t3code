@@ -66,6 +66,12 @@ function fixture(installedKey = "same") {
 if [[ "$1" == -e ]]; then echo same; exit; fi
 print -r -- "bun $*" >> "$FIXTURE/calls"
 [[ ! -f "$FIXTURE/fail-build" ]] || exit 1
+if [[ "$2" == ship-web && "$3" != --from-build ]]; then
+  mkdir -p "$HOME/.slub/web/1"
+  touch "$HOME/.slub/web/1/index.html"
+  printf '{"key":"same","commit":"%s"}' "$(git rev-parse HEAD)" > "$HOME/.slub/web/1/slub-web.json"
+  ln -sfn 1 "$HOME/.slub/web/current"
+fi
 if [[ "$2" == build && -f "$FIXTURE/advance" ]]; then
   rm "$FIXTURE/advance"
   git -C "$FIXTURE/checkout" commit --allow-empty -qm moved
@@ -269,23 +275,26 @@ describe("local self updater", () => {
       'print -r -- "current switch" >> "$FIXTURE/calls"; exit 1',
     );
     f.command("git", ["commit", "-qam", "switch"]);
+    f.idle();
     expect(() => f.tick("--install-now")).toThrow();
     expect(f.log()).toContain("current switch");
   });
 
   it("install-now builds the newest commit and installs it as soon as it is ready", async () => {
     const f = fixture("different");
+    f.idle();
     expect(await runHealthy(f, "--install-now")).toBe(0);
     expect(f.status().state).toBe("updated");
     expect(f.log().match(/bun run build/g)).toHaveLength(1);
     expect(f.log()).toContain("open -g -j");
-    expect(f.log()).toContain("Building the newest Slub Code update; it restarts when ready");
+    expect(f.log()).toContain("Building the newest Slub Code update. It waits for active threads.");
     expect(f.log()).toContain("Installing the ready Slub Code update");
     expect(NodeFS.existsSync(f.flag)).toBe(false);
   });
 
   it("a tick installs right after its build when an install was queued mid-build", async () => {
     const f = fixture("different");
+    f.idle();
     write(f.flag, "yes");
     expect(await runHealthy(f)).toBe(0);
     expect(f.log()).toContain("open -g -j");
@@ -480,30 +489,47 @@ describe("local self updater", () => {
     }
   });
 
-  it("installs a pending package on explicit request even while busy and frontmost", async () => {
+  it("publishes the client independently and keeps the original ready time across busy ticks", async () => {
     const f = fixture("different");
     f.tick();
+    expect(f.log()).toContain("bun run ship-web --from-build");
+    const pending = NodePath.join(f.data, "self-update/pending-commit");
+    const earlier = 1_700_000_000;
+    NodeFS.utimesSync(pending, earlier, earlier);
+    f.tick("--install-now");
+    expect(f.status()).toMatchObject({ state: "waiting", reason: "work", since: earlier });
+    expect(f.log()).not.toContain("open ");
+    expect(NodeFS.existsSync(f.flag)).toBe(true);
+    f.idle();
+    expect(await runHealthy(f)).toBe(0);
+    expect(f.status().state).toBe("updated");
+    expect(f.log().match(/bun run build/g)).toHaveLength(1);
+  });
+
+  it("checks again at quit if a turn starts during signing verification", () => {
+    const f = fixture("different");
+    f.idle();
+    executable(
+      NodePath.join(f.bin, "lsappinfo"),
+      `sqlite3 "$HOME/.slub/userdata/statev2.sqlite" "insert into orchestration_v2_projection_runs values ('starting');"`,
+    );
+    f.tick("--install-now");
     expect(f.status().state).toBe("waiting");
-    const server = NodeHttp.createServer((_req, res) => res.end("ready"));
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
-    try {
-      const address = server.address();
-      if (!address || typeof address === "string") throw new Error("missing address");
-      write(
-        NodePath.join(f.dir, "runtime-next"),
-        JSON.stringify({ pid: process.pid, port: address.port, startedAt: "new" }),
-      );
-      const child = NodeChildProcess.spawn("zsh", [...f.args, "--install-now"], {
-        cwd: f.repo,
-        env: f.env,
-      });
-      expect(await new Promise((resolve) => child.on("exit", resolve))).toBe(0);
-      expect(f.status().state).toBe("updated");
-      expect(f.log()).toContain("open -g -j");
-      expect(f.log().match(/bun run build/g)).toHaveLength(1);
-    } finally {
-      server.close();
+    expect(f.log()).not.toContain("open ");
+    expect(NodeFS.existsSync(NodePath.join(f.data, "self-update/previous-app"))).toBe(false);
+  });
+
+  it("does not count a stale or mixed web link as a native install", () => {
+    const f = fixture("installed");
+    const web = NodePath.join(f.data, "web");
+    write(NodePath.join(web, "1/index.html"), "client");
+    NodeFS.symlinkSync("1", NodePath.join(web, "current"));
+    for (const stamp of [{ key: "stale" }, { key: "next", targetKey: "installed" }]) {
+      write(NodePath.join(web, "1/slub-web.json"), JSON.stringify({ ...stamp, commit: f.sha }));
+      expect(f.tick("--check")).toBe("available");
     }
+    f.tick();
+    expect(f.status().state).toBe("waiting");
   });
 
   it("an install click waits out a quick tick that holds the lock instead of being lost", async () => {
@@ -512,6 +538,7 @@ describe("local self updater", () => {
     expect(f.status().state).toBe("waiting");
     const server = NodeHttp.createServer((_req, res) => res.end("ready"));
     await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    f.idle();
     const holder = NodeChildProcess.spawn("zsh", [
       "-c",
       'zmodload zsh/system; zsystem flock -f fd "$1"; print held; sleep 2',

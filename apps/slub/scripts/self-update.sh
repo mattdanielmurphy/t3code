@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Builds every new commit on the local slub branch (never in the owner's checkout) and keeps the
 # newest package ready, so Update and Restart buttons only install. --install-now means "install the
-# newest as soon as it exists".
+# newest when ready and no turns are active".
 set -euo pipefail
 # Started from Slub's own server, this inherits ELECTRON_RUN_AS_NODE=1; `open` passes it on and the
 # relaunched app then runs as plain Node and exits at once, which looked like a failed update.
@@ -15,10 +15,10 @@ SETTLE=60
 while (( $# )); do
   case "$1" in
     --home|--app) (( $# >= 2 )) || exit 2; if [[ "$1" == --home ]]; then SLUB_HOME="${2:A}"; else APP="${2:A}"; fi; shift 2 ;;
-    --install|--uninstall|--now|--check|--status|--install-now) ACTION="${1#--}"; shift ;;
+    --install|--uninstall|--now|--check|--status|--install-now|--install-if-idle) ACTION="${1#--}"; shift ;;
     --health-timeout) (( $# >= 2 )) || exit 2; HEALTH_TIMEOUT="$2"; shift 2 ;;
     --settle) (( $# >= 2 )) || exit 2; SETTLE="$2"; shift 2 ;;
-    *) echo "Usage: $0 [--install|--uninstall|--now|--check|--status|--install-now] [--home data-dir] [--app app-path]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [--install|--uninstall|--now|--check|--status|--install-now|--install-if-idle] [--home data-dir] [--app app-path]" >&2; exit 2 ;;
   esac
 done
 [[ "$HEALTH_TIMEOUT" == <-> ]] && (( HEALTH_TIMEOUT >= 1 && HEALTH_TIMEOUT <= 90 )) || exit 2
@@ -31,9 +31,10 @@ LABEL="gui/$(id -u)/cc.slub.self-update"
 
 write_status() {
   python3 -c 'import json,os,sys,time
-f,st,m=sys.argv[1:]; p=f+".next"
-with open(p,"w") as out: json.dump(dict(name="Slub Code",id="ca.mattmurphy.slub",state=st,message=m,since=int(time.time())),out)
-os.replace(p,f)' "$STATUS" "$1" "$2"
+f,st,m,pending,reason=sys.argv[1:]; p=f+".next"
+since=int(os.stat(pending).st_mtime if st=="waiting" else time.time())
+with open(p,"w") as out: json.dump(dict(name="Slub Code",id="ca.mattmurphy.slub",state=st,message=m,since=since,reason=reason),out)
+os.replace(p,f)' "$STATUS" "$1" "$2" "$WORK/pending-commit" "${3:-}"
 }
 put() { print -r -- "$2" > "$WORK/$1.next"; mv "$WORK/$1.next" "$WORK/$1"; }
 discard() {
@@ -64,13 +65,24 @@ except (OSError,ValueError): pass' "$1"
 # True when commit $1 is already part of the build made from commit $2.
 contains() { [[ -n "$2" ]] && git -C "$REPO" merge-base --is-ancestor "$1" "$2" 2>/dev/null; }
 
+# A renderer alone cannot satisfy an outstanding native release. An old link
+# left behind by a different app is not evidence that this client is served.
+web_only_commit() {
+  local web="$SLUB_HOME/web/current" key
+  [[ -L "$web" && -f "$web/index.html" ]] || return 0
+  key=$(read_field "$APP/Contents/Resources/app/apps/server/dist/client/slub-web.json" key 2>/dev/null || true)
+  [[ -n "$key" && "$key" == "$(read_field "$web/slub-web.json" key 2>/dev/null || true)" ]] || return 0
+  [[ -z "$(read_field "$web/slub-web.json" targetKey 2>/dev/null || true)" ]] || return 0
+  stamp_commit "$web/slub-web.json"
+}
+
 # Report the same local branch and package the idle updater considers. This exits
 # before creating state, taking locks, building, or entering the swap path.
 if [[ "$ACTION" == check ]]; then
   repo_path
   commit=$(head_commit)
   installed=$(stamp_commit "$APP/Contents/Resources/app/apps/server/dist/client/slub-web.json")
-  shipped=$(stamp_commit "$SLUB_HOME/web/current/slub-web.json")
+  shipped=$(web_only_commit)
   if [[ -s "$WORK/pending-commit" && -s "$WORK/pending-package" &&
         "$(<"$WORK/pending-commit")" == "$commit" ]] && ! contains "$commit" "$installed"; then
     package=$(<"$WORK/pending-package")
@@ -123,9 +135,9 @@ fi
 # A quick tick may have checked the flag just before it was set, so an install click waits briefly
 # for it to finish; a tick that is building sees the flag afterwards and installs.
 LOCK_WAIT=0
-$INSTALL_NOW && LOCK_WAIT=${SLUB_INSTALL_LOCK_WAIT:-15}
+if $INSTALL_NOW || [[ "$ACTION" == install-if-idle ]]; then LOCK_WAIT=${SLUB_INSTALL_LOCK_WAIT:-15}; fi
 zsystem flock -t $LOCK_WAIT -f update_fd "$SLUB_HOME/self-update.lock" || {
-  notify "Slub Code restarts as soon as the update finishes building"
+  notify "Slub Code will update after the build and active threads finish"
   exit 0
 }
 : >> "$SLUB_HOME/rebuild.lock"
@@ -143,16 +155,35 @@ TRAPEXIT() {
   fi
 }
 
-safe_to_swap() {
+no_active_runs() {
   # Quit Completely lasts until the next manual launch or login, even across new builds.
+  WAIT_REASON=quit
   [[ ! -s "$SLUB_HOME/menu-bar-quit" ]] || return 1
-  local busy idle front
+  WAIT_REASON=unknown
+  local busy
   busy=$(sqlite3 -readonly "file:$SLUB_HOME/userdata/statev2.sqlite?mode=ro" "select count(*) from orchestration_v2_projection_runs where status in ('queued','preparing','starting','running','waiting')") || return 1
-  [[ "$busy" == 0 ]] || return 1
+  WAIT_REASON=work
+  [[ "$busy" == 0 ]]
+}
+safe_to_swap() {
+  no_active_runs || return 1
+  [[ "$ACTION" != install-if-idle && ! -f "$WORK/install-when-ready" ]] || return 0
+  WAIT_REASON=foreground
+  local idle front
   idle=$(ioreg -c IOHIDSystem | awk '/HIDIdleTime/ {print int($NF/1000000000); exit}')
   [[ "$idle" == <-> ]] && (( idle >= 600 )) && return 0
   front=$(osascript -e 'tell application "System Events" to get bundle identifier of first application process whose frontmost is true') || return 1
   [[ -n "$front" && "$front" != ca.mattmurphy.slub ]]
+}
+mark_waiting() {
+  local message
+  case "$WAIT_REASON" in
+    work) message="Waiting for active threads to finish" ;;
+    quit) message="Waiting for Slub Code to reopen" ;;
+    unknown) message="Could not verify that threads are idle" ;;
+    *) message="Restart now or leave Slub Code in the background" ;;
+  esac
+  write_status waiting "Slub Code update ready. $message." "$WAIT_REASON"
 }
 healthy() {
   # Runtime metadata is atomic, but can still be from the app we just quit.
@@ -178,14 +209,19 @@ finish_pending() {
   [[ -d "$package" ]] || { echo "Pending package is missing: $package"; return 1; }
   # A receipt means a previous tick stopped during a swap. Recover before doing anything else.
   if [[ ! -s "$WORK/previous-app" ]]; then
-    if [[ ! -f "$WORK/install-when-ready" ]] && ! safe_to_swap; then write_status waiting "Slub Code update ready; installs once no threads are running and Slub Code is in the background"; return 0; fi
+    if ! safe_to_swap; then mark_waiting; return 0; fi
     notify "Installing the ready Slub Code update"
     OLD_START=$(read_field "$SLUB_HOME/userdata/server-runtime.json" startedAt 2>/dev/null || true)
     put old-start "$OLD_START"
     write_status updating "Installing Slub Code in the background"
-    if ! switch_over --detached --background --home "$SLUB_HOME" --app "$APP" --package "$package" --previous-file "$WORK/previous-app"; then
-      [[ -s "$WORK/previous-app" ]] || return 1
+    local result=0
+    switch_over --detached --background --home "$SLUB_HOME" --app "$APP" --package "$package" --previous-file "$WORK/previous-app" || result=$?
+    if (( result == 75 )); then
+      no_active_runs && WAIT_REASON=foreground
+      mark_waiting
+      return 0
     fi
+    [[ -s "$WORK/previous-app" ]] || return 1
   fi
   OLD_START=$(<"$WORK/old-start")
   local deadline=$(( SECONDS + HEALTH_TIMEOUT ))
@@ -285,6 +321,10 @@ fi
 for round in {1..3}; do
   COMMIT=$(head_commit)
   INSTALLED_COMMIT=$(stamp_commit "$APP/Contents/Resources/app/apps/server/dist/client/slub-web.json")
+  if [[ "$ACTION" == install-if-idle ]] && {
+    [[ ! -s "$WORK/pending-commit" ]] || [[ "$(<"$WORK/pending-commit")" != "$COMMIT" ]] ||
+      contains "$COMMIT" "$INSTALLED_COMMIT"
+  }; then exit 0; fi
   if [[ -f "$WORK/pending-commit" ]]; then
     PENDING=$(<"$WORK/pending-commit")
     if contains "$PENDING" "$INSTALLED_COMMIT" || [[ "$PENDING" != "$COMMIT" ]]; then
@@ -295,7 +335,7 @@ for round in {1..3}; do
       exit 0
     fi
   fi
-  SHIPPED_COMMIT=$(stamp_commit "$SLUB_HOME/web/current/slub-web.json")
+  SHIPPED_COMMIT=$(web_only_commit)
   if contains "$COMMIT" "$INSTALLED_COMMIT" || contains "$COMMIT" "$SHIPPED_COMMIT"; then
     put last-commit "$COMMIT"
     up_to_date
@@ -305,15 +345,12 @@ for round in {1..3}; do
     # A commit that already failed is retried only when someone explicitly asks to install it.
     if [[ "$(read_field "$STATUS" state 2>/dev/null || true)" == failed ]]; then
       $INSTALL_NOW || { discard install-when-ready; exit 0; }
-    else
-      if [[ -f "$WORK/install-when-ready" ]]; then up_to_date; fi
-      exit 0
     fi
   fi
   settle
   [[ "$(head_commit)" == "$COMMIT" ]] || continue
   echo "$(date): updating $COMMIT"
-  notify "Building the newest Slub Code update; it restarts when ready"
+  notify "Building the newest Slub Code update. It waits for active threads."
   write_status building "Building a Slub Code update"
   if [[ ! -e "$TREE" ]]; then git -C "$REPO" worktree add --detach "$TREE" "$COMMIT"; fi
   [[ "$(git -C "$TREE" rev-parse --show-toplevel)" == "$TREE" ]] || { echo "Not the updater worktree"; exit 1; }
@@ -338,9 +375,15 @@ for round in {1..3}; do
     write_status updated "Web client updated without restarting"
   else
     bun run build
+    # Publish the already-built client if this server can speak its protocol.
+    # Its own key stays distinct so the native package still builds and waits.
+    if [[ -n "$INSTALLED" && "$(head_commit)" == "$COMMIT" ]]; then
+      bun run ship-web --from-build --home "$SLUB_HOME" --app "$APP"
+    fi
     bun run package
     put pending-package "$(<dist/package-path.txt)"
     put pending-commit "$COMMIT"
+    echo "$(date): ready $COMMIT"
   fi
   cd "$REPO"
   disk_guard || echo "Disk guard failed"

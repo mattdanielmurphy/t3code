@@ -127,16 +127,20 @@ bun run ship-web             # build the web client and ship it to ~/.slub/web
 bun run ship-web --rollback  # go back to the previous shipped bundle
 ```
 
-Open windows notice within a minute: a hidden window reloads by itself, a visible one
-shows a Reload toast. Drafts survive the reload. Browsers and phones connected to this
-Mac get the same bundle.
+Open windows check within a minute. Hidden windows reload automatically. Visible
+windows offer **Reload interface** in the sidebar, or in a notification if the sidebar
+is closed. Reloading leaves the server and its running threads alone. Drafts survive
+the reload. Browsers connected to this Mac get the same bundle.
 
-Every build carries a compatibility key, a hash of everything outside the web client
-(server, desktop shell, packages, native code, lockfile, non-web overrides). `ship-web`
-refuses when its key differs from the installed app's; then the change needs a full
-`build`, `package` and `switch-over.sh`. The app also ignores a shipped bundle whose key
-does not match its own, so a newer app never runs an older web bundle. `--home` and
-`--app` point it at a test home and package instead of `~/.slub` and `/Applications`.
+Every build records the full native build key and a separate hash of the shared
+packages, IPC, RPC, auth, static routes and associated overlays. If only backend
+implementation changed alongside the web client, the updater copies the audited
+renderer from the full build and targets the installed key. Both desktop and HTTP
+require a matching target and matching interfaces. When the app changes, it stops
+using that targeted copy. Older apps without an interface hash accept only an exact
+native key match. A changed interface waits for the full app. Add new client-facing
+surfaces to `webInterfaceKey` before shipping a client that depends on them.
+Use `--home` and `--app` to select a test profile and package.
 
 ## Alpha window
 
@@ -210,16 +214,18 @@ package and one rollback app, clears its own build stages above a 4 GB cap
 (`SLUB_DISK_CAP_MB`), and warns in the log if Slub build output still reaches the
 Trash. Failed commits are skipped until the branch advances.
 
-The sidebar update button shows build progress, ready updates and failures, and only
-installs: clicking it while an update is building queues the install for when the
-build finishes, and clicking a ready update restarts at once. Slub asks for confirmation
-if the local server has unfinished turns or its thread state is still syncing. When an
-update is ready and the local server is idle, the desktop app offers a one-tap "Restart
-now" toast when you return to the window after a minute away or start a new thread, at
-most once per ten minutes. The toast closes when a turn starts.
-`--install-now` (used by the menu item) installs the pending package now, bypassing the
-idle wait; if a build is running it leaves an install-when-ready flag that the running
-tick honors, and if nothing is pending but the branch has moved it builds and installs.
+The sidebar shows how long the current app package has been ready and why it is
+waiting. **Reload interface** applies a compatible web update independently.
+**Restart app** is available when the local server is idle. Starting a new thread
+while idle offers **Restart** or **Start anyway** before opening an empty draft.
+A returning window can also offer a restart. If a turn starts while the prompt is
+open, the updater leaves the package waiting.
+
+The menu and build progress button request `--install-now`, which can queue an
+install during a build. That skips the foreground delay only. The idle prompt uses
+`--install-if-idle` for an already prepared package and never queues a later
+restart. Both paths check for active turns again just before quitting. A failed
+activity check leaves the update waiting.
 
 `bun run self-update --now` runs a tick, `--status` prints the bar status, and
 `--uninstall` removes the launch agent. Logs are in `~/.slub/self-update.log`;

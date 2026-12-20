@@ -162,6 +162,13 @@ export function readSelfUpdateStatus(home: string): SelfUpdateStatus | null {
       return null;
     return {
       state: status.state,
+      ...(status.state === "waiting" && Number.isSafeInteger(status.since) && status.since > 0
+        ? { readySince: status.since }
+        : {}),
+      ...(status.state === "waiting" &&
+      ["work", "unknown", "foreground", "quit"].includes(status.reason)
+        ? { waitReason: status.reason }
+        : {}),
       logPath: NodePath.join(home, "self-update.log"),
       installQueued: NodeFS.existsSync(NodePath.join(home, "self-update/install-when-ready")),
     };
@@ -217,11 +224,11 @@ export const checkSelfUpdateEffect = (home: string, app: string) =>
     return "failed";
   });
 
-export const installSelfUpdateEffect = (home: string) =>
+export const installSelfUpdateEffect = (home: string, idleOnly = false) =>
   Effect.tryPromise({
     try: async () => {
       const state = readSelfUpdateStatus(home)?.state;
-      if (state !== "waiting" && state !== "building")
+      if (state !== "waiting" && (idleOnly || state !== "building"))
         throw new Error("Slub Code has no update ready or being built.");
       // Only the local configured checkout can supply the script; RPC accepts no paths.
       const script = updaterScript(home);
@@ -231,7 +238,7 @@ export const installSelfUpdateEffect = (home: string) =>
         await new Promise<void>((resolve, reject) => {
           const child = NodeChildProcess.spawn(
             "/bin/zsh",
-            [script, "--home", home, "--install-now"],
+            [script, "--home", home, idleOnly ? "--install-if-idle" : "--install-now"],
             {
               detached: true,
               env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined },

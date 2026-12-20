@@ -96,9 +96,6 @@ if [[ -d "$APP" && -z "$PREVIOUS_FILE" && -z "${SLUB_FORCE_INSTALL:-}" ]]; then
     exit 0
   fi
 fi
-print -r -- "$NOW" >> "$HISTORY"
-tail -n 20 "$HISTORY" > "$HISTORY.next" && mv "$HISTORY.next" "$HISTORY"
-
 app_pid() {
   local asn pid comm
   # lsappinfo info does not accept a bundle path; resolve it to the app's ASN first.
@@ -118,6 +115,15 @@ try:
 except (OSError,ValueError,KeyError): pass' "$SLUB_HOME/userdata/server-runtime.json")
 # Quit by bundle id: "application (POSIX file …)" fails with -1728 and aborted every update.
 BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Contents/Info.plist" 2>/dev/null || true)
+# Signing and process discovery can take seconds after the updater checked.
+# Recheck at the quit boundary. A queued click never grants permission to interrupt.
+if [[ -n "$PREVIOUS_FILE" ]]; then
+  busy=$(sqlite3 -readonly "file:$SLUB_HOME/userdata/statev2.sqlite?mode=ro" "select count(*) from orchestration_v2_projection_runs where status in ('queued','preparing','starting','running','waiting')") || exit 75
+  [[ "$busy" == 0 && ! -s "$SLUB_HOME/menu-bar-quit" ]] || exit 75
+fi
+print -r -- "$NOW" >> "$HISTORY"
+tail -n 20 "$HISTORY" > "$HISTORY.next" && mv "$HISTORY.next" "$HISTORY"
+
 if [[ "$APP" == "/Applications/Slub Code.app" && -n "$BUNDLE_ID" ]]; then
   osascript - "$BUNDLE_ID" <<'EOF' || echo "Could not ask Slub Code to quit; stopping it directly."
 on run argv

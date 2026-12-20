@@ -22,6 +22,7 @@ export async function buildWebClient(outDir: string, stamp: WebStamp): Promise<v
       root: webRoot,
       plugins: [slubOverlay()],
       define: {
+        __SLUB_LOADED_WEB__: JSON.stringify([stamp.commit, stamp.stamp]),
         "import.meta.env.VITE_RELAY_OTLP_TRACES_URL": JSON.stringify(""),
         "import.meta.env.VITE_RELAY_OTLP_TRACES_DATASET": JSON.stringify(""),
         "import.meta.env.VITE_RELAY_OTLP_TRACES_TOKEN": JSON.stringify(""),

@@ -1,11 +1,13 @@
-const listeners = new Set<() => void>();
+let confirmNewThread: (() => Promise<boolean> | undefined) | undefined;
 
-/** Called by the one shared new-thread handler, so every way to start a thread is seen. */
-export function announceNewThread() {
-  for (const listener of listeners) listener();
+/** Undefined keeps the normal synchronous start path when no decision is needed. */
+export function beforeNewThread() {
+  return confirmNewThread?.();
 }
 
-export function onNewThread(listener: () => void) {
-  listeners.add(listener);
-  return () => void listeners.delete(listener);
+export function onBeforeNewThread(listener: () => Promise<boolean> | undefined) {
+  confirmNewThread = listener;
+  return () => {
+    if (confirmNewThread === listener) confirmNewThread = undefined;
+  };
 }

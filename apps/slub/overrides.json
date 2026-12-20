@@ -620,6 +620,14 @@
       "reason": "Keep the sidebar header clear for ChatGPT Voice.",
       "edits": [
         {
+          "before": "import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from \"./SidebarUpdatePill\";",
+          "after": "import { SidebarUpdateArchitectureWarning, SidebarUpdatePill } from \"./SidebarUpdatePill\";\nimport { UpdateNotice } from \"../../../../slub/UpdateNotice\";"
+        },
+        {
+          "before": "      <SidebarUpdateArchitectureWarning />",
+          "after": "      <SidebarUpdateArchitectureWarning />\n      <UpdateNotice />"
+        },
+        {
           "before": "import { Link, useLocation, useNavigate } from \"@tanstack/react-router\";",
           "after": "import { useLocation, useNavigate } from \"@tanstack/react-router\";"
         },
@@ -1904,7 +1912,7 @@
         },
         {
           "before": "const WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {",
-          "after": "const WsServerSlubSelfUpdateStatusRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateStatus, {\n  payload: Schema.Struct({}), success: SelfUpdateStatusResult, error: EnvironmentAuthorizationError,\n});\nconst WsServerSlubSelfUpdateInstallRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateInstall, {\n  payload: Schema.Struct({}), success: Schema.Boolean, error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubDefaultsInfoRpc = Rpc.make(WS_METHODS.serverSlubDefaultsInfo, {\n  payload: Schema.Struct({}),\n  success: SlubDefaultsInfo,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubPromoteDefaultRpc = Rpc.make(WS_METHODS.serverSlubPromoteDefault, {\n  payload: SlubPromoteDefaultInput,\n  success: SlubPromoteDefaultResult,\n  error: Schema.Union([SlubDefaultsError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubThreadSummaryRpc = Rpc.make(WS_METHODS.serverSlubThreadSummary, {\n  payload: SlubThreadSummaryInput,\n  success: SlubThreadSummaryResult,\n  error: Schema.Union([SlubThreadSummaryError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubAsanaRpc = Rpc.make(WS_METHODS.serverSlubAsana, {\n  payload: SlubAsanaChangeInput,\n  success: SlubAsanaResult,\n  error: Schema.Union([SlubAsanaError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubAsanaStateRpc = Rpc.make(WS_METHODS.serverSlubAsanaState, {\n  payload: SlubAsanaStateInput,\n  success: SlubAsanaResult,\n  error: Schema.Union([SlubAsanaError, EnvironmentAuthorizationError]),\n});\n\n\nconst WsServerSlubSelfUpdateFailureRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateFailure, {\n  payload: Schema.Struct({}), success: Schema.NullOr(SelfUpdateFailure), error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubSelfUpdateDismissRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateDismiss, {\n  payload: SelfUpdateFailureInput, success: Schema.Boolean, error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubSelfUpdateFixThreadRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateFixThread, {\n  payload: SelfUpdateFixThreadInput, success: SelfUpdateFixThread, error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
+          "after": "const WsServerSlubSelfUpdateStatusRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateStatus, {\n  payload: Schema.Struct({}), success: SelfUpdateStatusResult, error: EnvironmentAuthorizationError,\n});\nconst WsServerSlubSelfUpdateInstallRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateInstall, {\n  payload: Schema.Struct({ idleOnly: Schema.optionalKey(Schema.Literal(true)) }), success: Schema.Boolean, error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubDefaultsInfoRpc = Rpc.make(WS_METHODS.serverSlubDefaultsInfo, {\n  payload: Schema.Struct({}),\n  success: SlubDefaultsInfo,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubPromoteDefaultRpc = Rpc.make(WS_METHODS.serverSlubPromoteDefault, {\n  payload: SlubPromoteDefaultInput,\n  success: SlubPromoteDefaultResult,\n  error: Schema.Union([SlubDefaultsError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubThreadSummaryRpc = Rpc.make(WS_METHODS.serverSlubThreadSummary, {\n  payload: SlubThreadSummaryInput,\n  success: SlubThreadSummaryResult,\n  error: Schema.Union([SlubThreadSummaryError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubAsanaRpc = Rpc.make(WS_METHODS.serverSlubAsana, {\n  payload: SlubAsanaChangeInput,\n  success: SlubAsanaResult,\n  error: Schema.Union([SlubAsanaError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubAsanaStateRpc = Rpc.make(WS_METHODS.serverSlubAsanaState, {\n  payload: SlubAsanaStateInput,\n  success: SlubAsanaResult,\n  error: Schema.Union([SlubAsanaError, EnvironmentAuthorizationError]),\n});\n\n\nconst WsServerSlubSelfUpdateFailureRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateFailure, {\n  payload: Schema.Struct({}), success: Schema.NullOr(SelfUpdateFailure), error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubSelfUpdateDismissRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateDismiss, {\n  payload: SelfUpdateFailureInput, success: Schema.Boolean, error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSlubSelfUpdateFixThreadRpc = Rpc.make(WS_METHODS.serverSlubSelfUpdateFixThread, {\n  payload: SelfUpdateFixThreadInput, success: SelfUpdateFixThread, error: Schema.Union([SelfUpdateError, EnvironmentAuthorizationError]),\n});\n\nconst WsServerSearchAcpRegistryRpc = Rpc.make(WS_METHODS.serverSearchAcpRegistry, {"
         },
         {
           "before": "  WsServerCheckSecretSourceRpc,\n",
@@ -2125,7 +2133,7 @@
         },
         {
           "before": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n",
-          "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubSelfUpdateStatus]: (_input) => selfUpdateStatusEffect(config.baseDir),\n        [WS_METHODS.serverSlubSelfUpdateInstall]: (_input) => installSelfUpdateEffect(config.baseDir),\n        [WS_METHODS.serverSlubSelfUpdateFixThread]: (input) => selfUpdateFixThreadEffect(config.baseDir, input),\n        [WS_METHODS.serverSlubSelfUpdateDismiss]: (input) => dismissSelfUpdateFailureEffect(config.baseDir, input),\n        [WS_METHODS.serverSlubSelfUpdateFailure]: (input) => selfUpdateFailureEffect(config.baseDir),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n        [WS_METHODS.serverSlubAsana]: (input) => slubAsanaEffect(input),\n        [WS_METHODS.serverSlubAsanaState]: (input) => slubAsanaEffect(input),\n"
+          "after": "        [WS_METHODS.serverCheckSecretSource]: (input) => secretCheck.check(input.source),\n        [WS_METHODS.serverSlubDefaultsInfo]: (_input) => slubDefaultsInfoEffect(),\n        [WS_METHODS.serverSlubSelfUpdateStatus]: (_input) => selfUpdateStatusEffect(config.baseDir),\n        [WS_METHODS.serverSlubSelfUpdateInstall]: ({ idleOnly }) => installSelfUpdateEffect(config.baseDir, idleOnly),\n        [WS_METHODS.serverSlubSelfUpdateFixThread]: (input) => selfUpdateFixThreadEffect(config.baseDir, input),\n        [WS_METHODS.serverSlubSelfUpdateDismiss]: (input) => dismissSelfUpdateFailureEffect(config.baseDir, input),\n        [WS_METHODS.serverSlubSelfUpdateFailure]: (input) => selfUpdateFailureEffect(config.baseDir),\n        [WS_METHODS.serverSlubPromoteDefault]: (input) => promoteDefaultEffect(input),\n        [WS_METHODS.serverSlubThreadSummary]: (input) => slubThreadSummaryEffect(input),\n        [WS_METHODS.serverSlubAsana]: (input) => slubAsanaEffect(input),\n        [WS_METHODS.serverSlubAsanaState]: (input) => slubAsanaEffect(input),\n"
         },
         {
           "before": "import { slubThreadSummaryEffect } from \"../../slub/threadSummaryServer.ts\";",
@@ -4186,15 +4194,19 @@
     {
       "upstream": "apps/web/src/hooks/useHandleNewThread.ts",
       "blob": "c48bbe331ba6f3c73ada802dd683c4a5c785433c",
-      "reason": "Every way to start a thread passes through this handler; Slub offers a ready update from it.",
+      "reason": "Ask about a ready local update before opening a new thread draft.",
       "edits": [
         {
+          "before": "  return (\n    projectRef: ScopedProjectRef,",
+          "after": "  return async (\n    projectRef: ScopedProjectRef,"
+        },
+        {
           "before": "import { resolveNewThreadModelSelection } from \"@t3tools/shared/usageLimits\";",
-          "after": "import { resolveNewThreadModelSelection } from \"@t3tools/shared/usageLimits\";\nimport { announceNewThread } from \"../../../slub/newThreadSignal\";"
+          "after": "import { resolveNewThreadModelSelection } from \"@t3tools/shared/usageLimits\";\nimport { beforeNewThread } from \"../../../slub/newThreadSignal\";"
         },
         {
           "before": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    const projects = readProjects();",
-          "after": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    announceNewThread();\n    const projects = readProjects();"
+          "after": "  ): Promise<{ draftId: DraftId; threadId: ThreadId } | null> => {\n    if (!options?.replace && options?.prompt === undefined) {\n      const decision = beforeNewThread();\n      if (decision && !(await decision)) return null;\n    }\n    const projects = readProjects();"
         }
       ]
     },
