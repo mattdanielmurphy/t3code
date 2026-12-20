@@ -428,10 +428,11 @@ export function requestAlphaWindow(focus: boolean): boolean {
   return true;
 }
 
-/** Opens the alpha window at most once per app process startup without taking focus. */
-export function requestAlphaWindowOnStartup(): boolean {
+/** Applies the startup preference once per app process without taking focus. */
+export function requestAlphaWindowOnStartup(enabled: boolean): boolean {
   if (startupAlphaWindowAttempted || alphaWindowOpener === undefined) return false;
   startupAlphaWindowAttempted = true;
+  if (!enabled) return false;
   alphaWindowOpener(false);
   return true;
 }

@@ -169,7 +169,9 @@ try {
     throw new Error("Alpha window shares the main window's storage");
   await app.evaluate(({ app, Menu }) => {
     app.emit("open-url", { preventDefault: () => {} }, "slubcode://alpha");
-    const windowMenu = Menu.getApplicationMenu()?.items.find((item) => item.role === "windowMenu");
+    const windowMenu = Menu.getApplicationMenu()?.items.find(
+      (item) => item.role?.toLowerCase() === "windowmenu",
+    );
     const startup = windowMenu?.submenu?.items.find(
       (item) => item.label === "Open Alpha Window on Startup",
     );

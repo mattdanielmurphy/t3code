@@ -1854,9 +1854,7 @@ describe("DesktopWindow", () => {
   it.effect("opens the alpha window without focus once per process after stable reveals", () =>
     Effect.gen(function* () {
       const events: string[] = [];
-      const firstMain = makeFakeBrowserWindow();
-      const secondMain = makeFakeBrowserWindow();
-      let currentFake = firstMain;
+      const fakeWindow = makeFakeBrowserWindow();
       const createCount = yield* Ref.make(0);
       const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
       const alphaCalls: boolean[] = [];
@@ -1868,7 +1866,7 @@ describe("DesktopWindow", () => {
       });
 
       const layer = layerTest({
-        window: firstMain.window,
+        window: fakeWindow.window,
         createCount,
         mainWindow,
         onReveal: () => {
@@ -1882,7 +1880,7 @@ describe("DesktopWindow", () => {
           yield* desktopWindow.createMain;
           assert.deepEqual(alphaCalls, []);
 
-          currentFake.windowListeners.get("ready-to-show")?.();
+          fakeWindow.windowListeners.get("ready-to-show")?.();
           yield* Effect.yieldNow;
           yield* Effect.yieldNow;
 
@@ -1890,14 +1888,15 @@ describe("DesktopWindow", () => {
           assert.deepEqual(alphaCalls, [false]);
 
           // Closing and recreating the main window in the same process must not reopen alpha.
-          currentFake.windowListeners.get("closed")?.();
+          fakeWindow.windowListeners.get("closed")?.();
           yield* Ref.set(mainWindow, Option.none());
-          currentFake = secondMain;
           yield* desktopWindow.createMain;
-          firstMain.windowListeners.get("ready-to-show")?.();
+          fakeWindow.windowListeners.get("ready-to-show")?.();
+          yield* Effect.yieldNow;
           yield* Effect.yieldNow;
 
           assert.deepEqual(alphaCalls, [false]);
+          assert.deepEqual(events, ["reveal-main", "alpha:false", "reveal-main"]);
         }).pipe(Effect.provide(layer)),
         Effect.sync(() => {
           ElectronWindow.registerAlphaWindowOpener(undefined);
@@ -1936,6 +1935,9 @@ describe("DesktopWindow", () => {
           yield* Effect.yieldNow;
 
           assert.equal(alphaOpener.mock.calls.length, 0);
+          assert.isFalse(ElectronWindow.requestAlphaWindowOnStartup(true));
+          assert.isTrue(ElectronWindow.requestAlphaWindow(true));
+          assert.deepEqual(alphaOpener.mock.calls, [[true]]);
         }).pipe(Effect.provide(layer)),
         Effect.sync(() => {
           ElectronWindow.registerAlphaWindowOpener(undefined);

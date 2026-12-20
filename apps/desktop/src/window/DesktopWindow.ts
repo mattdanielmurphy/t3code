@@ -443,9 +443,8 @@ export const make = Effect.gen(function* () {
     function* (mainWindow: Electron.BrowserWindow) {
       if (mainWindow.isDestroyed() || (yield* Ref.get(desktopState.quitting))) return;
       const settings = yield* desktopSettings.get;
-      if (!settings.openAlphaWindowOnStartup) return;
       yield* Effect.try({
-        try: () => ElectronWindow.requestAlphaWindowOnStartup(),
+        try: () => ElectronWindow.requestAlphaWindowOnStartup(settings.openAlphaWindowOnStartup),
         catch: (cause) => new StartupAlphaWindowError({ cause }),
       }).pipe(
         Effect.catch((error) =>

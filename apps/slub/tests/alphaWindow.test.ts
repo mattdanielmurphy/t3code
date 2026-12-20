@@ -393,8 +393,8 @@ describe("openAlphaWindow and lifecycle hooks", () => {
     setAlphaWindowOpener((focus) => calls.push(focus));
 
     expect(ElectronWindow.hasAlphaWindowOpener()).toBe(true);
-    expect(ElectronWindow.requestAlphaWindowOnStartup()).toBe(true);
-    expect(ElectronWindow.requestAlphaWindowOnStartup()).toBe(false);
+    expect(ElectronWindow.requestAlphaWindowOnStartup(true)).toBe(true);
+    expect(ElectronWindow.requestAlphaWindowOnStartup(true)).toBe(false);
     expect(calls).toEqual([false]);
 
     expect(isAlphaWindowLink("slubcode://alpha")).toBe(true);
