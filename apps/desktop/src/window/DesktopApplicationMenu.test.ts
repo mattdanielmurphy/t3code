@@ -17,9 +17,11 @@ vi.mock("electron", () => ({
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronMenu from "../electron/ElectronMenu.ts";
+import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopApplicationMenu from "./DesktopApplicationMenu.ts";
 import * as DesktopConfig from "../app/DesktopConfig.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
+import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
 import { createInitialDesktopUpdateState } from "../updates/updateMachine.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
@@ -439,6 +441,93 @@ describe("DesktopApplicationMenu", () => {
         collect(yield* Deferred.await(applicationMenuTemplate));
         assert.deepStrictEqual(unlabeled, [], platform);
       }
+    }),
+  );
+
+  it.effect("exposes alpha reopen and persistent startup opt-out in the Window menu", () =>
+    Effect.gen(function* () {
+      const templates: Array<readonly Electron.MenuItemConstructorOptions[]> = [];
+      const alphaOpener = vi.fn();
+      ElectronWindow.registerAlphaWindowOpener(alphaOpener);
+
+      const settingsLayer = DesktopAppSettings.layerTest({
+        ...DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS,
+        openAlphaWindowOnStartup: true,
+      });
+
+      const menuLayer = DesktopApplicationMenu.layer.pipe(
+        Layer.provideMerge(
+          Layer.effect(
+            ElectronMenu.ElectronMenu,
+            ElectronMenu.make.pipe(
+              Effect.map((menu) => ({
+                ...menu,
+                setApplicationMenu: (template: readonly Electron.MenuItemConstructorOptions[]) =>
+                  Effect.sync(() => {
+                    templates.push(template);
+                  }),
+              })),
+            ),
+          ).pipe(Layer.provide(Layer.succeed(HostProcess.Platform, "darwin"))),
+        ),
+        Layer.provideMerge(layerDesktopWindow(yield* Deferred.make<string>())),
+        Layer.provideMerge(layerDesktopUpdates({})),
+        Layer.provideMerge(layerElectronDialog({})),
+        Layer.provideMerge(layerElectronApp),
+        Layer.provideMerge(settingsLayer),
+        Layer.provideMerge(
+          DesktopEnvironment.layer({ ...environmentInput, platform: "darwin" }).pipe(
+            Layer.provide(Layer.mergeAll(NodeServices.layer, DesktopConfig.layerTest({}))),
+          ),
+        ),
+      );
+
+      yield* Effect.ensuring(
+        Effect.gen(function* () {
+          const menu = yield* DesktopApplicationMenu.DesktopApplicationMenu;
+          const appSettings = yield* DesktopAppSettings.DesktopAppSettings;
+          yield* menu.configure;
+
+          const getWindowSubmenu = () => {
+            const template = templates.at(-1) ?? [];
+            const windowMenu = template.find((item) => item.role === "windowMenu");
+            if (!Array.isArray(windowMenu?.submenu)) {
+              throw new Error("Expected Window menu submenu to be an array.");
+            }
+            return windowMenu.submenu;
+          };
+
+          const submenu = getWindowSubmenu();
+          const openAlpha = submenu.find((item) => item.label === "Open Alpha Window");
+          const startupToggle = submenu.find(
+            (item) => item.label === "Open Alpha Window on Startup",
+          );
+          assert.isDefined(openAlpha);
+          assert.isDefined(startupToggle);
+          assert.equal(startupToggle?.type, "checkbox");
+          assert.isTrue(startupToggle?.checked);
+
+          openAlpha?.click?.({} as Electron.MenuItem, undefined, {} as KeyboardEvent);
+          assert.deepEqual(alphaOpener.mock.calls, [[true]]);
+
+          startupToggle?.click?.(
+            { checked: false } as Electron.MenuItem,
+            undefined,
+            {} as KeyboardEvent,
+          );
+          yield* Effect.yieldNow;
+          yield* Effect.yieldNow;
+
+          assert.isFalse((yield* appSettings.get).openAlphaWindowOnStartup);
+          const refreshedToggle = getWindowSubmenu().find(
+            (item) => item.label === "Open Alpha Window on Startup",
+          );
+          assert.isFalse(refreshedToggle?.checked);
+        }).pipe(Effect.provide(menuLayer)),
+        Effect.sync(() => {
+          ElectronWindow.registerAlphaWindowOpener(undefined);
+        }),
+      );
     }),
   );
 });

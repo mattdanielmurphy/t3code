@@ -18,7 +18,11 @@ import {
   threadUndoClaimsShortcut,
   undoLatestThreadAction,
 } from "../hooks/showThreadUndoNotice";
-import { getLocalStorageItem, removeLocalStorageItem } from "../hooks/useLocalStorage";
+import {
+  getLocalStorageItem,
+  removeLocalStorageItem,
+  useLocalStorage,
+} from "../hooks/useLocalStorage";
 import {
   isRichTextBoldShortcut,
   isSidebarToggleShortcut,
@@ -46,6 +50,9 @@ import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
 import { isAppModalPage } from "./sidebar/mainAppLocation";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
 import { useSidebarStageBackdropVariant } from "./SidebarStageBackdrop";
+import { AlphaTaskSidebar } from "./alpha/AlphaTasks";
+import { AlphaWorkspaceContext } from "./alpha/alphaWorkspace";
+import { isAlphaWindow } from "../../../slub/useWebUpdate";
 import {
   clampThreadSidebarWidth,
   resolveInitialThreadSidebarWidth,
@@ -56,6 +63,7 @@ import {
 } from "./threadSidebarWidth";
 import {
   Sidebar,
+  SidebarFooter,
   SidebarProvider,
   SidebarRail,
   SidebarTrigger,
@@ -68,6 +76,8 @@ import { navigateHistory } from "../navigationHistory";
 import { registerCommands, registerMenuAction } from "../shortcuts/dispatcher";
 import { resolveThreadRouteRef } from "../threadRoutes";
 import { SharedTooltipTrigger } from "./ui/shared-tooltip";
+import { Button } from "./ui/button";
+import "./alpha/alphaWorkspace.css";
 
 const MACOS_TRAFFIC_LIGHTS_LEFT_INSET = "var(--desktop-window-controls-inset, 90px)";
 
@@ -425,7 +435,15 @@ export function AppSidebarLayout({
   showSidebar?: boolean;
 }) {
   const gt = useGT();
-  const sidebarArea = workspaceAreaProps("sidebar", 0, gt("Threads"));
+  const alpha = isAlphaWindow();
+  const [showFullAlpha, setShowFullAlpha] = useLocalStorage(
+    "slub:alpha-full-controls",
+    false,
+    Schema.Boolean,
+  );
+  const minimalAlpha = alpha && !showFullAlpha;
+  const sidebarLabel = minimalAlpha ? gt("Tasks") : gt("Threads");
+  const sidebarArea = workspaceAreaProps("sidebar", 0, sidebarLabel);
   const [sidebarRouteReveal] = useState<SidebarRouteReveal>(() => ({
     observedKey: null,
     pendingKey: null,
@@ -465,12 +483,13 @@ export function AppSidebarLayout({
     ...windowControlsInsetStyle,
   } as CSSProperties;
 
-  return (
+  const layout = (
     <PanelAnimationSuppressionProvider value={panelAnimationsSuppressed}>
       <SidebarProvider
         className="h-dvh! min-h-0!"
+        data-alpha-task-workspace={minimalAlpha ? "" : undefined}
         data-panel-animations={routePanelAnimationsActive ? "true" : "false"}
-        storageKey="chat_thread_sidebar_open"
+        storageKey={alpha ? "slub:alpha-sidebar-open" : "chat_thread_sidebar_open"}
         style={sidebarProviderStyle}
       >
         {showSidebar ? (
@@ -482,7 +501,7 @@ export function AppSidebarLayout({
               data-app-sidebar=""
               {...sidebarArea}
               role="navigation"
-              aria-label={gt("Threads")}
+              aria-label={sidebarLabel}
               resizable={{
                 collapseOnResize: true,
                 maxWidth: sidebarMaximumWidth,
@@ -495,7 +514,22 @@ export function AppSidebarLayout({
               }}
               style={windowControlsInsetStyle}
             >
-              <ThreadSidebar routeReveal={sidebarRouteReveal} />
+              {minimalAlpha ? (
+                <AlphaTaskSidebar />
+              ) : (
+                <ThreadSidebar routeReveal={sidebarRouteReveal} />
+              )}
+              {alpha ? (
+                <SidebarFooter className="shrink-0">
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setShowFullAlpha(!showFullAlpha)}
+                  >
+                    {minimalAlpha ? gt("Show full controls") : gt("Show tasks")}
+                  </Button>
+                </SidebarFooter>
+              ) : null}
               <SidebarRail onDoubleClick={resetSidebarWidth} />
             </Sidebar>
           </>
@@ -507,4 +541,5 @@ export function AppSidebarLayout({
       </SidebarProvider>
     </PanelAnimationSuppressionProvider>
   );
+  return <AlphaWorkspaceContext value={minimalAlpha}>{layout}</AlphaWorkspaceContext>;
 }

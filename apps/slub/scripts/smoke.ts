@@ -32,6 +32,10 @@ const app = await _electron.launch({
 });
 try {
   const page = await app.firstWindow();
+  const isAlphaPage = (candidate: typeof page) => candidate.url().startsWith("t3code://alpha/");
+  const getStartupAlpha = () =>
+    app.windows().find(isAlphaPage) ??
+    app.waitForEvent("window", { predicate: isAlphaPage, timeout: 30_000 });
   page.on("pageerror", (error) => console.error("Renderer error:", error.message));
   await page.waitForLoadState("domcontentloaded");
   await page.waitForFunction(() => document.body.innerText.length > 40, { timeout: 60_000 });
@@ -142,14 +146,10 @@ try {
     console.log("LAUNCHER COMPOSER focus, keystrokes, Escape, bounds and draft resume");
   }
 
-  // Alpha window: a deep link opens it once, the menu reuses it, and an alpha ship reloads only it.
+  // Alpha opens during startup. The deep link and menu reuse it, and an alpha ship reloads only it.
   const mainUrl = page.url();
   await page.evaluate(() => localStorage.setItem("slub:smoke-main-only", "1"));
-  const alphaPromise = app.waitForEvent("window", { timeout: 30_000 });
-  await app.evaluate(({ app }) => {
-    app.emit("open-url", { preventDefault: () => {} }, "slubcode://alpha");
-  });
-  const alpha = await alphaPromise;
+  const alpha = await getStartupAlpha();
   alpha.on("pageerror", (error) => console.error("Alpha renderer error:", error.message));
   await alpha.waitForLoadState("domcontentloaded");
   if (!alpha.url().startsWith("t3code://alpha/")) throw new Error(`Alpha URL: ${alpha.url()}`);
@@ -162,21 +162,21 @@ try {
     return tag.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
   });
   if (!tagShows) throw new Error("The alpha tag is clipped or covered");
-  const alphaTitle = await app.evaluate(({ BrowserWindow }) =>
-    BrowserWindow.getAllWindows()
-      .find((window) => window.webContents.getURL().startsWith("t3code://alpha/"))
-      ?.getTitle(),
-  );
+  const nativeAlpha = await app.browserWindow(alpha);
+  const alphaTitle = await nativeAlpha.evaluate((window) => window.getTitle());
   if (alphaTitle !== "Slub Code Alpha") throw new Error(`Alpha window title: ${alphaTitle}`);
   if (await alpha.evaluate(() => localStorage.getItem("slub:smoke-main-only") !== null))
     throw new Error("Alpha window shares the main window's storage");
   await app.evaluate(({ app, Menu }) => {
     app.emit("open-url", { preventDefault: () => {} }, "slubcode://alpha");
-    const find = (menu: Electron.Menu | null): Electron.MenuItem | undefined =>
-      menu?.items
-        .map((item) => (item.label === "Open Alpha Window" ? item : find(item.submenu ?? null)))
-        .find((item) => item !== undefined);
-    find(Menu.getApplicationMenu())?.click();
+    const windowMenu = Menu.getApplicationMenu()?.items.find((item) => item.role === "windowMenu");
+    const startup = windowMenu?.submenu?.items.find(
+      (item) => item.label === "Open Alpha Window on Startup",
+    );
+    if (!startup?.checked) throw new Error("Alpha startup is not checked in the Window menu");
+    const open = windowMenu?.submenu?.items.find((item) => item.label === "Open Alpha Window");
+    if (!open) throw new Error("The Window menu cannot reopen Alpha");
+    open.click();
   });
   if (app.windows().length !== 2)
     throw new Error(`Expected 2 windows, got ${app.windows().length}`);

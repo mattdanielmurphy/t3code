@@ -22,8 +22,11 @@ import {
   useVisibleThreadShells,
 } from "../state/entities";
 import { useEnvironments } from "../state/environments";
+import { AlphaTaskLanding } from "../components/alpha/AlphaTasks";
+import { useMinimalAlphaWorkspace } from "../components/alpha/alphaWorkspace";
 
 function ChatIndexRouteView() {
+  const minimalAlpha = useMinimalAlphaWorkspace();
   const { authGateState } = Route.useRouteContext();
   const { environments, isReady } = useEnvironments();
 
@@ -32,7 +35,7 @@ function ChatIndexRouteView() {
     if (environments.length === 0) return <HostedEmptyState />;
   }
 
-  return <IndexDraftLanding />;
+  return minimalAlpha ? <AlphaTaskLanding /> : <IndexDraftLanding />;
 }
 
 function IndexDraftLanding() {

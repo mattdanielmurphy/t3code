@@ -12,8 +12,10 @@ import { makeComponentLogger } from "../app/DesktopObservability.ts";
 import * as ElectronApp from "../electron/ElectronApp.ts";
 import * as ElectronDialog from "../electron/ElectronDialog.ts";
 import * as ElectronMenu from "../electron/ElectronMenu.ts";
+import * as ElectronWindow from "../electron/ElectronWindow.ts";
 import * as DesktopEnvironment from "../app/DesktopEnvironment.ts";
 import { applyLanguage, m, onLocaleChange } from "../i18n/messages.ts";
+import * as DesktopAppSettings from "../settings/DesktopAppSettings.ts";
 import * as DesktopClientSettings from "../settings/DesktopClientSettings.ts";
 import * as DesktopUpdates from "../updates/DesktopUpdates.ts";
 import * as DesktopWindow from "./DesktopWindow.ts";
@@ -190,6 +192,7 @@ export const make = Effect.gen(function* () {
   const electronMenu = yield* ElectronMenu.ElectronMenu;
   const environment = yield* DesktopEnvironment.DesktopEnvironment;
   const electronApp = yield* ElectronApp.ElectronApp;
+  const appSettings = yield* Effect.serviceOption(DesktopAppSettings.DesktopAppSettings);
   const clientSettings = yield* Effect.serviceOption(DesktopClientSettings.DesktopClientSettings);
   const context = yield* Effect.context<DesktopApplicationMenuRuntimeServices>();
   const runPromise = Effect.runPromiseWith(context);
@@ -239,6 +242,24 @@ export const make = Effect.gen(function* () {
     };
     const mainContentsClick = (command: DesktopWindow.MainWindowContentsCommand) => () => {
       runMenuEffect(command, runMainContentsCommand(command));
+    };
+    const alphaWindowAvailable = ElectronWindow.hasAlphaWindowOpener();
+    const openAlphaWindowOnStartup = Option.isSome(appSettings)
+      ? yield* appSettings.value.get.pipe(
+          Effect.map((settings) => settings.openAlphaWindowOnStartup),
+          Effect.orElseSucceed(
+            () => DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS.openAlphaWindowOnStartup,
+          ),
+        )
+      : DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS.openAlphaWindowOnStartup;
+    const toggleOpenAlphaWindowOnStartup = (enabled: boolean) => {
+      if (Option.isNone(appSettings)) return;
+      runMenuEffect(
+        "toggle-open-alpha-window-on-startup",
+        appSettings.value
+          .setOpenAlphaWindowOnStartup(enabled)
+          .pipe(Effect.asVoid, Effect.ensuring(configure)),
+      );
     };
     const template: Electron.MenuItemConstructorOptions[] = [];
 
@@ -412,6 +433,29 @@ export const make = Effect.gen(function* () {
             role: "zoom",
             label: m(msg("Zoom", { $context: "Window menu item, resizes the window" })),
           },
+          ...(alphaWindowAvailable
+            ? [
+                { type: "separator" as const },
+                {
+                  label: "Open Alpha Window",
+                  click: () => {
+                    ElectronWindow.requestAlphaWindow(true);
+                  },
+                },
+                ...(Option.isSome(appSettings)
+                  ? [
+                      {
+                        type: "checkbox" as const,
+                        label: "Open Alpha Window on Startup",
+                        checked: openAlphaWindowOnStartup,
+                        click: (menuItem: Electron.MenuItem) => {
+                          toggleOpenAlphaWindowOnStartup(menuItem.checked);
+                        },
+                      },
+                    ]
+                  : []),
+              ]
+            : []),
           ...(environment.platform === "darwin"
             ? [
                 { type: "separator" as const },

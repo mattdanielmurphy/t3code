@@ -1,0 +1,5 @@
+[data-alpha-task-workspace] [data-workspace-titlebar-controls],
+[data-alpha-task-workspace] [data-panel-layout-controls],
+[data-alpha-task-workspace] [data-slub-chatgpt-voice-button] {
+  display: none;
+}

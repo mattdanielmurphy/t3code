@@ -289,6 +289,7 @@ function layerTest(input: {
         return { settings: desktopSettings, changed };
       }),
     setServerExposureMode: () => Effect.die("unexpected server exposure update"),
+    setOpenAlphaWindowOnStartup: () => Effect.die("unexpected alpha startup setting update"),
     setTailscaleServe: () => Effect.die("unexpected Tailscale Serve update"),
     setUpdateChannel: () => Effect.die("unexpected update channel change"),
     setWslBackendEnabled: () => Effect.die("unexpected WSL backend toggle"),
@@ -1847,6 +1848,138 @@ describe("DesktopWindow", () => {
         assert.equal(fakeWindow.send.mock.calls.length, 0);
         assert.equal(onReveal.mock.calls.length, 0);
       }).pipe(Effect.provide(layer));
+    }),
+  );
+
+  it.effect("opens the alpha window without focus once per process after stable reveals", () =>
+    Effect.gen(function* () {
+      const events: string[] = [];
+      const firstMain = makeFakeBrowserWindow();
+      const secondMain = makeFakeBrowserWindow();
+      let currentFake = firstMain;
+      const createCount = yield* Ref.make(0);
+      const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+      const alphaCalls: boolean[] = [];
+
+      ElectronWindow.resetAlphaWindowStartupForTest();
+      ElectronWindow.registerAlphaWindowOpener((focus) => {
+        events.push(`alpha:${focus}`);
+        alphaCalls.push(focus);
+      });
+
+      const layer = layerTest({
+        window: firstMain.window,
+        createCount,
+        mainWindow,
+        onReveal: () => {
+          events.push("reveal-main");
+        },
+      });
+
+      yield* Effect.ensuring(
+        Effect.gen(function* () {
+          const desktopWindow = yield* DesktopWindow.DesktopWindow;
+          yield* desktopWindow.createMain;
+          assert.deepEqual(alphaCalls, []);
+
+          currentFake.windowListeners.get("ready-to-show")?.();
+          yield* Effect.yieldNow;
+          yield* Effect.yieldNow;
+
+          assert.deepEqual(events, ["reveal-main", "alpha:false"]);
+          assert.deepEqual(alphaCalls, [false]);
+
+          // Closing and recreating the main window in the same process must not reopen alpha.
+          currentFake.windowListeners.get("closed")?.();
+          yield* Ref.set(mainWindow, Option.none());
+          currentFake = secondMain;
+          yield* desktopWindow.createMain;
+          firstMain.windowListeners.get("ready-to-show")?.();
+          yield* Effect.yieldNow;
+
+          assert.deepEqual(alphaCalls, [false]);
+        }).pipe(Effect.provide(layer)),
+        Effect.sync(() => {
+          ElectronWindow.registerAlphaWindowOpener(undefined);
+          ElectronWindow.resetAlphaWindowStartupForTest();
+        }),
+      );
+    }),
+  );
+
+  it.effect("respects the openAlphaWindowOnStartup opt-out setting", () =>
+    Effect.gen(function* () {
+      const fakeWindow = makeFakeBrowserWindow();
+      const createCount = yield* Ref.make(0);
+      const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+      const alphaOpener = vi.fn();
+
+      ElectronWindow.resetAlphaWindowStartupForTest();
+      ElectronWindow.registerAlphaWindowOpener(alphaOpener);
+
+      const layer = layerTest({
+        window: fakeWindow.window,
+        createCount,
+        mainWindow,
+        desktopSettings: {
+          ...DesktopAppSettings.DEFAULT_DESKTOP_SETTINGS,
+          openAlphaWindowOnStartup: false,
+        },
+      });
+
+      yield* Effect.ensuring(
+        Effect.gen(function* () {
+          const desktopWindow = yield* DesktopWindow.DesktopWindow;
+          yield* desktopWindow.createMain;
+          fakeWindow.windowListeners.get("ready-to-show")?.();
+          yield* Effect.yieldNow;
+          yield* Effect.yieldNow;
+
+          assert.equal(alphaOpener.mock.calls.length, 0);
+        }).pipe(Effect.provide(layer)),
+        Effect.sync(() => {
+          ElectronWindow.registerAlphaWindowOpener(undefined);
+          ElectronWindow.resetAlphaWindowStartupForTest();
+        }),
+      );
+    }),
+  );
+
+  it.effect("keeps stable usable when startup alpha opener throws", () =>
+    Effect.gen(function* () {
+      const fakeWindow = makeFakeBrowserWindow();
+      const createCount = yield* Ref.make(0);
+      const mainWindow = yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none());
+      const onReveal = vi.fn();
+
+      ElectronWindow.resetAlphaWindowStartupForTest();
+      ElectronWindow.registerAlphaWindowOpener(() => {
+        throw new Error("boom");
+      });
+
+      const layer = layerTest({
+        window: fakeWindow.window,
+        createCount,
+        mainWindow,
+        onReveal,
+      });
+
+      yield* Effect.ensuring(
+        Effect.gen(function* () {
+          const desktopWindow = yield* DesktopWindow.DesktopWindow;
+          yield* desktopWindow.createMain;
+          fakeWindow.windowListeners.get("ready-to-show")?.();
+          yield* Effect.yieldNow;
+          yield* Effect.yieldNow;
+
+          assert.equal(onReveal.mock.calls.length, 1);
+          assert.isTrue(Option.isSome(yield* Ref.get(mainWindow)));
+        }).pipe(Effect.provide(layer)),
+        Effect.sync(() => {
+          ElectronWindow.registerAlphaWindowOpener(undefined);
+          ElectronWindow.resetAlphaWindowStartupForTest();
+        }),
+      );
     }),
   );
 });

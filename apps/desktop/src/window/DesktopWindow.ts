@@ -62,6 +62,15 @@ class ContextMenuImageCopyError extends Schema.TaggedError<ContextMenuImageCopyE
     return "Could not copy the context-menu image.";
   }
 }
+
+class StartupAlphaWindowError extends Schema.TaggedError<StartupAlphaWindowError>()(
+  "StartupAlphaWindowError",
+  { cause: Schema.Defect() },
+) {
+  override get message(): string {
+    return "Could not open the alpha window on startup.";
+  }
+}
 // Match --workspace-topbar-height in apps/web/src/index.css; native macOS buttons stay 14 points at any zoom.
 const MACOS_WORKSPACE_TOPBAR_HEIGHT = 52;
 const MACOS_WINDOW_BUTTON_RADIUS = 7;
@@ -429,6 +438,25 @@ export const make = Effect.gen(function* () {
       splash.value.close();
     }
   });
+
+  const maybeOpenStartupAlphaWindow = Effect.fn("desktop.window.maybeOpenStartupAlphaWindow")(
+    function* (mainWindow: Electron.BrowserWindow) {
+      if (mainWindow.isDestroyed() || (yield* Ref.get(desktopState.quitting))) return;
+      const settings = yield* desktopSettings.get;
+      if (!settings.openAlphaWindowOnStartup) return;
+      yield* Effect.try({
+        try: () => ElectronWindow.requestAlphaWindowOnStartup(),
+        catch: (cause) => new StartupAlphaWindowError({ cause }),
+      }).pipe(
+        Effect.catch((error) =>
+          logWindowWarning("failed to open alpha window on startup", {
+            message: error.message,
+            cause: error.cause,
+          }),
+        ),
+      );
+    },
+  );
 
   // Electron's first-window fallback can select the unregistered connecting splash; exclude it so main creation retries.
   const withoutSplash = (window: Option.Option<Electron.BrowserWindow>) =>
@@ -1050,6 +1078,7 @@ export const make = Effect.gen(function* () {
       if (persistedSettings.mainWindowMaximized) window.maximize();
       yield* electronWindow.reveal(window);
       yield* dismissConnectingSplash;
+      yield* maybeOpenStartupAlphaWindow(window);
     });
     pendingMainReveals.set(window, revealWhenReady);
     bindFirstRevealTrigger(revealSubscribers, () => {

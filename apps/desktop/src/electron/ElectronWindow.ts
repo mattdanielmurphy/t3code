@@ -407,3 +407,35 @@ export const make = Effect.gen(function* () {
 });
 
 export const layer = Layer.effect(ElectronWindow, make);
+
+export type AlphaWindowOpener = (focus: boolean) => void;
+
+let alphaWindowOpener: AlphaWindowOpener | undefined;
+let startupAlphaWindowAttempted = false;
+
+/** Registers the fork's alpha-window opener so desktop lifecycle hooks stay decoupled. */
+export function registerAlphaWindowOpener(opener: AlphaWindowOpener | undefined): void {
+  alphaWindowOpener = opener;
+}
+
+export function hasAlphaWindowOpener(): boolean {
+  return alphaWindowOpener !== undefined;
+}
+
+export function requestAlphaWindow(focus: boolean): boolean {
+  if (alphaWindowOpener === undefined) return false;
+  alphaWindowOpener(focus);
+  return true;
+}
+
+/** Opens the alpha window at most once per app process startup without taking focus. */
+export function requestAlphaWindowOnStartup(): boolean {
+  if (startupAlphaWindowAttempted || alphaWindowOpener === undefined) return false;
+  startupAlphaWindowAttempted = true;
+  alphaWindowOpener(false);
+  return true;
+}
+
+export function resetAlphaWindowStartupForTest(): void {
+  startupAlphaWindowAttempted = false;
+}

@@ -38,6 +38,7 @@ export function ChatGptVoiceButton() {
       render={
         <Button
           aria-label={label}
+          data-slub-chatgpt-voice-button=""
           className="pointer-events-auto [-webkit-app-region:no-drag]"
           onClick={() => window.dispatchEvent(new Event(CHATGPT_VOICE_ACTION))}
           size="icon-sm"

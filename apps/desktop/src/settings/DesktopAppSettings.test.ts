@@ -27,6 +27,7 @@ const DesktopSettingsPatch = Schema.Struct({
     ),
   ),
   mainWindowMaximized: Schema.optionalKey(Schema.Boolean),
+  openAlphaWindowOnStartup: Schema.optionalKey(Schema.Boolean),
   serverExposureMode: Schema.optionalKey(Schema.Literals(["local-only", "network-accessible"])),
   tailscaleServeEnabled: Schema.optionalKey(Schema.Boolean),
   tailscaleServePort: Schema.optionalKey(Schema.Number),
@@ -227,6 +228,7 @@ describe("DesktopSettings", () => {
           localEnvironmentEnabled: true,
           mainWindowBounds: { x: 120, y: 80, width: 1280, height: 900 },
           mainWindowMaximized: false,
+          openAlphaWindowOnStartup: true,
           serverExposureMode: "network-accessible",
           tailscaleServeEnabled: true,
           tailscaleServePort: 8443,
@@ -380,6 +382,7 @@ describe("DesktopSettings", () => {
           localEnvironmentEnabled: true,
           mainWindowBounds: null,
           mainWindowMaximized: false,
+          openAlphaWindowOnStartup: true,
           serverExposureMode: "local-only",
           tailscaleServeEnabled: false,
           tailscaleServePort: 443,
@@ -409,6 +412,7 @@ describe("DesktopSettings", () => {
           localEnvironmentEnabled: true,
           mainWindowBounds: null,
           mainWindowMaximized: false,
+          openAlphaWindowOnStartup: true,
           serverExposureMode: "local-only",
           tailscaleServeEnabled: false,
           tailscaleServePort: 443,
@@ -494,6 +498,62 @@ describe("DesktopSettings", () => {
         const loaded = yield* settings.load;
         assert.equal(loaded.wslBackendEnabled, true);
         assert.equal(loaded.wslDistro, "Ubuntu-22.04");
+      }),
+    ),
+  );
+
+  it.effect("persists and reloads the alpha window startup opt-out", () =>
+    withSettings(
+      Effect.gen(function* () {
+        const environment = yield* DesktopEnvironment.DesktopEnvironment;
+        const fileSystem = yield* FileSystem.FileSystem;
+        const settings = yield* DesktopAppSettings.DesktopAppSettings;
+
+        assert.isTrue((yield* settings.load).openAlphaWindowOnStartup);
+
+        const optOut = yield* settings.setOpenAlphaWindowOnStartup(false);
+        assert.isTrue(optOut.changed);
+        assert.isFalse(optOut.settings.openAlphaWindowOnStartup);
+        assert.include(
+          yield* fileSystem.readFileString(environment.desktopSettingsPath),
+          `"openAlphaWindowOnStartup":false`,
+        );
+
+        const unchanged = yield* settings.setOpenAlphaWindowOnStartup(false);
+        assert.isFalse(unchanged.changed);
+
+        const reloaded = yield* Effect.gen(function* () {
+          const freshSettings = yield* DesktopAppSettings.DesktopAppSettings;
+          return yield* freshSettings.load;
+        }).pipe(Effect.provide(DesktopAppSettings.layer));
+        assert.isFalse(reloaded.openAlphaWindowOnStartup);
+
+        const reenable = yield* settings.setOpenAlphaWindowOnStartup(true);
+        assert.isTrue(reenable.changed);
+        assert.isTrue(reenable.settings.openAlphaWindowOnStartup);
+        assert.notInclude(
+          yield* fileSystem.readFileString(environment.desktopSettingsPath),
+          "openAlphaWindowOnStartup",
+        );
+      }),
+    ),
+  );
+
+  it.effect("falls back to default openAlphaWindowOnStartup when the saved value is invalid", () =>
+    withSettings(
+      Effect.gen(function* () {
+        const environment = yield* DesktopEnvironment.DesktopEnvironment;
+        const fileSystem = yield* FileSystem.FileSystem;
+        const settings = yield* DesktopAppSettings.DesktopAppSettings;
+        yield* fileSystem.makeDirectory(environment.stateDir, { recursive: true });
+        yield* fileSystem.writeFileString(
+          environment.desktopSettingsPath,
+          `{ "openAlphaWindowOnStartup": "never", "localEnvironmentEnabled": false }\n`,
+        );
+
+        const loaded = yield* settings.load;
+        assert.isTrue(loaded.openAlphaWindowOnStartup);
+        assert.isFalse(loaded.localEnvironmentEnabled);
       }),
     ),
   );
