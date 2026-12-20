@@ -235,7 +235,7 @@ it("hides the competing ChatGPT Voice toolbar launcher in simplified Slub deskto
 
   const menuListeners = new Set<(action: string) => void>();
   const noopUnsubscribe = () => {};
-  using _bridge = stubGlobal("desktopBridge", {
+  const desktopBridge = {
     getAppBranding: () => null,
     getRelayTelemetryEnabled: () => false,
     getClientPlatform: () => "darwin",
@@ -246,7 +246,7 @@ it("hides the competing ChatGPT Voice toolbar launcher in simplified Slub deskto
     setClientSettings: async () => {},
     getConnectionCatalog: async () => null,
     getLocalEnvironmentBootstraps: () => [],
-    getLocalEnvironmentEnabled: () => false,
+    getLocalEnvironmentEnabled: () => true,
     getWindowFullscreenState: () => false,
     onWindowFullscreenStateChange: () => noopUnsubscribe,
     getWindowZoomFactor: () => 1,
@@ -283,7 +283,7 @@ it("hides the competing ChatGPT Voice toolbar launcher in simplified Slub deskto
       setAnnotationTheme: async () => {},
       setForwardedShortcuts: async () => {},
     },
-  });
+  };
 
   const fullControlsKey = "slub:full-controls";
   const preloadKey = "slub:chatgpt-voice-preload";
@@ -347,6 +347,8 @@ it("hides the competing ChatGPT Voice toolbar launcher in simplified Slub deskto
   );
   try {
     await router.load();
+    // Let the router discover the fixture through its same-origin environment endpoint.
+    using _bridge = stubGlobal("desktopBridge", desktopBridge);
     await page.viewport(1280, 800);
     await using _app = await render(<AppRoot router={router} />, { router: false });
 
