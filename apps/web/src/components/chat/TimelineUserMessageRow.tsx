@@ -95,6 +95,7 @@ import {
   resolvePreviewAnnotationImage,
   userMessageFileLabel,
 } from "./TimelineUserMessageRow.logic";
+import type { SteerMessageGroupInfo } from "./steerMessageGrouping";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 // Drawn inside the media so dark screenshots keep an edge on the dark background.
@@ -265,7 +266,13 @@ function UserVideoAttachment({
   );
 }
 
-export function UserMessageRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
+export interface UserMessageRowProps {
+  readonly row: Extract<TimelineRow, { kind: "message" }>;
+  /** Visual grouping metadata for a rapid same-turn Steer burst (2+ steers). */
+  readonly steerGroup?: SteerMessageGroupInfo | undefined;
+}
+
+export function UserMessageRow({ row, steerGroup }: UserMessageRowProps) {
   const ctx = use(TimelineRowCtx);
   const item = row.projectedItem?.item;
   const message = item?.type === "user_message" ? item : null;
@@ -287,12 +294,18 @@ export function UserMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mes
           }
         />
       ) : null}
-      <UserMessageContent row={row} />
+      <UserMessageContent row={row} steerGroup={steerGroup} />
     </>
   );
 }
 
-function UserMessageContent({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
+function UserMessageContent({
+  row,
+  steerGroup,
+}: {
+  readonly row: Extract<TimelineRow, { kind: "message" }>;
+  readonly steerGroup?: SteerMessageGroupInfo | undefined;
+}) {
   const ctx = use(TimelineRowCtx);
   return ctx.workflowOpening?.messageId === row.message.id ? (
     <WorkflowOpeningBlock
@@ -305,7 +318,7 @@ function UserMessageContent({ row }: { row: Extract<TimelineRow, { kind: "messag
   ) : resolveUserMessagePresentation(row.message).attribution === "automation" ? (
     <AutomationMessageRow row={row} />
   ) : (
-    <UserTimelineRow row={row} />
+    <UserTimelineRow row={row} steerGroup={steerGroup} />
   );
 }
 
@@ -476,13 +489,34 @@ function UserMessageProjectedStatus({ row }: { row: Extract<TimelineRow, { kind:
   );
 }
 
-function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
+function UserTimelineRow({
+  row,
+  steerGroup,
+}: {
+  readonly row: Extract<TimelineRow, { kind: "message" }>;
+  readonly steerGroup?: SteerMessageGroupInfo | undefined;
+}) {
   const ctx = use(TimelineRowCtx);
   const gt = useGT();
   const m = useMessages();
   const { onImageExpand, onFileOpen } = ctx;
-  const steerUnread = isSteerMessage(row.message) && row.projectedItem?.item.status === "pending";
-  const steerRead = isSteerMessage(row.message) && row.projectedItem?.item.status === "completed";
+  const steerIntent = resolveSteerIntent(row);
+  const steerUnread = steerIntent !== null && row.projectedItem?.item.status === "pending";
+  const steerRead = steerIntent !== null && row.projectedItem?.item.status === "completed";
+  const effectiveSteerGroup = steerIntent !== null ? steerGroup : undefined;
+  const groupedAbove =
+    row.groupedWithPrevious === true ||
+    effectiveSteerGroup?.position === "middle" ||
+    effectiveSteerGroup?.position === "end";
+  const groupedBelow =
+    row.groupedWithNext === true ||
+    effectiveSteerGroup?.position === "start" ||
+    effectiveSteerGroup?.position === "middle";
+  const showSteerHeading =
+    steerIntent !== null &&
+    (effectiveSteerGroup !== undefined
+      ? effectiveSteerGroup.showGroupHeading
+      : !row.continuesSteer);
   const coarsePointer = useMediaQuery({ pointer: "coarse" });
   // A linked environment's agent sent it from a thread there.
   const senderRef =
@@ -576,8 +610,8 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
     regularImages.every((image) => image.source?.kind !== "snap-shot");
   // Corners that touch the bubble or a neighbouring message tighten, like the bubble's.
   const mediaCornerClassName = cn(
-    row.groupedWithPrevious && "rounded-tr-md",
-    (mediaAboveText || row.groupedWithNext) && "rounded-br-md",
+    groupedAbove && "rounded-tr-md",
+    (mediaAboveText || groupedBelow) && "rounded-br-md",
   );
   // Files sent without words show as cards, not as a bubble around a name chip.
   const fileCardsOnly =
@@ -863,7 +897,9 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
 
   // Touch shows actions all the time, and narrow lanes have no room beside the
   // bubble, so both keep the actions on their own line.
-  const floatActions = row.groupedWithNext === true && !coarsePointer;
+  const floatActions =
+    (row.groupedWithNext === true || effectiveSteerGroup?.adjacentToNext === true) &&
+    !coarsePointer;
   const messageActions = (
     <div
       className={cn(
@@ -921,9 +957,34 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
   );
   return (
     <div
-      className="group @container flex flex-col items-end gap-1"
+      className={cn(
+        "group @container relative flex flex-col items-end gap-1",
+        effectiveSteerGroup && "pe-2.5",
+      )}
       data-user-message-attribution={folded ? "agent" : undefined}
+      data-steer-group-id={effectiveSteerGroup?.groupId}
+      data-steer-group-position={effectiveSteerGroup?.position}
+      data-steer-group-size={effectiveSteerGroup ? String(effectiveSteerGroup.count) : undefined}
+      data-steer-group-index={
+        effectiveSteerGroup ? String(effectiveSteerGroup.indexInGroup) : undefined
+      }
+      data-steer-group-bridged={effectiveSteerGroup?.bridgedFromPrevious ? "true" : undefined}
     >
+      {effectiveSteerGroup ? (
+        <span
+          aria-hidden="true"
+          data-steer-group-rail=""
+          className={cn(
+            "pointer-events-none absolute end-0 w-0.5 rounded-full transition-colors",
+            effectiveSteerGroup.hasUnread ? "bg-primary/40" : "bg-input",
+            effectiveSteerGroup.position === "start"
+              ? "top-5 bottom-0"
+              : effectiveSteerGroup.position === "middle"
+                ? "inset-y-0"
+                : "top-0 bottom-1",
+          )}
+        />
+      ) : null}
       {userMessage.attribution === "t3code" ? (
         <p
           className="me-1 text-2xs text-muted-foreground/70"
@@ -938,12 +999,11 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
           <GuestMessageName name={userMessage.guestName} />
         </div>
       ) : null}
-      {(row.message.inputIntent === "steer" ||
-        row.message.inputIntent === "promoted_queued_to_steer") &&
-      !row.continuesSteer ? (
+      {showSteerHeading && steerIntent !== null ? (
         <UserMessageIntentMarker
-          intent={row.message.inputIntent}
-          unread={row.projectedItem?.item.status === "pending"}
+          intent={steerIntent}
+          unread={steerUnread}
+          steerGroup={effectiveSteerGroup}
         />
       ) : null}
       {mediaAboveText ? (
@@ -958,8 +1018,8 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
       <div
         className={cn(
           "relative min-w-0 max-w-[80%] rounded-2xl text-message-foreground",
-          (mediaAboveText || row.groupedWithPrevious) && "rounded-tr-md",
-          row.groupedWithNext && "rounded-br-md",
+          (mediaAboveText || groupedAbove) && "rounded-tr-md",
+          groupedBelow && "rounded-br-md",
           BUBBLE_CHIP_CLASS_NAME,
           userMessage.attribution === "guest"
             ? guestBubbleClassName(false)
@@ -1140,8 +1200,21 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
           </div>
         ) : null}
       </div>
-      {steerUnread && ctx.threadRef ? (
-        <SteerMessageControls threadRef={ctx.threadRef} message={row.message} />
+      {steerUnread &&
+      (ctx.threadRef || (effectiveSteerGroup && !effectiveSteerGroup.showGroupHeading)) ? (
+        <div className="flex items-center justify-end gap-2">
+          {effectiveSteerGroup && !effectiveSteerGroup.showGroupHeading ? (
+            <span
+              className="text-2xs leading-none text-muted-foreground"
+              data-steer-delivery-status="pending"
+            >
+              <T>Not read yet</T>
+            </span>
+          ) : null}
+          {ctx.threadRef ? (
+            <SteerMessageControls threadRef={ctx.threadRef} message={row.message} />
+          ) : null}
+        </div>
       ) : null}
       <UserMessageProjectedStatus row={row} />
       {!folded || expanded ? (
@@ -1163,39 +1236,72 @@ function isSteerMessage(message: Extract<TimelineRow, { kind: "message" }>["mess
   return message.inputIntent === "steer" || message.inputIntent === "promoted_queued_to_steer";
 }
 
+function resolveSteerIntent(
+  row: Extract<TimelineRow, { kind: "message" }>,
+): "steer" | "promoted_queued_to_steer" | null {
+  const intent =
+    row.message.inputIntent ??
+    (row.projectedItem?.item.type === "user_message"
+      ? row.projectedItem.item.inputIntent
+      : undefined);
+  return intent === "steer" || intent === "promoted_queued_to_steer" ? intent : null;
+}
+
 const ACTIONS_REVEAL_CLASS_NAME =
   "items-center text-xs tabular-nums opacity-0 transition-opacity duration-200 pointer-coarse:opacity-100 focus-within:opacity-100 group-hover:opacity-100";
 
 function UserMessageIntentMarker({
   intent,
   unread,
+  steerGroup,
 }: {
   readonly intent: "steer" | "promoted_queued_to_steer";
   readonly unread: boolean;
+  readonly steerGroup?: SteerMessageGroupInfo | undefined;
 }) {
   const gt = useGT();
+  const isGrouped = steerGroup !== undefined && steerGroup.count > 1;
+  const label = isGrouped
+    ? steerGroup.unreadCount === 0
+      ? gt("Steer · {count}", { count: steerGroup.count })
+      : steerGroup.unreadCount === steerGroup.count
+        ? gt("Steer · {count} · Not read yet", { count: steerGroup.count })
+        : gt("Steer · {count} · {unreadCount} not read yet", {
+            count: steerGroup.count,
+            unreadCount: steerGroup.unreadCount,
+          })
+    : unread
+      ? gt("Steer · Not read yet")
+      : gt("Steer", { $context: "noun, a message that steers the running turn" });
+
+  const tooltip = isGrouped
+    ? steerGroup.unreadCount > 0
+      ? gt(
+          "Waiting for the agent to read {unreadCount, plural, one {this steer} other {these steers}}. It reads steers between steps, after a running command finishes.",
+          { unreadCount: steerGroup.unreadCount },
+        )
+      : gt("Steered the active turn")
+    : unread
+      ? gt(
+          "Waiting for the agent to read this. It reads steers between steps, after a running command finishes.",
+        )
+      : intent === "promoted_queued_to_steer"
+        ? gt("Originally queued, then promoted to steer the active turn")
+        : gt("Steered the active turn");
+
   return (
     <SharedTooltipTrigger
       render={
         <div
           className="me-1 flex items-center justify-end gap-1 text-xs leading-none text-muted-foreground"
           data-user-message-intent={intent}
+          data-steer-group-heading={isGrouped ? "true" : undefined}
         />
       }
-      label={
-        unread
-          ? gt(
-              "Waiting for the agent to read this. It reads steers between steps, after a running command finishes.",
-            )
-          : intent === "promoted_queued_to_steer"
-            ? gt("Originally queued, then promoted to steer the active turn")
-            : gt("Steered the active turn")
-      }
+      label={tooltip}
     >
       <Redo2Icon aria-hidden="true" className="size-3" />
-      {unread
-        ? gt("Steer · Not read yet")
-        : gt("Steer", { $context: "noun, a message that steers the running turn" })}
+      {label}
     </SharedTooltipTrigger>
   );
 }

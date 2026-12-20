@@ -1,8 +1,11 @@
 import type { ScopedThreadRef } from "@t3tools/contracts";
+import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
 import { type ComponentProps, useLayoutEffect } from "react";
 import { useIncrementalTimelineEntries } from "../../hooks/useIncrementalTimelineEntries";
 import type { TimelineEntriesInput, TimelineEntry } from "../../session-logic";
-import { useTimelineVisibleTurnItems } from "../../state/entities";
+import { useQuietThreadShell, useTimelineVisibleTurnItems } from "../../state/entities";
+import { useUiStateStore } from "../../uiStateStore";
+import { resolveThreadLastVisitedAt } from "../Sidebar.logic";
 import {
   peekRememberedThreadTimeline,
   rememberReadyThreadTimeline,
@@ -36,6 +39,15 @@ export function ThreadTimeline({
   detailLoading: boolean;
 }) {
   const visibleTurnItems = useTimelineVisibleTurnItems(threadDetailRef);
+  const shell = useQuietThreadShell(
+    activeThreadKey === null ? null : parseScopedThreadKey(activeThreadKey),
+  );
+  const localVisit = useUiStateStore((state) =>
+    shell?.lastVisitedAt === undefined && activeThreadKey
+      ? state.threadLastVisitedAtById[activeThreadKey]
+      : undefined,
+  );
+  const lastVisitedAt = resolveThreadLastVisitedAt(shell?.lastVisitedAt, localVisit);
   const serverEntries = useIncrementalTimelineEntries(activeThreadKey, {
     ...entriesInput,
     visibleTurnItems,
@@ -55,6 +67,14 @@ export function ThreadTimeline({
     rememberReadyThreadTimeline({ threadKey: activeThreadKey, entries });
   }, [activeThreadKey, detailLoading, entries]);
   return (
-    <MessagesTimeline {...timelineProps} syncing={syncing} timelineEntries={displayedEntries} />
+    <MessagesTimeline
+      {...timelineProps}
+      syncing={syncing}
+      timelineEntries={displayedEntries}
+      rollingCatchUp={{
+        lastVisitedAt,
+        loading: syncing || detailLoading || timelineProps.detailBehindShell === true,
+      }}
+    />
   );
 }

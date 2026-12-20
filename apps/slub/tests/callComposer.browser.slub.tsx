@@ -103,12 +103,14 @@ it("shows voice call words at the caret beside Dictate and preserves the typed d
     const panel = page.getByRole("group", { name: "Thread voice call" });
     const editor = page.getByRole("textbox", { name: `Message ${first.title}` });
     const start = page.getByRole("button", { name: "Start call", exact: true });
+    const yourTurn = page.getByRole("button", { name: "Your Turn", exact: true });
     const hangUp = page.getByRole("button", { name: "Hang up", exact: true });
     const transcript = () => editor.element().querySelector<HTMLElement>("[data-call-transcript]");
 
     await expect.element(editor).toBeVisible();
     await expect.element(mic).toBeVisible();
     await expect.element(call).toBeVisible();
+    expect(call.element().textContent?.trim()).toBe("");
     expect(call.element().parentElement).toBe(mic.element().parentElement);
     expect(mic.element().nextElementSibling).toBe(call.element());
     expect(call.element().closest("[data-chat-composer-footer]")).not.toBeNull();
@@ -119,14 +121,19 @@ it("shows voice call words at the caret beside Dictate and preserves the typed d
     await userEvent.click(editor);
     await userEvent.keyboard("Keep this draft");
     await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}");
-    await call.click();
+    const surface = call.element().closest("[data-chat-composer-surface]")!;
     expect(audio.open).not.toHaveBeenCalled();
-    await expect.element(mic).toBeDisabled();
-    await expect.element(start).toBeVisible();
+    await call.click();
+    expect(start.query()).toBeNull();
+    expect(call.query()).toBeNull();
+    expect(mic.query()).toBeNull();
+    await expect.element(panel.getByText("Listening")).toBeVisible();
+    await expect.element(yourTurn).toBeDisabled();
+    await expect.element(hangUp).toBeVisible();
+    expect(panel.element().closest("[data-chat-composer-footer]")).not.toBeNull();
     expect(panel.element().getBoundingClientRect().top).toBeGreaterThanOrEqual(
       editor.element().getBoundingClientRect().bottom,
     );
-    const surface = call.element().closest("[data-chat-composer-surface]")!;
     if (import.meta.env.VITE_SLUB_CALL_SHOTS) {
       await page
         .elementLocator(surface)
@@ -135,13 +142,11 @@ it("shows voice call words at the caret beside Dictate and preserves the typed d
     await page.viewport(740, 800);
     await vi.waitFor(() => {
       const bounds = surface.getBoundingClientRect();
-      const callBounds = call.element().getBoundingClientRect();
-      expect(callBounds.width).toBeGreaterThan(0);
-      expect(callBounds.left).toBeGreaterThanOrEqual(bounds.left);
-      expect(callBounds.right).toBeLessThanOrEqual(bounds.right);
+      const panelBounds = panel.element().getBoundingClientRect();
+      expect(panelBounds.width).toBeGreaterThan(0);
+      expect(panelBounds.left).toBeGreaterThanOrEqual(bounds.left);
+      expect(panelBounds.right).toBeLessThanOrEqual(bounds.right);
     });
-    await start.click();
-    await expect.element(panel.getByText("Listening")).toBeVisible();
 
     const [signal, frame] = audio.open.mock.calls[0]!;
     const speech = new Float32Array(800).fill(0.05);
@@ -190,9 +195,9 @@ it("shows voice call words at the caret beside Dictate and preserves the typed d
     expect(signal.aborted).toBe(true);
     expect(transcript()).toBeNull();
     await expect.element(mic).toBeEnabled();
+    await expect.element(call).toBeVisible();
 
     await call.click();
-    await start.click();
     await expect.element(panel.getByText("Listening")).toBeVisible();
     const [nextSignal, nextFrame] = audio.open.mock.calls[1]!;
     await act(() => {

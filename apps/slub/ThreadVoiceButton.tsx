@@ -111,63 +111,26 @@ export function ThreadVoiceButton(
     onTranscript?: (text: string) => void;
   },
 ) {
-  const [open, setOpen] = useState(false);
-  const id = useId();
-  const trigger = useRef<HTMLButtonElement>(null);
-  const { onOpenChange, onTranscript } = props;
-  useLayoutEffect(() => () => onOpenChange?.(false), [onOpenChange]);
-  const hangUp = useCallback(() => {
-    setOpen(false);
-    onOpenChange?.(false);
-    trigger.current?.focus();
-  }, [onOpenChange]);
   if (!isMacPlatform(navigator.platform)) return null;
-  const panel = open ? (
-    <CallPanel id={id} target={props} hangUp={hangUp} onTranscript={onTranscript} />
-  ) : null;
-  return (
-    <>
-      <SharedTooltipTrigger
-        label="Talk hands-free and hear replies"
-        render={
-          <ComposerControl
-            ref={trigger}
-            className="border-primary/20 bg-primary/10 px-2 text-primary hover:bg-primary/20 hover:text-primary aria-expanded:bg-primary/20"
-            aria-label="Voice call in this thread"
-            aria-expanded={open}
-            aria-controls={open ? id : undefined}
-            onClick={() => {
-              if (open) hangUp();
-              else {
-                setOpen(true);
-                onOpenChange?.(true);
-              }
-            }}
-          />
-        }
-      >
-        <ComposerControlIcon icon={PhoneIcon} className="text-current" />
-        <span data-composer-control-label className="@max-[380px]/composer-surface:sr-only">
-          Voice call
-        </span>
-      </SharedTooltipTrigger>
-      {props.panelHost?.current ? createPortal(panel, props.panelHost.current) : panel}
-    </>
-  );
+  return <MacThreadVoiceButton {...props} />;
 }
 
-function CallPanel({
-  id,
-  target,
-  hangUp,
-  onTranscript,
-}: {
-  id: string;
-  target: Target;
-  hangUp: () => void;
-  onTranscript?: ((text: string) => void) | undefined;
-}) {
-  // Watch dictation for revocation and microphone contention only. Start call is
+function MacThreadVoiceButton(
+  props: Target & {
+    panelHost?: RefObject<HTMLDivElement | null>;
+    onOpenChange?: (open: boolean) => void;
+    onTranscript?: (text: string) => void;
+  },
+) {
+  const { onOpenChange, onTranscript, panelHost } = props;
+  const target: Target = props;
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const surface = useRef<HTMLDivElement>(null);
+  const wasActiveRef = useRef(false);
+  const returnFocusRef = useRef(false);
+
+  // Watch dictation for revocation and microphone contention only. Starting a call is
   // a separate, one-call opt-in to this Mac, regardless of where dictation goes.
   const destination = useVoiceTranscriptionDestination();
   const { grantId } = destination;
@@ -199,21 +162,56 @@ function CallPanel({
     null,
   );
   const [downloading, setDownloading] = useState(false);
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
   const active = useRef<{ call: VoiceCall; stop: AbortController } | null>(null);
-  const surface = useRef<HTMLDivElement>(null);
+  const activeCall = status !== null;
+
+  useLayoutEffect(() => {
+    onOpenChange?.(activeCall);
+  }, [activeCall, onOpenChange]);
+  useLayoutEffect(() => () => onOpenChange?.(false), [onOpenChange]);
+
+  useLayoutEffect(() => {
+    if (activeCall && !wasActiveRef.current) {
+      surface.current?.focus();
+    } else if (!activeCall && wasActiveRef.current && returnFocusRef.current) {
+      returnFocusRef.current = false;
+      trigger.current?.focus();
+    }
+    wasActiveRef.current = activeCall;
+  }, [activeCall]);
 
   const end = useCallback(() => {
     active.current?.call.close();
     active.current?.stop.abort();
     active.current = null;
   }, []);
+
+  const hangUp = useCallback(
+    (returnFocus = true) => {
+      returnFocusRef.current = returnFocus;
+      end();
+      setStatus(null);
+      setError("");
+      setMissing(null);
+      setFeedbackOpen(false);
+    },
+    [end],
+  );
+
+  const dismissFeedback = useCallback(() => {
+    setFeedbackOpen(false);
+    setError("");
+    setMissing(null);
+    trigger.current?.focus();
+  }, []);
+
   // A cached background ChatView must never retain its microphone or change the destination.
   useLayoutEffect(() => {
     if (!ready) return;
     const leave = () => {
       if (!active.current) return;
-      end();
-      hangUp();
+      hangUp(false);
     };
     window.addEventListener("pagehide", leave);
     window.addEventListener("blur", leave);
@@ -223,8 +221,10 @@ function CallPanel({
       window.removeEventListener("blur", leave);
       document.removeEventListener("visibilitychange", leave);
       if (active.current) {
+        returnFocusRef.current = false;
         end();
         setStatus(null);
+        setFeedbackOpen(true);
       }
     };
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Replacing a connection, grant or session ends the old call even when both are ready.
@@ -244,6 +244,7 @@ function CallPanel({
         return;
       }
       setMissing(null);
+      setFeedbackOpen(false);
     } catch {
       setError("Couldn’t download the model. Check your connection and try again.");
     } finally {
@@ -282,9 +283,11 @@ function CallPanel({
       document.hasFocus();
     const fail = (message: string) => {
       if (signal.aborted) return;
+      returnFocusRef.current = false;
       end();
       setError(message);
       setStatus(null);
+      setFeedbackOpen(true);
     };
     let audio: Awaited<ReturnType<typeof openCallAudio>>;
     type Clip = { text: string; buffer: AudioBuffer };
@@ -373,8 +376,8 @@ function CallPanel({
     });
     active.current = { stop, call };
     setError("");
+    setFeedbackOpen(false);
     setStatus("Starting");
-    surface.current?.focus();
     try {
       const available = await runEnvironmentSpeech(getEnvironmentSpeechStatus(prepared), {
         signal,
@@ -383,9 +386,11 @@ function CallPanel({
       if (!allowed()) return fail("Voice access changed. Start the call again.");
       if (!available.supported) return fail("Local transcription is unavailable on this Mac.");
       if (available.state === "missing-model") {
+        returnFocusRef.current = false;
         end();
         setStatus(null);
         setMissing(available);
+        setFeedbackOpen(true);
         return;
       }
       if (available.state !== "ready") return fail("Local speech is busy or unavailable.");
@@ -412,12 +417,25 @@ function CallPanel({
     }
   }
 
+  function handleLaunchClick() {
+    if (active.current) return;
+    if (!ready || missing) {
+      setFeedbackOpen(true);
+      return;
+    }
+    void start();
+  }
+
   const state = status && status !== "Starting" ? status : null;
   const interrupt = state && state.phase !== "Listening" && state.phase !== "Transcribing";
-  return (
+  const showBlockedOrError =
+    !status && feedbackOpen && (!ready || Boolean(missing) || Boolean(error));
+  const showActiveDetails =
+    Boolean(status) && Boolean((!onTranscript && state?.heard) || state?.notice || state?.retry);
+
+  const secondaryPanel = showBlockedOrError ? (
     <div
       id={id}
-      ref={surface}
       tabIndex={-1}
       role="group"
       aria-label="Thread voice call"
@@ -426,78 +444,62 @@ function CallPanel({
         if (event.key === "Escape" && !event.nativeEvent.isComposing) {
           event.preventDefault();
           event.stopPropagation();
-          hangUp();
-          return;
-        }
-        if (state?.hasSpeech && isYourTurnKey(event.nativeEvent, event.currentTarget)) {
-          event.preventDefault();
-          event.stopPropagation();
-          active.current?.call.yourTurn();
+          dismissFeedback();
         }
       }}
     >
-      {!status ? (
-        <div className="flex items-center justify-between gap-2">
-          <div className="min-w-0 overflow-hidden font-medium wrap-anywhere">{target.title}</div>
-          <Button variant="ghost" size="icon-xs" aria-label="Close voice call" onClick={hangUp}>
-            <XIcon />
-          </Button>
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1 space-y-2">
+          {checking ? (
+            <p>Checking voice settings…</p>
+          ) : !grantId ? (
+            <div role="alert">
+              Voice input is off. Choose a “Transcribe with” option in{" "}
+              <Link
+                className="underline"
+                to="/settings/voice"
+                hash="voice-transcription-destination"
+              >
+                Voice settings
+              </Link>{" "}
+              to enable it.
+            </div>
+          ) : busy ? (
+            <p>Finish dictation before starting a call.</p>
+          ) : !prepared ? (
+            <p role="alert">Connect to this Mac’s local environment to start a call.</p>
+          ) : !canCall ? (
+            <p role="alert">You need permission to run turns on this Mac to start a call.</p>
+          ) : !supported ? (
+            <p role="alert">Local transcription is unavailable on this Mac.</p>
+          ) : missing ? (
+            <>
+              <p>Calls need {missing.model} on this Mac. Your dictation settings won’t change.</p>
+              {canDownload ? (
+                <Button size="sm" disabled={downloading} onClick={() => void downloadModel()}>
+                  {downloading
+                    ? "Downloading…"
+                    : `Download model (${Math.ceil(missing.size / 1_000_000)} MB)`}
+                </Button>
+              ) : (
+                <p role="alert">Ask the Mac’s owner to download the model.</p>
+              )}
+            </>
+          ) : null}
+          {ready && error && <p role="alert">{error}</p>}
         </div>
-      ) : null}
-      {checking ? (
-        <p>Checking voice settings…</p>
-      ) : !grantId ? (
-        <div role="alert">
-          Voice input is off. Choose a “Transcribe with” option in{" "}
-          <Link className="underline" to="/settings/voice" hash="voice-transcription-destination">
-            Voice settings
-          </Link>{" "}
-          to enable it.
-        </div>
-      ) : busy ? (
-        <p>Finish dictation before starting a call.</p>
-      ) : !prepared ? (
-        <p role="alert">Connect to this Mac’s local environment to start a call.</p>
-      ) : !canCall ? (
-        <p role="alert">You need permission to run turns on this Mac to start a call.</p>
-      ) : !supported ? (
-        <p role="alert">Local transcription is unavailable on this Mac.</p>
-      ) : missing ? (
-        <>
-          <p>Calls need {missing.model} on this Mac. Your dictation settings won’t change.</p>
-          {canDownload ? (
-            <Button size="sm" disabled={downloading} onClick={() => void downloadModel()}>
-              {downloading
-                ? "Downloading…"
-                : `Download model (${Math.ceil(missing.size / 1_000_000)} MB)`}
-            </Button>
-          ) : (
-            <p role="alert">Ask the Mac’s owner to download the model.</p>
-          )}
-        </>
-      ) : !status ? (
-        <p>
-          Talk naturally and pause when you’re ready to send. Speechify reads the replies aloud.
-          Audio stays on this Mac.
-        </p>
-      ) : null}
-      {ready && error && <p role="alert">{error}</p>}
-      {status && (
-        <div role="status" className="flex items-center gap-2">
-          {state?.phase === "Speaking" ? (
-            <Volume2Icon size={16} />
-          ) : state?.phase === "Listening" ? (
-            state.hasSpeech ? (
-              <AudioLinesIcon size={16} />
-            ) : (
-              <MicIcon size={16} />
-            )
-          ) : (
-            <Spinner />
-          )}
-          {state?.phase ?? "Starting"}
-        </div>
-      )}
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label="Close voice call"
+          onClick={dismissFeedback}
+        >
+          <XIcon />
+        </Button>
+      </div>
+    </div>
+  ) : showActiveDetails ? (
+    <div className="mx-3 mb-2 flex max-h-36 flex-col gap-1.5 overflow-y-auto rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-sm sm:mx-4">
       {!onTranscript && state?.heard && (
         <div className="flex gap-2 text-muted-foreground">
           <EarIcon size={16} className="shrink-0" />
@@ -526,50 +528,95 @@ function CallPanel({
           Local transcription failed. Unsent audio stays in memory until you retry or hang up.
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        {!status && ready && !missing && (
-          <Button size="sm" onClick={() => void start()}>
-            <PhoneIcon />
-            Start call
-          </Button>
-        )}
-        {state?.retry && (
-          <Button size="sm" onClick={() => active.current?.call.retry()}>
-            <RotateCcwIcon />
-            Retry locally
-          </Button>
-        )}
-        {state &&
-          !state.retry &&
-          (interrupt ? (
-            <Button size="sm" onClick={() => active.current?.call.interrupt()}>
-              <MicIcon />
-              Interrupt
-            </Button>
-          ) : (
-            <Button
-              size="sm"
-              disabled={!state.hasSpeech}
-              onClick={() => active.current?.call.yourTurn()}
-            >
-              <SendIcon />
-              Your Turn
-            </Button>
-          ))}
-        {status && (
-          <Button
-            variant="ghost-destructive"
-            size="sm"
-            onClick={() => {
-              end();
+    </div>
+  ) : null;
+
+  return (
+    <>
+      {status ? (
+        <div
+          id={id}
+          ref={surface}
+          tabIndex={-1}
+          role="group"
+          aria-label="Thread voice call"
+          className="inline-flex min-w-0 max-w-full flex-wrap items-center gap-1 rounded-(--control-radius) border border-primary/25 bg-primary/10 px-1.5 py-0.5 text-xs outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          onKeyDown={(event) => {
+            if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              event.stopPropagation();
               hangUp();
-            }}
+              return;
+            }
+            if (state?.hasSpeech && isYourTurnKey(event.nativeEvent, event.currentTarget)) {
+              event.preventDefault();
+              event.stopPropagation();
+              active.current?.call.yourTurn();
+            }
+          }}
+        >
+          <div
+            role="status"
+            className="inline-flex shrink-0 items-center gap-1.5 px-1 font-medium text-foreground"
           >
+            {state?.phase === "Speaking" ? (
+              <Volume2Icon className="size-3.5 text-primary" aria-hidden />
+            ) : state?.phase === "Listening" ? (
+              state.hasSpeech ? (
+                <AudioLinesIcon className="size-3.5 text-primary" aria-hidden />
+              ) : (
+                <MicIcon className="size-3.5 text-primary" aria-hidden />
+              )
+            ) : (
+              <Spinner size="sm" />
+            )}
+            <span>{state?.phase ?? "Starting"}</span>
+          </div>
+          {state?.retry ? (
+            <Button size="xs" onClick={() => active.current?.call.retry()}>
+              <RotateCcwIcon />
+              Retry locally
+            </Button>
+          ) : state ? (
+            interrupt ? (
+              <Button size="xs" onClick={() => active.current?.call.interrupt()}>
+                <MicIcon />
+                Interrupt
+              </Button>
+            ) : (
+              <Button
+                size="xs"
+                disabled={!state.hasSpeech}
+                onClick={() => active.current?.call.yourTurn()}
+              >
+                <SendIcon />
+                Your Turn
+              </Button>
+            )
+          ) : null}
+          <Button variant="ghost-destructive" size="xs" onClick={() => hangUp()}>
             <PhoneOffIcon />
             Hang up
           </Button>
-        )}
-      </div>
-    </div>
+        </div>
+      ) : (
+        <SharedTooltipTrigger
+          label="Voice call — talk hands-free and hear replies"
+          render={
+            <ComposerControl
+              ref={trigger}
+              className="border-primary/20 bg-primary/10 px-1.5 text-primary hover:bg-primary/20 hover:text-primary"
+              aria-label="Voice call in this thread"
+              aria-expanded={showBlockedOrError || undefined}
+              aria-controls={showBlockedOrError ? id : undefined}
+              onClick={handleLaunchClick}
+            />
+          }
+        >
+          <ComposerControlIcon icon={PhoneIcon} className="text-current" />
+        </SharedTooltipTrigger>
+      )}
+      {panelHost?.current ? createPortal(secondaryPanel, panelHost.current) : secondaryPanel}
+    </>
   );
 }

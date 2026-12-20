@@ -256,6 +256,221 @@ function setup({ scheduledTasks = [] as ReadonlyArray<{ id: string; title: strin
 const TASK_ID = ScheduledTaskId.make("task-1");
 const AUTOMATION_PROMPT = "Triage the inbox\n\nLabel every new issue and close duplicates.";
 
+describe("MessagesTimeline Steer grouping", () => {
+  it("keeps individual Steers in order and starts a new group after a reply", async () => {
+    const runId = RunId.make("run-1");
+    const steer = (id: string, text: string) => message(text, { inputIntent: "steer", runId }, id);
+    await using screen = await renderTimeline([
+      steer("steer-one", "Check the first file"),
+      work("check-file", { runId, itemType: "command_execution", label: "Read file" }),
+      {
+        ...message("I opened the file.", { role: "assistant", runId }, "commentary"),
+        projectedItem: v2Item("assistant_message", {
+          phase: "commentary",
+          runId,
+          updatedAt: DateTime.makeUnsafe(CREATED_AT),
+        }),
+      } as Entry,
+      steer("steer-two", "Also check the test"),
+      message("Both checks passed.", { role: "assistant", runId }, "reply"),
+      steer("steer-three", "Check the other test"),
+    ]);
+
+    await expect.element(page.getByText("Check the other test")).toBeVisible();
+    const grouped = [...screen.container.querySelectorAll("[data-steer-group-id]")];
+    expect(
+      grouped.map((row) => row.closest("[data-message-id]")?.getAttribute("data-message-id")),
+    ).toEqual(["steer-one", "steer-two"]);
+    expect(new Set(grouped.map((row) => row.getAttribute("data-steer-group-id"))).size).toBe(1);
+    expect(screen.container.querySelectorAll("[data-steer-group-heading=true]")).toHaveLength(1);
+    expect(screen.container.querySelector("[data-steer-group-bridge]")).not.toBeNull();
+    await click(screen.button(/Worked for/));
+    await expect.element(page.getByText("I opened the file.")).toBeVisible();
+    await expect.element(page.getByText("Both checks passed.")).toBeVisible();
+  });
+
+  it("breaks the group when a progress message asks a question inside a folded segment", async () => {
+    const runId = RunId.make("run-1");
+    await using screen = await renderTimeline([
+      message("Check the first file", { inputIntent: "steer", runId }, "first-steer"),
+      {
+        ...message("Which file should I check?", { role: "assistant", runId }, "question"),
+        projectedItem: v2Item("assistant_message", { phase: "commentary", runId }),
+      } as Entry,
+      message("Check the test file", { inputIntent: "steer", runId }, "second-steer"),
+      message("The test passed.", { role: "assistant", runId }, "answer"),
+    ]);
+    await expect.element(screen.getByText("Check the test file")).toBeVisible();
+    expect(screen.container.querySelector("[data-steer-group-id]")).toBeNull();
+  });
+});
+
+describe("MessagesTimeline rolling catch-up", () => {
+  function commentary(id: string, text: string): Entry {
+    return {
+      ...message(text, { role: "assistant" }, id),
+      projectedItem: v2Item("assistant_message", {
+        id,
+        phase: "commentary",
+        updatedAt: DateTime.makeUnsafe(CREATED_AT),
+      }),
+    } as Entry;
+  }
+
+  it("keeps the latest reply and failure visible and restores originals in place", async () => {
+    const entries: Entry[] = [
+      message("Please check the build"),
+      commentary("checking", "I checked the project settings."),
+      work("typecheck", {
+        tone: "tool",
+        itemType: "command_execution",
+        toolLifecycleStatus: "completed",
+        command: "bun run typecheck",
+        label: "Checked types",
+      }),
+      {
+        id: "delegate",
+        kind: "event",
+        createdAt: CREATED_AT,
+        projectedItem: v2Item("subagent", {
+          id: "delegate",
+          origin: "app_owned",
+          subagentId: NodeId.make("reviewer"),
+          title: "Checked configuration",
+          result: "The files match the expected configuration.",
+          progress: null,
+          childThreadId: null,
+          updatedAt: DateTime.makeUnsafe(CREATED_AT),
+        }),
+      },
+      work("failure", {
+        tone: "error",
+        itemType: "error",
+        toolLifecycleStatus: "failed",
+        label: "Build failed",
+      }),
+      commentary("latest", "I narrowed down the issue."),
+    ];
+    await using screen = await renderTimeline(entries, {
+      rollingCatchUp: { lastVisitedAt: undefined, loading: false },
+    });
+    await expect
+      .element(page.getByText("3 updates since your message", { exact: true }))
+      .toBeVisible();
+    await expect.element(page.getByText("Build failed")).toBeVisible();
+    await expect.element(page.getByText("I narrowed down the issue.")).toBeVisible();
+    expect(screen.container.querySelector("[data-message-id=checking]")).toBeNull();
+    expect(screen.container.querySelector("[data-timeline-row-id=typecheck]")).toBeNull();
+    expect(screen.container.querySelector("[data-timeline-row-id=delegate]")).toBeNull();
+    await click(screen.button("Show originals"));
+    await expect.element(page.getByText("I checked the project settings.")).toBeVisible();
+    const original = screen.container.querySelector("[data-message-id=checking]");
+    const failure = screen.container.querySelector("[data-timeline-row-id=failure]");
+    expect(screen.container.querySelector("[data-timeline-row-id=typecheck]")).not.toBeNull();
+    expect(screen.container.querySelector("[data-timeline-row-id=delegate]")).not.toBeNull();
+    expect(
+      Boolean(
+        original &&
+        failure &&
+        original.compareDocumentPosition(failure) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ),
+    ).toBe(true);
+    await click(screen.button("Hide originals"));
+    await expect
+      .poll(() => screen.container.querySelector("[data-message-id=checking]"))
+      .toBeNull();
+  });
+
+  it("opens at the catch-up after an unseen update", async () => {
+    const props = baseProps();
+    const userMessages = Array.from({ length: 20 }, (_, index) =>
+      message(`Previous request ${index}`, {}, `previous-${index}`),
+    );
+    const entries = [
+      ...userMessages,
+      message("Check the build"),
+      commentary("older", "I checked the project settings."),
+      message(
+        Array.from({ length: 65 }, (_, index) => `New reply paragraph ${index}`).join("\n\n"),
+        { role: "assistant" },
+        "latest",
+      ),
+    ];
+    await using screen = await renderTimeline(entries, {
+      ...props,
+      liveFollowEnabled: false,
+      rollingCatchUp: { lastVisitedAt: "2026-03-17T19:00:00.000Z", loading: false },
+    });
+    await expect
+      .poll(() => {
+        const card = screen.container.querySelector("[data-timeline-row-kind=rolling-catch-up]");
+        const viewport = props.listRef.current?.getScrollableNode();
+        if (!card || !viewport || viewport.scrollTop <= 0) return Number.POSITIVE_INFINITY;
+        return Math.abs(
+          card.getBoundingClientRect().top - viewport.getBoundingClientRect().top - 24,
+        );
+      })
+      .toBeLessThan(20);
+  });
+
+  it("rolls older progress into one card as newer updates land while reading", async () => {
+    const props = baseProps();
+    const history = Array.from({ length: 35 }, (_, index) =>
+      message(`Earlier request ${index}`, {}, `earlier-${index}`),
+    );
+    const first = commentary("first", "I inspected the source files.");
+    const next = commentary("next", "I checked the browser fixture.");
+    const renderAt = (entries: Entry[], lastVisitedAt?: string) => (
+      <MessagesTimeline
+        {...props}
+        liveFollowEnabled={false}
+        timelineEntries={[...history, ...entries]}
+        rollingCatchUp={{ lastVisitedAt, loading: false }}
+      />
+    );
+    await using screen = await renderElement(renderAt([first]));
+    const list = props.listRef.current!;
+    await act(async () => {
+      await list.scrollToIndex({ index: 10, animated: false });
+    });
+    const viewport = list.getScrollableNode()!;
+    const previousTop = viewport.scrollTop;
+    expect(previousTop).toBeGreaterThan(0);
+    await screen.rerender(renderAt([first, next], "2026-03-17T19:00:00.000Z"));
+    await expect
+      .poll(
+        () =>
+          (list.getState().data as { kind: string }[]).filter(
+            (row) => row.kind === "rolling-catch-up",
+          ).length,
+      )
+      .toBe(1);
+    expect(Math.abs(viewport.scrollTop - previousTop)).toBeLessThan(2);
+  });
+
+  it("reveals an explicit find target inside the catch-up stretch", async () => {
+    const target = commentary("target", "I inspected the kitchen logs.");
+    await using screen = await renderTimeline(
+      [
+        message("Check the build"),
+        target,
+        commentary("other", "I inspected the source files."),
+        commentary("latest", "I checked the browser fixture."),
+      ],
+      {
+        rollingCatchUp: { lastVisitedAt: "2026-03-17T19:00:00.000Z", loading: false },
+        findOpen: true,
+        findExpanded: true,
+        findQuery: "kitchen logs",
+        activeFindMatch: { entryId: target.id, runId: null, occurrence: 0 },
+        findNavigationId: 1,
+      },
+    );
+    await expect.element(page.getByText("I inspected the kitchen logs.")).toBeVisible();
+    expect(screen.container.querySelector("[data-message-id=other]")).toBeNull();
+  });
+});
+
 describe("MessagesTimeline work rows", () => {
   it("keeps a tall HTML preview in place when its last accordion opens at the bottom", async () => {
     const props = baseProps();

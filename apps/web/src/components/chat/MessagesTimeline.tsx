@@ -155,6 +155,9 @@ import { useThreadFindPositionReader } from "./useThreadFindPositionReader";
 import { ThreadActivityAnnouncer } from "./ThreadActivityAnnouncer";
 import { useStableHandoffRuns, useIncrementalTimelineRows, useStableRows } from "./useTimelineRows";
 import { useClientSettings } from "../../hooks/useSettings";
+import { projectRollingCatchUpRows, rollingCatchUpScope } from "./rollingCatchUpProjection";
+import { classifyRollingCatchUpEntry } from "./rollingCatchUp.logic";
+import { deriveSteerMessageGroups } from "./steerMessageGrouping";
 
 function timelineListStateFor(identity: string): {
   readonly identity: string;
@@ -242,6 +245,7 @@ export interface MessagesTimelineHistoryControls {
 }
 
 interface MessagesTimelineProps {
+  rollingCatchUp?: { readonly lastVisitedAt: string | undefined; readonly loading: boolean };
   pendingApprovals?: ReadonlyArray<PendingApproval>;
   heldApprovalRequestIds?: ReadonlySet<string> | undefined;
   respondingRequestIds?: TimelineRowSharedState["respondingRequestIds"];
@@ -450,6 +454,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   emptyPlaceholderInset,
   topFadeEnabled = false,
   historyControls,
+  rollingCatchUp,
 }: MessagesTimelineProps) {
   const gt = useGT();
   const canvas = useChatCanvas();
@@ -461,6 +466,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const [listState, setListState] = useState(() => ({
     ...timelineListStateFor(listIdentityKey),
     findOpenAtOpening: findOpen,
+    lastVisitedAtOpening: rollingCatchUp?.lastVisitedAt,
   }));
   const [expandedRunIds, setExpandedRunIds] = useState<ReadonlySet<RunId>>(
     () => listState.rememberedPosition?.disclosures?.runs ?? new Set(),
@@ -474,7 +480,9 @@ const ConversationTimeline = memo(function ConversationTimeline({
   // A list that opens on a thread with find open takes the opening step below,
   // so the restore runs and releases follow once for find.
   const [positionedThreadKey, setPositionedThreadKey] = useState<string | null>(() =>
-    listState.rememberedPosition?.atEnd === false || findOpen ? null : listIdentityKey,
+    listState.rememberedPosition?.atEnd === false || findOpen || listState.lastVisitedAtOpening
+      ? null
+      : listIdentityKey,
   );
   const restoringThreadPosition = positionedThreadKey !== listIdentityKey;
   const prefersReducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
@@ -497,6 +505,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
       rememberedPosition,
       workGroupViewState,
       findOpenAtOpening: findOpen,
+      lastVisitedAtOpening: rollingCatchUp?.lastVisitedAt,
     });
     setPositionedThreadKey(null);
     setSettlingListIdentity(listIdentityKey);
@@ -515,6 +524,21 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const [minimapStripMap] = useState(() => new Map<string, HTMLSpanElement>());
   const normalizedFindQuery = findQuery.trim();
   const findActive = findExpanded;
+  const catchUpEnabled = rollingCatchUp !== undefined;
+  const catchUp = catchUpEnabled ? rollingCatchUpScope(timelineEntries) : null;
+  const catchUpScopeIds =
+    catchUp &&
+    new Set(
+      catchUp.stretch.flatMap((entry) =>
+        entry.kind === "work" && entry.entry.projectedItem?.item.deferredWork ? [] : [entry.id],
+      ),
+    );
+  const catchUpCandidateIds = catchUp && new Set(catchUp.updates.keys());
+  const [catchUpDisclosure, setCatchUpDisclosure] = useState<{
+    identity: string;
+    id: string;
+    expanded: boolean;
+  } | null>(null);
 
   const disclosureRevealRef = useRef<{
     key: string;
@@ -789,8 +813,12 @@ const ConversationTimeline = memo(function ConversationTimeline({
     worktreeSetup,
     toolCallVisibility,
     revealedMessageId,
+    ...(catchUpScopeIds &&
+      catchUpCandidateIds && {
+        catchUpScopeIds,
+        catchUpCandidateIds,
+      }),
   });
-  const rows = useStableRows(rawRows, listIdentityKey);
   // Open questions sit inside the agent message that asked them.
   const questionThreadShell = useThreadShell(parseScopedThreadKey(routeThreadKey));
   const openQuestions = questionThreadShell?.openQuestions ?? EMPTY_QUESTIONS;
@@ -798,9 +826,65 @@ const ConversationTimeline = memo(function ConversationTimeline({
     openQuestions.length === 0
       ? null
       : anchorQuestions(
-          rows.flatMap((row) => (row.kind === "message" ? [row.message] : [])),
+          rawRows.flatMap((row) => (row.kind === "message" ? [row.message] : [])),
           openQuestions,
         );
+  const lastVisitedAtOpening = identityChanged
+    ? rollingCatchUp?.lastVisitedAt
+    : listState.lastVisitedAtOpening;
+  const openingUnseenCatchUp =
+    restoringThreadPosition &&
+    lastVisitedAtOpening !== undefined &&
+    !findOpen &&
+    citationRequest === null &&
+    anchorMessageId === null;
+  const catchUpHasUnseenUpdate =
+    catchUp !== null &&
+    lastVisitedAtOpening !== undefined &&
+    catchUp.latestUpdateAt > Date.parse(lastVisitedAtOpening);
+  const explicitCatchUpDisclosure =
+    catchUpDisclosure?.identity === listIdentityKey && catchUpDisclosure.id === catchUp?.id
+      ? catchUpDisclosure.expanded
+      : undefined;
+  const expandedCatchUp =
+    explicitCatchUpDisclosure ??
+    (!catchUpHasUnseenUpdate &&
+      rememberedPosition?.atEnd === false &&
+      catchUp?.updates.has(rememberedPosition.rowId) === true);
+  const steerGroups = deriveSteerMessageGroups(rawRows, {
+    questionMessageIds: anchoredQuestions
+      ? new Set(anchoredQuestions.byMessageId.keys())
+      : undefined,
+    workflowOpeningMessageId: workflowOpening?.messageId,
+    isProgressMessage: (row) =>
+      classifyRollingCatchUpEntry({
+        kind: "message",
+        id: row.id,
+        message: row.message,
+        createdAt: row.createdAt,
+        ...(row.projectedItem ? { projectedItem: row.projectedItem } : {}),
+      })?.kind === "progress",
+  });
+  const groupedRows =
+    steerGroups.byRowId.size === 0
+      ? rawRows
+      : rawRows.map((row) => {
+          if (row.kind !== "message") return row;
+          const steerGroup = steerGroups.byRowId.get(row.id);
+          return steerGroup ? { ...row, steerGroup } : row;
+        });
+  const projectedRows = projectRollingCatchUpRows(groupedRows, catchUp, {
+    expanded: expandedCatchUp,
+    findEntryId: activeFindMatch?.entryId,
+    citationMessageId: revealedMessageId,
+    protectedMessageIds: anchoredQuestions?.byMessageId,
+  });
+  const rows = useStableRows(projectedRows, listIdentityKey);
+  const catchUpRow = rows.find((row) => row.kind === "rolling-catch-up");
+  const openingCatchUpId =
+    openingUnseenCatchUp && catchUpHasUnseenUpdate ? catchUpRow?.id : undefined;
+  const openingRowId = openingCatchUpId ?? rememberedPosition?.rowId;
+  const openingAtEnd = openingCatchUpId ? false : rememberedPosition?.atEnd;
   const inlineQuestionRowIndex = (questionId: string) => {
     for (const [messageId, questions] of anchoredQuestions?.byMessageId ?? []) {
       if (questions.some((question) => question.id === questionId)) {
@@ -853,8 +937,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const minimapItems = deriveTimelineMinimapItems(rows);
   const minimapRowIndices = minimapItems.map((item) => item.rowIndex);
   const restoreRowIndex =
-    restoringThreadPosition && rememberedPosition?.atEnd === false
-      ? rows.findIndex((row) => row.id === rememberedPosition.rowId)
+    restoringThreadPosition && openingAtEnd === false
+      ? rows.findIndex((row) => row.id === openingRowId)
       : -1;
   const restoringAlwaysRender =
     restoringThreadPosition && restoreRowIndex >= 0 ? { indices: [restoreRowIndex] } : undefined;
@@ -871,9 +955,21 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const nextOpening = nextListOpening(listOpening, !showsEmptyState, listIdentityKey);
   if (nextOpening !== listOpening) setListOpening(nextOpening);
   const listOpenedOn = nextOpening.mounted ? nextOpening.identity : null;
+  const [findListReady, setFindListReady] = useState(false);
   const viewportRef = useRef<TimelineViewport | null>(null);
   const navigateTimeline = () => viewportRef.current?.navigate({ releasesFollow: true });
-  const restoreReady = restoringThreadPosition && rows.length > 0;
+  const waitingForCatchUp = openingUnseenCatchUp && rollingCatchUp?.loading === true;
+  const restoreReady =
+    restoringThreadPosition &&
+    rows.length > 0 &&
+    !waitingForCatchUp &&
+    (openingCatchUpId === undefined || findListReady);
+  // A reader who starts navigating while the detail loads owns the position.
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- viewport navigation cancels the pending opening restore
+  useLayoutEffect(() => {
+    if (!waitingForCatchUp) return;
+    return viewportRef.current?.subscribe(() => setPositionedThreadKey(listIdentityKey));
+  }, [waitingForCatchUp, listIdentityKey]);
   // Z: syncs LegendList's scroll position with which thread it shows. The list
   // is not keyed per thread and reports no "new data" event, and the restore
   // must land before paint, after LegendList's own layout effects applied the
@@ -889,7 +985,14 @@ const ConversationTimeline = memo(function ConversationTimeline({
       viewport,
       listIdentityKey,
       listOpenedOn,
-      rememberedPosition,
+      rememberedPosition: openingCatchUpId
+        ? {
+            rowId: openingCatchUpId,
+            atEnd: false,
+            offsetWithinRow: -CHAT_TIMELINE_ANCHOR_OFFSET,
+            scrollOffset: 0,
+          }
+        : rememberedPosition,
       citationPending: citationRequest !== null,
       releaseForFind: findOpenAtOpening,
       onPositioned: setPositionedThreadKey,
@@ -900,6 +1003,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     listIdentityKey,
     listOpenedOn,
     listRef,
+    openingCatchUpId,
     rememberedPosition,
     restoreReady,
     viewportRef,
@@ -926,7 +1030,6 @@ const ConversationTimeline = memo(function ConversationTimeline({
     viewport: timelineViewportElement,
     onManualNavigation: navigateTimeline,
   });
-  const [findListReady, setFindListReady] = useState(false);
   const handleListLoad = () => {
     onCitationListLoad();
     setFindListReady(true);
@@ -1469,11 +1572,36 @@ const ConversationTimeline = memo(function ConversationTimeline({
         <div
           ref={observeLaneWidth}
           // An HTML preview can run wider than this lane, which stays the chat column's width.
-          className={cn("chat-content-lane", item.kind !== "html-render" && "overflow-x-clip")}
+          className={cn(
+            "chat-content-lane",
+            item.kind !== "html-render" && "overflow-x-clip",
+            steerGroups.bridgedRowIds.has(item.id) && "relative",
+          )}
           data-timeline-root="true"
         >
+          {steerGroups.bridgedRowIds.has(item.id) ? (
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-y-0 end-0 w-0.5 bg-input"
+              data-steer-group-bridge=""
+            />
+          ) : null}
           <AudioPreviewUnmountContext value={onAudioUnmount}>
-            <TimelineRowContent row={item} />
+            {item.kind === "rolling-catch-up" ? (
+              <RollingCatchUpCard
+                row={item}
+                onToggle={() => {
+                  preserveDisclosurePosition(item.id);
+                  setCatchUpDisclosure({
+                    identity: listIdentityKey,
+                    id: item.id,
+                    expanded: !item.expanded,
+                  });
+                }}
+              />
+            ) : (
+              <TimelineRowContent row={item} />
+            )}
           </AudioPreviewUnmountContext>
         </div>
       </div>
@@ -1574,9 +1702,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
               getItemType={getItemType}
               renderItem={renderItem}
               estimatedItemSize={90}
-              initialScrollAtEnd={
-                !findActive && citationRequest === null && rememberedPosition?.atEnd !== false
-              }
+              initialScrollAtEnd={!findActive && citationRequest === null && openingAtEnd !== false}
               // Legend needs a data refresh to mount new pins without a scroll event.
               dataVersion={`${readyCitationRequest?.key ?? listIdentityKey}:${alwaysRenderKeys.join(",")}`}
               {...(alwaysRender ? { alwaysRender } : {})}
@@ -1585,7 +1711,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
               contentInsetEndAdjustment={anchoredEndSpace ? contentInsetEndAdjustment : 0}
               maintainScrollAtEnd={
                 citationPositioning ||
-                (restoringThreadPosition && rememberedPosition?.atEnd === false) ||
+                (restoringThreadPosition && openingAtEnd === false) ||
                 anchoredEndSpace ||
                 !liveFollowEnabled ||
                 fullscreenAppRowId !== null
@@ -1673,6 +1799,51 @@ function TimelineHistoryControl(props: MessagesTimelineHistoryControls) {
   );
 }
 
+function RollingCatchUpCard({
+  row,
+  onToggle,
+}: {
+  readonly row: Extract<MessagesTimelineRow, { kind: "rolling-catch-up" }>;
+  readonly onToggle: () => void;
+}) {
+  const gt = useGT();
+  return (
+    <section
+      data-timeline-row-id={row.id}
+      data-timeline-row-kind={row.kind}
+      aria-label={gt("Since your message")}
+      className="my-2 rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-sm"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
+        <span className="font-medium text-foreground">
+          {row.count === 1
+            ? gt("1 update since your message")
+            : gt("{count} updates since your message", { count: row.count })}
+        </span>
+        <button
+          type="button"
+          aria-expanded={row.expanded}
+          onClick={onToggle}
+          className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-sm text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          <ChevronDownIcon
+            aria-hidden="true"
+            className={cn("size-3.5", row.expanded && "rotate-180")}
+          />
+          {row.expanded ? gt("Hide originals") : gt("Show originals")}
+        </button>
+      </div>
+      {!row.expanded && (
+        <ul className="mt-1 list-disc space-y-0.5 break-words ps-4 text-muted-foreground">
+          {[...new Set(row.lines)].map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function isMessageRow(row: MessagesTimelineRow) {
   return row.kind === "message" && row.message.role !== "system";
 }
@@ -1756,20 +1927,22 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
           ? undefined
           : row.kind === "turn-fold" || row.kind === "working"
             ? "pb-1.5"
-            : row.kind === "message" && row.groupedWithNext
-              ? "pb-1"
-              : (row.kind === "message" &&
-                    row.message.role === "assistant" &&
-                    !row.showAssistantMeta) ||
-                  row.kind === "worktree-setup" ||
-                  row.kind === "event" ||
-                  row.kind === "attempt-fold" ||
-                  row.kind === "html-render" ||
-                  row.kind === "sent-message" ||
-                  row.kind === "mcp-app" ||
-                  row.kind === "viewed-images"
-                ? "pb-2"
-                : "pb-4",
+            : row.kind === "message" && row.steerGroup && row.steerGroup.position !== "end"
+              ? "pb-0"
+              : row.kind === "message" && row.groupedWithNext
+                ? "pb-1"
+                : (row.kind === "message" &&
+                      row.message.role === "assistant" &&
+                      !row.showAssistantMeta) ||
+                    row.kind === "worktree-setup" ||
+                    row.kind === "event" ||
+                    row.kind === "attempt-fold" ||
+                    row.kind === "html-render" ||
+                    row.kind === "sent-message" ||
+                    row.kind === "mcp-app" ||
+                    row.kind === "viewed-images"
+                  ? "pb-2"
+                  : "pb-4",
         (row.kind === "message" && row.message.role === "assistant") ||
           row.kind === "assistant-meta"
           ? "group/assistant"
@@ -1809,7 +1982,9 @@ const TimelineRowContent = memo(function TimelineRowContent({ row }: { row: Time
       {row.kind === "turn-fold" ? <TurnFoldTimelineRow key={row.id} row={row} /> : null}
       {row.kind === "attempt-fold" ? <AttemptFoldTimelineRow row={row} /> : null}
       {row.kind === "context-compaction" ? <ContextCompactionTimelineRow row={row} /> : null}
-      {row.kind === "message" && row.message.role === "user" ? <UserMessageRow row={row} /> : null}
+      {row.kind === "message" && row.message.role === "user" ? (
+        <UserMessageRow row={row} steerGroup={row.steerGroup} />
+      ) : null}
       {row.kind === "message" && row.message.role === "assistant" ? (
         <AssistantTimelineRow row={row} />
       ) : null}

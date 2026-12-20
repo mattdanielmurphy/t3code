@@ -80,6 +80,8 @@ export function useStableRows(
     rows,
     state.identity === identity ? state.stable : { byId: new Map(), result: [] },
   );
-  setState({ identity, source: rows, stable });
+  if (state.identity !== identity || state.stable !== stable) {
+    setState({ identity, source: rows, stable });
+  }
   return stable.result;
 }

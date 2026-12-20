@@ -42,6 +42,7 @@ vi.mock("../../web/src/hooks/useSettings", () => ({
   getClientSettings: () => ({}),
   useClientSettingsHydrated: () => true,
 }));
+vi.mock("../../web/src/readAloud", () => ({ stopReadAloud: () => {} }));
 vi.mock("../../web/src/speech/appleSpeech", () => ({ useAppleSpeechLocales: () => ["en-US"] }));
 vi.mock("../../web/src/speech/voiceInputSession", () => ({
   useRetainedVoiceInputSession: (input: { prepared: unknown; onDevice?: boolean }) =>
@@ -74,7 +75,8 @@ vi.mock("../../web/src/state/environments", () => ({
       },
     },
 }));
-vi.mock("../../web/src/state/session", () => ({
+vi.mock("../../web/src/state/session", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../../web/src/state/session")>()),
   useEnvironmentScope: (_id: string, scope: string) =>
     scope === AuthSettingsWriteScope ? mock.manage : mock.operate,
   usePreparedConnection: (id: string | null) =>
@@ -175,15 +177,19 @@ it("keeps Groq dictation but transcribes the call on this Mac and queues only te
       {callButton()}
     </>,
   );
-  await button("Voice call in this thread").click();
+  await expect.element(button("Voice call in this thread")).toBeVisible();
+  expect(button("Voice call in this thread").element().textContent?.trim()).toBe("");
   expect(mock.open).not.toHaveBeenCalled();
-  await expect.element(page.getByText("Working notes")).toBeVisible();
-  await expect.element(button("Start call")).toBeVisible();
+  expect(button("Start call").query()).toBeNull();
+  await button("Voice call in this thread").click();
+  expect(button("Voice call in this thread").query()).toBeNull();
+  expect(button("Start call").query()).toBeNull();
+  await expect.element(page.getByText("Listening")).toBeVisible();
+  await expect.element(button("Your Turn")).toBeDisabled();
+  await expect.element(button("Hang up")).toBeVisible();
   await page
     .getByRole("group", { name: "Thread voice call" })
     .screenshot({ path: "../tmp/mac-call-start.png" });
-  await button("Start call").click();
-  await expect.element(page.getByText("Listening")).toBeVisible();
   const [signal, frame] = mock.open.mock.calls[0]!;
   await act(() => {
     for (let i = 0; i < 6; i++) frame(new Float32Array(800).fill(0.05));
@@ -229,14 +235,88 @@ it("keeps Groq dictation but transcribes the call on this Mac and queues only te
   await expect.poll(() => mock.unwatch.mock.calls.length).toBe(1);
   await button("Hang up").click();
   expect(signal.aborted).toBe(true);
+  await expect.element(button("Voice call in this thread")).toBeVisible();
   expect((draft as HTMLTextAreaElement).value).toBe("do not send this");
   expect(window.localStorage.getItem(audioKey)).toBe(saved);
 });
 
-async function openPanel() {
+it("replaces the handset with Starting and Hang up while connecting and cancels cleanly", async () => {
+  const pendingOpen = Promise.withResolvers<{
+    decode: ReturnType<typeof vi.fn>;
+    play: ReturnType<typeof vi.fn>;
+  }>();
+  mock.open.mockReturnValue(pendingOpen.promise);
+  await using _screen = await render(callButton());
+  await button("Voice call in this thread").click();
+  expect(button("Voice call in this thread").query()).toBeNull();
+  await expect.element(page.getByText("Starting")).toBeVisible();
+  await expect.element(button("Hang up")).toBeVisible();
+  expect(button("Start call").query()).toBeNull();
+  const [signal] = mock.open.mock.calls[0]!;
+  await button("Hang up").click();
+  expect(signal.aborted).toBe(true);
+  await expect.element(button("Voice call in this thread")).toBeVisible();
+  pendingOpen.resolve({ decode: vi.fn(), play: vi.fn() });
+  await Promise.resolve();
+  await expect.element(button("Voice call in this thread")).toBeVisible();
+});
+
+it("keeps panelHost empty during a normal call, handles Escape focus return, and retries in one click after mic denial", async () => {
+  const onOpenChange = vi.fn();
+  const onTranscript = vi.fn();
+  const host = document.createElement("div");
+  const panelHost = { current: host };
+  mock.open
+    .mockRejectedValueOnce(new DOMException("denied", "NotAllowedError"))
+    .mockResolvedValue({ decode: vi.fn(), play: vi.fn() });
+  await using _screen = await render(
+    <div>
+      <div
+        ref={(node) => {
+          if (node) node.appendChild(host);
+        }}
+      />
+      <ThreadVoiceButton
+        {...target}
+        title="Working notes"
+        runtimeMode="approval-required"
+        interactionMode="plan"
+        panelHost={panelHost}
+        onOpenChange={onOpenChange}
+        onTranscript={onTranscript}
+      />
+    </div>,
+  );
+  const launcher = button("Voice call in this thread");
+  await expect.element(launcher).toBeVisible();
+  expect(launcher.element().textContent?.trim()).toBe("");
+  expect(host.textContent).toBe("");
+
+  await launcher.click();
+  await expect.element(page.getByText(/Privacy & Security → Microphone/)).toBeVisible();
+  expect(host.textContent).toContain("Privacy & Security → Microphone");
+  await expect.element(launcher).toBeVisible();
+
+  await launcher.click();
+  expect(launcher.query()).toBeNull();
+  await expect.element(page.getByText("Listening")).toBeVisible();
+  expect(host.textContent).toBe("");
+  expect(onOpenChange).toHaveBeenLastCalledWith(true);
+
+  const inlineGroup = page.getByRole("group", { name: "Thread voice call" }).element();
+  expect(document.activeElement).toBe(inlineGroup);
+  await act(() => {
+    inlineGroup.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+  });
+  await expect.element(launcher).toBeVisible();
+  expect(document.activeElement).toBe(launcher.element());
+  expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  expect(mock.open.mock.calls[1]![0].aborted).toBe(true);
+});
+
+async function clickCall() {
   const screen = await render(callButton());
   await button("Voice call in this thread").click();
-  await expect.element(page.getByText("Working notes")).toBeVisible();
   return screen;
 }
 
@@ -270,8 +350,7 @@ it("shows the unavailable Speechify voice and keeps the written reply when synth
     return { _tag: "Success" };
   });
   const systemVoice = vi.spyOn(window.speechSynthesis, "speak");
-  await using _screen = await openPanel();
-  await button("Start call").click();
+  await using _screen = await clickCall();
   await expect.element(page.getByText("Listening")).toBeVisible();
   const [, frame] = mock.open.mock.calls[0]!;
   await act(() => {
@@ -302,9 +381,7 @@ it.each(["Apple Speech", "another computer", "an offline computer", "this Mac"])
           },
     );
     const saved = window.localStorage.getItem(audioKey);
-    await using _screen = await openPanel();
-    expect(mock.open).not.toHaveBeenCalled();
-    await button("Start call").click();
+    await using _screen = await clickCall();
     await expect.element(page.getByText("Listening")).toBeVisible();
     expect(mock.status).toHaveBeenCalledWith(mock.mac);
     await button("Hang up").click();
@@ -314,7 +391,7 @@ it.each(["Apple Speech", "another computer", "an offline computer", "this Mac"])
 
 it("respects disabled audio and links to the setting without requesting a microphone", async () => {
   chooseAudioDestination(null);
-  await using _screen = await openPanel();
+  await using _screen = await clickCall();
   await expect.element(page.getByText(/Voice input is off/)).toBeVisible();
   await page
     .getByRole("group", { name: "Thread voice call" })
@@ -365,13 +442,13 @@ it.each([
   ],
 ] as const)("prevents capture with %s", async (_reason, setup) => {
   setup();
-  await using _screen = await openPanel();
+  await using _screen = await clickCall();
   expect(button("Start call").query()).toBeNull();
   expect(mock.status).not.toHaveBeenCalled();
   expect(mock.open).not.toHaveBeenCalled();
 });
 
-it("offers a local download for the selected missing model, then waits for a fresh Start call", async () => {
+it("offers a local download for the selected missing model, then waits for a fresh call click", async () => {
   const saved = window.localStorage.getItem(audioKey);
   mock.status.mockReturnValueOnce(
     Effect.succeed({
@@ -385,8 +462,7 @@ it("offers a local download for the selected missing model, then waits for a fre
   mock.download.mockReturnValue(
     Effect.succeed({ models: [{ id: "fixture", state: "installed" }] }),
   );
-  await using _screen = await openPanel();
-  await button("Start call").click();
+  await using _screen = await clickCall();
   await expect.element(page.getByText(/Calls need Test speech/)).toBeVisible();
   await page
     .getByRole("group", { name: "Thread voice call" })
@@ -396,9 +472,9 @@ it("offers a local download for the selected missing model, then waits for a fre
   expect(mock.download).not.toHaveBeenCalled();
   await button("Download model (6 MB)").click();
   expect(mock.download).toHaveBeenCalledWith(mock.mac, "fixture");
-  await expect.element(button("Start call")).toBeVisible();
+  await expect.element(button("Voice call in this thread")).toBeVisible();
   expect(mock.open).not.toHaveBeenCalled();
-  await button("Start call").click();
+  await button("Voice call in this thread").click();
   await expect.element(page.getByText("Listening")).toBeVisible();
   expect(window.localStorage.getItem(audioKey)).toBe(saved);
 });
@@ -408,8 +484,7 @@ it("does not download without settings permission", async () => {
   mock.status.mockReturnValue(
     Effect.succeed({ supported: true, state: "missing-model", model: "Test speech" }),
   );
-  await using _screen = await openPanel();
-  await button("Start call").click();
+  await using _screen = await clickCall();
   await expect.element(page.getByText(/Ask the Mac’s owner/)).toBeVisible();
   expect(mock.download).not.toHaveBeenCalled();
   expect(mock.open).not.toHaveBeenCalled();
@@ -417,12 +492,12 @@ it("does not download without settings permission", async () => {
 
 it("explains denied Mac microphone access without retrying automatically", async () => {
   mock.open.mockRejectedValue(new DOMException("denied", "NotAllowedError"));
-  await using _screen = await openPanel();
-  await button("Start call").click();
+  await using _screen = await clickCall();
   await expect.element(page.getByText(/Privacy & Security → Microphone/)).toBeVisible();
   await page
     .getByRole("group", { name: "Thread voice call" })
     .screenshot({ path: "../tmp/mac-call-permission.png" });
+  await expect.element(button("Voice call in this thread")).toBeVisible();
   expect(mock.open).toHaveBeenCalledTimes(1);
   expect(mock.open.mock.calls[0]![0].aborted).toBe(true);
   expect(mock.send).not.toHaveBeenCalled();
@@ -430,8 +505,7 @@ it("explains denied Mac microphone access without retrying automatically", async
 
 it("keeps failed call audio in the local retry queue even with cloud dictation enabled", async () => {
   mock.transcribe.mockReturnValue(Effect.fail({ _tag: "LocalInferenceFailed" } as const));
-  await using _screen = await openPanel();
-  await button("Start call").click();
+  await using _screen = await clickCall();
   await expect.element(page.getByText("Listening")).toBeVisible();
   const [, frame] = mock.open.mock.calls[0]!;
   await act(() => {
@@ -451,8 +525,7 @@ it("keeps failed call audio in the local retry queue even with cloud dictation e
 it("stops on revocation during local transcription and ignores a late transcript", async () => {
   const pending = Promise.withResolvers<{ text: string }>();
   mock.transcribe.mockReturnValue(Effect.promise(() => pending.promise));
-  await using _screen = await openPanel();
-  await button("Start call").click();
+  await using _screen = await clickCall();
   await expect.element(page.getByText("Listening")).toBeVisible();
   const [signal, frame, , allowed] = mock.open.mock.calls[0]!;
   await act(() => {
@@ -474,7 +547,7 @@ it("stops on revocation during local transcription and ignores a late transcript
     await pending.promise;
     chooseAudioDestination({ kind: "device" });
   });
-  await expect.element(button("Start call")).toBeVisible();
+  await expect.element(button("Voice call in this thread")).toBeVisible();
   expect(canSend()).toBe(false);
   expect(mock.open).toHaveBeenCalledOnce();
   expect(mock.send).not.toHaveBeenCalled();
@@ -482,8 +555,7 @@ it("stops on revocation during local transcription and ignores a late transcript
 });
 
 it("ends a call if dictation starts or local permission goes away", async () => {
-  await using screen = await openPanel();
-  await button("Start call").click();
+  await using screen = await clickCall();
   await expect.element(page.getByText("Listening")).toBeVisible();
   mock.session.state.phase = "recording";
   await screen.rerender(callButton());
@@ -491,12 +563,16 @@ it("ends a call if dictation starts or local permission goes away", async () => 
   expect(mock.open.mock.calls[0]![0].aborted).toBe(true);
   mock.session.state.phase = "idle";
   await screen.rerender(callButton());
-  await button("Start call").click();
+  await expect.element(button("Voice call in this thread")).toBeVisible();
+  expect(mock.open).toHaveBeenCalledTimes(1);
+  await button("Voice call in this thread").click();
   await expect.element(page.getByText("Listening")).toBeVisible();
   mock.operate = false;
   await screen.rerender(callButton());
   expect(mock.open.mock.calls[1]![0].aborted).toBe(true);
-  expect(button("Start call").query()).toBeNull();
+  await expect.element(page.getByText(/permission to run turns/)).toBeVisible();
+  await button("Voice call in this thread").click();
+  expect(mock.open).toHaveBeenCalledTimes(2);
 });
 
 it.each([
@@ -547,7 +623,6 @@ it.each([
   });
   await using _screen = await render(callButton());
   await button("Voice call in this thread").click();
-  await button("Start call").click();
   await expect.poll(() => mock.subscribe.mock.calls.length).toBe(1);
   const frame = mock.open.mock.calls[0]![1];
   function frames(count: number, level: number) {

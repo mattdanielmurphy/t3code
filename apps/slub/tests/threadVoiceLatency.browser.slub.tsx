@@ -328,7 +328,6 @@ it("measures synthetic speech to rendered reply audio across eight turns, a barg
   const clock = setInterval(flushFrames, 25);
   const startCall = async () => {
     await button("Voice call in this thread").click();
-    await button("Start call").click();
     await expect.poll(() => mock.open.mock.calls.length).toBeGreaterThan(turns.length ? 1 : 0);
     frame = mock.open.mock.calls.at(-1)![1];
   };

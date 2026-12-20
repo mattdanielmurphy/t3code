@@ -83,6 +83,11 @@ import {
   formatSearchToolLabel,
 } from "@t3tools/shared/toolActivityCopy";
 import { isHostPath } from "@t3tools/shared/path";
+import {
+  workEntryIsNonessentialProgress,
+  type SteerMessageGroupInfo,
+} from "./steerMessageGrouping";
+import { classifyRollingCatchUpEntry } from "./rollingCatchUp.logic";
 
 export function timelineEntryRunId(entry: TimelineEntry): RunId | null {
   if (entry.kind === "message") {
@@ -524,6 +529,14 @@ export type MessagesTimelineRow = MessagesTimelineRowContent & {
 
 type MessagesTimelineRowContent =
   | {
+      kind: "rolling-catch-up";
+      id: string;
+      createdAt: string | null;
+      count: number;
+      lines: readonly string[];
+      expanded: boolean;
+    }
+  | {
       kind: "worktree-setup";
       id: string;
       createdAt: string | null;
@@ -594,6 +607,7 @@ type MessagesTimelineRowContent =
       runId: RunId;
       label: string;
       expanded: boolean;
+      steerBoundary?: true;
     }
   | {
       kind: "attempt-fold";
@@ -604,6 +618,7 @@ type MessagesTimelineRowContent =
       attemptId: RunAttemptId;
       label: string;
       expanded: boolean;
+      steerBoundary?: true;
     }
   | {
       kind: "context-compaction";
@@ -637,6 +652,7 @@ type MessagesTimelineRowContent =
       groupedWithPrevious?: boolean;
       /** Set when the message above is a steer too, so the label shows once. */
       continuesSteer?: boolean;
+      steerGroup?: SteerMessageGroupInfo;
     }
   | {
       kind: "assistant-meta";
@@ -840,6 +856,7 @@ function deriveSupersededAttemptFolds(
   unfoldedRunIds: ReadonlySet<RunId>,
   liveSubagentEntryIds: ReadonlySet<string>,
   retainedReplyEntryIds: ReadonlySet<string>,
+  catchUpScopeIds?: ReadonlySet<string>,
 ): ReadonlyMap<string, SupersededAttemptFold> {
   const retainedAttemptIds = new Set(
     timelineEntries.flatMap((entry) =>
@@ -851,6 +868,7 @@ function deriveSupersededAttemptFolds(
     if (
       entry.attempt?.status !== "superseded" ||
       retainedAttemptIds.has(entry.attempt.id) ||
+      catchUpScopeIds?.has(entry.id) ||
       unfoldedRunIds.has(entry.attempt.runId) ||
       (entry.kind === "message" && entry.message.role === "user") ||
       (entry.kind === "event" && entry.projectedItem.item.type === "handoff") ||
@@ -1069,6 +1087,7 @@ function deriveTurnFolds(input: {
   runlessWorkActive: boolean;
   liveSubagentEntryIds: ReadonlySet<string>;
   retainedAssistantReplyEntryIds: ReadonlySet<string>;
+  catchUpScopeIds?: ReadonlySet<string> | undefined;
   resolve: MessageResolver;
 }): ReadonlyMap<string, TurnFold> {
   const interruptedRunIds = new Set<RunId>();
@@ -1200,6 +1219,7 @@ function deriveTurnFolds(input: {
       }
       if (
         entry.id === visibleCompactionId ||
+        input.catchUpScopeIds?.has(entry.id) ||
         timelineEntryIsPersistentResourceCard(entry) ||
         input.liveSubagentEntryIds.has(entry.id) ||
         input.retainedAssistantReplyEntryIds.has(entry.id)
@@ -1638,6 +1658,8 @@ export function deriveMessagesTimelineRows(
     worktreeSetup?: WorktreeSetupSnapshot | null;
     toolCallVisibility?: ToolCallVisibility;
     revealedMessageId?: MessageId | null;
+    catchUpScopeIds?: ReadonlySet<string>;
+    catchUpCandidateIds?: ReadonlySet<string>;
   },
   resolve: MessageResolver = m,
 ): MessagesTimelineRow[] {
@@ -1655,6 +1677,11 @@ export function deriveMessagesTimelineRows(
       input.pendingApprovalRequestIds?.has(item.requestId) === true
     );
   };
+  const isCatchUpProtectedWork = (entry: Extract<TimelineEntry, { kind: "work" }>) =>
+    input.catchUpScopeIds?.has(entry.id) === true &&
+    (workEntryDisplayIndicatesToolFailure(entry.entry) ||
+      entry.entry.itemType === "approval_request" ||
+      entry.entry.itemType === "user_input_request");
   const unsettledRunId = deriveUnsettledRunId(input.latestRun ?? null, input.runningRunId ?? null);
   const revertTurnCountByUserMessageId = input.supportsConversationRollback
     ? deriveRevertTurnCountByUserMessageId({
@@ -1680,6 +1707,7 @@ export function deriveMessagesTimelineRows(
     failedRunIds,
     liveSubagentEntryIds,
     retainedAssistantReplyIds,
+    input.catchUpScopeIds,
   );
   const supersededWorkItemIds = new Set(
     [...supersededFoldsByAnchorEntryId.values()].flatMap((fold) => fold.deferredWorkItemIds),
@@ -1701,9 +1729,17 @@ export function deriveMessagesTimelineRows(
           runlessWorkActive,
           liveSubagentEntryIds,
           retainedAssistantReplyEntryIds: retainedAssistantReplyIds,
+          catchUpScopeIds: input.catchUpScopeIds,
           resolve,
         });
   const timelineEntryById = new Map(timelineEntries.map((entry) => [entry.id, entry]));
+  const foldIncludesSteerBoundary = (entryIds: ReadonlySet<string>) =>
+    [...entryIds].some((entryId) => {
+      const entry = timelineEntryById.get(entryId);
+      if (!entry) return false;
+      if (entry.kind === "work") return !workEntryIsNonessentialProgress(entry.entry, null);
+      return entry.kind !== "message" || classifyRollingCatchUpEntry(entry)?.kind !== "progress";
+    });
   const collapsedEntryIds = new Set<string>();
   const collapsedFoldMemberIds = new Set<string>();
   for (const fold of foldsByAnchorEntryId.values()) {
@@ -1758,6 +1794,8 @@ export function deriveMessagesTimelineRows(
         entry.entry.questionAnswer !== undefined ||
         isPendingApproval(entry.entry) ||
         !runIdIsActiveResponse(entry.entry.runId) ||
+        isCatchUpProtectedWork(entry) ||
+        (activeToolEntries.length > 0 && input.catchUpCandidateIds?.has(entry.id)) ||
         entry.entry.sourceActivityKind === "context-compaction" ||
         collapsedEntryIds.has(entry.id) ||
         collapsedSupersededEntryIds.has(entry.id) ||
@@ -1980,6 +2018,7 @@ export function deriveMessagesTimelineRows(
         runId: turnFold.runId,
         label: turnFold.label,
         expanded: input.expandedRunIds?.has(turnFold.runId) ?? false,
+        ...(foldIncludesSteerBoundary(turnFold.hiddenEntryIds) ? { steerBoundary: true } : {}),
       });
     }
 
@@ -1998,6 +2037,9 @@ export function deriveMessagesTimelineRows(
         attemptId: supersededFold.attemptId,
         label: resolve(msg("Superseded attempt")),
         expanded: input.expandedAttemptIds?.has(supersededFold.attemptId) ?? false,
+        ...(foldIncludesSteerBoundary(supersededFold.hiddenEntryIds)
+          ? { steerBoundary: true }
+          : {}),
       });
     }
 
@@ -2062,6 +2104,8 @@ export function deriveMessagesTimelineRows(
 
     if (timelineEntry.kind === "work") {
       if (
+        input.catchUpCandidateIds?.has(timelineEntry.id) ||
+        isCatchUpProtectedWork(timelineEntry) ||
         isPendingApproval(timelineEntry.entry) ||
         (timelineEntry.entry.runId != null && itemizedRunIds.has(timelineEntry.entry.runId)) ||
         (timelineEntry.entry.itemType === "error" &&
@@ -2089,6 +2133,8 @@ export function deriveMessagesTimelineRows(
         if (
           !nextEntry ||
           nextEntry.kind !== "work" ||
+          input.catchUpCandidateIds?.has(nextEntry.id) ||
+          isCatchUpProtectedWork(nextEntry) ||
           nextEntry.entry.sourceActivityKind === "context-compaction" ||
           (nextEntry.entry.itemType === "error" &&
             nextEntry.entry.toolLifecycleStatus === "failed") ||
@@ -2261,6 +2307,8 @@ export function deriveMessagesTimelineRows(
       if (
         timelineEntry.projectedItem.item.type === "subagent" &&
         previous?.kind === "event" &&
+        input.catchUpCandidateIds?.has(timelineEntry.id) ===
+          input.catchUpCandidateIds?.has(previous.id) &&
         previous.projectedItem.item.type === "subagent" &&
         previous.projectedItem.item.runId === timelineEntry.projectedItem.item.runId &&
         previous.projectedItem.item.providerTurnId ===
@@ -2578,6 +2626,8 @@ function replaceStreamingMessageRows(
     expandedWorkGroupIds: previousExpandedGroups,
     pendingApprovalRequestIds: previousPendingApprovalRequestIds,
     availableRevertTurnCounts: previousAvailableRevertTurnCounts,
+    catchUpScopeIds: previousCatchUpScopeIds,
+    catchUpCandidateIds: previousCatchUpCandidateIds,
     ...previousContext
   } = previous.input;
   const {
@@ -2589,6 +2639,8 @@ function replaceStreamingMessageRows(
     expandedWorkGroupIds,
     pendingApprovalRequestIds,
     availableRevertTurnCounts,
+    catchUpScopeIds,
+    catchUpCandidateIds,
     ...context
   } = input;
   // Shell/checkpoint selectors rebuild summaries per event; compare contents.
@@ -2601,6 +2653,8 @@ function replaceStreamingMessageRows(
     !shallow(previousExpandedGroups, expandedWorkGroupIds) ||
     !shallow(previousPendingApprovalRequestIds, pendingApprovalRequestIds) ||
     !shallow(previousAvailableRevertTurnCounts, availableRevertTurnCounts) ||
+    !shallow(previousCatchUpScopeIds, catchUpScopeIds) ||
+    !shallow(previousCatchUpCandidateIds, catchUpCandidateIds) ||
     !sameCheckpointSummaries(previousCheckpoints, turnDiffSummaries)
   ) {
     return null;
@@ -2779,6 +2833,15 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
   if (a.kind !== b.kind || a.id !== b.id) return false;
 
   switch (a.kind) {
+    case "rolling-catch-up": {
+      const card = b as typeof a;
+      return (
+        a.count === card.count &&
+        a.createdAt === card.createdAt &&
+        a.expanded === card.expanded &&
+        shallow(a.lines, card.lines)
+      );
+    }
     case "working":
       return (
         a.createdAt === (b as typeof a).createdAt && a.compacting === (b as typeof a).compacting
@@ -2815,6 +2878,7 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.createdAt === bf.createdAt &&
         a.label === bf.label &&
         a.expanded === bf.expanded &&
+        a.steerBoundary === bf.steerBoundary &&
         anchors.length === nextAnchors.length &&
         anchors.every((id, index) => id === nextAnchors[index])
       );
@@ -2923,10 +2987,26 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
         a.revertTurnCount === bm.revertTurnCount &&
         a.groupedWithNext === bm.groupedWithNext &&
         a.groupedWithPrevious === bm.groupedWithPrevious &&
-        a.continuesSteer === bm.continuesSteer
+        a.continuesSteer === bm.continuesSteer &&
+        sameSteerGroup(a.steerGroup, bm.steerGroup)
       );
     }
   }
+}
+
+function sameSteerGroup(
+  a: SteerMessageGroupInfo | undefined,
+  b: SteerMessageGroupInfo | undefined,
+) {
+  if (a === b) return true;
+  if (!a || !b) return false;
+  const { memberRowIds: aMembers, bridgedRowIds: aBridges, ...aPresentation } = a;
+  const { memberRowIds: bMembers, bridgedRowIds: bBridges, ...bPresentation } = b;
+  return (
+    shallow(aPresentation, bPresentation) &&
+    shallow(aMembers, bMembers) &&
+    shallow(aBridges, bBridges)
+  );
 }
 
 export function handoffRunsSignature(runs: ReadonlyArray<HandoffTimelineRun>): string {
