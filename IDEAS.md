@@ -249,6 +249,17 @@ For implementation, constrain the short agent to choosing a brief acknowledgment
 
 For the interruption marker, store the position where playback stopped with the message so the user can resume or dismiss that part.
 
+**Update 2026-12-20 (Matt — fold Conversation Mode into Live Call; fast brain / slow brain + dedicated live-call composer):**
+Summary & take: strong unification — live call mode today runs on a single thread, so any slow tool call or thinking turn stalls spoken follow-ups and causes reply-form questions to collide with the live conversation. Encouraging (and offering an auto-enable setting for) live call mode, switching the reply box into a live-call-first input that always accepts speech immediately, and splitting a fast-brain conversation loop from parallel slow-brain threads (building directly on the Dec 12 Conversation Mode design above instead of reinventing it) eliminates both queuing lag and the reply-box collision at the root.
+
+> Actually yeah that makes me thing: the reasonable thing to do is: when Live call mode is enabled (which should be highly encouraged to the user), and there should be a way to auto enable it, the reply box should change, and it must always take in the user's...
+> Yeah, I'm realizing, we need to run several thread in parallel; that's what I said for the original conversation mode thing we made; which we need to fold into this, so we don't miss any of the good work and ideas we had there.
+> Everything must build on everything else. To do otherwise is silly.
+>
+> That way, when I say something, you can immediately respond and take action for it if need be, or you can just queue it for the model with higher thinking to take a look at it where it'll take longer...
+> Slow brain and fast brain kind of thing.
+> And then the reply box issue would never come up really
+
 Size: medium (v1 on existing pieces) / large (polished turn-taking)
 
 ## Mail: only the important stuff, with help writing but not ghostwriting (2026-12-16)
