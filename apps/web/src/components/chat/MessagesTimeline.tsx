@@ -24,6 +24,8 @@ import {
   ThreadId,
 } from "@t3tools/contracts";
 import { parseScopedThreadKey } from "@t3tools/client-runtime/environment";
+import { commandProgramName } from "@t3tools/client-runtime/work-log/command-label";
+import { toolGroupAction } from "@t3tools/client-runtime/work-log/presentation";
 import { resolveWorkGroupScrollAnchor } from "@t3tools/client-runtime/work-log/scroll-anchor";
 import type { WorkflowOpening } from "@t3tools/client-runtime/state/subagentRuntime";
 import { observeResize } from "~/lib/observeResize";
@@ -71,6 +73,8 @@ import {
   ArrowRightIcon,
   BotIcon,
   CircleAlertIcon,
+  CircleCheckIcon,
+  CircleIcon,
   MessagesSquareIcon,
   Minimize2Icon,
   ChevronDownIcon,
@@ -101,12 +105,13 @@ import {
   TIMELINE_MINIMAP_TARGET_OFFSET,
   timelineTurnFoldRunIdsByEntryId,
   liveAnswerPreview,
+  liveWorkEntryLabel,
   type MessagesTimelineRow,
   type TimelineLatestRun,
 } from "./MessagesTimeline.logic";
 import { type ThreadFindMatch } from "./threadFind";
 import { useThreadFindNavigation } from "./useThreadFindNavigation";
-import { TooltipScrollDismissArea } from "../ui/tooltip";
+import { Tooltip, TooltipPopup, TooltipTrigger, TooltipScrollDismissArea } from "../ui/tooltip";
 import { WorktreeSetupCard } from "./WorktreeSetupCard";
 import { useOpenPrLink } from "~/lib/openPullRequestLink";
 import { useMediaQuery } from "~/hooks/useMediaQuery";
@@ -129,6 +134,7 @@ import { TimelineRowTimestamp, ActivityShimmerOverlay } from "./TimelineRowParts
 import {
   WorkGroupSection,
   WorkingTimelineRow,
+  WorkingTimer,
   ThinkingTimelineRow,
   LiveWorkEntryTimelineRow,
   WorkGroupToggleTimelineRow,
@@ -525,7 +531,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
   const normalizedFindQuery = findQuery.trim();
   const findActive = findExpanded;
   const catchUpEnabled = rollingCatchUp !== undefined;
-  const catchUp = catchUpEnabled ? rollingCatchUpScope(timelineEntries) : null;
+  const scope = catchUpEnabled ? rollingCatchUpScope(timelineEntries, isWorking) : null;
+  const catchUp = scope && (scope.updates.size || scope.activityIds.size) ? scope : null;
   const catchUpScopeIds =
     catchUp &&
     new Set(
@@ -533,7 +540,8 @@ const ConversationTimeline = memo(function ConversationTimeline({
         entry.kind === "work" && entry.entry.projectedItem?.item.deferredWork ? [] : [entry.id],
       ),
     );
-  const catchUpCandidateIds = catchUp && new Set(catchUp.updates.keys());
+  const catchUpCandidateIds =
+    catchUp && new Set([...catchUp.updates.keys(), ...catchUp.settledThoughts]);
   const [catchUpDisclosure, setCatchUpDisclosure] = useState<{
     identity: string;
     id: string;
@@ -843,7 +851,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
     lastVisitedAtOpening !== undefined &&
     catchUp.latestUpdateAt > Date.parse(lastVisitedAtOpening);
   const explicitCatchUpDisclosure =
-    catchUpDisclosure?.identity === listIdentityKey && catchUpDisclosure.id === catchUp?.id
+    catchUpDisclosure?.identity === listIdentityKey && catchUpDisclosure.id === scope?.id
       ? catchUpDisclosure.expanded
       : undefined;
   const expandedCatchUp =
@@ -873,7 +881,15 @@ const ConversationTimeline = memo(function ConversationTimeline({
           const steerGroup = steerGroups.byRowId.get(row.id);
           return steerGroup ? { ...row, steerGroup } : row;
         });
-  const projectedRows = projectRollingCatchUpRows(groupedRows, catchUp, {
+  const projectedRows = projectRollingCatchUpRows(groupedRows, scope, {
+    combineActivity:
+      isWorking &&
+      !isCompacting &&
+      !isPreparingWorktree &&
+      worktreeSetup?.phase !== "running" &&
+      !providerStarting &&
+      !providerStartingLabel &&
+      toolCallVisibility !== "zen",
     expanded: expandedCatchUp,
     findEntryId: activeFindMatch?.entryId,
     citationMessageId: revealedMessageId,
@@ -1588,7 +1604,7 @@ const ConversationTimeline = memo(function ConversationTimeline({
           ) : null}
           <AudioPreviewUnmountContext value={onAudioUnmount}>
             {item.kind === "rolling-catch-up" ? (
-              <RollingCatchUpCard
+              <TurnActivityRow
                 row={item}
                 onToggle={() => {
                   preserveDisclosurePosition(item.id);
@@ -1799,7 +1815,7 @@ function TimelineHistoryControl(props: MessagesTimelineHistoryControls) {
   );
 }
 
-function RollingCatchUpCard({
+function TurnActivityRow({
   row,
   onToggle,
 }: {
@@ -1807,40 +1823,130 @@ function RollingCatchUpCard({
   readonly onToggle: () => void;
 }) {
   const gt = useGT();
+  const m = useMessages();
+  const { workspaceRoot } = use(TimelineRowCtx);
+  const active = row.workingSince !== undefined;
+  const steps = row.steps ?? [];
+  const completed = steps.filter((step) => step.status === "completed").length;
+  const current = steps.find((step) => step.status === "running")?.text;
+  const action = row.liveEntry && toolGroupAction(row.liveEntry);
+  const description = () => {
+    if (!active) return gt("Activity");
+    if (current && current.length <= 90) return current;
+    if (action === "command" && row.liveEntry?.command) {
+      const program = commandProgramName(row.liveEntry.command);
+      if (program && ["rg", "grep", "find", "fd"].includes(program))
+        return gt("Searching the project");
+      if (program && ["cat", "head", "tail", "ls"].includes(program)) return gt("Reading files");
+    }
+    switch (action) {
+      case "edit":
+        return gt("Editing files");
+      case "read":
+        return gt("Reading files");
+      case "search":
+        return gt("Searching the web");
+      case "code-search":
+        return gt("Searching the project");
+      case "browser":
+        return gt("Checking the browser");
+      default:
+        return gt("Working");
+    }
+  };
+  const label = row.expanded ? gt("Activity") : description();
+  const planSteps = steps.map((step) => (
+    <div key={step.id} className="flex items-start gap-1.5">
+      {step.status === "completed" ? (
+        <CircleCheckIcon className="mt-0.5 size-3 shrink-0" />
+      ) : (
+        <CircleIcon
+          className={cn(
+            "mt-0.5 size-3 shrink-0",
+            step.status === "running" ? "fill-primary text-primary" : "text-muted-foreground",
+          )}
+        />
+      )}
+      <span className={step.status === "running" ? "font-medium" : "text-muted-foreground"}>
+        {step.text}
+      </span>
+    </div>
+  ));
+  const preview =
+    row.liveEntry && row.liveEntry.itemType !== "reasoning"
+      ? liveWorkEntryLabel(row.liveEntry, workspaceRoot, true, m)
+      : null;
+  const determinate = completed > 0 && completed < steps.length;
   return (
-    <section
-      data-timeline-row-id={row.id}
-      data-timeline-row-kind={row.kind}
-      aria-label={gt("Since your message")}
-      className="my-2 rounded-lg border border-border/70 bg-muted/30 px-3 py-2 text-sm"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5">
-        <span className="font-medium text-foreground">
-          {row.count === 1
-            ? gt("1 update since your message")
-            : gt("{count} updates since your message", { count: row.count })}
-        </span>
-        <button
+    <div data-timeline-row-id={row.id} data-timeline-row-kind={row.kind} className="pb-1.5">
+      <Tooltip disabled={row.expanded}>
+        <TooltipTrigger
+          delay={180}
           type="button"
           aria-expanded={row.expanded}
+          data-scroll-anchor-ignore
           onClick={onToggle}
-          className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-sm text-xs text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+          render={
+            <button
+              type="button"
+              className="group/activity flex min-h-8 max-w-full cursor-pointer items-center gap-2 rounded-md px-1 text-start text-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring/70"
+            />
+          }
         >
-          <ChevronDownIcon
-            aria-hidden="true"
-            className={cn("size-3.5", row.expanded && "rotate-180")}
-          />
-          {row.expanded ? gt("Hide originals") : gt("Show originals")}
-        </button>
-      </div>
-      {!row.expanded && (
-        <ul className="mt-1 list-disc space-y-0.5 break-words ps-4 text-muted-foreground">
-          {[...new Set(row.lines)].map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ul>
+          {active ? (
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 16 16"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              className={cn(
+                "size-4 shrink-0 text-primary",
+                !determinate && "motion-safe:animate-spin",
+              )}
+            >
+              <circle cx="8" cy="8" r="6" opacity=".22" />
+              <circle
+                cx="8"
+                cy="8"
+                r="6"
+                pathLength="100"
+                strokeLinecap="round"
+                transform="rotate(-90 8 8)"
+                strokeDasharray={determinate ? `${(100 * completed) / steps.length} 100` : "32 100"}
+              />
+            </svg>
+          ) : (
+            <CircleIcon aria-hidden="true" className="size-3.5 shrink-0" />
+          )}
+          <span className="min-w-0 wrap-anywhere">{label}</span>
+          {row.expanded && row.workingSince && <WorkingTimer createdAt={row.workingSince} />}
+          {row.expanded ? (
+            <ChevronDownIcon className="size-3.5 shrink-0" />
+          ) : (
+            <ChevronRightIcon className="size-3.5 shrink-0 opacity-0 group-hover/activity:opacity-100 group-focus-visible/activity:opacity-100" />
+          )}
+        </TooltipTrigger>
+        <TooltipPopup
+          align="start"
+          className="max-h-[min(50dvh,var(--available-height))] max-w-[min(22rem,85vw)] overflow-y-auto"
+        >
+          <div className="space-y-1 py-1">
+            {planSteps}
+            {steps.length === 0 &&
+              [...new Set(row.lines)].slice(-3).map((line) => <div key={line}>{line}</div>)}
+            {preview && preview !== label && <div>{preview}</div>}
+            <div className="flex items-center gap-2 text-muted-foreground">
+              {gt("Show steps")}
+              {row.workingSince && <WorkingTimer createdAt={row.workingSince} />}
+            </div>
+          </div>
+        </TooltipPopup>
+      </Tooltip>
+      {row.expanded && steps.length > 0 && (
+        <div className="space-y-1 px-1 pb-1 text-sm wrap-anywhere">{planSteps}</div>
       )}
-    </section>
+    </div>
   );
 }
 

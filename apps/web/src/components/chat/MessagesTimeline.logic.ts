@@ -59,6 +59,7 @@ import {
   isOrchestrationV2WorkActive,
   type MessageId,
   type OrchestrationV2IdleCompaction,
+  type OrchestrationV2PlanStep,
   type WorktreeSetupSnapshot,
   type OrchestrationV2ProjectedTurnItem,
   type RunAttemptId,
@@ -532,7 +533,9 @@ type MessagesTimelineRowContent =
       kind: "rolling-catch-up";
       id: string;
       createdAt: string | null;
-      count: number;
+      steps?: readonly OrchestrationV2PlanStep[];
+      workingSince?: string | null;
+      liveEntry?: WorkLogEntry;
       lines: readonly string[];
       expanded: boolean;
     }
@@ -1795,7 +1798,7 @@ export function deriveMessagesTimelineRows(
         isPendingApproval(entry.entry) ||
         !runIdIsActiveResponse(entry.entry.runId) ||
         isCatchUpProtectedWork(entry) ||
-        (activeToolEntries.length > 0 && input.catchUpCandidateIds?.has(entry.id)) ||
+        input.catchUpCandidateIds?.has(entry.id) ||
         entry.entry.sourceActivityKind === "context-compaction" ||
         collapsedEntryIds.has(entry.id) ||
         collapsedSupersededEntryIds.has(entry.id) ||
@@ -2836,7 +2839,9 @@ function isRowUnchanged(a: MessagesTimelineRow, b: MessagesTimelineRow): boolean
     case "rolling-catch-up": {
       const card = b as typeof a;
       return (
-        a.count === card.count &&
+        a.steps === card.steps &&
+        a.workingSince === card.workingSince &&
+        a.liveEntry === card.liveEntry &&
         a.createdAt === card.createdAt &&
         a.expanded === card.expanded &&
         shallow(a.lines, card.lines)

@@ -317,6 +317,152 @@ describe("MessagesTimeline rolling catch-up", () => {
     } as Entry;
   }
 
+  it("uses one activity disclosure from the first command through completion", async () => {
+    const props = baseProps();
+    const prompt = message("Check the print options");
+    const latest = commentary("latest", "I’ll compare the two prices.");
+    const command = (id: string, program: string, status: string) =>
+      work(id, {
+        tone: "tool",
+        itemType: "command_execution",
+        toolLifecycleStatus: status,
+        command: program,
+        label: program,
+      });
+    const running = command("search", "rg prices", "inProgress");
+    const done = command("files", "ls", "completed");
+    const renderAt = (entries: Entry[], active = true) => (
+      <MessagesTimeline
+        {...props}
+        timelineEntries={[prompt, ...entries]}
+        isWorking={active}
+        runlessWorkActive={active}
+        activeTurnStartedAt={CREATED_AT}
+        rollingCatchUp={{ lastVisitedAt: undefined, loading: false }}
+      />
+    );
+    await using screen = await renderElement(renderAt([running]));
+    await expect.element(page.getByText("Searching the project", { exact: true })).toBeVisible();
+    expect(screen.text()).not.toContain("Running rg");
+    await screen.rerender(renderAt([done, latest, running]));
+    expect(screen.text()).not.toContain("I’ll compare");
+    expect(screen.text()).not.toContain("Ran a command");
+    expect(
+      screen.container.querySelectorAll(
+        "[data-timeline-row-kind=working], [data-timeline-row-kind=work-live]",
+      ),
+    ).toHaveLength(0);
+    const meter = page.getByRole("button", { name: "Searching the project", exact: true });
+    await userEvent.hover(meter);
+    await expect.element(page.getByText("Running rg")).toBeVisible();
+    await expect.element(page.getByText("Ran a command")).toBeVisible();
+    await userEvent.click(meter);
+    await expect.element(page.getByText("I’ll compare the two prices.")).toBeVisible();
+    await expect.element(page.getByText("Running rg")).toBeVisible();
+    expect(screen.container.querySelector("[data-timeline-row-id=files]")).not.toBeNull();
+    await click(screen.button(/^Activity/));
+    await screen.rerender(renderAt([done, latest, command("search", "rg prices", "completed")]));
+    expect(screen.text()).not.toContain("Thinking");
+    expect(screen.text()).not.toContain("Running rg");
+    await screen.rerender(
+      renderAt(
+        [
+          done,
+          latest,
+          command("search", "rg prices", "completed"),
+          message("The two prices match.", { role: "assistant" }, "result"),
+        ],
+        false,
+      ),
+    );
+    await expect.element(page.getByText("Activity")).toBeVisible();
+    await expect.element(page.getByText("The two prices match.")).toBeVisible();
+    expect(screen.text()).not.toContain("Working");
+  });
+
+  it("keeps a streaming progress note in the meter but shows questions and failures", async () => {
+    const note = {
+      ...message("I’m checking the estimates.", { role: "assistant", streaming: true }, "checking"),
+      projectedItem: v2Item("assistant_message", {
+        id: "checking",
+        status: "running",
+        streaming: true,
+        phase: "commentary",
+      }),
+    } as Entry;
+    await using screen = await renderTimeline(
+      [
+        message("Compare prices"),
+        note,
+        work("fault", {
+          tone: "error",
+          itemType: "error",
+          toolLifecycleStatus: "failed",
+          label: "Lookup failed",
+        }),
+        commentary("question", "Which paper should I use?"),
+      ],
+      {
+        isWorking: true,
+        runlessWorkActive: true,
+        rollingCatchUp: { lastVisitedAt: undefined, loading: false },
+      },
+    );
+    await expect.element(page.getByText("Which paper should I use?")).toBeVisible();
+    expect(screen.text()).toContain("Lookup failed");
+    expect(screen.text()).not.toContain("checking the estimates");
+    await click(screen.button("Working"));
+    await expect.element(page.getByText("I’m checking the estimates.")).toBeVisible();
+  });
+
+  it("shows only the current plan step until hover or activation", async () => {
+    const steps = [
+      { id: "1", text: "Find the printers", status: "completed" },
+      { id: "2", text: "Compare shipping prices", status: "running" },
+      { id: "3", text: "Check turnaround times", status: "pending" },
+    ];
+    const plan = work("plan", {
+      tone: "info",
+      itemType: "todo_list",
+      label: "Tasks 1/3",
+      projectedItem: v2Item("todo_list", { steps, updatedAt: DateTime.makeUnsafe(CREATED_AT) }),
+    });
+    await using screen = await renderTimeline(
+      [
+        message("Check the print options"),
+        plan,
+        commentary("note", "I checked the printer websites."),
+      ],
+      {
+        isWorking: true,
+        runlessWorkActive: true,
+        activeTurnStartedAt: CREATED_AT,
+        rollingCatchUp: { lastVisitedAt: undefined, loading: false },
+      },
+    );
+    const meter = page.getByRole("button", { name: "Compare shipping prices" });
+    await expect.element(meter).toBeVisible();
+    expect(screen.text()).not.toMatch(/Tasks 1|printer websites|turnaround|Working for|Thinking/);
+    if (import.meta.env.VITE_ACTIVITY_SHOTS)
+      await page.screenshot({ path: "../../../../../tmp/turn-shots/rest.png" });
+    await userEvent.hover(meter);
+    await expect.element(page.getByText("Check turnaround times")).toBeVisible();
+    if (import.meta.env.VITE_ACTIVITY_SHOTS) {
+      await page.screenshot({ path: "../../../../../tmp/turn-shots/hover.png" });
+      document.documentElement.classList.add("dark");
+      await page.screenshot({ path: "../../../../../tmp/turn-shots/dark.png" });
+      document.documentElement.classList.remove("dark");
+    }
+    await userEvent.click(meter);
+    await expect.element(page.getByText("I checked the printer websites.")).toBeVisible();
+    expect(screen.text()).toContain("Check turnaround times");
+    expect(screen.text()).not.toContain("Tasks 1/3");
+    if (import.meta.env.VITE_ACTIVITY_SHOTS)
+      await page.screenshot({ path: "../../../../../tmp/turn-shots/open.png" });
+    await userEvent.click(page.getByRole("button", { name: /^Activity/ }));
+    expect(screen.text()).not.toContain("Check turnaround times");
+  });
+
   it("folds unmarked progress only when the same run has a newer reply", async () => {
     const unmarked = (id: string, text: string, run = "first") =>
       ({
@@ -338,12 +484,12 @@ describe("MessagesTimeline rolling catch-up", () => {
       ],
       { rollingCatchUp: { lastVisitedAt: undefined, loading: false } },
     );
-    await expect.element(page.getByText("1 update since your message")).toBeVisible();
+    await expect.element(page.getByText("Activity")).toBeVisible();
     expect(screen.container.querySelector("[data-message-id=interim]")).toBeNull();
     for (const id of ["question", "fault", "previous", "current"]) {
       expect(screen.container.querySelector(`[data-message-id=${id}]`)).not.toBeNull();
     }
-    await click(screen.button("Show originals"));
+    await click(screen.button("Activity"));
     await expect
       .poll(() => screen.container.querySelector("[data-message-id=interim]"))
       .not.toBeNull();
@@ -386,15 +532,13 @@ describe("MessagesTimeline rolling catch-up", () => {
     await using screen = await renderTimeline(entries, {
       rollingCatchUp: { lastVisitedAt: undefined, loading: false },
     });
-    await expect
-      .element(page.getByText("3 updates since your message", { exact: true }))
-      .toBeVisible();
+    await expect.element(page.getByText("Activity", { exact: true })).toBeVisible();
     await expect.element(page.getByText("Build failed")).toBeVisible();
     await expect.element(page.getByText("I narrowed down the issue.")).toBeVisible();
     expect(screen.container.querySelector("[data-message-id=checking]")).toBeNull();
     expect(screen.container.querySelector("[data-timeline-row-id=typecheck]")).toBeNull();
     expect(screen.container.querySelector("[data-timeline-row-id=delegate]")).toBeNull();
-    await click(screen.button("Show originals"));
+    await click(screen.button("Activity"));
     await expect.element(page.getByText("I checked the project settings.")).toBeVisible();
     const original = screen.container.querySelector("[data-message-id=checking]");
     const failure = screen.container.querySelector("[data-timeline-row-id=failure]");
@@ -407,7 +551,7 @@ describe("MessagesTimeline rolling catch-up", () => {
         original.compareDocumentPosition(failure) & Node.DOCUMENT_POSITION_FOLLOWING,
       ),
     ).toBe(true);
-    await click(screen.button("Hide originals"));
+    await click(screen.button("Activity"));
     await expect
       .poll(() => screen.container.querySelector("[data-message-id=checking]"))
       .toBeNull();
@@ -445,7 +589,7 @@ describe("MessagesTimeline rolling catch-up", () => {
       .toBeLessThan(20);
   });
 
-  it("rolls older progress into one card as newer updates land while reading", async () => {
+  it("rolls older progress into one disclosure as newer updates land while reading", async () => {
     const props = baseProps();
     const history = Array.from({ length: 35 }, (_, index) =>
       message(`Earlier request ${index}`, {}, `earlier-${index}`),

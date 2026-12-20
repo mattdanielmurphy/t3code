@@ -205,7 +205,7 @@ function normalizeContentText(raw: string): string {
   return joinRest(normalizedLines);
 }
 
-function proseRequiresAttention(rawText: string): boolean {
+export function proseRequiresAttention(rawText: string): boolean {
   if (UNCHECKED_TASK_ITEM_RE.test(rawText)) return true;
 
   const withoutCodeAndUrls = rawText

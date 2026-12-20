@@ -509,7 +509,6 @@ describe("deriveSteerMessageGroups", () => {
           kind: "rolling-catch-up",
           id: "catchup-1",
           createdAt: at(3),
-          count: 3,
           lines: ["Did work"],
           expanded: false,
         },
