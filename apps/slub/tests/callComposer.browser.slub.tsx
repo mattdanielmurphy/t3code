@@ -1,5 +1,5 @@
 import { createMemoryHistory } from "@tanstack/react-router";
-import { VoiceTranscriptionDestination } from "@t3tools/contracts";
+import { IssueTrackerKind, VoiceTranscriptionDestination } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
@@ -16,11 +16,13 @@ import { chooseAudioDestination } from "../../web/src/speech/voiceConsent";
 import {
   dispatchedCommands,
   ENVIRONMENT_ID,
+  PROJECT_ID,
   installFakeEnvironment,
   threadWithHistory,
   type FakeDriver,
 } from "../../web/test/fakeEnvironment";
-import { act, render } from "../../web/test/render";
+import { act, render, stubGlobal } from "../../web/test/render";
+import { CHATGPT_VOICE_ACTION } from "../chatGptVoiceConfig";
 
 const audio = vi.hoisted(() => ({
   open: vi.fn<(signal: AbortSignal, frame: (pcm: Float32Array) => void) => Promise<unknown>>(),
@@ -30,6 +32,11 @@ const decodeDestination = Schema.decodeUnknownSync(VoiceTranscriptionDestination
 
 vi.mock("../../web/src/env", () => ({ isElectron: true }));
 vi.mock("../threadVoiceAudio", () => ({ openCallAudio: audio.open }));
+vi.mock("../../web/src/browser/HostedBrowserWebview", () => ({
+  HostedBrowserWebview: ({ initialUrl }: { initialUrl: string }) => (
+    <span data-testid="voice-guest" data-url={initialUrl} />
+  ),
+}));
 vi.mock("../../web/src/state/environments", async (original) => {
   const actual = await original<typeof import("../../web/src/state/environments")>();
   return {
@@ -214,6 +221,215 @@ it("shows voice call words at the caret beside Dictate and preserves the typed d
     expect(callTurns()).toHaveLength(1);
   } finally {
     chooseAudioDestination(null);
+    vi.restoreAllMocks();
+  }
+});
+
+it("hides the competing ChatGPT Voice toolbar launcher in simplified Slub desktop while keeping one-click thread call, Dictate, Hootie, and explicit fallbacks", async () => {
+  audio.open.mockReset();
+  audio.transcribe.mockReset();
+  vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  audio.open.mockResolvedValue({ decode: vi.fn(), play: vi.fn() });
+  audio.transcribe.mockReturnValue(Effect.succeed({ text: "hello" }));
+
+  const menuListeners = new Set<(action: string) => void>();
+  const noopUnsubscribe = () => {};
+  using _bridge = stubGlobal("desktopBridge", {
+    getAppBranding: () => null,
+    getRelayTelemetryEnabled: () => false,
+    getClientPlatform: () => "darwin",
+    getSystemLocale: () => "en-US",
+    getPreferredSystemLanguages: () => ["en-US"],
+    setNotificationBadge: async () => {},
+    getClientSettings: async () => DEFAULT_CLIENT_SETTINGS,
+    setClientSettings: async () => {},
+    getConnectionCatalog: async () => null,
+    getLocalEnvironmentBootstraps: () => [],
+    getLocalEnvironmentEnabled: () => false,
+    getWindowFullscreenState: () => false,
+    onWindowFullscreenStateChange: () => noopUnsubscribe,
+    getWindowZoomFactor: () => 1,
+    setTheme: async () => {},
+    listPendingSnapShots: async () => [],
+    onSnapShotEvent: () => noopUnsubscribe,
+    onSshPasswordPrompt: () => noopUnsubscribe,
+    onSshPasswordPromptSettled: () => noopUnsubscribe,
+    onQuitShortcut: () => noopUnsubscribe,
+    onTrackpadScrollBegin: () => noopUnsubscribe,
+    onTrackpadScrollEnd: () => noopUnsubscribe,
+    onNotificationBadgeClear: () => noopUnsubscribe,
+    onUpdateState: () => noopUnsubscribe,
+    webLinks: {
+      setReady: async () => {},
+      onOpen: () => noopUnsubscribe,
+    },
+    appActivation: {
+      setReady: async () => {},
+      complete: async () => {},
+      onRequest: () => noopUnsubscribe,
+    },
+    onMenuAction(listener: (action: string) => void) {
+      menuListeners.add(listener);
+      return () => {
+        menuListeners.delete(listener);
+      };
+    },
+    preview: {
+      onStateChange: () => noopUnsubscribe,
+      onOpenLink: () => noopUnsubscribe,
+      onPointerEvent: () => noopUnsubscribe,
+      onTunnelAccessRequest: () => noopUnsubscribe,
+      setAnnotationTheme: async () => {},
+      setForwardedShortcuts: async () => {},
+    },
+  });
+
+  const fullControlsKey = "slub:full-controls";
+  const preloadKey = "slub:chatgpt-voice-preload";
+  const sidebarKey = "chat_thread_sidebar_open";
+  const previousFullControls = localStorage.getItem(fullControlsKey);
+  const previousPreload = localStorage.getItem(preloadKey);
+  const previousSidebar = localStorage.getItem(sidebarKey);
+  localStorage.removeItem(fullControlsKey);
+  localStorage.removeItem(preloadKey);
+  localStorage.setItem(sidebarKey, "true");
+
+  const thread = threadWithHistory("voice-simplified", 1);
+  using _environment = installFakeEnvironment(
+    [
+      thread,
+      {
+        ...threadWithHistory("linked", 1),
+        issues: [
+          {
+            projectId: PROJECT_ID,
+            tracker: IssueTrackerKind.make("linear"),
+            host: "linear.app",
+            scope: "WEB",
+            key: "WEB-123",
+            url: "https://linear.app/example/issue/WEB-123/add-keyboard-support",
+            source: "manual",
+            linkedAt: "2026-01-01T00:00:00.000Z",
+            displayKey: "#123",
+            title: "Add keyboard support",
+          },
+        ],
+        pullRequests: [
+          {
+            host: "github.com",
+            repository: "pingdotgg/t3code",
+            number: 124,
+            url: "https://github.com/pingdotgg/t3code/pull/124",
+            source: "manual",
+            linkedAt: "2026-01-01T00:00:00.000Z",
+            snapshot: null,
+            stack: null,
+          },
+        ],
+      },
+    ],
+    { acceptCommands: true },
+  );
+  chooseAudioDestination(
+    decodeDestination({
+      kind: "cloud",
+      provider: "slub",
+      environmentId: ENVIRONMENT_ID,
+    }),
+  );
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  try {
+    await router.load();
+    await page.viewport(1280, 800);
+    await using _app = await render(<AppRoot router={router} />, { router: false });
+
+    const linkedBadges = () =>
+      document.querySelectorAll(
+        '[data-sidebar-row] [aria-label^="PR #124"], [data-sidebar-row] [aria-label^="Issue #123"]',
+      );
+    const competingLauncher = page.getByRole("button", { name: "Open ChatGPT Voice", exact: true });
+    const hootie = page.getByRole("button", { name: "Hootie", exact: true });
+    const mic = page.getByRole("button", { name: "Start voice input", exact: true });
+    const call = page.getByRole("button", { name: "Voice call in this thread", exact: true });
+    const panel = page.getByRole("group", { name: "Thread voice call" });
+    const hangUp = page.getByRole("button", { name: "Hang up", exact: true });
+    const voiceDialog = page.getByRole("dialog", { name: "ChatGPT Voice" });
+
+    // Simplified normal Slub desktop hides the competing corner/toolbar launcher and its extra inset.
+    await expect.element(mic).toBeVisible();
+    await expect.element(call).toBeVisible();
+    await expect.element(hootie).toBeVisible();
+    expect(competingLauncher.query()).toBeNull();
+    expect(linkedBadges()).toHaveLength(0);
+    expect(document.querySelector("[data-slub-chatgpt-voice-button]")).toBeNull();
+    const sidebarWrapper = document.querySelector<HTMLElement>('[data-slot="sidebar-wrapper"]');
+    const singleButtonInset =
+      "calc(var(--workspace-controls-left) + var(--workspace-titlebar-control-size) + var(--workspace-titlebar-control-gap))";
+    expect(sidebarWrapper?.style.getPropertyValue("--workspace-titlebar-content-left")).toBe(
+      singleButtonInset,
+    );
+
+    // One-click active-thread call beside Dictate works immediately with mocked media.
+    expect(call.element().parentElement).toBe(mic.element().parentElement);
+    expect(mic.element().nextElementSibling).toBe(call.element());
+    await call.click();
+    expect(audio.open).toHaveBeenCalledTimes(1);
+    await expect.element(panel.getByText("Listening")).toBeVisible();
+    const [signal] = audio.open.mock.calls[0]!;
+    await hangUp.click();
+    expect(signal.aborted).toBe(true);
+    await expect.element(mic).toBeVisible();
+    await expect.element(call).toBeVisible();
+
+    // Explicit app-menu fallback still opens ChatGPT Voice while the toolbar launcher stays hidden.
+    await act(() => {
+      for (const listener of menuListeners) listener(CHATGPT_VOICE_ACTION);
+    });
+    await expect.element(voiceDialog).toBeVisible();
+    await page.getByRole("button", { name: "Close ChatGPT page and release microphone" }).click();
+    await expect.element(voiceDialog).not.toBeInTheDocument();
+
+    // Enabling Show full controls in Appearance Settings restores the corner/toolbar launcher.
+    await router.navigate({ href: "/settings/appearance" });
+    const showFullControls = page.getByRole("switch", { name: "Show full controls" });
+    await expect.element(showFullControls).toBeVisible();
+    await userEvent.click(showFullControls);
+    await router.navigate({ href: `/${ENVIRONMENT_ID}/${thread.id}` });
+    await expect.element(competingLauncher).toBeVisible();
+    await expect.poll(() => linkedBadges().length).toBe(2);
+    expect(sidebarWrapper?.style.getPropertyValue("--workspace-titlebar-content-left")).toContain(
+      "2 * var(--workspace-titlebar-control-size)",
+    );
+    await competingLauncher.click();
+    await expect.element(voiceDialog).toBeVisible();
+    await page.getByRole("button", { name: "Close ChatGPT page and release microphone" }).click();
+    await expect.element(voiceDialog).not.toBeInTheDocument();
+
+    // Disabling Show full controls hides the corner/toolbar launcher and tightens the titlebar inset again.
+    await router.navigate({ href: "/settings/appearance" });
+    await userEvent.click(page.getByRole("switch", { name: "Show full controls" }));
+    await router.navigate({ href: `/${ENVIRONMENT_ID}/${thread.id}` });
+    await expect.element(call).toBeVisible();
+    expect(competingLauncher.query()).toBeNull();
+    expect(linkedBadges()).toHaveLength(0);
+    expect(sidebarWrapper?.style.getPropertyValue("--workspace-titlebar-content-left")).toBe(
+      singleButtonInset,
+    );
+  } finally {
+    chooseAudioDestination(null);
+    if (previousFullControls === null) localStorage.removeItem(fullControlsKey);
+    else localStorage.setItem(fullControlsKey, previousFullControls);
+    if (previousPreload === null) localStorage.removeItem(preloadKey);
+    else localStorage.setItem(preloadKey, previousPreload);
+    if (previousSidebar === null) localStorage.removeItem(sidebarKey);
+    else localStorage.setItem(sidebarKey, previousSidebar);
     vi.restoreAllMocks();
   }
 });

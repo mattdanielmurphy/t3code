@@ -1,3 +1,4 @@
+import { useSlubFullControls } from "../slubFullControls";
 import type { RunId, ScopedThreadRef, ThreadLinkedPullRequest } from "@t3tools/contracts";
 import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 import { useEffect, useRef } from "react";
@@ -57,7 +58,6 @@ export function useProactivePanels(input: {
     isGitRepo,
     linkedPullRequest: linkedThreadPullRequest,
     hasLinkedPullRequestDetail,
-    pullRequestsKey: proactivePullRequestsKey,
     pullRequestsCapabilityKnown,
     supportsPullRequests,
     pullRequestsSurfaceAvailable,
@@ -68,6 +68,8 @@ export function useProactivePanels(input: {
     typeof observeProactivePanelUserChoice
   > | null>(null);
   const threadKey = threadRef ? scopedThreadKey(threadRef) : null;
+  // Hidden links should neither open a panel nor suppress a completed turn's diff.
+  const proactivePullRequestsKey = useSlubFullControls() ? input.pullRequestsKey : null;
 
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- opens proactive surfaces in the right panel store as runs and linked PRs change
   useEffect(() => {

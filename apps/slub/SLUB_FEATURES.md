@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 83 features covering 322 upstream overrides.
+Pinned to T3 v0.1.13: 84 features covering 323 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -212,7 +212,7 @@ Open your signed-in ChatGPT Dot as Hootie from the desktop thread list, command 
   - `apps/web/src/browser/ElectronBrowserHost.tsx`: 4 exact edits. Asana: board button and card chip, Settings rows, link routing. Route Slub links from the local Dot guest without associating it with a thread..
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: 3 exact edits. Keep the standalone ChatGPT Voice and Dot browsers local, without reporting their URLs or titles to a thread..
   - `apps/web/src/components/AppRouteModal.tsx`: 2 exact edits. Open the Hootie thread from Settings and Usage..
-  - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Give ChatGPT Voice a Mac toolbar entry. Keep Hootie’s ChatGPT guest alive while navigating between threads..
+  - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Show the ChatGPT Voice toolbar entry with full controls. Keep Hootie’s ChatGPT guest alive while navigating between threads.
   - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone ChatGPT Voice and Dot tabs are never attached to a Slub thread..
   - `apps/web/src/components/Sidebar.tsx`: 33 exact edits. Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header.
@@ -269,7 +269,7 @@ Start a voice call beside Dictate on a Mac. Live words appear at the composer ca
 
 ## ChatGPT Voice panel on Mac
 
-Opens ChatGPT in a dedicated panel from the toolbar or macOS app menu. Sign-in lives in a persistent browser profile. Hiding keeps the page and an ongoing call open, while closing the page releases the microphone and turns off preloading. After first use, Slub warms the page at idle on later launches. The panel can open ChatGPT in the default browser if the embedded page fails.
+Opens ChatGPT in a dedicated panel from the macOS app menu, or from the toolbar when full controls are shown. Sign-in lives in a persistent browser profile. Hiding keeps the page and an ongoing call open, while closing the page releases the microphone and turns off preloading. After first use, Slub warms the page at idle on later launches. The panel can open ChatGPT in the default browser if the embedded page fails.
 
 - **ID:** `chatgpt-voice`
 - **Overlaps upstream:** macOS application menu and integrated browser
@@ -278,7 +278,7 @@ Opens ChatGPT in a dedicated panel from the toolbar or macOS app menu. Sign-in l
   - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 12 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
   - `apps/desktop/src/preview/Manager.ts`: 9 exact edits. A card's thread link clicked in the side pane opens in the app instead of loading the bounce page. Route Dot’s thread links in Slub and keep its menu shortcut available inside a guest..
   - `apps/web/src/routes/__root.tsx`: 9 exact edits. Mount automatic dictation configuration and the web update check once after local authentication, including the welcome page.
-  - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Give ChatGPT Voice a Mac toolbar entry. Keep Hootie’s ChatGPT guest alive while navigating between threads..
+  - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Show the ChatGPT Voice toolbar entry with full controls. Keep Hootie’s ChatGPT guest alive while navigating between threads.
   - `apps/web/src/browser/HostedBrowserWebview.tsx`: 3 exact edits. Keep the standalone ChatGPT Voice and Dot browsers local, without reporting their URLs or titles to a thread..
   - `apps/web/src/components/preview/usePreviewBridge.ts`: 3 exact edits. The standalone ChatGPT Voice and Dot tabs are never attached to a Slub thread..
 - **Upstream code it imports:**
@@ -289,8 +289,35 @@ Opens ChatGPT in a dedicated panel from the toolbar or macOS app menu. Sign-in l
   - `apps/web/src/components/ui/sheet.tsx`: `Sheet`, `SheetHeader`, `SheetPopup`, `SheetTitle`
   - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
   - `apps/web/src/lib/utils.ts`: `isMacPlatform`
+  - `apps/web/src/slubFullControls.ts`: `useSlubFullControls`
   - `packages/contracts/src/index.ts`: `EnvironmentId`, `FILL_PREVIEW_VIEWPORT`, `ThreadId`
 - **Keywords the audit matches:** ChatGPT Voice, live voice, warm webview
+
+## Simplified desktop controls
+
+The desktop workspace hides pull request and issue shortcuts and the ChatGPT Voice toolbar button by default. **Show full controls** in Appearance restores those shortcuts. Links and the macOS ChatGPT Voice menu command still work. The composer keeps its thread call button beside Dictate.
+
+- **ID:** `simplified-desktop-controls`
+- **Overlaps upstream:** Desktop workspace navigation, menus, and appearance settings
+- **Slub files:** `SlubFullControlsSetting.tsx`, `ChatGptVoicePanel.tsx`
+- **Upstream overrides:**
+  - `apps/web/src/slubFullControls.ts`: 1 exact edit. Default Slub desktop to the simplified workspace controls.
+  - `apps/web/src/components/AppSidebarLayout.tsx`: 5 exact edits. Show the ChatGPT Voice toolbar entry with full controls. Keep Hootie’s ChatGPT guest alive while navigating between threads.
+  - `apps/web/src/components/settings/AppearanceSettingsPanel.tsx`: 3 exact edits. Slub full-controls preference and toolbar icon picker in Appearance.
+- **Also touches:** `apps/web/src/components/BranchToolbarBranchSelector.tsx`, `apps/web/src/components/CommandPalette.tsx`, `apps/web/src/components/RightPanelTabs.tsx`, `apps/web/src/components/Sidebar.tsx`, `apps/web/src/components/sidebar/SidebarChrome.tsx`, `apps/web/src/components/sidebar/SidebarThreadRow.tsx`, `apps/web/src/components/chat/ThreadDetailsPanel.tsx`, `apps/web/src/hooks/useProactivePanels.ts` (outside overrides.json)
+- **Upstream code it imports:**
+  - `apps/web/src/browser/BrowserSurfaceSlot.tsx`: `BrowserSurfaceSlot`
+  - `apps/web/src/browser/HostedBrowserWebview.tsx`: `HostedBrowserWebview`
+  - `apps/web/src/components/settings/settingsLayout.tsx`: `SettingsRow`
+  - `apps/web/src/components/ui/button.tsx`: `Button`
+  - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
+  - `apps/web/src/components/ui/sheet.tsx`: `Sheet`, `SheetHeader`, `SheetPopup`, `SheetTitle`
+  - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
+  - `apps/web/src/components/ui/switch.tsx`: `Switch`
+  - `apps/web/src/lib/utils.ts`: `isMacPlatform`
+  - `apps/web/src/slubFullControls.ts`: `supportsSlubFullControls`, `useSlubFullControlsPreference`, `useSlubFullControls`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`, `FILL_PREVIEW_VIEWPORT`, `ThreadId`
+- **Keywords the audit matches:** full controls, pull requests, issues, ChatGPT Voice
 
 ## Stay in the menu bar
 
@@ -316,7 +343,7 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
   - `apps/desktop/src/updates/DesktopUpdates.ts`: 3 exact edits. Route explicit owner Mac checks to the existing local updater when the package has no feed.
   - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 12 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
   - `apps/web/src/components/sidebar/SidebarUpdatePill.tsx`: 20 exact edits. Slub source updater status takes priority in the existing sidebar update control.
-  - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 8 exact edits. Keep the sidebar header clear for ChatGPT Voice..
+  - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 8 exact edits. Keep the sidebar header clear for desktop controls and hide issue shortcuts in simplified mode.
   - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`: 4 exact edits. Share the running-thread count with the Slub restart offer and update pill..
   - `apps/web/src/hooks/useHandleNewThread.ts`: 3 exact edits. Ask about a ready local update before opening a new thread draft..
   - `packages/contracts/src/ipc.ts`: 4 exact edits. Carry the owner Slub updater capability and the read-only check result over the native bridge.
@@ -545,7 +572,7 @@ Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (
 - **Upstream overrides:**
   - `apps/web/src/branding.ts`: 2 exact edits. Own app name (Slub Code), clearly not the official app.
   - `apps/web/src/components/T3Wordmark.tsx`: replaced by `overrides/T3Wordmark.tsx`. Replace the protected upstream wordmark.
-  - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 8 exact edits. Keep the sidebar header clear for ChatGPT Voice..
+  - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 8 exact edits. Keep the sidebar header clear for desktop controls and hide issue shortcuts in simplified mode.
   - `apps/web/src/components/chat/TimelineToolActivityIcon.tsx`: 2 exact edits. Show the standard tool icon in built-in tool rows.
   - `apps/web/src/components/chat/V2LifecycleRow.tsx`: 2 exact edits. Use the same chat icon in both created-thread layouts.
   - `packages/shared/src/themePalettes.ts`: 2 exact edits. Neutral Slub theme for the shell and projectless conversations.
@@ -1246,7 +1273,7 @@ A Feedback button in the window's top-right toolbar opens a small box: type an i
 - **Slub files:** `SlubFeedback.tsx`, `toolbarItems.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/PanelLayoutControls.tsx`: 8 exact edits. Toolbar Feedback button and icon picker; thread details hidden by default; Chrome sidebar settings; reserve space for the header’s actual toolbar controls..
-  - `apps/web/src/components/settings/AppearanceSettingsPanel.tsx`: 2 exact edits. Slub toolbar icon picker row in Appearance..
+  - `apps/web/src/components/settings/AppearanceSettingsPanel.tsx`: 3 exact edits. Slub full-controls preference and toolbar icon picker in Appearance.
   - `apps/web/src/components/settings/settingsSearch.ts`: 2 exact edits. Settings search finds the Slub toolbar icon picker..
   - `packages/contracts/src/settings.ts`: 19 exact edits. Groq cloud speech credential and dictation destination; Slub's defaults.json applied to the default settings and snooze presets; the thinking level settings: manual picks lock the thread, and per-project level locks.; Slub toolbar icon visibility.. Hand review on every upgrade.
 - **Upstream code it imports:**

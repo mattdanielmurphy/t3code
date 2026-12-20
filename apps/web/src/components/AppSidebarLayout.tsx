@@ -18,11 +18,8 @@ import {
   threadUndoClaimsShortcut,
   undoLatestThreadAction,
 } from "../hooks/showThreadUndoNotice";
-import {
-  getLocalStorageItem,
-  removeLocalStorageItem,
-  useLocalStorage,
-} from "../hooks/useLocalStorage";
+import { getLocalStorageItem, removeLocalStorageItem } from "../hooks/useLocalStorage";
+import { useSlubFullControlsPreference } from "../slubFullControls";
 import {
   isRichTextBoldShortcut,
   isSidebarToggleShortcut,
@@ -436,11 +433,7 @@ export function AppSidebarLayout({
 }) {
   const gt = useGT();
   const alpha = isAlphaWindow();
-  const [showFullAlpha, setShowFullAlpha] = useLocalStorage(
-    "slub:alpha-full-controls",
-    false,
-    Schema.Boolean,
-  );
+  const [showFullAlpha, setShowFullAlpha] = useSlubFullControlsPreference();
   const minimalAlpha = alpha && !showFullAlpha;
   const sidebarLabel = minimalAlpha ? gt("Tasks") : gt("Threads");
   const sidebarArea = workspaceAreaProps("sidebar", 0, sidebarLabel);

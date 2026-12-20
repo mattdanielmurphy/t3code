@@ -264,7 +264,7 @@
     {
       "id": "chatgpt-voice",
       "name": "ChatGPT Voice panel on Mac",
-      "summary": "Opens ChatGPT in a dedicated panel from the toolbar or macOS app menu. Sign-in lives in a persistent browser profile. Hiding keeps the page and an ongoing call open, while closing the page releases the microphone and turns off preloading. After first use, Slub warms the page at idle on later launches. The panel can open ChatGPT in the default browser if the embedded page fails.",
+      "summary": "Opens ChatGPT in a dedicated panel from the macOS app menu, or from the toolbar when full controls are shown. Sign-in lives in a persistent browser profile. Hiding keeps the page and an ongoing call open, while closing the page releases the microphone and turns off preloading. After first use, Slub warms the page at idle on later launches. The panel can open ChatGPT in the default browser if the embedded page fails.",
       "area": "macOS application menu and integrated browser",
       "files": ["ChatGptVoicePanel.tsx", "chatGptVoiceConfig.ts"],
       "upstream": [
@@ -276,6 +276,29 @@
         "apps/web/src/components/preview/usePreviewBridge.ts"
       ],
       "keywords": ["ChatGPT Voice", "live voice", "warm webview"]
+    },
+    {
+      "id": "simplified-desktop-controls",
+      "name": "Simplified desktop controls",
+      "summary": "The desktop workspace hides pull request and issue shortcuts and the ChatGPT Voice toolbar button by default. **Show full controls** in Appearance restores those shortcuts. Links and the macOS ChatGPT Voice menu command still work. The composer keeps its thread call button beside Dictate.",
+      "area": "Desktop workspace navigation, menus, and appearance settings",
+      "files": ["SlubFullControlsSetting.tsx", "ChatGptVoicePanel.tsx"],
+      "upstream": [
+        "apps/web/src/slubFullControls.ts",
+        "apps/web/src/components/AppSidebarLayout.tsx",
+        "apps/web/src/components/settings/AppearanceSettingsPanel.tsx"
+      ],
+      "alsoTouches": [
+        "apps/web/src/components/BranchToolbarBranchSelector.tsx",
+        "apps/web/src/components/CommandPalette.tsx",
+        "apps/web/src/components/RightPanelTabs.tsx",
+        "apps/web/src/components/Sidebar.tsx",
+        "apps/web/src/components/sidebar/SidebarChrome.tsx",
+        "apps/web/src/components/sidebar/SidebarThreadRow.tsx",
+        "apps/web/src/components/chat/ThreadDetailsPanel.tsx",
+        "apps/web/src/hooks/useProactivePanels.ts"
+      ],
+      "keywords": ["full controls", "pull requests", "issues", "ChatGPT Voice"]
     },
     {
       "id": "mac-presence",

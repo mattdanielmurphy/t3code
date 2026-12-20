@@ -10,6 +10,7 @@ import { Sheet, SheetHeader, SheetPopup, SheetTitle } from "~/components/ui/shee
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { Spinner } from "~/components/ui/spinner";
 import { isMacPlatform } from "~/lib/utils";
+import { useSlubFullControls } from "~/slubFullControls";
 
 import { CHATGPT_VOICE_ACTION, CHATGPT_VOICE_TAB, CHATGPT_VOICE_URL } from "./chatGptVoiceConfig";
 
@@ -27,9 +28,15 @@ export function supportsChatGptVoicePanel() {
   );
 }
 
+export function useShowChatGptVoiceButton() {
+  const showFullControls = useSlubFullControls();
+  return showFullControls && supportsChatGptVoicePanel();
+}
+
 export function ChatGptVoiceButton() {
   const gt = useGT();
-  if (!supportsChatGptVoicePanel()) return null;
+  const showButton = useShowChatGptVoiceButton();
+  if (!showButton) return null;
   const label = gt("Open ChatGPT Voice");
   return (
     <SharedTooltipTrigger

@@ -1,5 +1,16 @@
 # Slub Code ideas
 
+## 2026-12-20 · A quieter workspace and one phone button
+
+Matt wants the features he uses within reach. Keep the [enhancements over T3](SLUB_FEATURES.md) current. Hide pull requests and issues from everyday navigation, keep Dictate, and make the handset beside it the only visible way to start a conversation. Retain the separate ChatGPT page through the Mac app menu.
+
+**Next native step** — Let a call follow Matt across apps. The current [phone button](ThreadVoiceButton.tsx) hangs up on blur and checks window focus before recording. The Mac [floating preview](../desktop/src/preview/Manager.ts) is tied to a browser tab. Reuse its panel behavior for a small, visible call control tied to the originating thread. Keep one microphone session. Prove that switching apps preserves the call, that Hang up and closing the panel release the microphone, and that losing consent or changing threads still stops capture. Keep the current safeguard until the panel is ready.
+
+**Saved for later**
+
+- **Terminal drawer.** Matt wants to “get rid of my reliance on warp” and dislikes the drawer’s look and feel. First try one comfortable Claude workflow inside a project, from opening the drawer to picking up the same session again. The other dictated name was unclear.
+- **Full-screen presentations.** Matt wants slides to “populate on their own” with the animation of early Study Party and Mind Dojo. Try one full-page view that reads existing project data and draws varied procedural art. Scripts should populate each slide without inference or ongoing generation costs. A single useful view will show whether a larger presentation system is worthwhile.
+
 ## 2026-12-18 · Replace the Mac's dictionary with one that isn't stupid
 
 **Idea (you):** "I'd also love if we could replace the system wide macos dictionary with one that isn't stupid." It flags textarea, and it left macos alone and underlined it.

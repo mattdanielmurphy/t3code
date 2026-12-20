@@ -68,6 +68,7 @@ import {
 } from "react";
 
 import { isElectron } from "~/env";
+import { useSlubFullControls } from "../slubFullControls";
 import type { DesktopPreviewOverlay } from "~/previewStateStore";
 import { linkedThreadTitle } from "~/linkedThreadSurface";
 import type { RightPanelSurface } from "~/rightPanelStore";
@@ -350,6 +351,7 @@ function RightPanelEmptyState(props: {
   deviceAvailable: boolean;
   sideChatAvailable: boolean;
   sideChatDisabledReason: string | null;
+  showFullControls: boolean;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -388,22 +390,26 @@ function RightPanelEmptyState(props: {
       disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.diff),
       onClick: props.onAddDiff,
     },
-    {
-      label: msg("Pull request"),
-      icon: PullRequestGlyph.pullRequest,
-      shortcut: "P",
-      available: props.pullRequestAvailable,
-      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.pullRequest),
-      onClick: props.onAddPullRequest,
-    },
-    {
-      label: msg("Linked items"),
-      icon: PullRequestGlyph.link,
-      shortcut: "L",
-      available: props.pullRequestsAvailable,
-      disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.pullRequests),
-      onClick: props.onAddPullRequests,
-    },
+    ...(props.showFullControls
+      ? [
+          {
+            label: msg("Pull request"),
+            icon: PullRequestGlyph.pullRequest,
+            shortcut: "P",
+            available: props.pullRequestAvailable,
+            disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.pullRequest),
+            onClick: props.onAddPullRequest,
+          },
+          {
+            label: msg("Linked items"),
+            icon: PullRequestGlyph.link,
+            shortcut: "L",
+            available: props.pullRequestsAvailable,
+            disabledReason: messages(SURFACE_UNAVAILABLE_HINTS.pullRequests),
+            onClick: props.onAddPullRequests,
+          },
+        ]
+      : []),
     {
       label: msg("Device"),
       description: msg("Watch an iOS Simulator or Android Emulator."),
@@ -1114,6 +1120,7 @@ function RightPanelTab(
 export function RightPanelTabs(props: RightPanelTabsProps) {
   const gt = useGT();
   const messages = useMessages();
+  const showFullControls = useSlubFullControls();
   const focusedSurface = props.surfaces.find((surface) => surface.id === props.activeSurfaceId);
   const ownsDesktopTitleBar = isElectron && props.mode === "inline";
   const browserProfiles = useBrowserDefaults().profiles;
@@ -1189,22 +1196,26 @@ export function RightPanelTabs(props: RightPanelTabsProps) {
       disabledReason: messages(SURFACE_DISABLED_REASONS.diff),
       onClick: props.onAddDiff,
     },
-    {
-      label: msg("Pull request"),
-      icon: PullRequestGlyph.pullRequest,
-      shortcut: "P",
-      available: props.pullRequestAvailable,
-      disabledReason: messages(SURFACE_DISABLED_REASONS.pullRequest),
-      onClick: props.onAddPullRequest,
-    },
-    {
-      label: msg("Linked items"),
-      icon: PullRequestGlyph.link,
-      shortcut: "L",
-      available: props.pullRequestsAvailable,
-      disabledReason: messages(SURFACE_DISABLED_REASONS.pullRequests),
-      onClick: props.onAddPullRequests,
-    },
+    ...(showFullControls
+      ? [
+          {
+            label: msg("Pull request"),
+            icon: PullRequestGlyph.pullRequest,
+            shortcut: "P",
+            available: props.pullRequestAvailable,
+            disabledReason: messages(SURFACE_DISABLED_REASONS.pullRequest),
+            onClick: props.onAddPullRequest,
+          },
+          {
+            label: msg("Linked items"),
+            icon: PullRequestGlyph.link,
+            shortcut: "L",
+            available: props.pullRequestsAvailable,
+            disabledReason: messages(SURFACE_DISABLED_REASONS.pullRequests),
+            onClick: props.onAddPullRequests,
+          },
+        ]
+      : []),
     {
       label: msg("Device"),
       icon: Smartphone,
@@ -1697,6 +1708,7 @@ export function RightPanelTabs(props: RightPanelTabsProps) {
             deviceAvailable={props.deviceAvailable}
             sideChatAvailable={props.sideChatAvailable === true}
             sideChatDisabledReason={props.sideChatDisabledReason ?? null}
+            showFullControls={showFullControls}
           />
         ) : (
           props.children
