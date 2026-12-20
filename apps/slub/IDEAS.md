@@ -988,3 +988,10 @@ The / command menu in answer fields (queued 2026-12-17, left out on purpose): Ho
 **Idea (Matt):** "I feel like we should just copy its good ideas and design" about [OpenBot](https://openbot.run/), a local desktop app that runs Codex, Claude Code, Gemini, Grok and local models as a team.
 
 **Take:** Good idea. Matt clarified "design" means basic layout and structure, not visuals, so copying it is fair: features, workflows and layout aren't protected, and OpenBot (17.9k stars) is the closest competitor to Slub Code. Two limits: its code is PolyForm Noncommercial, so none goes into Slub Code, and colours, fonts and icons stay Slub's own. Next step is a read-only catalogue like the [Duet one](/Users/matt/projects/ai-os/docs/research/2026-12-18-duet-claude-chatgpt-feature-steal.md): OpenBot's features and layout, what Slub Code already has, top ideas ranked. Size: small (research only). Nothing built.
+
+## 2026-12-19 · Catch-up decisions, Steer messages, calls and model changes
+
+- Matt picked one rolling card as older updates arrive. Each question belongs beside its paragraph. Keep the newest reply open below the card and open unseen work at the card.
+- “Maybe when I do this, we can just combine them.” Three quick Steers separated only by commands and progress are often one thought. I’d group the bubbles visually, with one heading. Keep the messages in order, separately editable with their own delivery state. A substantive reply breaks the group.
+- “I pressed Voice call, and then it made me click again to start it.” The handset can start the call directly. Drop the repeated label and the second panel, and replace the launcher with the active controls during a call.
+- “Normally when we do a handoff I can click in and actually see it.” A model change can reuse the session without a separate handoff brief. Show a small clickable continuity indicator in the divider and let Matt inspect what actually happened, including the continuation note when present. Only say a handoff happened when there is evidence for it.

@@ -19,3 +19,31 @@ export function subagentResumedSince(
     !Number.isNaN(notifiedAtMillis) && DateTime.toEpochMillis(agent.startedAt) > notifiedAtMillis
   );
 }
+
+type SwitchRun = {
+  readonly id: string;
+  readonly ordinal: number;
+  readonly providerThreadId: string | null;
+  readonly contextHandoffId: string | null;
+  readonly modelSelection: { readonly instanceId: string; readonly model: string };
+};
+
+/** A model label alone is not evidence that the provider kept the conversation. */
+export function modelSwitchContinuity(
+  runs: readonly SwitchRun[],
+  runId: string | null,
+  from: SwitchRun["modelSelection"],
+  fresh: boolean,
+) {
+  if (fresh) return "fresh";
+  const current = runs.find((run) => run.id === runId);
+  if (!current?.providerThreadId || current.contextHandoffId) return "unknown";
+  const previous = runs.find((run) => run.ordinal === current.ordinal - 1);
+  if (
+    previous?.providerThreadId !== current.providerThreadId ||
+    previous.modelSelection.instanceId !== from.instanceId ||
+    previous.modelSelection.model !== from.model
+  )
+    return "unknown";
+  return "continued";
+}

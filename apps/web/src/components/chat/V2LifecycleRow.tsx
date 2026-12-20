@@ -2,8 +2,8 @@ import { T, Var, msg, useGT, useMessages } from "gt-react";
 import { ThreadHoverCardPopup } from "../ThreadHoverCard";
 import { AgentElapsed } from "./AgentElapsed";
 import { projectedSubagentsToRuntime } from "@t3tools/client-runtime/state/subagentRuntime";
-import { use, type ReactNode } from "react";
-import { useThreadShell, useProject } from "../../state/entities";
+import { use, useState, type ReactNode } from "react";
+import { useThreadShell, useProject, useQuietThreadProjection } from "../../state/entities";
 import type { SideThreadOpenIntent } from "@t3tools/client-runtime/side-thread";
 import { SideThreadsOpenContext, useSideThreadTrigger } from "../../hooks/useSideThreadTrigger";
 import { useLinkedThreadOpener } from "../../state/linkedThreadView";
@@ -67,7 +67,7 @@ import { getTriggerDisplayModelName } from "./providerIconUtils";
 import { ProviderInstanceIcon, providerTextColor } from "./ProviderInstanceIcon";
 import { cn } from "~/lib/utils";
 import { TimelineSystemDivider } from "./TimelineSystemDivider";
-import { subagentResumedSince } from "./V2LifecycleRow.logic";
+import { modelSwitchContinuity, subagentResumedSince } from "./V2LifecycleRow.logic";
 import { Button, InlineButton } from "../ui/button";
 import { T3Wordmark } from "../T3Wordmark";
 
@@ -652,7 +652,14 @@ export function FreshSessionRow() {
 export function ModelSwitchRow(props: {
   readonly environmentId: EnvironmentId;
   readonly modelSwitch: OrchestrationV2ModelSwitch;
+  readonly threadRef: ScopedThreadRef | null;
+  readonly runId: string | null;
+  readonly fresh: boolean;
+  readonly agentNote: string | null;
 }) {
+  const gt = useGT();
+  const [expanded, setExpanded] = useState(false);
+  const thread = useQuietThreadProjection(expanded ? props.threadRef : null);
   const providers =
     useAtomValue(serverEnvironment.providersValueAtom(props.environmentId)) ??
     EMPTY_SERVER_PROVIDERS;
@@ -665,10 +672,42 @@ export function ModelSwitchRow(props: {
     return [change.modelChanged ? modelName : null, effort].filter(Boolean).join(" ");
   };
   const { from, to } = props.modelSwitch;
+  const label = `${describe(from, change.effort?.from)} → ${describe(to, change.effort?.to)}`;
+  if (!change.modelChanged) return <TimelineSystemDivider label={label} />;
+  const continuity = expanded
+    ? modelSwitchContinuity(thread?.projection.runs ?? [], props.runId, from, props.fresh)
+    : null;
   return (
-    <TimelineSystemDivider
-      label={`${describe(from, change.effort?.from)} → ${describe(to, change.effort?.to)}`}
-    />
+    <>
+      <TimelineSystemDivider
+        icon={ArrowRightLeftIcon}
+        label={label}
+        actionLabel={expanded ? gt("Hide model change details") : gt("Show what carried over")}
+        expanded={expanded}
+        onAction={() => setExpanded((open) => !open)}
+      />
+      {expanded ? (
+        <div className="mx-auto mb-3 max-w-prose space-y-2 px-3 text-sm text-muted-foreground">
+          <p>
+            {continuity === "continued"
+              ? gt("Both models used the same conversation. No separate handoff brief was created.")
+              : continuity === "fresh"
+                ? gt("The new model started a fresh session.")
+                : gt(
+                    "The model changed. The available history doesn’t confirm whether the session continued.",
+                  )}
+          </p>
+          {props.agentNote ? (
+            <div className="border-s-2 border-border ps-3">
+              <p className="mb-1 text-xs font-medium">
+                <T>Message sent to the new model</T>
+              </p>
+              <p className="whitespace-pre-wrap text-foreground wrap-anywhere">{props.agentNote}</p>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </>
   );
 }
 

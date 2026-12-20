@@ -268,12 +268,24 @@ function UserVideoAttachment({
 export function UserMessageRow({ row }: { row: Extract<TimelineRow, { kind: "message" }> }) {
   const ctx = use(TimelineRowCtx);
   const item = row.projectedItem?.item;
-  const modelSwitch = item?.type === "user_message" ? item.modelSwitch : undefined;
+  const message = item?.type === "user_message" ? item : null;
   return (
     <>
       {item?.type === "user_message" && item.freshContext ? <FreshSessionRow /> : null}
-      {modelSwitch ? (
-        <ModelSwitchRow environmentId={ctx.activeThreadEnvironmentId} modelSwitch={modelSwitch} />
+      {message?.modelSwitch ? (
+        <ModelSwitchRow
+          key={message.id}
+          environmentId={ctx.activeThreadEnvironmentId}
+          modelSwitch={message.modelSwitch}
+          threadRef={ctx.threadRef}
+          runId={message.runId}
+          fresh={Boolean(message.freshContext)}
+          agentNote={
+            resolveUserMessagePresentation(row.message).attribution === "agent"
+              ? row.message.text
+              : null
+          }
+        />
       ) : null}
       <UserMessageContent row={row} />
     </>
