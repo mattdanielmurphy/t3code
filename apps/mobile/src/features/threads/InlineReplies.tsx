@@ -25,6 +25,7 @@ import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
 import { SymbolView } from "../../components/ui/AppSymbol";
 import { cn } from "../../lib/cn";
 import {
+  getInlineReplyDraft,
   isInlineReplyHeld,
   removeParagraphReaction,
   setInlineQuestionAnswer,
@@ -37,6 +38,13 @@ import { ThreadQuestionsCard } from "./ThreadQuestionsCard";
 
 /** What the thread screen hands the feed so agent messages can carry questions and reactions. */
 export interface InlineRepliesValue {
+  readonly renderComment?: (input: {
+    reaction: ParagraphReaction;
+    label: string;
+    disabled: boolean;
+    onChange: (text: string) => void;
+    onFocusChange: (focused: boolean) => void;
+  }) => ReactNode;
   readonly threadKey: string;
   readonly questions: readonly ThreadQuestion[];
   /** False for viewers, a disconnected thread or while a queued message is being edited. */
@@ -310,6 +318,7 @@ function ParagraphPicker(props: {
           // Paragraphs of one message can repeat, so their place is part of the key.
           key: `${paragraphIndex}`,
         }))
+        // oxlint-disable-next-line react/refs -- renderComment forwards onFocusChange to the editor. Only focus and blur events write focusedRef.
         .map(({ paragraph, paragraphIndex, key }) => {
           const current = draft.reactions.find(
             (reaction) =>
@@ -361,7 +370,22 @@ function ParagraphPicker(props: {
                   );
                 })}
               </View>
-              {current?.kind === "comment" ? (
+              {current?.kind === "comment" && props.inline.renderComment ? (
+                props.inline.renderComment({
+                  reaction: current,
+                  label: gt("Comment on: {paragraph}", { paragraph: excerpt }),
+                  disabled,
+                  onFocusChange: (focused) => {
+                    focusedRef.current = focused;
+                    onInputFocusChange(focused);
+                  },
+                  onChange: (comment) => {
+                    // A late dictation commit must never restore a dismissed or sent reaction.
+                    if (getInlineReplyDraft(props.inline.threadKey).reactions.includes(current))
+                      setParagraphReaction(props.inline.threadKey, { ...current, comment });
+                  },
+                })
+              ) : current?.kind === "comment" ? (
                 <AppTextInput
                   accessibilityLabel={gt("Comment on: {paragraph}", { paragraph: excerpt })}
                   placeholder={gt("Your comment")}

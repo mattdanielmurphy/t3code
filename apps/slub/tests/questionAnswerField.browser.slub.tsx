@@ -2,6 +2,8 @@ import { createMemoryHistory } from "@tanstack/react-router";
 import {
   ORCHESTRATION_V2_WS_METHODS,
   ProviderInstanceId,
+  ThreadId,
+  ProjectId,
   WS_METHODS,
   type ThreadQuestion,
 } from "@t3tools/contracts";
@@ -17,6 +19,7 @@ import "../../web/src/components/ChatView";
 import "../../web/src/index.css";
 import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
 import { appAtomRegistry } from "../../web/src/rpc/atomRegistry";
+import { readThreadDictation } from "../threadDictation";
 import { getRouter } from "../../web/src/router";
 import {
   CODEX_PROVIDER,
@@ -52,7 +55,7 @@ beforeEach(() => appAtomRegistry.reset());
 /** Opens a thread whose shell carries an open question, like composerQuestionSend does. */
 async function openThreadWithQuestion(
   name: string,
-  options?: { readonly providers?: ReadonlyArray<unknown> },
+  options?: { readonly providers?: ReadonlyArray<unknown>; readonly reply?: string },
 ) {
   const base = threadWithHistory(name, 1);
   const thread = {
@@ -60,7 +63,9 @@ async function openThreadWithQuestion(
     items: base.items.map((item) =>
       item.type === "user_message"
         ? { ...item, text: "Move the rehearsal to Friday afternoon." }
-        : item,
+        : item.type === "assistant_message" && options?.reply
+          ? { ...item, text: options.reply }
+          : item,
     ),
   };
   const environment = installFakeEnvironment([thread], {
@@ -161,6 +166,23 @@ async function openThreadWithQuestion(
 
 const answer = page.getByRole("textbox", { name: `Other answer for: ${QUESTION.text}` });
 const answerText = () => answer.element().textContent;
+it("reads the actual visible answer thread once and rejects a different project or thread", async () => {
+  const name = "answer-dictation";
+  await using _app = await openThreadWithQuestion(name, { reply: "Choose Rinse & Spin." });
+  const ref = { environmentId: ENVIRONMENT_ID, threadId: ThreadId.make(name) };
+  const read = () => readThreadDictation(ref, ENVIRONMENT_ID, PROJECT_ID, [], []);
+  await expect.poll(() => read()?.("rinse and spin")).toBe("Rinse & Spin");
+  expect(readThreadDictation(ref, ENVIRONMENT_ID, ProjectId.make("other"), [], [])).toBeUndefined();
+  expect(
+    readThreadDictation(
+      { ...ref, threadId: ThreadId.make("other") },
+      ENVIRONMENT_ID,
+      PROJECT_ID,
+      [],
+      [],
+    ),
+  ).toBeUndefined();
+});
 const prediction = () => answer.element().querySelector<HTMLElement>("[data-slub-prediction]");
 const sentMessages = () =>
   dispatchedCommands().filter((command) => command.type === "message.dispatch");

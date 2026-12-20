@@ -46,6 +46,7 @@ import { msg } from "gt-react";
 import { m } from "../../web/src/i18n/messages";
 import { postToExtension } from "../extensionFrame";
 import { extensionMicNeedsPermission, onExtensionMicReady } from "../extensionPage";
+import { correctPreview, type CorrectDictation } from "../dictationContextContract";
 
 const isEnvironmentInternalError = Schema.is(EnvironmentInternalError);
 
@@ -70,6 +71,7 @@ export type VoiceRecordingContext = {
 };
 
 export type VoiceInputTarget = {
+  readonly prepareDictation?: () => CorrectDictation | undefined;
   readonly ownerKey: string;
   /** Names the draft in the indicator shown while its editor is off screen. */
   readonly label: string | null;
@@ -120,6 +122,7 @@ function cleanupContext({ text, selection }: DraftInput): DraftInput {
  * recording belongs to the target that started it, not to whichever editor is mounted now.
  */
 export class VoiceInputSession {
+  private correctDictation: CorrectDictation | undefined;
   readonly key: SessionKey;
   private readonly controller: VoiceInputController;
   private readonly stopWatchingExtensionMic: () => void;
@@ -212,6 +215,7 @@ export class VoiceInputSession {
       onDurationLimit: () => void this.controller.stop(),
       onText: (preview: SpeechStreamText) => {
         if (this.disposed) return;
+        if (this.correctDictation) preview = correctPreview(preview, this.correctDictation);
         const settings = this.target?.readContext().clientSettings ?? DEFAULT_CLIENT_SETTINGS;
         this.publishActivity({
           ...this.activity,
@@ -272,7 +276,11 @@ export class VoiceInputSession {
         options,
       ).then((result) => result.text);
     };
-    this.controller = new VoiceInputController({
+    const dependencies: VoiceInputControllerDependencies & {
+      correctDictation: (text: string, owner: string) => string;
+    } = {
+      correctDictation: (text, owner) =>
+        this.target?.ownerKey === owner ? (this.correctDictation?.(text) ?? text) : text,
       resolve: m,
       retryFailedRecording: true,
       recorder: platform.recorder,
@@ -308,6 +316,7 @@ export class VoiceInputSession {
         }
       },
       onStateChange: (state) => {
+        if (state.phase === "idle") this.correctDictation = undefined;
         if (state.phase === "error" || state.phase === "idle") {
           // Recovery must wait for the worklet's final chunk, including interruption and cancel.
           const settle = () =>
@@ -336,7 +345,8 @@ export class VoiceInputSession {
           if (pending.text !== undefined) pending.submit(pending.text);
         }
       },
-    });
+    };
+    this.controller = new VoiceInputController(dependencies);
     this.stopWatchingExtensionMic = onExtensionMicReady(() => {
       if (this.state.phase === "error" && this.state.errorCode === "microphone-blocked") {
         this.cancel();
@@ -372,10 +382,8 @@ export class VoiceInputSession {
     onSpeechStatus?: (status: EnvironmentSpeechStatus) => void,
   ): Promise<void> {
     if (this.disposed) return Promise.resolve();
-    const busyElsewhere =
-      voiceInputBlocksSubmission(this.controller.currentState) &&
-      this.target?.ownerKey !== target.ownerKey;
-    if (busyElsewhere) return Promise.resolve();
+    if (voiceInputBlocksSubmission(this.controller.currentState)) return Promise.resolve();
+    this.correctDictation = target.prepareDictation?.();
     this.pendingSubmission = null;
     this.target = target;
     this.onSpeechStatus = onSpeechStatus;

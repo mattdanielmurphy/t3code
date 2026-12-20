@@ -112,6 +112,7 @@ export function ComposerAnswerField(props: {
   readonly ownerKey: string;
   /** What dictation says it is writing into. */
   readonly dictationLabel: string;
+  readonly prepareDictation?: (() => (text: string) => string) | undefined;
   readonly maxLength?: number | undefined;
   /** The thread's feed, so predictions can reuse your earlier wording. */
   readonly predictionEntries?: readonly ThreadFeedEntry[] | undefined;
@@ -145,10 +146,14 @@ export function ComposerAnswerField(props: {
   const voice = useVoiceInputController({
     ownerKey: props.ownerKey,
     label: props.dictationLabel,
-    readDraftMessage: () => latest.current.value,
+    prepareDictation: props.prepareDictation,
+    readDraftMessage: () =>
+      latest.current.ownerKey === props.ownerKey ? latest.current.value : null,
     selection,
     disabled: props.disabled,
-    onChangeDraftMessage: change,
+    onChangeDraftMessage: (text) => {
+      if (latest.current.ownerKey === props.ownerKey) change(text);
+    },
     onChangeSelection: setSelection,
   });
   const presentation = resolveVoiceComposerPresentation(voice.state, voice.elapsedSeconds);

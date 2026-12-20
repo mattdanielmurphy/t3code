@@ -358,6 +358,9 @@ export function ParagraphReactions({
         >
           <InlineCommentField
             initial={current(commenting)?.kind === "comment" ? current(commenting)!.comment : ""}
+            readParagraph={() =>
+              rootRef.current ? (blocksOf(rootRef.current)[commenting]?.innerText ?? "") : ""
+            }
             replyKey={replyKey}
             environmentId={row?.activeThreadEnvironmentId ?? null}
             projectId={row?.inlineQuestionProjectId ?? null}

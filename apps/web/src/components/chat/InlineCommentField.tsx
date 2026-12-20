@@ -9,6 +9,7 @@ export type InlineCommentFieldProps = {
   initial: string;
   /** The thread's inline-reply key, for the composer's extras. */
   replyKey: string;
+  readParagraph?: () => string;
   environmentId: EnvironmentId | null;
   projectId: ProjectId | null;
   /** Keep `text` as the paragraph's comment ("" removes it); `send` also sends the reply now. */

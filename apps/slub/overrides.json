@@ -3754,6 +3754,10 @@
         {
           "before": "  ComposerMicControl,\n  FinishSaveDraftButton,\n} from \"../../../../slub/ComposerFinishPill\";",
           "after": "  ComposerMicControl,\n  FinishSaveDraftButton,\n  composerFooterActionsClassName,\n  composerFooterControlsClassName,\n} from \"../../../../slub/ComposerFinishPill\";"
+        },
+        {
+          "before": "    ownerKey: questionAttachmentTarget ?? composerDraftTargetKey,",
+          "after": "    ownerKey: questionAttachmentTarget ?? composerDraftTargetKey,\n    dictationFocus: isLiteralPendingAnswer ? undefined : () => inlineReactions.slice(-3).map((reaction) => reaction.paragraph),"
         }
       ]
     },
@@ -5240,7 +5244,7 @@
         },
         {
           "before": "      const result = resolveTranscriptCommit(\n        capturedDraft,\n        this.dependencies.readDraft(),\n        transcript,\n        transcription.locale,\n      );",
-          "after": "      const result = resolveTranscriptCommit(\n        capturedDraft,\n        this.dependencies.readDraft(),\n        formatSlubDictation(transcript, transcription.locale),\n        transcription.locale,\n      );"
+          "after": "      const result = resolveTranscriptCommit(\n        capturedDraft,\n        this.dependencies.readDraft(),\n        formatSlubDictation(this.dependencies.correctDictation?.(transcript, capturedDraft.ownerKey) ?? transcript, transcription.locale),\n        transcription.locale,\n      );"
         },
         {
           "before": "\n/** Which known failure `error` describes, so clients label it without reading the text. */\nexport type VoiceInputErrorCode =\n  | \"microphone-blocked\"\n  | \"draft-unavailable\"\n  | \"already-recording\"\n",
@@ -5292,7 +5296,7 @@
         },
         {
           "before": "    this.skipPostProcessingRequested = false;\n  }\n\n  private deleteOwnedRecordings(): void {\n    for (const uri of this.ownedRecordingUris) {\n      if (uri === this.retryRecording?.uri) continue;\n",
-          "after": "    this.skipPostProcessingRequested = false;\n  }\n\n  private retainRecording(\n    uri: string | null,\n    draft: VoiceDraftSnapshot | null,\n    transcription: PreparedVoiceTranscription | null,\n  ): void {\n    if (!this.dependencies.retryFailedRecording || !uri || !draft || !transcription || this.dependencies.recorder.hasAudio === false) return;\n    this.retryRecording = {\n      uri, ownerKey: draft.ownerKey,\n      // Streaming sessions and native live inference are single-use. Retry their saved file.\n      transcription: { locale: transcription.locale, transcribe: transcription.transcribe },\n    };\n    if (this.state.phase === \"error\") this.setState({ ...this.state, hasRecording: true });\n  }\n\n  private deleteOwnedRecordings(): void {\n    for (const uri of this.ownedRecordingUris) {\n      if (uri === this.retryRecording?.uri) continue;\n"
+          "after": "    this.skipPostProcessingRequested = false;\n  }\n\n  private retainRecording(\n    uri: string | null,\n    draft: VoiceDraftSnapshot | null,\n    transcription: PreparedVoiceTranscription | null,\n  ): void {\n    if (!this.dependencies.retryFailedRecording || !uri || !draft || !transcription || this.dependencies.recorder.hasAudio === false) return;\n    this.retryRecording = {\n      uri, draft,\n      // Streaming sessions and native live inference are single-use. Retry their saved file.\n      transcription: { locale: transcription.locale, transcribe: transcription.transcribe },\n    };\n    if (this.state.phase === \"error\") this.setState({ ...this.state, hasRecording: true });\n  }\n\n  private deleteOwnedRecordings(): void {\n    for (const uri of this.ownedRecordingUris) {\n      if (uri === this.retryRecording?.uri) continue;\n"
         },
         {
           "before": "  }\n\n  private setState(state: VoiceInputState): void {\n    this.state = state;\n    this.dependencies.onStateChange(state);\n  }\n}\n\n",
@@ -5304,7 +5308,7 @@
         },
         {
           "before": "  readonly retryFailedRecording?: boolean;",
-          "after": "  readonly retryFailedRecording?: boolean;\n  readonly reprepareOnRetry?: boolean;"
+          "after": "  readonly retryFailedRecording?: boolean;\n  readonly reprepareOnRetry?: boolean;\n  readonly correctDictation?: (text: string, ownerKey: string) => string;"
         },
         {
           "before": "        this.transcription = this.retryRecording.transcription;",
@@ -5317,6 +5321,14 @@
         {
           "before": "  /** Keep a recording whose transcription failed so the next start retries it without recording again. */",
           "after": "  /** Keep a recording whose transcription failed so `start({ retry: true })` re-sends it without recording again. */"
+        },
+        {
+          "before": "  private retryRecording: {\n    uri: string;\n    ownerKey: string;",
+          "after": "  private retryRecording: {\n    uri: string;\n    draft: VoiceDraftSnapshot;"
+        },
+        {
+          "before": "        this.capturedDraft = initiatingDraft;",
+          "after": "        // The phone target retains its original selection. Map edits since capture only once.\n        this.capturedDraft = this.retryRecording.draft.ownerKey === initiatingDraft.ownerKey\n          ? this.retryRecording.draft : initiatingDraft;"
         }
       ]
     },
@@ -5458,12 +5470,24 @@
     },
     {
       "upstream": "apps/web/src/speech/useEnvironmentSpeechInput.ts",
-      "blob": "526eabe6be4debca54cfda4f0e2a6d066bda92c3",
+      "blob": "e51efefa3b28476c56024c602b71435cee29bef5",
       "reason": "Durable voice recording recovery without losing audio",
       "edits": [
         {
           "before": "    stop: useStableCallback(() => (owns && session ? session.stop() : Promise.resolve())),",
           "after": "    retry: useStableCallback(() => (owns && session ? session.retry() : Promise.resolve())),\n    stop: useStableCallback(() => (owns && session ? session.stop() : Promise.resolve())),"
+        },
+        {
+          "before": "export function useEnvironmentSpeechInput(input: HookInput) {",
+          "after": "import { use } from \"react\";\nimport { FileMetadataThreadContext } from \"../hooks/FileMetadataThreadProvider\";\nimport { readThreadDictation } from \"../../../slub/threadDictation\";\n\nexport function useEnvironmentSpeechInput(input: HookInput) {\n  const dictationThread = use(FileMetadataThreadContext);"
+        },
+        {
+          "before": "    const startContext = readContext();",
+          "after": "    const startContext = readContext();\n    const editor = latestRef.current.input;"
+        },
+        {
+          "before": "      ownerKey: owner,\n      label: latestRef.current.input.label ?? null,",
+          "after": "      ownerKey: owner,\n      prepareDictation: () =>\n        editor.dictationFocus && /^(?:auto|en(?:[-_]|$))/i.test(startContext.clientSettings.speechLanguage)\n          ? readThreadDictation(dictationThread, editor.environmentId, editor.projectId, editor.dictationFocus(),\n              [...startContext.projectWords, ...startContext.clientSettings.speechCustomWords])\n          : undefined,\n      label: latestRef.current.input.label ?? null,"
         }
       ]
     },
@@ -5571,11 +5595,19 @@
         },
         {
           "before": "  setOwnerFocused(ownerKey: string, focused: boolean): void {",
-          "after": "  updateTranscript(update: SpeechStreamText): void {\n    if (this.snapshot.state.phase !== \"recording\") return;\n    const liveTranscript = [update.committed, update.tentative].filter(Boolean).join(\" \");\n    if (this.snapshot.liveTranscript !== liveTranscript)\n      this.publish({ ...this.snapshot, liveTranscript });\n  }\n\n  setOwnerFocused(ownerKey: string, focused: boolean): void {"
+          "after": "  updateTranscript(update: SpeechStreamText): void {\n    if (this.snapshot.state.phase !== \"recording\") return;\n    const raw = [update.committed, update.tentative].filter(Boolean).join(\" \");\n    const liveTranscript = this.target?.correctDictation?.(raw) ?? raw;\n    if (this.snapshot.liveTranscript !== liveTranscript)\n      this.publish({ ...this.snapshot, liveTranscript });\n  }\n\n  setOwnerFocused(ownerKey: string, focused: boolean): void {"
         },
         {
           "before": "      elapsedSeconds,\n    });",
           "after": "      elapsedSeconds,\n      liveTranscript: state.phase === \"recording\" ? this.snapshot.liveTranscript : \"\",\n    });"
+        },
+        {
+          "before": "export type VoiceInputTarget = {",
+          "after": "export type VoiceInputTarget = {\n  readonly correctDictation?: ((text: string) => string) | undefined;"
+        },
+        {
+          "before": "      ...dependencies,\n      onStateChange:",
+          "after": "      ...dependencies,\n      correctDictation: (text, owner) => this.target?.ownerKey === owner ? this.target.correctDictation?.(text) ?? text : text,\n      onStateChange:"
         }
       ]
     },
@@ -5824,7 +5856,7 @@
         },
         {
           "before": "      <div className=\"flex flex-wrap items-center gap-1.5\">\n        <Input\n          ref={inputRef}\n          className=\"min-w-40 flex-1\"\n          maxLength={4000}\n          value={answer.text}\n          readOnly={speech.freezesEditor}\n          placeholder={gt(\"Other answer\")}\n          aria-label={gt(\"Other answer for: {question}\", { question: question.text })}\n          onChange={(event) => onChange({ ...answer, text: event.target.value, skipped: false })}\n          // Keep typing out of the composer's key handling, but let bound app shortcuts through.\n          onKeyDown={(event) => {\n            if (!hasCommandForKeyDown(event.nativeEvent)) event.stopPropagation();\n          }}\n        />\n        <TextFieldSpeechControls speech={speech} disabled={disabled} />\n      </div>",
-          "after": "      <ComposerAnswerField\n        handleRef={answerField}\n        value={answer.text}\n        onChange={(text) => onChange({ ...answer, text, skipped: false })}\n        maxLength={4000}\n        placeholder={gt(\"Other answer\")}\n        ariaLabel={gt(\"Other answer for: {question}\", { question: question.text })}\n        disabled={disabled}\n        environmentId={environmentId}\n        projectId={projectId}\n        ownerKey={JSON.stringify([\"thread-question\", environmentId, question.id])}\n        predictionHistory={predictionHistory}\n        onPasteImages={onPasteImages}\n        menus={answerMenus}\n      />"
+          "after": "      <ComposerAnswerField\n        handleRef={answerField}\n        value={answer.text}\n        dictationFocus={() => [question.text, ...(question.options ?? []).map((option) => option.label)]}\n        onChange={(text) => onChange({ ...answer, text, skipped: false })}\n        maxLength={4000}\n        placeholder={gt(\"Other answer\")}\n        ariaLabel={gt(\"Other answer for: {question}\", { question: question.text })}\n        disabled={disabled}\n        environmentId={environmentId}\n        projectId={projectId}\n        ownerKey={JSON.stringify([\"thread-question\", environmentId, question.id])}\n        predictionHistory={predictionHistory}\n        onPasteImages={onPasteImages}\n        menus={answerMenus}\n      />"
         },
         {
           "before": "  usePublishInlineFieldExtras(inline ? replyKey : undefined, { onSendAnswer, sendAnswerDisabled });\n",
@@ -7547,7 +7579,7 @@
         },
         {
           "before": "import { ChildThreadApprovals } from \"./ChildThreadApprovals\";",
-          "after": "import { ThreadColors } from \"../../slub/ThreadColors\";\nimport { ChildThreadApprovals } from \"./ChildThreadApprovals\";"
+          "after": "import { ThreadColors } from \"../../slub/ThreadColors\";\nimport { ComposerAnswerField } from \"../../slub/ComposerAnswerField\";\nimport { ChildThreadApprovals } from \"./ChildThreadApprovals\";"
         },
         {
           "before": "    <ThreadDetailBody\n",
@@ -7559,11 +7591,31 @@
         },
         {
           "before": "                        isDraft={Boolean(props.draftMode)}",
-          "after": "                        predictionEntries={selectedThreadFeed}\n                        isDraft={Boolean(props.draftMode)}"
+          "after": "                        readDictation={readDictation}\n                        predictionEntries={selectedThreadFeed}\n                        isDraft={Boolean(props.draftMode)}"
         },
         {
           "before": "        onInputFocusChange={handleOwnedInputFocusChange}\n        onSend={sendFromThread}",
-          "after": "        onInputFocusChange={handleOwnedInputFocusChange}\n        predictionEntries={selectedThreadFeed}\n        threadKey={selectedThreadKey}\n        feed={{\n          listRef,\n          contentInsetEndAdjustment: combinedContentInsetEndAdjustment,\n          keyboardOffset: composerKeyboardOffset,\n          composerHeight: contentInsetEndAdjustment,\n        }}\n        onSend={sendFromThread}"
+          "after": "        onInputFocusChange={handleOwnedInputFocusChange}\n        readDictation={readDictation}\n        predictionEntries={selectedThreadFeed}\n        threadKey={selectedThreadKey}\n        feed={{\n          listRef,\n          contentInsetEndAdjustment: combinedContentInsetEndAdjustment,\n          keyboardOffset: composerKeyboardOffset,\n          composerHeight: contentInsetEndAdjustment,\n        }}\n        onSend={sendFromThread}"
+        },
+        {
+          "before": "  const inlineReply = useInlineReplyDraft(inlineReplyKey);",
+          "after": "  const inlineReply = useInlineReplyDraft(inlineReplyKey);\n  const readDictation: PrepareDictation = (focus = []) => {\n    const ref = props.selectedThreadDetailRef;\n    const thread = props.selectedThread;\n    if (!ref || ref.environmentId !== props.environmentId || ref.threadId !== thread.id ||\n        getComposerDraftSnapshot(inlineReplyKey).freshContext) return (text) => text;\n    const project = appAtomRegistry.get(environmentProjects.projectAtom({\n      environmentId: ref.environmentId, projectId: thread.projectId,\n    }));\n    return prepareDictation({\n      threadId: ref.threadId,\n      rows: appAtomRegistry.get(environmentThreadDetails.visibleTurnItemsAtom(ref)),\n      focus: [...focus, ...inlineReply.reactions.slice(-3).map((r) => r.paragraph)],\n      title: thread.title,\n      project: project?.title,\n      vocabulary: props.serverConfig\n        ? resolveProjectSettings(props.serverConfig.settings, thread.projectId).settings.speechProjectCustomWords\n        : [],\n    });\n  };"
+        },
+        {
+          "before": "import { appAtomRegistry } from \"../../state/atom-registry\";",
+          "after": "import { appAtomRegistry } from \"../../state/atom-registry\";\nimport { environmentProjects } from \"../../state/projects\";\nimport { resolveProjectSettings } from \"@t3tools/shared/projectSettings\";\nimport { prepareDictation, type PrepareDictation } from \"../../../../slub/dictationContextContract\";"
+        },
+        {
+          "before": "  const inlineReplies: InlineRepliesValue = {",
+          "after": "  const reactionOwner = (message: string, index: number) =>\n    JSON.stringify([\"reaction\", inlineReplyKey, message, index]);\n  const dictatingReaction = voiceInputBlocksSubmission(voiceInputSession.controller.currentState) &&\n    inlineReply.reactions.some(r => voiceInputSession.ownerKey === reactionOwner(r.messageId, r.paragraphIndex));\n  const inlineReplies: InlineRepliesValue = {\n    renderComment: ({reaction, label, disabled, onChange, onFocusChange}) => (\n      <View accessibilityLabel={label}>\n        <ComposerAnswerField\n          value={reaction.comment}\n          onChange={onChange}\n          disabled={disabled}\n          placeholder={gt(\"Your comment\")}\n          maxLength={4000}\n          ownerKey={reactionOwner(reaction.messageId, reaction.paragraphIndex)}\n          dictationLabel={gt(\"Your comment\")}\n          prepareDictation={() => readDictation([reaction.paragraph])}\n          onFocusChange={onFocusChange}\n          feed={{listRef, contentInsetEndAdjustment: combinedContentInsetEndAdjustment,\n            keyboardOffset: composerKeyboardOffset, composerHeight: contentInsetEndAdjustment}}\n        />\n      </View>\n    ),"
+        },
+        {
+          "before": "                        interactionLocked={props.draftMode?.interactionLocked}",
+          "after": "                        interactionLocked={dictatingReaction || props.draftMode?.interactionLocked}"
+        },
+        {
+          "before": "    if (openQuestions.length > 0 && !props.canOperateThread) return null;",
+          "after": "    if (dictatingReaction || (openQuestions.length > 0 && !props.canOperateThread)) return null;"
         }
       ]
     },
@@ -7578,7 +7630,7 @@
         },
         {
           "before": "  readonly onInputFocusChange?: (focused: boolean) => void;\n}) {",
-          "after": "  readonly onInputFocusChange?: (focused: boolean) => void;\n  /** The thread's feed, so answer predictions can reuse your earlier wording. */\n  readonly predictionEntries?: readonly ThreadFeedEntry[] | undefined;\n  /** The thread's key: question ids repeat across threads, answer fields must not. */\n  readonly threadKey?: string | undefined;\n  /** The feed the card sits in, so a focused answer scrolls into view above the keyboard. */\n  readonly feed?: AnswerFieldFeed | undefined;\n}) {"
+          "after": "  readonly onInputFocusChange?: (focused: boolean) => void;\n  /** The thread's feed, so answer predictions can reuse your earlier wording. */\n  readonly readDictation?: import(\"../../../../slub/dictationContextContract\").PrepareDictation | undefined;\n  readonly predictionEntries?: readonly ThreadFeedEntry[] | undefined;\n  /** The thread's key: question ids repeat across threads, answer fields must not. */\n  readonly threadKey?: string | undefined;\n  /** The feed the card sits in, so a focused answer scrolls into view above the keyboard. */\n  readonly feed?: AnswerFieldFeed | undefined;\n}) {"
         },
         {
           "before": "  const focusedRef = useRef(false);\n",
@@ -7586,7 +7638,7 @@
         },
         {
           "before": "            <AppTextInput\n              accessibilityLabel={gt(\"Other answer for {question}\", { question: question.text })}\n              placeholder={gt(\"Other\")}\n              value={answer.text}\n              maxLength={4000}\n              multiline\n              editable={!disabled}\n              onFocus={() => {\n                focusedRef.current = true;\n                props.onInputFocusChange?.(true);\n              }}\n              onBlur={() => {\n                focusedRef.current = false;\n                props.onInputFocusChange?.(false);\n              }}\n              onChangeText={(text) => props.onChange({ ...answer, text, skipped: false })}\n            />",
-          "after": "            <ComposerAnswerField\n              handleRef={(handle) => {\n                answerFields.current[question.id] = handle;\n              }}\n              placeholder={gt(\"Other\")}\n              value={answer.text}\n              maxLength={4000}\n              disabled={disabled}\n              ownerKey={answerOwnerKey(props.threadKey, question.id)}\n              dictationLabel={question.text}\n              predictionEntries={props.predictionEntries}\n              feed={props.feed}\n              submitTitle={gt(\"Send\")}\n              onSubmit={dictating ? undefined : props.onSend}\n              onFocusChange={(focused) => {\n                focusedRef.current = focused;\n                props.onInputFocusChange?.(focused);\n              }}\n              onChange={(text) => props.onChange({ ...answer, text, skipped: false })}\n            />"
+          "after": "            <ComposerAnswerField\n              handleRef={(handle) => {\n                answerFields.current[question.id] = handle;\n              }}\n              placeholder={gt(\"Other\")}\n              value={answer.text}\n              maxLength={4000}\n              disabled={disabled}\n              ownerKey={answerOwnerKey(props.threadKey, question.id)}\n              dictationLabel={question.text}\n              prepareDictation={props.readDictation && (() => props.readDictation!([question.text, ...(question.options ?? []).map((option) => option.label)]))}\n              predictionEntries={props.predictionEntries}\n              feed={props.feed}\n              submitTitle={gt(\"Send\")}\n              onSubmit={dictating ? undefined : props.onSend}\n              onFocusChange={(focused) => {\n                focusedRef.current = focused;\n                props.onInputFocusChange?.(focused);\n              }}\n              onChange={(text) => props.onChange({ ...answer, text, skipped: false })}\n            />"
         },
         {
           "before": "                onPress={() =>\n                  props.onChange(\n                    answer.skipped\n                      ? { ...answer, skipped: false }\n                      : skippedQuestionAnswer(question),\n                  )\n                }",
@@ -7655,6 +7707,14 @@
         {
           "before": "    elapsedSeconds: global.elapsedSeconds,",
           "after": "    elapsedSeconds: global.elapsedSeconds,\n    liveTranscript: global.ownerKey === input.ownerKey ? global.liveTranscript : \"\","
+        },
+        {
+          "before": "  readonly ownerKey: string | null;",
+          "after": "  readonly ownerKey: string | null;\n  readonly prepareDictation?: (() => (text: string) => string) | undefined;"
+        },
+        {
+          "before": "      label: captured.label,",
+          "after": "      label: captured.label,\n      correctDictation: captured.prepareDictation?.(),"
         }
       ]
     },
@@ -7732,7 +7792,7 @@
         },
         {
           "before": "export interface ThreadComposerProps {",
-          "after": "import { inlinePrediction, predictionHistory, sentWord, unfinishedCompletion } from \"../../slub/inlinePrediction\";\n\nexport interface ThreadComposerProps {\n  readonly predictionEntries?: readonly import(\"../../lib/threadActivity\").ThreadFeedEntry[];"
+          "after": "import { inlinePrediction, predictionHistory, sentWord, unfinishedCompletion } from \"../../slub/inlinePrediction\";\n\nexport interface ThreadComposerProps {\n  readonly readDictation?: import(\"../../../../slub/dictationContextContract\").PrepareDictation | undefined;\n  readonly predictionEntries?: readonly import(\"../../lib/threadActivity\").ThreadFeedEntry[];"
         },
         {
           "before": "    text: draftMessage,\n    attachments: draftAttachments,",
@@ -7773,6 +7833,10 @@
         {
           "before": "    if (!keyboard) await inputRef.current?.flushPendingInput();\n",
           "after": "    // A question answer typed in the thread can hold its own pending autocorrection.\n    if (!keyboard) await Promise.all([inputRef.current?.flushPendingInput(), flushAnswerFields()]);\n"
+        },
+        {
+          "before": "    ownerKey: composerDraftKey,\n    label: props.selectedThread.title",
+          "after": "    ownerKey: composerDraftKey,\n    prepareDictation: freshContext ? undefined : props.readDictation,\n    label: props.selectedThread.title"
         }
       ]
     },
@@ -9017,7 +9081,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/InlineCommentField.tsx",
-      "blob": "cab64986490426d464dace0fc0ce2b81d814bfeb",
+      "blob": "8a932d243011cce3e71d0da253ab32891b4f1a49",
       "reason": "Paragraph comments use the same shared Slub comment editor as selection comments.",
       "replacement": "ParagraphCommentEditor.tsx"
     },

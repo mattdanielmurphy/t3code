@@ -140,6 +140,7 @@ export function AssistantCitationCommentEditor({
         editorTestId="citation-comment-editor"
         environmentId={environmentId ?? citation.environmentId}
         projectId={projectId}
+        dictationFocus={() => [citation.text]}
         ownerKey={JSON.stringify([
           "citation",
           citation.environmentId,
@@ -212,6 +213,7 @@ export function SlubCommentField({
   environmentId,
   projectId,
   ownerKey,
+  dictationFocus,
   editorRef,
   handleRef,
   onVoiceSetupOpenChange,
@@ -227,6 +229,7 @@ export function SlubCommentField({
   environmentId: Parameters<typeof SlubTextArea>[0]["environmentId"];
   projectId?: Parameters<typeof SlubTextArea>[0]["projectId"];
   ownerKey: string;
+  dictationFocus?: (() => readonly string[]) | undefined;
   editorRef?: RefObject<ComposerPromptEditorHandle | null> | undefined;
   handleRef?: RefObject<SlubTextAreaHandle | null> | undefined;
   onVoiceSetupOpenChange?: ((open: boolean) => void) | undefined;
@@ -252,6 +255,7 @@ export function SlubCommentField({
         environmentId={environmentId}
         projectId={projectId}
         ownerKey={ownerKey}
+        dictationFocus={dictationFocus}
         editorRef={editorRef}
         handleRef={handleRef}
         editorTestId={editorTestId}

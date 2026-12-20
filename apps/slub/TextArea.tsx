@@ -1,6 +1,7 @@
 import type { EnvironmentId, ProjectId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import {
+  use,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -21,6 +22,7 @@ import {
   replaceTextRange,
 } from "~/composer-logic";
 import { useClientSettings } from "~/hooks/useSettings";
+import { FileMetadataThreadContext } from "~/hooks/FileMetadataThreadProvider";
 import { useSoftwareKeyboardOpen } from "~/hooks/useSoftwareKeyboardOpen";
 import { cn } from "~/lib/utils";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
@@ -71,6 +73,7 @@ export function SlubTextArea({
   environmentId,
   projectId,
   ownerKey,
+  dictationFocus,
   maxLength,
   predictionHistory,
   onPasteImages,
@@ -99,6 +102,7 @@ export function SlubTextArea({
   projectId?: ProjectId | null | undefined;
   /** Names this field's dictation session; stable for the life of the text. */
   ownerKey: string;
+  dictationFocus?: (() => readonly string[]) | undefined;
   maxLength?: number | undefined;
   /** The thread's recent wording. Without it the field offers no predictions or prose fixes. */
   predictionHistory?: (() => string) | undefined;
@@ -145,10 +149,12 @@ export function SlubTextArea({
   const change = (text: string) =>
     onChange(maxLength !== undefined && text.length > maxLength ? text.slice(0, maxLength) : text);
 
+  const thread = use(FileMetadataThreadContext);
   const speech = useEnvironmentSpeechInput({
     environmentId,
     projectId,
-    ownerKey,
+    ownerKey: thread ? JSON.stringify([thread.environmentId, thread.threadId, ownerKey]) : ownerKey,
+    dictationFocus: mode === "prose" ? (dictationFocus ?? (() => [])) : undefined,
     disabled,
     offerSetup: false,
     readDraft: () => ({

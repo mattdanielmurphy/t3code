@@ -84,6 +84,8 @@ type HookInput = {
   /** The draft's project: its vocabulary on that environment and its name become recognition hints. */
   readonly projectId?: ProjectId | null | undefined;
   readonly projectName?: string | null | undefined;
+  /** Only thread editors opt into recording-local vocabulary. */
+  readonly dictationFocus?: (() => readonly string[]) | undefined;
   readonly ownerKey: string;
   readonly disabled?: boolean | undefined;
   /**
