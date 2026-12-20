@@ -26,6 +26,7 @@ export function applyMobileOverlay(target: string) {
     "projectThread.ts",
     "projectDisplayName.ts",
     "thinkingEffort.ts",
+    "modelIconArt.ts",
   ]) {
     NodeFS.copyFileSync(NodePath.join(slub, name), NodePath.join(ownSources, name));
   }

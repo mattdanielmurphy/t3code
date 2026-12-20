@@ -3581,7 +3581,7 @@
         },
         {
           "before": "                    {composerControls}\n                  </div>\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n",
-          "after": "                    {composerControls}\n                    {speechInput.available ? (\n                      <ComposerMicControl\n                        state={speechInput.state}\n                        shortcutLabel={dictationShortcutLabel}\n                        disabled={dictationDisabled}\n                        onStart={() => void speechInput.start()}\n                      />\n                    ) : null}\n                  </div>\n                  <ComposerFinishSlots\n                    settle={\n                      !props.isHootieConversation &&\n                      routeKind === \"server\" &&\n                      activeThreadId !== null &&\n                      canOperateThread &&\n                      hasMessageToSend &&\n                      !dictationTakesFooter ? (\n                        <SettleWithNoteButton\n                          environmentId={environmentId}\n                          threadId={activeThreadId}\n                          text={prompt}\n                          attachments={[...composerImages, ...composerFiles]}\n                          usesAttachmentUploads={supportsAttachmentUploads}\n                          draftTarget={composerDraftTarget}\n                          onSettled={() => setPrompt(\"\")}\n                        />\n                      ) : null\n                    }\n                    save={\n                      hasMessageToSend &&\n                      !voiceInputActive &&\n                      pendingUserInputs.length === 0 &&\n                      !projectSelectionRequired &&\n                      activePendingProgress === null ? (\n                        <FinishSaveDraftButton\n                          shortcutLabel={shortcutLabelForCommand(keybindings, \"composer.saveDraft\", {\n                            context: { terminalFocus: false, terminalOpen, modelPickerOpen: false },\n                          })}\n                          onSaveDraft={saveDraft}\n                        />\n                      ) : null\n                    }\n                  >\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n"
+          "after": "                    {composerControls}\n                    {speechInput.available || canShowVoiceCall ? (\n                      <span className=\"ms-1 inline-flex shrink-0 items-center gap-1\">\n                        {speechInput.available ? (\n                          <ComposerMicControl\n                            state={speechInput.state}\n                            shortcutLabel={dictationShortcutLabel}\n                            disabled={dictationDisabled || voiceCallOpen}\n                            onStart={() => void speechInput.start()}\n                          />\n                        ) : null}\n                        {voiceCallTarget && canShowVoiceCall ? (\n                          <ThreadVoiceButton\n                            key={voiceCallKey}\n                            {...voiceCallTarget}\n                            panelHost={voiceCallPanelRef}\n                            onOpenChange={setVoiceCallOpen}\n                            onTranscript={updateVoiceCallTranscript}\n                          />\n                        ) : null}\n                      </span>\n                    ) : null}\n                  </div>\n                  <ComposerFinishSlots\n                    settle={\n                      !props.isHootieConversation &&\n                      routeKind === \"server\" &&\n                      activeThreadId !== null &&\n                      canOperateThread &&\n                      hasMessageToSend &&\n                      !dictationTakesFooter ? (\n                        <SettleWithNoteButton\n                          environmentId={environmentId}\n                          threadId={activeThreadId}\n                          text={prompt}\n                          attachments={[...composerImages, ...composerFiles]}\n                          usesAttachmentUploads={supportsAttachmentUploads}\n                          draftTarget={composerDraftTarget}\n                          onSettled={() => setPrompt(\"\")}\n                        />\n                      ) : null\n                    }\n                    save={\n                      hasMessageToSend &&\n                      !voiceInputActive &&\n                      pendingUserInputs.length === 0 &&\n                      !projectSelectionRequired &&\n                      activePendingProgress === null ? (\n                        <FinishSaveDraftButton\n                          shortcutLabel={shortcutLabelForCommand(keybindings, \"composer.saveDraft\", {\n                            context: { terminalFocus: false, terminalOpen, modelPickerOpen: false },\n                          })}\n                          onSaveDraft={saveDraft}\n                        />\n                      ) : null\n                    }\n                  >\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n"
         },
         {
           "before": "                          onStart={() => void speechInput.start()}\n                          onStop=",
@@ -3778,6 +3778,46 @@
         {
           "before": "  const speechInput = useEnvironmentSpeechInput({",
           "after": "  const speechInput = useEnvironmentSpeechInput({\n    inlineDictation: true,"
+        },
+        {
+          "before": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";\n",
+          "after": "import { ComposerFooterPrimaryActions } from \"./ComposerFooterControls\";\nimport { ThreadVoiceButton, type ThreadVoiceTarget } from \"../../../../slub/ThreadVoiceButton\";\n"
+        },
+        {
+          "before": "  useEffectEvent,\n",
+          "after": "  useCallback,\n  useEffectEvent,\n"
+        },
+        {
+          "before": "export interface ChatComposerProps {",
+          "after": "export interface ChatComposerProps {\n  voiceCallTarget?: ThreadVoiceTarget | undefined;"
+        },
+        {
+          "before": "  const dictationDisabled =",
+          "after": "  const voiceCallTarget = props.voiceCallTarget;\n  const voiceCallKey = voiceCallTarget ? JSON.stringify([\n    voiceCallTarget.environmentId,\n    voiceCallTarget.threadId,\n    voiceCallTarget.runtimeMode,\n    voiceCallTarget.interactionMode,\n  ]) : null;\n  const voiceCallPanelRef = useRef<HTMLDivElement>(null);\n  const [openVoiceCallKey, setOpenVoiceCallKey] = useState<string | null>(null);\n  const [voiceCallTranscript, setVoiceCallTranscript] = useState<{ key: string; text: string } | null>(null);\n  const voiceCallOpen = voiceCallKey !== null && voiceCallKey === openVoiceCallKey;\n  const setVoiceCallOpen = useCallback((open: boolean) => {\n    setOpenVoiceCallKey((current) => open ? voiceCallKey : current === voiceCallKey ? null : current);\n  }, [voiceCallKey]);\n  const updateVoiceCallTranscript = useCallback((text: string) => {\n    setVoiceCallTranscript((current) => text && voiceCallKey\n      ? { key: voiceCallKey, text }\n      : current?.key === voiceCallKey ? null : current);\n  }, [voiceCallKey]);\n\n  const dictationDisabled ="
+        },
+        {
+          "before": "  // A compact footer gives the dictation capsule",
+          "after": "  const canShowVoiceCall = voiceCallTarget !== undefined && !hiddenThread &&\n    !dictationDisabled && !activePendingProgress && !isEditingQueuedMessage &&\n    (voiceCallOpen || speechInput.state.phase === \"idle\");\n  // A compact footer gives the dictation capsule"
+        },
+        {
+          "before": "    dictationFocus: isLiteralPendingAnswer ? undefined : () => inlineReactions.slice(-3).map((reaction) => reaction.paragraph),\n    disabled: dictationDisabled,",
+          "after": "    dictationFocus: isLiteralPendingAnswer ? undefined : () => inlineReactions.slice(-3).map((reaction) => reaction.paragraph),\n    disabled: dictationDisabled || voiceCallOpen,"
+        },
+        {
+          "before": "composerMenuOpen || activePendingProgress || isComposerApprovalState || speechInput.freezesEditor",
+          "after": "composerMenuOpen || activePendingProgress || isComposerApprovalState || speechInput.freezesEditor || voiceCallOpen"
+        },
+        {
+          "before": "    speech: speechInput,\n    disabled: dictationDisabled,",
+          "after": "    speech: speechInput,\n    disabled: dictationDisabled || voiceCallOpen,"
+        },
+        {
+          "before": "                  <ComposerPromptEditor\n",
+          "after": "                  <ComposerPromptEditor\n                    callTranscript={voiceCallOpen && voiceCallTranscript?.key === voiceCallKey\n                      ? voiceCallTranscript?.text : undefined}\n"
+        },
+        {
+          "before": "            {isComposerCollapsedMobile && speechInput.state.phase",
+          "after": "            {canShowVoiceCall ? <div ref={voiceCallPanelRef} /> : null}\n\n            {isComposerCollapsedMobile && speechInput.state.phase"
         }
       ]
     },
@@ -5801,7 +5841,7 @@
     {
       "upstream": "apps/web/src/components/chat/ComposerModelEffort.tsx",
       "blob": "2ce1fcce94a5503293d0366cae8e359b994295a7",
-      "reason": "thinking-effort: Auto-capable drivers use the dedicated thinking chip for their label and levels",
+      "reason": "thinking-effort: Auto-capable drivers use the dedicated thinking chip for their label and levels; reuse the reasoning glyphs in the docked level rows",
       "edits": [
         {
           "before": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";",
@@ -5830,6 +5870,22 @@
         {
           "before": "        {traits.descriptors.map((descriptor) => {",
           "after": "        {traits.descriptors.filter((descriptor) =>\n          !supportsAutoEffort(props.traits.provider) || !isReasoningControl(descriptor)\n        ).map((descriptor) => {"
+        },
+        {
+          "before": "function ColumnRow(props: {\n  label: string;",
+          "after": "function ColumnRow(props: {\n  label: string;\n  glyph?: ReturnType<typeof resolveEffortGlyph>;"
+        },
+        {
+          "before": "    className: COLUMN_ROW,\n    onClick: props.onPick,",
+          "after": "    className: cn(COLUMN_ROW, props.selected && \"bg-foreground/[0.06] font-medium\"),\n    onClick: props.onPick,"
+        },
+        {
+          "before": "      <span className=\"min-w-0 flex-1 truncate\">{props.label}</span>",
+          "after": "      {props.glyph ? (\n        <span className=\"flex w-7 shrink-0 items-center text-muted-foreground\">\n          {props.glyph.special ? null : (\n            <EffortGlyph count={props.glyph.count} filled={props.glyph.filled} size=\"xs\" />\n          )}\n        </span>\n      ) : null}\n      <span className=\"min-w-0 flex-1 truncate\">{props.label}</span>"
+        },
+        {
+          "before": "          label={option.label}\n          selected={option.id === value}",
+          "after": "          label={option.label}\n          glyph={isReasoningControl(descriptor) ? resolveEffortGlyph(control.descriptor, option.id) : null}\n          selected={option.id === value}"
         }
       ]
     },
@@ -6016,14 +6072,6 @@
           "after": "  useChatShortcuts({\n    stopRunId: canInterruptRunningThread ? interruptibleRunId : null,"
         },
         {
-          "before": "import { ChatHeader } from \"./chat/ChatHeader\";",
-          "after": "import { ChatHeader } from \"./chat/ChatHeader\";\nimport { ThreadVoiceButton } from \"../../../slub/ThreadVoiceButton\";"
-        },
-        {
-          "before": "            <ChatHeader\n              activeThreadEnvironmentId={activeThread.environmentId}",
-          "after": "            {isElectron && !backgroundThread && !rightPanelMaximized && serverThread && canOperateThread ? (\n              <ThreadVoiceButton key={routeThreadKey} environmentId={serverThread.environmentId} threadId={serverThread.id} title={serverThread.title} runtimeMode={serverThread.runtimeMode} interactionMode={serverThread.interactionMode} />\n            ) : null}\n            <ChatHeader\n              activeThreadEnvironmentId={activeThread.environmentId}"
-        },
-        {
           "before": "            data-chat-header",
           "after": "            id=\"chat-header\"\n            role=\"group\"\n            aria-label=\"Chat header\"\n            data-chat-header"
         },
@@ -6092,8 +6140,8 @@
           "after": "    if (!canInterruptRunningThread || interruptibleRunId === null || isConfirmDialogActive()) return;\n    const confirmed = await requestConfirmDialog(gt(\"Stop the agent?\\n\\nResuming may use more of your quota or cost extra. For example, the agent may need to read the same files again.\"), { variant: \"destructive\" });\n    if (\n      !confirmed ||\n      currentRouteThreadKeyRef.current !== routeThreadKey ||\n      readInterruptibleRunId() !== interruptibleRunId ||\n      !readEnvironmentScope(activeThread.environmentId, AuthOrchestrationOperateScope)\n    ) return;\n\n    onConfirmed?.();\n    const result = await interruptThreadTurn({\n      environmentId,\n      input: { threadId: activeThread.id, runId: interruptibleRunId },\n    });"
         },
         {
-          "before": "import { ThreadVoiceButton } from \"../../../slub/ThreadVoiceButton\";\n",
-          "after": "import { ThreadVoiceButton } from \"../../../slub/ThreadVoiceButton\";\nimport { typingHoldBannerItems, useTypingHold } from \"../../../slub/TypingHoldBanner\";\n"
+          "before": "import { ChatHeader } from \"./chat/ChatHeader\";",
+          "after": "import { ChatHeader } from \"./chat/ChatHeader\";\nimport { typingHoldBannerItems, useTypingHold } from \"../../../slub/TypingHoldBanner\";"
         },
         {
           "before": "  const composerSendHeld = useComposerSendHeld(composerDraftTargetKey);\n",
@@ -6158,6 +6206,10 @@
         {
           "before": "import { useAtomValue } from \"@effect/atom-react\";",
           "after": "import { useAtomValue } from \"@effect/atom-react\";\nimport { useThreadDraftSync } from \"../../../slub/useThreadDraftSync\";"
+        },
+        {
+          "before": "                                isHootieConversation={isHootieConversation}",
+          "after": "                                isHootieConversation={isHootieConversation}\n                                voiceCallTarget={isElectron && !backgroundThread && !rightPanelMaximized && serverThread && canOperateThread ? {\n                                  environmentId: serverThread.environmentId,\n                                  threadId: serverThread.id,\n                                  title: serverThread.title,\n                                  runtimeMode: serverThread.runtimeMode,\n                                  interactionMode: serverThread.interactionMode,\n                                } : undefined}"
         }
       ]
     },
@@ -6261,6 +6313,26 @@
         {
           "before": "        handleEditorChange(updated, transaction);\n        if (",
           "after": "        if (readCallbacks().onManualEdit && !literalText && (readCallbacks().textMode ?? \"prose\") === \"prose\") checkFiller(updated, transaction);\n        handleEditorChange(updated, transaction);\n        if ("
+        },
+        {
+          "before": "import { SharedTooltipTrigger } from \"./ui/shared-tooltip\";",
+          "after": "import { SharedTooltipTrigger } from \"./ui/shared-tooltip\";\nimport { callTranscriptExtension, callTranscriptKey } from \"../../../slub/CallTranscript\";"
+        },
+        {
+          "before": "export interface ComposerPromptEditorProps {",
+          "after": "export interface ComposerPromptEditorProps {\n  callTranscript?: string | undefined;"
+        },
+        {
+          "before": "      extensions: [...(richText",
+          "after": "      extensions: [callTranscriptExtension, ...(richText"
+        },
+        {
+          "before": "  const resumeEditingFocusRef = useRef(false);",
+          "after": "  useLayoutEffect(() => {\n    if (!editor || editor.isDestroyed) return;\n    const text = props.callTranscript ?? \"\";\n    if (callTranscriptKey.getState(editor.state) !== text)\n      editor.view.dispatch(editor.state.tr.setMeta(callTranscriptKey, text));\n  }, [editor, props.callTranscript]);\n\n  const resumeEditingFocusRef = useRef(false);"
+        },
+        {
+          "before": "{isEmpty && contextRecords.size === 0 && placeholder ?",
+          "after": "{isEmpty && !props.callTranscript && contextRecords.size === 0 && placeholder ?"
         }
       ]
     },
@@ -6496,7 +6568,7 @@
         },
         {
           "before": "@source \"../../slub/InlineCode.tsx\";\n",
-          "after": "@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/MicrophonePicker.tsx\";\n@source \"../../slub/MicrophoneCheckPill.tsx\";\n"
+          "after": "@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/MicrophonePicker.tsx\";\n@source \"../../slub/MicrophoneCheckPill.tsx\";\n@source \"../../slub/ThreadVoiceButton.tsx\";\n@source \"../../slub/CallTranscript.ts\";\n"
         }
       ]
     },
@@ -7096,11 +7168,11 @@
     {
       "upstream": "apps/web/src/components/chat/ModelListRow.tsx",
       "blob": "9102a9ee0c8bfcc34fd2b8af271b5a5da282d423",
-      "reason": "model-default: a Default tag on the model new threads start with and a Set default button on the other rows",
+      "reason": "model-default: a Default tag on the model new threads start with and a Set default button on the other rows; restore Slub model family artwork in all picker lists and display account labels beside it",
       "edits": [
         {
           "before": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";\n",
-          "after": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";\nimport { SlubDefaultModelControls } from \"../../../../slub/DefaultModel.tsx\";\n"
+          "after": "import { SharedTooltipTrigger } from \"../ui/shared-tooltip\";\nimport { SlubDefaultModelControls } from \"../../../../slub/DefaultModel.tsx\";\nimport { modelFamilyIcon } from \"../../../../slub/ModelIcons.tsx\";\n"
         },
         {
           "before": "  onToggleFavorite: (instanceId: ProviderInstanceId, slug: string) => void;\n}) {",
@@ -7109,6 +7181,41 @@
         {
           "before": "      <div className=\"flex shrink-0 items-center gap-1.5\">\n",
           "after": "      <div className=\"flex shrink-0 items-center gap-1.5\">\n        {props.onSetDefault ? (\n          <SlubDefaultModelControls\n            isDefault={props.isDefault === true}\n            disabled={Boolean(props.disabledReason) || props.unavailable === true}\n            onSetDefault={() => props.onSetDefault?.(props.instanceId, props.slug)}\n          />\n        ) : null}\n"
+        },
+        {
+          "before": "  const row = (\n",
+          "after": "  const FamilyIcon = modelFamilyIcon(props.driverKind, props);\n\n  const row = (\n"
+        },
+        {
+          "before": "      selectedFill={false}\n",
+          "after": ""
+        },
+        {
+          "before": "      {/* One row shape in every tab: the logo names the provider, so Favorites needs no second line. */}\n      <ProviderInstanceIcon\n        driverKind={props.driverKind}\n        displayName={props.providerDisplayName}\n        accentColor={props.providerAccentColor}\n        acpRegistryAgentId={props.acpRegistryAgentId}\n        acpRegistryIconUrl={props.acpRegistryIconUrl}\n        showBadge={props.showInstanceBadge}\n        className=\"size-4\"\n        iconClassName=\"size-4\"\n        indicatorBackground=\"var(--popover)\"\n        badgeClassName=\"right-[-0.125rem] bottom-[-0.125rem] h-3 min-w-3 px-0.5 text-5xs\"\n      />",
+          "after": "      {FamilyIcon ? (\n        <FamilyIcon className=\"size-4 shrink-0\" />\n      ) : (\n        <ProviderInstanceIcon\n          driverKind={props.driverKind}\n          displayName={props.providerDisplayName}\n          accentColor={props.providerAccentColor}\n          acpRegistryAgentId={props.acpRegistryAgentId}\n          acpRegistryIconUrl={props.acpRegistryIconUrl}\n          showBadge={props.showInstanceBadge}\n          className=\"size-4\"\n          iconClassName=\"size-4\"\n          indicatorBackground=\"var(--popover)\"\n          badgeClassName=\"right-[-0.125rem] bottom-[-0.125rem] h-3 min-w-3 px-0.5 text-5xs\"\n        />\n      )}"
+        },
+        {
+          "before": "          className=\"min-w-0 truncate text-sm font-normal leading-snug\"",
+          "after": "          className={cn(\"min-w-0 truncate text-sm leading-snug\", props.isSelected && \"font-medium\")}"
+        },
+        {
+          "before": "        {props.subProvider ? (",
+          "after": "        {FamilyIcon && props.showInstanceBadge ? (\n          <span\n            aria-hidden=\"true\"\n            className=\"min-w-0 shrink truncate text-xs text-muted-foreground\"\n            title={props.providerDisplayName}\n          >\n            {props.providerDisplayName}\n          </span>\n        ) : null}\n        {props.subProvider ? ("
+        }
+      ]
+    },
+    {
+      "upstream": "apps/mobile/src/features/threads/ThreadSettingsRows.shared.tsx",
+      "blob": "6d46c230e6761cb6bd9e011b4600453b0d4edb8d",
+      "reason": "Use the same Slub model family drawings in native model picker rows",
+      "edits": [
+        {
+          "before": "import type { ModelOption } from \"../../lib/modelOptions\";\n",
+          "after": "import type { ModelOption } from \"../../lib/modelOptions\";\nimport { ModelFamilyIcon } from \"../../slub/ModelFamilyIcon\";\n"
+        },
+        {
+          "before": "        {props.leadingSelection}\n        <View className=\"min-w-0 flex-1\">\n          <View className=\"flex-row items-center gap-2\">",
+          "after": "        {props.leadingSelection}\n        <ModelFamilyIcon\n          driverKind={props.option.providerDriver}\n          slug={props.option.selection.model}\n          name={props.option.label}\n        />\n        <View className=\"min-w-0 flex-1\">\n          <View className=\"flex-row items-center gap-2\">"
         }
       ]
     },

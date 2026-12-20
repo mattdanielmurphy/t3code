@@ -76,6 +76,7 @@
         "SettleWithNoteButton.tsx",
         "ComposerFinishPill.tsx",
         "ComposerAttachmentRail.tsx",
+        "CallTranscript.ts",
         "ModelReveal.tsx",
         "ModelChip.tsx",
         "DefaultModel.tsx",

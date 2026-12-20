@@ -243,16 +243,22 @@
     {
       "id": "thread-voice",
       "name": "Hands-free calls in a Mac thread",
-      "summary": "Start a call on an existing thread with this Mac’s local speech model. Pauses or Your Turn queue a text turn without touching the draft. Speechify reads replies as they arrive. Speaking again interrupts playback. Closing the call leaves accepted work running.",
-      "area": "Desktop chat header and local speech",
+      "summary": "Start a voice call beside Dictate on a Mac. Live words appear at the composer caret. Pauses or Your Turn queue the spoken text and preserve the draft. Speechify reads replies as they arrive. Speaking again interrupts playback. Closing the call leaves accepted work running.",
+      "area": "Desktop composer and local speech",
       "files": [
+        "CallTranscript.ts",
         "ThreadVoiceButton.tsx",
         "threadVoice.ts",
         "threadVoiceAudio.ts",
         "threadVoiceReply.ts",
         "overrides/pcmWorklet.ts"
       ],
-      "upstream": ["apps/web/src/components/ChatView.tsx", "apps/web/src/speech/pcmWorklet.ts"],
+      "upstream": [
+        "apps/web/src/components/ChatView.tsx",
+        "apps/web/src/components/chat/ChatComposer.tsx",
+        "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
+        "apps/web/src/speech/pcmWorklet.ts"
+      ],
       "keywords": ["live voice", "hands-free", "barge-in", "Your Turn"]
     },
     {
@@ -1618,12 +1624,20 @@
     {
       "id": "model-icon-reveal",
       "name": "Model icon slides open to its name",
-      "summary": "In the composer, the model icon and the thinking level sit in one neutral box (the same surface as the Settle pill, never the accent) with two hit areas: the icon part opens the model picker, the level part opens the thinking menu. The icon rests as just itself. On arriving at a thread (switching threads, clicking in from the sidebar), on the window regaining focus (Cmd-Tab back), on clicking into the text box and on the first key typed in it, the model's full name slides open between the icon and the level, holds about 1.6 s and slides back. Whichever of those fires first wins: the others stay quiet until focus leaves (window blur or another thread), so it never shows twice in a row. Hovering or keyboard-focusing either part of the box always reveals the name and holds it open while the pointer is there. The name keeps its natural width through one short symmetric ease (about 200 ms each way, no late crawl, no clipped descenders). Claude Sonnet, Opus, Fable and Haiku use Slub's quill, column, fox and frog icons; ChatGPT Sol, Terra and Luna use sun, earth and moon; every icon is one colour; every other model (Astra included, until its icon is designed) keeps its own icon. The resting icon sits right beside the level, and the box keeps its rounded corners while a menu is open. With reduced motion the name fades instead of sliding. Timings (slide out, slide back, curve, hold, fade, gap) are knobs in the copied hud-kit reveal component (apps/slub/hudkit/reveal, HUDReveal.KNOBS). Mobile is unchanged: its composer has no model chip.",
+      "summary": "In the composer, the model icon and the thinking level sit in one neutral box (the same surface as the Settle pill, never the accent) with two hit areas: the icon part opens the model picker, the level part opens the thinking menu. The icon rests as just itself. On arriving at a thread (switching threads, clicking in from the sidebar), on the window regaining focus (Cmd-Tab back), on clicking into the text box and on the first key typed in it, the model's full name slides open between the icon and the level, holds about 1.6 s and slides back. Whichever of those fires first wins: the others stay quiet until focus leaves (window blur or another thread), so it never shows twice in a row. Hovering or keyboard-focusing either part of the box always reveals the name and holds it open while the pointer is there. The name keeps its natural width through one short symmetric ease (about 200 ms each way, no late crawl, no clipped descenders). Slub's family drawings cover Claude Sonnet, Opus, Fable and Haiku, and ChatGPT Astra, Sol, Terra and Luna. The drawings also appear in model rows across desktop Favorites, provider tabs and search, and in the native mobile model picker. Desktop rows label duplicate accounts beside the drawing. The resting icon sits right beside the level, and the box keeps its rounded corners while a menu is open. With reduced motion the name fades instead of sliding. Timings (slide out, slide back, curve, hold, fade, gap) are knobs in the copied hud-kit reveal component (apps/slub/hudkit/reveal, HUDReveal.KNOBS).",
       "area": "Chat composer",
-      "files": ["ModelReveal.tsx", "ModelChip.tsx", "ModelIcons.tsx"],
+      "files": [
+        "ModelReveal.tsx",
+        "ModelChip.tsx",
+        "ModelIcons.tsx",
+        "modelIconArt.ts",
+        "mobile/ModelFamilyIcon.tsx"
+      ],
       "upstream": [
         "apps/web/src/components/chat/ProviderModelPicker.tsx",
-        "apps/web/src/components/chat/ComposerControlsBar.tsx"
+        "apps/web/src/components/chat/ComposerControlsBar.tsx",
+        "apps/web/src/components/chat/ModelListRow.tsx",
+        "apps/mobile/src/features/threads/ThreadSettingsRows.shared.tsx"
       ],
       "keywords": [
         "model",

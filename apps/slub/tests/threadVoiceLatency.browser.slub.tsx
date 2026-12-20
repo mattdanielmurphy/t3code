@@ -110,7 +110,8 @@ vi.mock("../../web/src/state/environments", () => ({
   usePrimaryEnvironmentId: () => "mac",
   useEnvironment: () => mock.environment,
 }));
-vi.mock("../../web/src/state/session", () => ({
+vi.mock("../../web/src/state/session", async (original) => ({
+  ...(await original<typeof import("../../web/src/state/session")>()),
   useEnvironmentScope: () => true,
   usePreparedConnection: () => Option.some(mock.connection),
 }));

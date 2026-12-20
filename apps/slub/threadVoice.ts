@@ -40,6 +40,7 @@ export interface VoiceHost {
   ): Promise<AsyncIterable<string>>;
   speak(pieces: AsyncIterable<string>, signal: AbortSignal, events: SpeechEvents): Promise<void>;
   update(state: VoiceState): void;
+  preview?(text: string): void;
   fail(message: string): void;
 }
 
@@ -52,7 +53,15 @@ const LEAD = 6;
 const EARLY = 8;
 const PAUSE = 25;
 const CHUNK = 30 * 20;
-type Early = { pcm: Uint8Array; result: Promise<string>; stop: AbortController };
+const PREVIEW_INTERVAL = 2 * 20;
+type Early = {
+  pcm: Uint8Array;
+  result: Promise<string>;
+  stop: AbortController;
+  atPause: boolean;
+  stale: boolean;
+  settled: boolean;
+};
 type Segment = { pcm: Uint8Array; last: boolean; early?: Early };
 
 class ReplyFailed extends Schema.TaggedError<ReplyFailed>()("ReplyFailed", {
@@ -96,6 +105,8 @@ export class VoiceCall {
   private echoTail = 0;
   private early: Early | null = null;
   private voicedSinceChunk = false;
+  private nextPreview = PREVIEW_INTERVAL;
+  private tentative = "";
 
   constructor(private readonly host: VoiceHost) {}
 
@@ -125,14 +136,33 @@ export class VoiceCall {
     this.early = null;
   }
 
-  // Only when nothing else is queued, so the early pass covers exactly the next segment.
-  private startEarly() {
-    if (this.early || this.processing || this.failed || this.queue.length) return;
+  private showPreview(text = [...this.parts, this.tentative].filter(Boolean).join(" ")) {
+    this.host.preview?.(text);
+  }
+
+  // Preview one segment at a time. A result can only finalize the segment if no
+  // further speech arrived. On a short pause it also saves the final recognition pass.
+  private startEarly(atPause: boolean) {
+    if (this.processing || this.failed || this.queue.length) return;
+    if (this.early && (!this.early.stale || (!atPause && !this.early.settled))) return;
+    this.dropEarly();
     const stop = new AbortController();
     const pcm = this.pcm(this.frames);
     const result = this.host.transcribe(pcm, AbortSignal.any([this.lifetime.signal, stop.signal]));
-    result.catch(() => undefined);
-    this.early = { pcm, result, stop };
+    const early: Early = { pcm, result, stop, atPause, stale: false, settled: false };
+    this.early = early;
+    this.nextPreview = this.frames.length + PREVIEW_INTERVAL;
+    void result.then(
+      (text) => {
+        early.settled = true;
+        if (this.early !== early || stop.signal.aborted || !this.host.allowed()) return;
+        this.tentative = text.trim();
+        this.showPreview();
+      },
+      () => {
+        early.settled = true;
+      },
+    );
   }
 
   private pcm(frames: Float32Array[]) {
@@ -152,12 +182,15 @@ export class VoiceCall {
     }
     this.queue.length = this.parts.length = 0;
     this.echo = this.heard = "";
+    this.tentative = "";
+    this.showPreview();
   }
 
   interrupt() {
     if (this.lifetime.signal.aborted || !this.pending) return;
     this.pending.abort();
     this.pending = null;
+    this.showPreview();
     this.publish("Listening");
   }
 
@@ -186,18 +219,23 @@ export class VoiceCall {
       this.pending?.abort();
       this.pending = null;
       this.speech = true;
+      this.voicedSinceChunk = true;
+      this.showPreview();
       this.publish("Listening");
       return;
     }
     this.quiet = above ? 0 : this.quiet + 1;
     if (above) {
       this.voicedSinceChunk = true;
-      this.dropEarly();
+      if (this.early?.atPause) this.dropEarly();
+      else if (this.early) this.early.stale = true;
     }
     if (this.quiet >= PAUSE) this.yourTurn();
     else if (this.frames.length >= CHUNK || (this.frames.length >= 20 * 20 && this.quiet === 5))
       this.enqueue(false);
-    else if (this.quiet === EARLY && this.voicedSinceChunk) this.startEarly();
+    else if (this.quiet === EARLY && this.voicedSinceChunk) this.startEarly(true);
+    else if (above && this.host.preview && this.frames.length >= this.nextPreview)
+      this.startEarly(false);
   }
 
   yourTurn() {
@@ -207,12 +245,13 @@ export class VoiceCall {
 
   private enqueue(last: boolean) {
     // Only trailing silence follows a surviving early pass, so its result stands for this segment.
-    const early = last ? this.early : null;
+    const early = this.early?.stale === false ? this.early : null;
     if (!early) this.dropEarly();
     this.early = null;
     const pcm = this.pcm(this.frames);
     this.frames = [];
     this.voicedSinceChunk = false;
+    this.nextPreview = PREVIEW_INTERVAL;
     this.queue.push({ pcm, last, ...(early ? { early } : {}) });
     if (last) {
       this.reset();
@@ -262,7 +301,11 @@ export class VoiceCall {
         segment.pcm.fill(0);
         this.queue.shift();
         if (text) this.parts.push(text);
-        if (!segment.last) continue;
+        this.tentative = "";
+        if (!segment.last) {
+          this.showPreview();
+          continue;
+        }
         const thought = this.parts.splice(0).join(" ");
         const spoken = words(thought);
         // Never discard a short interruption just because the agent also said it.
@@ -270,6 +313,7 @@ export class VoiceCall {
           (spoken.includes(" ") && spoken === this.echo) ||
           (spoken.split(" ").length >= 4 && (" " + this.echo + " ").includes(" " + spoken + " "));
         if (!spoken || echo) {
+          this.showPreview();
           if (!this.speech && !this.queue.length)
             this.publish("Listening", "No clear speech. Nothing sent.");
           continue;
@@ -282,6 +326,7 @@ export class VoiceCall {
           this.pending = turn;
           this.publish("Thinking");
         }
+        if (observe) this.showPreview(thought);
         void this.respond(thought, turn.signal);
         if (!observe) turn.abort();
       }
@@ -309,6 +354,7 @@ export class VoiceCall {
         if (!signal.aborted && !speaking && value !== this.phase) this.publish(value);
       });
       signal.throwIfAborted();
+      this.showPreview();
       await this.host.speak(replyPieces(pieces), observe, {
         started: (piece) => {
           if (signal.aborted || !this.host.allowed()) return;
@@ -327,6 +373,7 @@ export class VoiceCall {
       this.publish("Listening");
     } catch (error) {
       if (signal.aborted) return;
+      this.showPreview();
       if (isVoiceUnavailable(error)) {
         this.publish("Listening", error.message, true);
       } else {

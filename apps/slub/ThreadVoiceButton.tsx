@@ -1,4 +1,5 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import {
   AudioLinesIcon,
   EarIcon,
@@ -8,6 +9,7 @@ import {
   RotateCcwIcon,
   SendIcon,
   Volume2Icon,
+  XIcon,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import * as Option from "effect/Option";
@@ -26,8 +28,9 @@ import {
   voiceInputBlocksSubmission,
 } from "@t3tools/client-runtime/voice-input";
 import { Button } from "~/components/ui/button";
-import { Popover, PopoverPopup, PopoverTrigger } from "~/components/ui/popover";
+import { ComposerControl, ComposerControlIcon } from "~/components/chat/ComposerControl";
 import { Spinner } from "~/components/ui/spinner";
+import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { isLoopbackHostname } from "~/environments/primary/target";
 import { getClientSettings, useClientSettingsHydrated } from "~/hooks/useSettings";
 import { isMacPlatform, newMessageId } from "~/lib/utils";
@@ -54,8 +57,9 @@ import {
 import { openCallAudio } from "./threadVoiceAudio";
 import { VoiceReplyPieces } from "./threadVoiceReply";
 
-type Target = ScopedThreadRef &
+export type ThreadVoiceTarget = ScopedThreadRef &
   Pick<OrchestrationV2ThreadShell, "title" | "runtimeMode" | "interactionMode">;
+type Target = ThreadVoiceTarget;
 
 async function* followReply(
   target: Target,
@@ -100,44 +104,69 @@ async function* followReply(
   }
 }
 
-export function ThreadVoiceButton(props: Target) {
+export function ThreadVoiceButton(
+  props: Target & {
+    panelHost?: RefObject<HTMLDivElement | null>;
+    onOpenChange?: (open: boolean) => void;
+    onTranscript?: (text: string) => void;
+  },
+) {
   const [open, setOpen] = useState(false);
-  const hangUp = useCallback(() => setOpen(false), []);
-  if (!window.desktopBridge || !isMacPlatform(navigator.platform)) return null;
+  const id = useId();
+  const trigger = useRef<HTMLButtonElement>(null);
+  const { onOpenChange, onTranscript } = props;
+  useLayoutEffect(() => () => onOpenChange?.(false), [onOpenChange]);
+  const hangUp = useCallback(() => {
+    setOpen(false);
+    onOpenChange?.(false);
+    trigger.current?.focus();
+  }, [onOpenChange]);
+  if (!isMacPlatform(navigator.platform)) return null;
+  const panel = open ? (
+    <CallPanel id={id} target={props} hangUp={hangUp} onTranscript={onTranscript} />
+  ) : null;
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
+    <>
+      <SharedTooltipTrigger
+        label="Talk hands-free and hear replies"
         render={
-          <Button
-            size="icon-sm"
-            variant="ghost"
-            className="[-webkit-app-region:no-drag]"
+          <ComposerControl
+            ref={trigger}
+            className="border-primary/20 bg-primary/10 px-2 text-primary hover:bg-primary/20 hover:text-primary aria-expanded:bg-primary/20"
             aria-label="Voice call in this thread"
-            title="Voice call in this thread"
+            aria-expanded={open}
+            aria-controls={open ? id : undefined}
+            onClick={() => {
+              if (open) hangUp();
+              else {
+                setOpen(true);
+                onOpenChange?.(true);
+              }
+            }}
           />
         }
       >
-        <PhoneIcon />
-      </PopoverTrigger>
-      <PopoverPopup align="start" width="md">
-        {open && (
-          <CallPanel
-            key={JSON.stringify([
-              props.environmentId,
-              props.threadId,
-              props.runtimeMode,
-              props.interactionMode,
-            ])}
-            target={props}
-            hangUp={hangUp}
-          />
-        )}
-      </PopoverPopup>
-    </Popover>
+        <ComposerControlIcon icon={PhoneIcon} className="text-current" />
+        <span data-composer-control-label className="@max-[380px]/composer-surface:sr-only">
+          Voice call
+        </span>
+      </SharedTooltipTrigger>
+      {props.panelHost?.current ? createPortal(panel, props.panelHost.current) : panel}
+    </>
   );
 }
 
-function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
+function CallPanel({
+  id,
+  target,
+  hangUp,
+  onTranscript,
+}: {
+  id: string;
+  target: Target;
+  hangUp: () => void;
+  onTranscript?: ((text: string) => void) | undefined;
+}) {
   // Watch dictation for revocation and microphone contention only. Start call is
   // a separate, one-call opt-in to this Mac, regardless of where dictation goes.
   const destination = useVoiceTranscriptionDestination();
@@ -244,6 +273,7 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
       allowed,
       fail,
       update: setStatus,
+      ...(onTranscript ? { preview: onTranscript } : {}),
       transcribe: async (pcm, transcriptionSignal) => {
         const settings = getClientSettings();
         const result = await runEnvironmentSpeech(
@@ -349,12 +379,19 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
   const interrupt = state && state.phase !== "Listening" && state.phase !== "Transcribing";
   return (
     <div
+      id={id}
       ref={surface}
       tabIndex={-1}
       role="group"
       aria-label="Thread voice call"
-      className="flex flex-col gap-3 text-sm outline-none"
+      className="mx-3 mb-2 flex max-h-44 flex-col gap-2 overflow-y-auto rounded-lg border border-border/60 bg-muted/30 px-3 py-2 text-sm outline-none sm:mx-4"
       onKeyDown={(event) => {
+        if (event.key === "Escape" && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          event.stopPropagation();
+          hangUp();
+          return;
+        }
         if (state?.hasSpeech && isYourTurnKey(event.nativeEvent, event.currentTarget)) {
           event.preventDefault();
           event.stopPropagation();
@@ -362,7 +399,14 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
         }
       }}
     >
-      <div className="max-h-16 overflow-y-auto font-medium wrap-anywhere">{target.title}</div>
+      {!status ? (
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 overflow-hidden font-medium wrap-anywhere">{target.title}</div>
+          <Button variant="ghost" size="icon-xs" aria-label="Close voice call" onClick={hangUp}>
+            <XIcon />
+          </Button>
+        </div>
+      ) : null}
       {checking ? (
         <p>Checking voice settings…</p>
       ) : !grantId ? (
@@ -396,9 +440,8 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
         </>
       ) : !status ? (
         <p>
-          Starting a call turns on your microphone. Microphone audio stays on this Mac. Pauses send
-          text to this thread. Speechify voices replies using their text. Close this panel to hang
-          up. Dictation stays unchanged.
+          Talk naturally and pause when you’re ready to send. Speechify reads the replies aloud.
+          Audio stays on this Mac.
         </p>
       ) : null}
       {ready && error && <p role="alert">{error}</p>}
@@ -418,7 +461,7 @@ function CallPanel({ target, hangUp }: { target: Target; hangUp: () => void }) {
           {state?.phase ?? "Starting"}
         </div>
       )}
-      {state?.heard && (
+      {!onTranscript && state?.heard && (
         <div className="flex gap-2 text-muted-foreground">
           <EarIcon size={16} className="shrink-0" />
           <span className="max-h-20 overflow-y-auto wrap-anywhere">
