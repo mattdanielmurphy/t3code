@@ -169,11 +169,15 @@ describe("ExpandedImageDialog", () => {
 
     const pan = async (delta: { x: number; y: number }) => {
       const { scrollLeft, scrollTop } = viewport;
+      // Native wheel scrolling can span several frames. Finish each gesture
+      // before taking the starting coordinates for the next axis.
+      const settled = new Promise<void>((resolve) =>
+        viewport.addEventListener("scrollend", () => resolve(), { once: true }),
+      );
       await userEvent.wheel(viewportLocator, { delta });
-      await vi.waitFor(() => {
-        expect(Math.sign(viewport.scrollLeft - scrollLeft)).toBe(Math.sign(delta.x));
-        expect(Math.sign(viewport.scrollTop - scrollTop)).toBe(Math.sign(delta.y));
-      });
+      await settled;
+      expect(Math.sign(viewport.scrollLeft - scrollLeft)).toBe(Math.sign(delta.x));
+      expect(Math.sign(viewport.scrollTop - scrollTop)).toBe(Math.sign(delta.y));
     };
     await pan({ x: 60, y: 0 });
     await pan({ x: 0, y: 60 });

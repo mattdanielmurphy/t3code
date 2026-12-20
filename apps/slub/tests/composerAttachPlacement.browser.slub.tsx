@@ -44,7 +44,7 @@ it.each([
   { width: 640, projectless: false },
   { width: 1280, projectless: true },
 ])(
-  "the paperclip aligns above Save as draft at $width px (projectless: $projectless)",
+  "the footer leaves the full writing width at $width px (projectless: $projectless)",
   async ({ width, projectless }) => {
     const thread = threadWithHistory(`attach-placement-${width}-${projectless}`, 1);
     const scratchProject = ProjectId.make("scratch");
@@ -86,20 +86,19 @@ it.each([
       const editorEl = editor.element();
       const attachEl = attach.element();
       const sendEl = editorEl.closest("form")!.querySelector('button[type="submit"]')!;
-      const saveSlot = sendEl.closest('[data-slub-finish-pill="true"]')!.lastElementChild!;
+      const body = editorEl.closest("[data-chat-composer-body]")!;
+      const footer = attachEl.closest("[data-chat-composer-footer]")!;
       const a = attachEl.getBoundingClientRect();
-      const s = sendEl.getBoundingClientRect();
       const e = editorEl.getBoundingClientRect();
-      const v = (save.query() ?? saveSlot).getBoundingClientRect();
-      const describe = JSON.stringify({ a, s, e, v });
       const textEnd = e.right - parseFloat(getComputedStyle(editorEl).paddingRight);
-      const bodyStyle = getComputedStyle(editorEl.closest("[data-chat-composer-body]")!);
+      const bodyStyle = getComputedStyle(body);
       expect(bodyStyle.paddingTop).toBe(bodyStyle.paddingLeft);
-      expect(a.bottom).toBeLessThanOrEqual(s.top);
-      expect(Math.abs(a.left + a.width / 2 - (v.left + v.width / 2)), describe).toBeLessThanOrEqual(
-        1,
+      expect(footer.contains(sendEl)).toBe(true);
+      expect(a.top).toBeGreaterThanOrEqual(
+        e.bottom - parseFloat(getComputedStyle(editorEl).paddingBottom),
       );
-      expect(Math.abs(textEnd - s.left), describe).toBeLessThanOrEqual(1);
+      const bodyEnd = body.getBoundingClientRect().right - parseFloat(bodyStyle.paddingRight);
+      expect(Math.abs(textEnd - bodyEnd)).toBeLessThanOrEqual(2);
       expect(
         editorEl.compareDocumentPosition(attachEl) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
@@ -117,9 +116,11 @@ it.each([
     await expect.element(wording).toBeVisible();
     const w = wording.element().getBoundingClientRect();
     const a = attach.element().getBoundingClientRect();
-    expect(w.right).toBeLessThanOrEqual(a.left);
+    expect(w.left).toBeGreaterThanOrEqual(a.right);
     expect(w.top).toBeCloseTo(a.top, 0);
-    expect(w.left).toBeGreaterThanOrEqual(editor.element().getBoundingClientRect().right);
+    expect(
+      attach.element().closest("[data-chat-composer-footer]")!.contains(wording.element()),
+    ).toBe(true);
     expect(wording.element().textContent).toBe("");
     expect(editor.element().closest("form")!.getBoundingClientRect().height).toBe(initialHeight);
     await userEvent.keyboard("hello{Shift>}{Enter}{/Shift}second line");
@@ -146,11 +147,8 @@ it("focuses the prompt from empty space near the editor and in the footer", asyn
   const input = editor.element() as HTMLElement;
   const surface = input.closest<HTMLElement>("[data-chat-composer-main-surface]")!;
   const bounds = surface.getBoundingClientRect();
-  const button = page
-    .getByRole("button", { name: "Attach files" })
-    .element()
-    .getBoundingClientRect();
-  const position = { x: 5, y: button.top + button.height / 2 - bounds.top };
+  const line = input.getBoundingClientRect();
+  const position = { x: 5, y: line.top + line.height / 2 - bounds.top };
   input.blur();
   await userEvent.click(surface, { position });
   expect(input).toHaveFocus();
