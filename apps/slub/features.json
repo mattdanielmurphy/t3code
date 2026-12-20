@@ -284,7 +284,7 @@
     {
       "id": "local-self-update",
       "name": "Automatic local branch updates",
-      "summary": "An opt-in launch agent (a branch change or every five minutes) builds each new commit on the local slub branch in a dedicated detached worktree once the branch has been still for a minute, replacing a stale or older package. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer. The existing sidebar update pill shows progress and errors and installs the prebuilt package (or queues the install while building), confirming only when threads are running. When nothing is running, a one-tap Restart now offer appears on returning to the window or starting a thread. Failed updates open a dialog from the sidebar or slubcode://update-failure, with a bounded log excerpt, copy and dismiss actions, and a remembered fix thread in the owner checkout. Update and rebuild logs retain their recent tail once they cross 4 MiB.",
+      "summary": "An opt-in launch agent (a branch change or every five minutes) builds each new commit on the local slub branch in a dedicated detached worktree once the branch has been still for a minute, replacing a stale or older package. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer. The existing sidebar update pill shows progress and errors and installs the prebuilt package (or queues the install while building), always waiting for active threads to finish. A persistent notice separates reloadable interface changes from app restarts and shows how long the package has been ready. When nothing is running, returning to the window can offer a restart. Starting a thread asks whether to restart or start anyway before opening the draft. Failed updates open a dialog from the sidebar or slubcode://update-failure, with a bounded log excerpt, copy and dismiss actions, and a remembered fix thread in the owner checkout. Update and rebuild logs retain their recent tail once they cross 4 MiB.",
       "area": "Local macOS build and install workflow",
       "files": [
         "scripts/self-update.sh",
@@ -294,12 +294,15 @@
         "selfUpdateServer.ts",
         "newThreadSignal.ts",
         "useSelfUpdate.ts",
-        "SelfUpdateFailureDialog.tsx"
+        "UpdateNotice.tsx",
+        "SelfUpdateFailureDialog.tsx",
+        "SelfUpdateNewThreadDialog.tsx"
       ],
       "upstream": [
         "apps/desktop/src/updates/DesktopUpdates.ts",
         "apps/desktop/src/window/DesktopApplicationMenu.ts",
         "apps/web/src/components/sidebar/SidebarUpdatePill.tsx",
+        "apps/web/src/components/sidebar/SidebarChrome.tsx",
         "apps/web/src/components/sidebar/UpdateEverythingDialog.tsx",
         "apps/web/src/hooks/useHandleNewThread.ts",
         "packages/contracts/src/ipc.ts",
@@ -329,6 +332,8 @@
         "RecentVoiceRecordings.tsx",
         "useVoiceRecordingRecovery.ts",
         "voiceRecordingCopy.ts",
+        "archiveVoiceRecording.ts",
+        "streamVoiceArchive.ts",
         "dictationFormatContract.ts",
         "microphoneCheck.ts",
         "MicrophonePicker.tsx",

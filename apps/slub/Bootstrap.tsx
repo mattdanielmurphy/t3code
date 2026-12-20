@@ -11,6 +11,7 @@ import { useWebUpdate } from "./useWebUpdate";
 import { useVoiceRecordingRecovery } from "./useVoiceRecordingRecovery";
 import { TaskDraftSync } from "./TaskDraftSync";
 import { SelfUpdateFailureDialog } from "./SelfUpdateFailureDialog";
+import { SelfUpdateNewThreadDialog } from "./SelfUpdateNewThreadDialog";
 import { ExtensionSidebarBridge } from "./ExtensionSidebar";
 
 try {
@@ -24,13 +25,14 @@ export function SlubBootstrap() {
   useSessionRestore();
   useFirstRunDictation();
   useWebUpdate();
-  useSelfUpdatePoll();
+  const newThreadDecision = useSelfUpdatePoll();
   useVoiceRecordingRecovery();
   return (
     <>
       <ConversationHelpHost />
       <TaskDraftSync />
       <SelfUpdateFailureDialog />
+      <SelfUpdateNewThreadDialog decide={newThreadDecision} />
       <ThreadSummaryHost />
       <SlubAutoLink />
       <ExtensionSidebarBridge />

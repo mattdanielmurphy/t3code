@@ -304,17 +304,18 @@ Closing the main window or pressing ⌘Q leaves Slub Code serving the iPhone and
 
 ## Automatic local branch updates
 
-An opt-in launch agent (a branch change or every five minutes) builds each new commit on the local slub branch in a dedicated detached worktree once the branch has been still for a minute, replacing a stale or older package. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer. The existing sidebar update pill shows progress and errors and installs the prebuilt package (or queues the install while building), confirming only when threads are running. When nothing is running, a one-tap Restart now offer appears on returning to the window or starting a thread. Failed updates open a dialog from the sidebar or slubcode://update-failure, with a bounded log excerpt, copy and dismiss actions, and a remembered fix thread in the owner checkout. Update and rebuild logs retain their recent tail once they cross 4 MiB.
+An opt-in launch agent (a branch change or every five minutes) builds each new commit on the local slub branch in a dedicated detached worktree once the branch has been still for a minute, replacing a stale or older package. Compatible web changes ship without restarting; app packages wait for no active runs and an idle or background app, reopen without focus, and roll back if the new server does not answer. The existing sidebar update pill shows progress and errors and installs the prebuilt package (or queues the install while building), always waiting for active threads to finish. A persistent notice separates reloadable interface changes from app restarts and shows how long the package has been ready. When nothing is running, returning to the window can offer a restart. Starting a thread asks whether to restart or start anyway before opening the draft. Failed updates open a dialog from the sidebar or slubcode://update-failure, with a bounded log excerpt, copy and dismiss actions, and a remembered fix thread in the owner checkout. Update and rebuild logs retain their recent tail once they cross 4 MiB.
 
 - **ID:** `local-self-update`
 - **Overlaps upstream:** Local macOS build and install workflow
-- **Slub files:** `scripts/self-update.sh`, `scripts/bound-log.sh`, `scripts/switch-over.sh`, `selfUpdateContract.ts`, `selfUpdateServer.ts`, `newThreadSignal.ts`, `useSelfUpdate.ts`, `SelfUpdateFailureDialog.tsx`
+- **Slub files:** `scripts/self-update.sh`, `scripts/bound-log.sh`, `scripts/switch-over.sh`, `selfUpdateContract.ts`, `selfUpdateServer.ts`, `newThreadSignal.ts`, `useSelfUpdate.ts`, `UpdateNotice.tsx`, `SelfUpdateFailureDialog.tsx`, `SelfUpdateNewThreadDialog.tsx`
 - **Upstream overrides:**
   - `apps/desktop/src/updates/DesktopUpdates.ts`: 3 exact edits. Route explicit owner Mac checks to the existing local updater when the package has no feed.
   - `apps/desktop/src/window/DesktopApplicationMenu.ts`: 12 exact edits. Install the newest prebuilt local Slub update (building it first if needed) from the macOS app menu. Add the Dot shortcut to the View menu. Open the alpha window from the app menu; keep the Mac host in the menu bar.
   - `apps/web/src/components/sidebar/SidebarUpdatePill.tsx`: 20 exact edits. Slub source updater status takes priority in the existing sidebar update control.
+  - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 8 exact edits. Keep the sidebar header clear for ChatGPT Voice..
   - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`: 3 exact edits. Share the running-thread count with the Slub restart offer and update pill..
-  - `apps/web/src/hooks/useHandleNewThread.ts`: 2 exact edits. Every way to start a thread passes through this handler; Slub offers a ready update from it..
+  - `apps/web/src/hooks/useHandleNewThread.ts`: 3 exact edits. Ask about a ready local update before opening a new thread draft..
   - `packages/contracts/src/ipc.ts`: 4 exact edits. Carry the owner Slub updater capability and the read-only check result over the native bridge.
   - `packages/contracts/src/rpc.ts`: 33 exact edits. Slub's two settings-defaults methods: read the live defaults, and promote one (owner only); Slub's Asana link method.
   - `packages/contracts/src/clientRpcPermissions.ts`: 9 exact edits. Slub's settings-defaults methods are guarded like other settings methods.
@@ -324,6 +325,8 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
   - `apps/desktop/src/app/DesktopClerk.ts`: 9 exact edits. slubcode:// links behave like t3code:// links; slubcode://alpha opens the alpha window.
 - **Upstream code it imports:**
   - `apps/web/src/components/sidebar/UpdateEverythingDialog.tsx`
+  - `apps/web/src/components/ui/alert-dialog.tsx`: `AlertDialog`, `AlertDialogDescription`, `AlertDialogFooter`, `AlertDialogHeader`, `AlertDialogPopup`, `AlertDialogTitle`
+  - `apps/web/src/components/ui/alert.tsx`: `Alert`, `AlertDescription`, `AlertTitle`
   - `apps/web/src/components/ui/button.tsx`: `Button`
   - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogDescription`, `DialogFooter`, `DialogHeader`, `DialogPanel`, `DialogPopup`, `DialogTitle`
   - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
@@ -332,7 +335,6 @@ An opt-in launch agent (a branch change or every five minutes) builds each new c
   - `apps/web/src/hooks/useHandleNewThread.ts`: `createNewThreadHandler`
   - `apps/web/src/i18n/messages.ts`: `m`
   - `apps/web/src/lib/utils.ts`: `newProjectId`
-  - `apps/web/src/localApi.ts`: `ensureLocalApi`
   - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`, `subscribeAtomChanges`
   - `apps/web/src/state/entities.ts`: `readProjects`, `readThreadShell`, `waitForProject`
   - `apps/web/src/state/environments.ts`: `usePrimaryEnvironmentId`
@@ -350,7 +352,7 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
 
 - **ID:** `long-dictation`
 - **Overlaps upstream:** Web voice input (apps/web/src/speech) and its translations
-- **Slub files:** `overrides/browserPcmCapture.ts`, `overrides/browserVoiceInput.ts`, `overrides/pcmWorklet.ts`, `overrides/voiceInputSession.ts`, `overrides/segmentedTranscription.ts`, `microphoneWatchdog.ts`, `voiceRecordingStore.ts`, `recordingRecovery.ts`, `RecentVoiceRecordings.tsx`, `useVoiceRecordingRecovery.ts`, `voiceRecordingCopy.ts`, `dictationFormatContract.ts`, `microphoneCheck.ts`, `MicrophonePicker.tsx`, `MicrophoneCheckPill.tsx`
+- **Slub files:** `overrides/browserPcmCapture.ts`, `overrides/browserVoiceInput.ts`, `overrides/pcmWorklet.ts`, `overrides/voiceInputSession.ts`, `overrides/segmentedTranscription.ts`, `microphoneWatchdog.ts`, `voiceRecordingStore.ts`, `recordingRecovery.ts`, `RecentVoiceRecordings.tsx`, `useVoiceRecordingRecovery.ts`, `voiceRecordingCopy.ts`, `archiveVoiceRecording.ts`, `streamVoiceArchive.ts`, `dictationFormatContract.ts`, `microphoneCheck.ts`, `MicrophonePicker.tsx`, `MicrophoneCheckPill.tsx`
 - **Upstream overrides:**
   - `apps/web/src/speech/browserPcmCapture.ts`: replaced by `overrides/browserPcmCapture.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.
@@ -396,7 +398,7 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
   - `apps/web/src/speech/voiceConsent.ts`: `bindAudioGrant`, `readCleanupGrant`
   - `packages/client-runtime/src/connection/index.ts`: `PreparedConnection`
   - `packages/client-runtime/src/voice-input/index.ts`: `VoiceTranscriptionError`, `PreparedVoiceTranscription`, `VoiceRecorder`, `VoiceInputErrorCode`, `VoiceTranscriptionOptions`, `getCloudSpeechKeys`, `transcribeCloudPcm`, `getEnvironmentSpeechStatus`, `getEnvironmentSpeechStreamUrl`, `openSpeechStream`, `throwIfVoiceTranscriptionAborted`, `transcribeEnvironmentPcm`, `postProcessEnvironmentTranscript`, `VoiceInputController`, `voiceInputBlocksSubmission`, `VoiceDraftSnapshot`, `VoiceInputControllerDependencies`, `VoiceInputState`, `VoiceStreamingSession`
-  - `packages/contracts/src/index.ts`: `SpeechStreamText`, `SpeechTranscriptionOptions`, `EnvironmentSpeechStatus`, `CloudSpeechModelId`, `CloudSpeechProvider`, `ClientSettings`, `EnvironmentId`, `SpeechCustomWords`, `SpeechPostProcessingOptions`, `CLOUD_SPEECH_LABELS`, `DEFAULT_CLIENT_SETTINGS`, `EnvironmentInternalError`
+  - `packages/contracts/src/index.ts`: `SpeechStreamText`, `SpeechTranscriptionOptions`, `EnvironmentSpeechStatus`, `CloudSpeechModelId`, `CloudSpeechProvider`, `ClientSettings`, `EnvironmentId`, `SpeechCustomWords`, `SpeechPostProcessingOptions`, `CLOUD_SPEECH_LABELS`, `DEFAULT_CLIENT_SETTINGS`, `EnvironmentInternalError`, `DesktopBridge`
   - `packages/shared/src/speech.ts`: `cloudSpeechLanguages`, `effectiveSpeechLanguage`, `resolveSpeechVocabulary`
 - **Keywords the audit matches:** long dictation, long recording, transcription, five-minute, recording limit, voice input, dictation
 
@@ -539,7 +541,7 @@ Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (
 - **Upstream overrides:**
   - `apps/web/src/branding.ts`: 2 exact edits. Own app name (Slub Code), clearly not the official app.
   - `apps/web/src/components/T3Wordmark.tsx`: replaced by `overrides/T3Wordmark.tsx`. Replace the protected upstream wordmark.
-  - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 6 exact edits. Keep the sidebar header clear for ChatGPT Voice..
+  - `apps/web/src/components/sidebar/SidebarChrome.tsx`: 8 exact edits. Keep the sidebar header clear for ChatGPT Voice..
   - `apps/web/src/components/chat/TimelineToolActivityIcon.tsx`: 2 exact edits. Show the standard tool icon in built-in tool rows.
   - `apps/web/src/components/chat/V2LifecycleRow.tsx`: 2 exact edits. Use the same chat icon in both created-thread layouts.
   - `packages/shared/src/themePalettes.ts`: 2 exact edits. Neutral Slub theme for the shell and projectless conversations.

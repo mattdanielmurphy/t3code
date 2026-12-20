@@ -2,24 +2,31 @@ import { runAtomCommand, type AtomCommand } from "@t3tools/client-runtime/state/
 import type { EnvironmentId } from "@t3tools/contracts";
 import { Atom } from "effect/reactivity";
 import { msg } from "gt-react";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import * as UpdateEverythingDialog from "../web/src/components/sidebar/UpdateEverythingDialog";
 import { stackedThreadToast, toastManager } from "../web/src/components/ui/toast";
 import { isElectron } from "../web/src/env";
 import { m } from "../web/src/i18n/messages";
-import { ensureLocalApi } from "../web/src/localApi";
 import { appAtomRegistry, subscribeAtomChanges } from "../web/src/rpc/atomRegistry";
 import { usePrimaryEnvironmentId } from "../web/src/state/environments";
 import { serverEnvironment } from "../web/src/state/server";
 import { environmentShell } from "../web/src/state/shell";
-import { onNewThread } from "./newThreadSignal";
-import { selfUpdatePresentation, type SelfUpdateStatus } from "./selfUpdateContract.ts";
+import { onBeforeNewThread } from "./newThreadSignal";
+import {
+  selfUpdatePresentation,
+  type SelfUpdateStatus as InstalledStatus,
+} from "./selfUpdateContract.ts";
 
-type Input = { readonly environmentId: EnvironmentId; readonly input: Record<string, never> };
+// Older servers omit the optional ready time and wait reason.
+type SelfUpdateStatus = InstalledStatus & { readySince?: number; waitReason?: string };
+type Input<Payload = Record<string, never>> = {
+  readonly environmentId: EnvironmentId;
+  readonly input: Payload;
+};
 // Commands injected by the overlay are absent from the untransformed upstream types.
 const commands = serverEnvironment as unknown as {
   slubSelfUpdateStatus: AtomCommand<Input, SelfUpdateStatus | null, unknown>;
-  slubSelfUpdateInstall: AtomCommand<Input, boolean, unknown>;
+  slubSelfUpdateInstall: AtomCommand<Input<{ readonly idleOnly?: true }>, boolean, unknown>;
 };
 
 // Exported by the overlay (the same count the "update everything" dialog warns with).
@@ -29,13 +36,21 @@ const runningThreadCountAtom = (
   }
 ).runningThreadCountAtom;
 
-const restartIdleAtom = Atom.family((environmentId: EnvironmentId) =>
-  Atom.make(
-    (get) =>
-      get(environmentShell.statusAtom(environmentId)) === "live" &&
-      get(runningThreadCountAtom(environmentId)) === 0,
+const activeCountAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make((get) =>
+    get(environmentShell.statusAtom(environmentId)) === "live"
+      ? get(runningThreadCountAtom(environmentId))
+      : null,
   ),
 );
+const restartIdleAtom = Atom.family((environmentId: EnvironmentId) =>
+  Atom.make((get) => get(activeCountAtom(environmentId)) === 0),
+);
+const canOfferRestart = (status: SelfUpdateStatus | null) =>
+  status?.state === "waiting" &&
+  !status.installQueued &&
+  status.waitReason !== "unknown" &&
+  status.waitReason !== "quit";
 
 /** A window must have been away this long before coming back counts as "returning". */
 const AWAY_MS = 60_000;
@@ -47,14 +62,10 @@ export function selfUpdateTooltip(status: SelfUpdateStatus | null): string | nul
   switch (status?.state) {
     case "building":
       return status.installQueued
-        ? m(msg("Building a Slub Code update… It restarts as soon as it's ready."))
-        : m(msg("Building a Slub Code update… Click to restart as soon as it's ready."));
+        ? m(msg("Building an update. Slub Code will restart when all threads finish."))
+        : m(msg("Building an update. Click to restart once it’s ready and all threads finish."));
     case "waiting":
-      return m(
-        msg(
-          "Slub Code update ready. It installs by itself once no threads are running and Slub Code is in the background. Click to restart now to update Slub Code.",
-        ),
-      );
+      return m(msg("App update ready. Restart when all threads finish."));
     case "updating":
       return m(msg("Restarting Slub Code to update…"));
     case "failed":
@@ -66,10 +77,12 @@ export function selfUpdateTooltip(status: SelfUpdateStatus | null): string | nul
 
 // One poller (mounted in SlubBootstrap) feeds the sidebar pill and the restart offer.
 type Snapshot = { environmentId: EnvironmentId; status: SelfUpdateStatus | null } | null;
-let snapshot: Snapshot = null;
+let snapshot: (NonNullable<Snapshot> & { readyMinutes: number }) | null = null;
 const listeners = new Set<() => void>();
 const publish = (next: Snapshot) => {
-  snapshot = next;
+  const since = next?.status?.readySince;
+  const readyMinutes = since ? Math.max(0, Math.floor((Date.now() / 1000 - since) / 60)) : 0;
+  snapshot = next ? { ...next, readyMinutes } : null;
   for (const listener of listeners) listener();
 };
 const subscribe = (listener: () => void) => {
@@ -80,36 +93,17 @@ const readSnapshot = () => snapshot;
 
 /** Installs the ready update, or queues the install for when the build finishes. */
 let installing = false;
-async function install(environmentId: EnvironmentId) {
+async function install(environmentId: EnvironmentId, idleOnly = false) {
   const status = snapshot?.environmentId === environmentId ? snapshot.status : null;
   if (installing || (status?.state !== "waiting" && status?.state !== "building")) return;
-  if (status.installQueued) {
-    toastManager.add(
-      stackedThreadToast({
-        type: "info",
-        title: m(msg("Slub Code is already restarting to update")),
-        description: m(msg("It reopens by itself in a moment.")),
-      }),
-    );
-    return;
-  }
+  if (status.installQueued || (idleOnly && status.state !== "waiting")) return;
+  // Even after a visible offer, a new turn may start before the click.
+  if (status.state === "waiting" && !appAtomRegistry.get(restartIdleAtom(environmentId))) return;
   installing = true;
   try {
-    if (
-      !appAtomRegistry.get(restartIdleAtom(environmentId)) &&
-      !(await ensureLocalApi().dialogs.confirm(
-        m(
-          msg(
-            "Restart now to update Slub Code? Any running threads will be interrupted. Slub Code will close and reopen to install the update.",
-          ),
-        ),
-        { initialFocus: "cancel" },
-      ))
-    )
-      return;
     const result = await runAtomCommand(appAtomRegistry, commands.slubSelfUpdateInstall, {
       environmentId,
-      input: {},
+      input: status.state === "waiting" ? { idleOnly: true } : {},
     });
     if (result._tag !== "Success" || !result.value) throw new Error("Slub Code restart failed");
     publish({
@@ -134,10 +128,14 @@ async function install(environmentId: EnvironmentId) {
 
 /**
  * Polls the local updater and, when an update is ready and nothing is running, offers a
- * one-tap restart when the window returns after being away or a new thread is started.
+ * one-tap restart when the window returns after being away.
+ * Starting a thread asks before opening the draft.
  */
 export function useSelfUpdatePoll() {
   const environmentId = usePrimaryEnvironmentId();
+  const [newThreadDecision, setNewThreadDecision] = useState<
+    ((choice: "restart" | "start" | "cancel") => void) | null
+  >(null);
   useEffect(() => {
     if (!environmentId) return;
     let cancelled = false;
@@ -175,13 +173,13 @@ export function useSelfUpdatePoll() {
     const refreshOffer = () => {
       const status = readStatus();
       if (status?.state !== "waiting") lastOfferAt = -Infinity;
-      if (status?.state !== "waiting" || status.installQueued || !appAtomRegistry.get(idleAtom)) {
+      if (!canOfferRestart(status) || !appAtomRegistry.get(idleAtom)) {
         dismiss();
       }
     };
     const offerRestart = () => {
       const status = readStatus();
-      if (status?.state !== "waiting" || status.installQueued || !appAtomRegistry.get(idleAtom)) {
+      if (!canOfferRestart(status) || !appAtomRegistry.get(idleAtom)) {
         return;
       }
       const now = Date.now();
@@ -195,7 +193,7 @@ export function useSelfUpdatePoll() {
           timeout: OFFER_TOAST_MS,
           actionProps: {
             children: m(msg("Restart now")),
-            onClick: () => void install(environmentId),
+            onClick: () => void install(environmentId, true),
           },
         }),
       );
@@ -217,25 +215,57 @@ export function useSelfUpdatePoll() {
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("blur", away);
     window.addEventListener("focus", back);
-    const stopNewThread = onNewThread(offerRestart);
+    let decide: typeof newThreadDecision = null;
+    const stopNewThread = onBeforeNewThread(() => {
+      const status = readStatus();
+      if (decide) return Promise.resolve(false);
+      if (!canOfferRestart(status) || !appAtomRegistry.get(idleAtom)) {
+        return undefined;
+      }
+      dismiss();
+      return new Promise<boolean>((resolve) => {
+        decide = (choice) => {
+          if (!decide) return;
+          decide = null;
+          setNewThreadDecision(null);
+          resolve(choice === "start");
+          if (choice === "restart") void install(environmentId, true);
+        };
+        setNewThreadDecision(() => decide);
+      });
+    });
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("blur", away);
       window.removeEventListener("focus", back);
       stopNewThread();
+      decide?.("cancel");
       stopStatus();
       stopIdle();
       dismiss();
     };
   }, [environmentId]);
+  return newThreadDecision;
 }
 
 export function useSelfUpdate() {
   const environmentId = usePrimaryEnvironmentId();
   const current = useSyncExternalStore(subscribe, readSnapshot);
   const status = current?.environmentId === environmentId ? current.status : null;
+  const activeCount = useSyncExternalStore(
+    (notify) =>
+      environmentId ? subscribeAtomChanges(activeCountAtom(environmentId), notify) : () => {},
+    () => (environmentId ? appAtomRegistry.get(activeCountAtom(environmentId)) : null),
+  );
+  const ready = status?.state === "waiting";
+  const blocked = ready && (activeCount !== 0 || !canOfferRestart(status));
   return {
-    presentation: selfUpdatePresentation(status),
+    status,
+    activeCount,
+    readyMinutes: current?.readyMinutes ?? 0,
+    presentation: blocked
+      ? ({ icon: "downloaded", disabled: true } as const)
+      : selfUpdatePresentation(status),
     tooltip: selfUpdateTooltip(status),
     failed: status?.state === "failed",
     install: async () => {
@@ -243,7 +273,7 @@ export function useSelfUpdate() {
         requestSelfUpdateFailure();
         return;
       }
-      if (environmentId) await install(environmentId);
+      if (environmentId && !blocked) await install(environmentId);
     },
   };
 }
