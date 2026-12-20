@@ -197,7 +197,15 @@ describe("local self updater", () => {
     const f = fixture("different");
     f.tick();
     const next = commitFile(f, "next");
-    f.tick();
+    executable(
+      NodePath.join(f.bin, "sleep"),
+      'cp "$HOME/.local/state/selfupdate/slub-code.json" "$FIXTURE/settling.json"',
+    );
+    f.tick("--settle", "30");
+    // The previous package cannot be installed during the branch settling delay.
+    const settling = NodeFS.readFileSync(NodePath.join(f.dir, "settling.json"), "utf8");
+    expect(JSON.parse(settling).state).toBe("building");
+    expect(f.status().state).toBe("waiting");
     expect(
       NodeFS.readFileSync(NodePath.join(f.data, "self-update/pending-commit"), "utf8").trim(),
     ).toBe(next);

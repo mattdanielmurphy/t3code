@@ -329,6 +329,9 @@ for round in {1..3}; do
     PENDING=$(<"$WORK/pending-commit")
     if contains "$PENDING" "$INSTALLED_COMMIT" || [[ "$PENDING" != "$COMMIT" ]]; then
       # Already installed (never downgrade) or superseded by a newer slub commit.
+      # Withdraw the restart offer before discarding the package. The new
+      # branch tip may take a minute to settle before the build starts.
+      write_status building "Preparing the latest Slub Code update"
       discard pending-commit pending-package
     else
       finish_pending
