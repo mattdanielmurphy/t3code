@@ -5,6 +5,8 @@ import * as NodeFSP from "node:fs/promises";
 
 import { app as builtApp, repo, slub } from "./paths.ts";
 import { checkBuiltBranding } from "./branding.ts";
+import { buildWebClient } from "./webClient.ts";
+import { slubVersion } from "./releaseIdentity.ts";
 import { smokeEnvironment } from "./smokeEnvironment.ts";
 
 checkBuiltBranding(builtApp);
@@ -153,6 +155,8 @@ try {
   alpha.on("pageerror", (error) => console.error("Alpha renderer error:", error.message));
   await alpha.waitForLoadState("domcontentloaded");
   if (!alpha.url().startsWith("t3code://alpha/")) throw new Error(`Alpha URL: ${alpha.url()}`);
+  if (alpha.url().endsWith("#/welcome")) throw new Error("Alpha repeated first-run setup");
+  await alpha.getByRole("navigation", { name: "Tasks" }).waitFor({ timeout: 30_000 });
   const alphaTag = alpha.getByText(/^Alpha · /);
   await alphaTag.waitFor({ timeout: 60_000 });
   if ((await alphaTag.innerText()) !== "Alpha · same as stable")
@@ -186,11 +190,12 @@ try {
   const bundled = NodePath.resolve(builtApp, "apps/server/dist/client");
   const stamp = JSON.parse(await NodeFSP.readFile(NodePath.join(bundled, "slub-web.json"), "utf8"));
   const shipped = NodePath.join(t3Home, "web", "1");
-  await NodeFSP.cp(bundled, shipped, { recursive: true });
-  await NodeFSP.writeFile(
-    NodePath.join(shipped, "slub-web.json"),
-    JSON.stringify({ ...stamp, stamp: "Jan 2 03:04 · smoke", lane: "alpha" }),
-  );
+  // A real shipment embeds the new identity in the JavaScript too. Changing the
+  // JSON alone makes the old client keep reloading in search of the new build.
+  process.env.APP_VERSION = slubVersion;
+  process.env.T3CODE_SINGLE_ORIGIN_DEV = "1";
+  process.env.T3CODE_DISABLE_AUTO_UPDATE = "1";
+  await buildWebClient(shipped, { ...stamp, stamp: "Jan 2 03:04 · smoke", lane: "alpha" });
   await NodeFSP.symlink("1", NodePath.join(t3Home, "web", "alpha"));
   await alpha.getByText("Alpha · Jan 2 03:04").waitFor({ timeout: 30_000 });
   if (
