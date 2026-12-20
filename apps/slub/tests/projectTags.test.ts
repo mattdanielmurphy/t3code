@@ -224,3 +224,24 @@ it("carries the rest of a message as a labeled quote, never as more of the reque
   );
   expect(withContext("Just this", "")).toBe("Just this");
 });
+
+it("shares only the chosen paragraph and leaves unselected inline names literal", () => {
+  const chip = projectTagSource({
+    blockId: "reply",
+    projectId: "music",
+    shareThreadId: "audio",
+    name: "Audio",
+  });
+  expect(projectTagQuery("Try this (#aud")).toMatchObject({ query: "aud", share: true });
+  expect(plan("Try this (#Audio)")).toHaveLength(1);
+  expect(
+    plan("Private.\nTry this" + chip + ".\nPrivate too.").map(({ text, target }) => ({
+      text,
+      target,
+    })),
+  ).toEqual([
+    { target: "current", text: "Private.\nTry this.\nPrivate too." },
+    { target: { threadId: "audio" }, text: "Try this." },
+  ]);
+  expect(plan("Private.\n" + chip)).toHaveLength(1);
+});

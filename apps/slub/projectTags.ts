@@ -5,6 +5,8 @@ export interface ProjectTag {
   readonly blockId: string;
   readonly projectId: string;
   readonly name: string;
+  /** Explicitly chosen inline recipient. Unlike a project block this shares just one paragraph. */
+  readonly shareThreadId?: string;
   readonly continuation?: true;
   /** Already opened in its own thread: Send marks the block here and routes nothing. */
   readonly opened?: true;
@@ -30,6 +32,14 @@ export function projectTagTokens(text: string) {
         typeof tag.name !== "string"
       )
         continue;
+      if (
+        "shareThreadId" in tag &&
+        (typeof tag.shareThreadId !== "string" ||
+          !tag.shareThreadId ||
+          "continuation" in tag ||
+          "opened" in tag)
+      )
+        continue;
       tokens.push({
         start: match.index,
         end: match.index + match[0].length,
@@ -37,6 +47,9 @@ export function projectTagTokens(text: string) {
           blockId: tag.blockId,
           projectId: tag.projectId,
           name: tag.name,
+          ...("shareThreadId" in tag && typeof tag.shareThreadId === "string"
+            ? { shareThreadId: tag.shareThreadId }
+            : {}),
           ...("continuation" in tag && tag.continuation === true ? { continuation: true } : {}),
           ...("opened" in tag && tag.opened === true ? { opened: true } : {}),
         },
@@ -58,6 +71,8 @@ export function stripProjectTags(text: string): string {
 }
 
 export function projectTagQuery(textBeforeCursor: string) {
+  const share = /\(#(\p{L}[\p{L}\p{N}_-]*)$/u.exec(textBeforeCursor);
+  if (share) return { query: share[1]!, length: share[0].length, share: true };
   const match = /(?:^|\s)#(\p{L}[\p{L}\p{N}_-]*)$/u.exec(textBeforeCursor);
   return match ? { query: match[1]!, length: match[1]!.length + 1 } : null;
 }
@@ -82,6 +97,7 @@ export function searchTagProjects<T extends { readonly title: string; readonly l
 
 export interface SendComponent {
   readonly autoIntake?: boolean;
+  readonly share?: Pick<ProjectTag, "blockId" | "name">;
   readonly id: string;
   readonly text: string;
   readonly projectId: string | null;
@@ -114,7 +130,7 @@ function tagLines(text: string): TagLine[] {
 function tagBlocks(lines: ReadonlyArray<TagLine>) {
   const blocks: { tag: ProjectTag; start: number; end: number }[] = [];
   for (const [index, line] of lines.entries()) {
-    if (!line.tag) continue;
+    if (!line.tag || line.tag.shareThreadId) continue;
     const previous = blocks.at(-1);
     if (
       previous?.end === index &&
@@ -163,7 +179,21 @@ export function planSend(draft: SendDraft): SendComponent[] {
   const lines = tagLines(draft.text);
   const blocks = tagBlocks(lines);
   const defaults = { modelSelection: draft.modelSelection, thinkingLevel: draft.thinkingLevel };
-  if (blocks.length === 0)
+  const shares = lines.flatMap((line, index) => {
+    const tag = line.tag;
+    if (!tag?.shareThreadId || !line.text.trim() || line.tokens !== 1) return [];
+    return [
+      {
+        id: tag.blockId + ":" + index,
+        projectId: tag.projectId,
+        target: { threadId: tag.shareThreadId },
+        share: { blockId: tag.blockId, name: tag.name },
+        text: line.text.trim(),
+        ...defaults,
+      },
+    ];
+  });
+  if (blocks.length === 0 && !lines.some((line) => line.tag?.shareThreadId))
     return [
       {
         id: "current",
@@ -173,7 +203,9 @@ export function planSend(draft: SendDraft): SendComponent[] {
         ...defaults,
       },
     ];
-  const currentLines = lines.map((line) => line.text);
+  const currentLines = lines.map((line) =>
+    line.tag?.shareThreadId ? line.text.trimEnd() : line.text,
+  );
   const routed = blocks.flatMap((block) => {
     currentLines[block.start] =
       `[Sent to ${block.tag.name}, not for you]\n${currentLines[block.start]}`;
@@ -201,6 +233,7 @@ export function planSend(draft: SendDraft): SendComponent[] {
       ...defaults,
     },
     ...routed,
+    ...shares,
   ];
 }
 

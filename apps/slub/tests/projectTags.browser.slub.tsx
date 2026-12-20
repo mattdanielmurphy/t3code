@@ -18,6 +18,7 @@ import { useComposerDraftStore } from "../../web/src/composerDraftStore";
 import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
 import { setAppearanceMode, setTheme } from "../../web/src/hooks/useTheme";
 import appCss from "../../web/src/index.css?inline";
+import { appAtomRegistry } from "../../web/src/rpc/atomRegistry";
 import { getRouter } from "../../web/src/router";
 import {
   ENVIRONMENT_ID,
@@ -43,13 +44,16 @@ vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (orig
 
 async function openComposer(name: string) {
   const thread = threadWithHistory(`project-tags-${name}`, 1);
-  const environment = installFakeEnvironment([thread], {
-    acceptCommands: true,
-    extraProjects: [
-      { id: ProjectId.make("project-music"), title: "Music Connect" },
-      { id: ProjectId.make("project-notes"), title: "Notes" },
-    ],
-  });
+  const environment = installFakeEnvironment(
+    name === "share" ? [thread, threadWithHistory("Autocorrect", 1)] : [thread],
+    {
+      acceptCommands: true,
+      extraProjects: [
+        { id: ProjectId.make("project-music"), title: "Music Connect" },
+        { id: ProjectId.make("project-notes"), title: "Notes" },
+      ],
+    },
+  );
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -633,4 +637,31 @@ it("keeps composer controls visible and grows the editor as text adds lines", as
   await userEvent.click(answer);
   expect(editorHeight()).toBe(twoLineHeight);
   expect(footerHeight()).toBeGreaterThan(0);
+});
+
+it("shares the addressed paragraph with an existing thread and keeps it in this conversation", async () => {
+  appAtomRegistry.reset();
+  const { editor, app, environment, thread } = await openComposer("share");
+  using _environment = environment;
+  await using _app = app;
+  await userEvent.keyboard("Keep this here.{Shift>}{Enter}{/Shift}Simplify this for me. (#autoc");
+  await expect
+    .element(page.getByRole("option", { name: /Also send to Thread Autocorrect/ }))
+    .toBeVisible();
+  await userEvent.keyboard("{Tab}");
+  expect(editor.element().querySelector("[data-share-thread]")).toBeTruthy();
+  expect(editor.element().querySelector("[data-project-tag-block]")).toBeNull();
+  await userEvent.keyboard("{Shift>}{Enter}{/Shift}And this stays here.{Enter}");
+  await expect
+    .poll(
+      () =>
+        dispatchedCommands()
+          .filter((c) => c.type === "message.dispatch")
+          .map((c) => [c.threadId, c.text]),
+      { timeout: 6000 },
+    )
+    .toEqual([
+      [thread.id, "Keep this here.\nSimplify this for me.\nAnd this stays here."],
+      ["Autocorrect", "Simplify this for me."],
+    ]);
 });

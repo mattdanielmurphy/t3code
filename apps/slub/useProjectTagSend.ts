@@ -9,7 +9,7 @@ import {
 } from "@t3tools/contracts";
 import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
 import { stackedThreadToast, toastManager } from "../web/src/components/ui/toast";
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeThreadRef, scopedThreadKey } from "@t3tools/client-runtime/environment";
 import {
   settlePromise,
   squashAtomCommandFailure,
@@ -17,7 +17,7 @@ import {
 } from "@t3tools/client-runtime/state/runtime";
 import { msg } from "gt-react";
 import { m } from "../web/src/i18n/messages";
-import { readProjects } from "../web/src/state/entities";
+import { readProjects, readThreadShell } from "../web/src/state/entities";
 import { threadEnvironment } from "../web/src/state/threads";
 import { useOrchestrationCommand } from "../web/src/state/use-orchestration-command";
 import { newMessageId } from "../web/src/lib/utils";
@@ -29,7 +29,18 @@ import {
   type prepareTurnAttachments,
 } from "../web/src/components/chat/chatViewSend";
 import { autoIntakeContext } from "./autoIntake";
-import { dispatchSendPlan, type SendComponent } from "./projectTags";
+import { dispatchSendPlan, type ProjectTag, type SendComponent } from "./projectTags";
+
+// A serialized chip pasted from elsewhere cannot authorize delivery. Keep only the IDs chosen
+// in this window, so a draft restored after a restart needs a fresh pick.
+const paragraphRecipients = new Map<string, string>();
+export function rememberParagraphRecipient(environmentId: EnvironmentId, tag: ProjectTag) {
+  if (tag.shareThreadId)
+    paragraphRecipients.set(
+      tag.blockId,
+      scopedThreadKey(scopeThreadRef(environmentId, ThreadId.make(tag.shareThreadId))),
+    );
+}
 
 export function useProjectTagSend(defaultEnvironmentId: EnvironmentId, runtimeMode: RuntimeMode) {
   const startTurn = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: false });
@@ -56,8 +67,25 @@ export function useProjectTagSend(defaultEnvironmentId: EnvironmentId, runtimeMo
       progress.current.set(key, receipts);
     }
     const result = await settlePromise(async () => {
+      const recipients = new Map<string, NonNullable<ReturnType<typeof readThreadShell>>>();
       // Validate all projects before starting any part, including the current thread.
       for (const component of input.plan) {
+        if (component.share && typeof component.target === "object") {
+          const ref = scopeThreadRef(environmentId, ThreadId.make(component.target.threadId));
+          const recipient = readThreadShell(ref);
+          if (
+            !recipient ||
+            recipient.archivedAt ||
+            recipient.deletedAt ||
+            recipient.projectId !== component.projectId ||
+            recipient.title !== component.share.name ||
+            scopedThreadKey(ref) === key ||
+            paragraphRecipients.get(component.share.blockId) !== scopedThreadKey(ref)
+          ) {
+            throw new Error(m(msg("Choose another thread again to share this paragraph.")));
+          }
+          recipients.set(component.id, recipient);
+        }
         if (component.target !== "new") continue;
         if (
           !readProjects().some(
@@ -99,6 +127,7 @@ export function useProjectTagSend(defaultEnvironmentId: EnvironmentId, runtimeMo
             (attachment) => attachment.id !== undefined && attachmentIds.has(attachment.id),
           );
           const context = records.length > 0 ? { version: 1 as const, records } : undefined;
+          const recipient = recipients.get(component.id);
           const start = (threadId: ThreadId) =>
             startTurn({
               environmentId,
@@ -115,10 +144,10 @@ export function useProjectTagSend(defaultEnvironmentId: EnvironmentId, runtimeMo
                       : context,
                   }),
                 },
-                modelSelection: component.modelSelection,
-                runtimeMode,
-                interactionMode: DEFAULT_INTERACTION_MODE,
-                titleSeed: title,
+                modelSelection: recipient?.modelSelection ?? component.modelSelection,
+                runtimeMode: recipient?.runtimeMode ?? runtimeMode,
+                interactionMode: recipient?.interactionMode ?? DEFAULT_INTERACTION_MODE,
+                ...(recipient ? {} : { titleSeed: title }),
                 createdAt: input.createdAt,
                 ...(component.target === "new"
                   ? {

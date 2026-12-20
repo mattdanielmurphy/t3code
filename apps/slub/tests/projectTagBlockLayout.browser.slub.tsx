@@ -1,0 +1,131 @@
+import { createMemoryHistory } from "@tanstack/react-router";
+import { ProjectId } from "@t3tools/contracts";
+import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import type * as Context from "effect/Context";
+import { expect, it, vi } from "vite-plus/test";
+import { page, userEvent } from "vite-plus/test/browser";
+import { AppRoot } from "../../web/src/AppRoot";
+import "../../web/src/components/ChatView";
+import "../../web/src/index.css";
+import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
+import { setAppearanceMode, setTheme } from "../../web/src/hooks/useTheme";
+import { getRouter } from "../../web/src/router";
+import {
+  ENVIRONMENT_ID,
+  installFakeEnvironment,
+  threadWithHistory,
+  type FakeDriver,
+} from "../../web/test/fakeEnvironment";
+import { render } from "../../web/test/render";
+
+vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
+  const [actual, { fakeDriver }, Layer] = await Promise.all([
+    original<{ readonly ConnectionDriver: Context.Key<unknown, FakeDriver> }>(),
+    import("../../web/test/fakeEnvironment"),
+    import("effect/Layer"),
+  ]);
+  return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
+});
+
+function firstTextRect(paragraph: Element): DOMRect {
+  const walker = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      if (node.parentElement?.closest("[data-project-tag-marker]")) {
+        return NodeFilter.FILTER_REJECT;
+      }
+      return node.textContent?.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    },
+  });
+  const textNode = walker.nextNode();
+  if (!textNode) throw new Error("Expected text node in tagged paragraph");
+  const range = document.createRange();
+  range.selectNodeContents(textNode);
+  return range.getBoundingClientRect();
+}
+
+it("renders #project blocks as soft filled panels with the chip in a side column beside aligned text", async () => {
+  const thread = threadWithHistory("project-block-layout", 1);
+  using _environment = installFakeEnvironment([thread], {
+    acceptCommands: true,
+    extraProjects: [
+      { id: ProjectId.make("project-music"), title: "Music Connect" },
+      { id: ProjectId.make("project-notes"), title: "Notes" },
+    ],
+  });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await page.viewport(1280, 900);
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+
+  const editor = page.getByTestId("composer-editor");
+  await userEvent.click(editor);
+  await userEvent.keyboard("Intro{Shift>}{Enter}{/Shift}#mc");
+  await expect.element(page.getByRole("option", { name: "Music Connect" })).toBeVisible();
+  await userEvent.keyboard(
+    "{Enter}Fix audio and check the mixer gain across all active channels in this view{Shift>}{Enter}{/Shift}And levels.{Shift>}{Enter}{Enter}{/Shift}#notes",
+  );
+  await expect.element(page.getByRole("option", { name: "Notes" })).toBeVisible();
+  await userEvent.keyboard("{Enter}Check sync");
+
+  const blocks = Array.from(
+    editor.element().querySelectorAll<HTMLElement>("[data-project-tag-block]"),
+  );
+  expect(blocks).toHaveLength(3);
+
+  const [firstLine, secondLine, secondBlock] = blocks as [HTMLElement, HTMLElement, HTMLElement];
+  // Contiguous lines of the same block form one panel; a new block starts its own panel.
+  expect(firstLine.hasAttribute("data-project-tag-block-start")).toBe(true);
+  expect(firstLine.hasAttribute("data-project-tag-block-end")).toBe(false);
+  expect(secondLine.hasAttribute("data-project-tag-block-start")).toBe(false);
+  expect(secondLine.hasAttribute("data-project-tag-block-end")).toBe(true);
+  expect(secondBlock.hasAttribute("data-project-tag-block-start")).toBe(true);
+  expect(secondBlock.hasAttribute("data-project-tag-block-end")).toBe(true);
+
+  const root = document.documentElement;
+  setTheme("slub");
+  using _resetMode = { [Symbol.dispose]: () => setAppearanceMode("light") };
+
+  for (const mode of ["light", "dark"] as const) {
+    setAppearanceMode(mode);
+    await expect.poll(() => root.classList.contains("dark")).toBe(mode === "dark");
+
+    const firstStyle = getComputedStyle(firstLine);
+    const secondStyle = getComputedStyle(secondLine);
+    // Soft filled panel instead of a left border rule.
+    expect(firstStyle.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    expect(secondStyle.backgroundColor).toBe(firstStyle.backgroundColor);
+    expect(parseFloat(firstStyle.borderLeftWidth)).toBe(0);
+    expect(parseFloat(firstStyle.borderTopLeftRadius)).toBeGreaterThanOrEqual(6);
+    expect(parseFloat(secondStyle.borderBottomLeftRadius)).toBeGreaterThanOrEqual(6);
+
+    // Chip sits in the side column to the left of line 1 and continuation line text.
+    const marker = firstLine.querySelector<HTMLElement>("[data-project-tag-marker]")!;
+    const markerRect = marker.getBoundingClientRect();
+    const line1Text = firstTextRect(firstLine);
+    const line2Text = firstTextRect(secondLine);
+
+    expect(markerRect.right).toBeLessThanOrEqual(line1Text.left + 1);
+    expect(Math.abs(line1Text.left - line2Text.left)).toBeLessThanOrEqual(2);
+    expect(firstLine.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      secondLine.getBoundingClientRect().top + 1,
+    );
+    // Separate block is visually separated below the first panel.
+    expect(secondBlock.getBoundingClientRect().top).toBeGreaterThan(
+      secondLine.getBoundingClientRect().bottom,
+    );
+    // Marker sits cleanly at the left inner edge of the soft filled panel, not floating mid-column.
+    const blockRect = firstLine.getBoundingClientRect();
+    expect(markerRect.left - blockRect.left).toBeGreaterThanOrEqual(6);
+    expect(markerRect.left - blockRect.left).toBeLessThanOrEqual(14);
+    await page.screenshot({
+      path: `../../slub/tmp/project-block-layout/project-block-${mode}.png`,
+    });
+  }
+});

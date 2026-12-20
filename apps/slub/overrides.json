@@ -6121,7 +6121,7 @@
         },
         {
           "before": "  const timelineFooter =\n",
-          "after": "  const offerSettle =\n    !embedded &&\n    isServerThread &&\n    canOperateThread &&\n    activeLatestRun?.status === \"completed\" &&\n    !isWorking &&\n    !hasThreadNow &&\n    activeThreadShell?.settledOverride !== \"settled\" &&\n    activePendingApproval === null &&\n    // Questions that wait on a reply never block it: settling leaves them unanswered on the thread.\n    pendingUserInputs.every((input) => input.responseCapability === \"message\") &&\n    pendingBackgroundTasks.length === 0 &&\n    pendingHandoff === null &&\n    pendingGuestMessageCount === 0 &&\n    !hasQueuedTurns;\n  const timelineFooter =\n"
+          "after": "  const offerSettle =\n    !minimalAlpha &&\n    !embedded &&\n    isServerThread &&\n    canOperateThread &&\n    activeLatestRun?.status === \"completed\" &&\n    !isWorking &&\n    !hasThreadNow &&\n    activeThreadShell?.settledOverride !== \"settled\" &&\n    activePendingApproval === null &&\n    // Questions that wait on a reply never block it: settling leaves them unanswered on the thread.\n    pendingUserInputs.every((input) => input.responseCapability === \"message\") &&\n    pendingBackgroundTasks.length === 0 &&\n    pendingHandoff === null &&\n    pendingGuestMessageCount === 0 &&\n    !hasQueuedTurns;\n  const timelineFooter =\n"
         },
         {
           "before": "    pendingGuestMessageCount === 0 &&\n    !hasQueuedTurns ? null : (",
@@ -6185,7 +6185,7 @@
         },
         {
           "before": "import { useTheme } from \"../hooks/useTheme\";",
-          "after": "import { useTheme } from \"../hooks/useTheme\";\nimport { resolveThemeHalf } from \"../themePalette\";\nimport { threadIconAtom, useThreadStyle } from \"../../../slub/threadStyle\";"
+          "after": "import { useTheme } from \"../hooks/useTheme\";\nimport { resolveThemeHalf } from \"../themePalette\";\nimport { useMinimalAlphaWorkspace } from \"./alpha/alphaWorkspace\";\nimport { threadIconAtom, useThreadStyle } from \"../../../slub/threadStyle\";"
         },
         {
           "before": "  const { resolvedTheme } = useTheme();",
@@ -6193,7 +6193,7 @@
         },
         {
           "before": "  const canAutoBalanceEnvironments = hasMultipleEnvironments && !activeProjectIsScratch;",
-          "after": "  const canAutoBalanceEnvironments = hasMultipleEnvironments && !activeProjectIsScratch;\n  const colorProject = !activeProjectIsScratch && resolveThemeHalf(theme, themeHalves, resolvedTheme) === \"slub\"\n    ? activeProject : null;\n  const threadStyle = useThreadStyle(colorProject, resolvedTheme, useAtomValue(threadIconAtom(colorProject)));"
+          "after": "  const canAutoBalanceEnvironments = hasMultipleEnvironments && !activeProjectIsScratch;\n  const minimalAlpha = useMinimalAlphaWorkspace();\n  const colorProject = !minimalAlpha && !activeProjectIsScratch && resolveThemeHalf(theme, themeHalves, resolvedTheme) === \"slub\"\n    ? activeProject : null;\n  const threadStyle = useThreadStyle(colorProject, resolvedTheme, useAtomValue(threadIconAtom(colorProject)));"
         },
         {
           "before": "              {...conversationArea}\n",

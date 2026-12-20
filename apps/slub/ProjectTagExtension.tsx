@@ -25,6 +25,7 @@ import {
 import { SharedTooltipTrigger } from "../web/src/components/ui/shared-tooltip";
 import { Spinner } from "../web/src/components/ui/spinner";
 import { stackedThreadToast, toastManager } from "../web/src/components/ui/toast";
+import { rememberParagraphRecipient } from "./useProjectTagSend";
 import { SendTargetPicker } from "./SlubSendTarget";
 import { ProjectFavicon } from "../web/src/components/ProjectFavicon";
 import { useNewThreadHandler } from "../web/src/hooks/useHandleNewThread";
@@ -37,6 +38,7 @@ import {
   searchTagProjects,
   type ProjectTag,
 } from "./projectTags";
+import "./projectTagBlock.css";
 
 const NODE = "composer-project-tag";
 
@@ -59,21 +61,53 @@ function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
       entry.id === node.attrs.projectId && entry.environmentId === extension.options.environmentId,
   );
   if (node.attrs.continuation) {
-    return <NodeViewWrapper as="span" className="inline-block w-0" aria-hidden="true" />;
+    return (
+      <NodeViewWrapper
+        as="span"
+        data-project-tag-continuation-spacer=""
+        className="inline-block w-0"
+        aria-hidden="true"
+      />
+    );
   }
   const name = String(node.attrs.name);
   const chipClassName =
-    "mx-0.5 inline-flex max-w-full items-center gap-1 rounded border border-border bg-muted px-1 text-sm text-foreground";
+    "inline-flex max-w-full items-center gap-1 rounded-md border border-border/80 bg-card px-1.5 py-0.5 text-left text-xs font-medium leading-4";
   const label = (
     <>
-      {project ? <ProjectFavicon project={project} className="size-3.5" /> : null}#{name}
+      {project ? <ProjectFavicon project={project} className="size-3.5 shrink-0" /> : null}
+      <span className="wrap-anywhere">#{name}</span>
     </>
   );
+  if (node.attrs.shareThreadId) {
+    const hint = gt("Also send this paragraph to {name} in {project}", {
+      name,
+      project: project?.title ?? "",
+    });
+    return (
+      <NodeViewWrapper
+        as="span"
+        contentEditable={false}
+        className="inline-flex max-w-full select-none align-baseline"
+      >
+        <SharedTooltipTrigger
+          label={hint}
+          render={<span className={chipClassName} data-share-thread="" aria-label={hint} />}
+        >
+          <CopyPlusIcon className="size-3 shrink-0" aria-hidden="true" />
+          <span className="truncate">
+            #{name} · {project?.title}
+          </span>
+        </SharedTooltipTrigger>
+      </NodeViewWrapper>
+    );
+  }
   if (node.attrs.opened) {
     return (
       <NodeViewWrapper
         as="span"
-        className="inline-flex select-none align-baseline"
+        data-project-tag-marker=""
+        className="inline-flex select-none align-top"
         contentEditable={false}
       >
         <SharedTooltipTrigger
@@ -91,7 +125,7 @@ function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
           }
         >
           {label}
-          <CornerUpRightIcon className="size-3" aria-hidden="true" />
+          <CornerUpRightIcon className="size-3 shrink-0" aria-hidden="true" />
         </SharedTooltipTrigger>
       </NodeViewWrapper>
     );
@@ -169,7 +203,8 @@ function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
   return (
     <NodeViewWrapper
       as="span"
-      className="inline-flex select-none align-baseline"
+      data-project-tag-marker=""
+      className="inline-flex select-none align-top"
       contentEditable={false}
     >
       <Menu
@@ -193,7 +228,7 @@ function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
                   aria-label={gt("Project tag: {name}", { name })}
                   aria-busy={opening}
                   disabled={!editor.isEditable || opening}
-                  className={`${chipClassName} enabled:cursor-pointer enabled:hover:border-foreground/50`}
+                  className={`${chipClassName} text-foreground enabled:cursor-pointer enabled:hover:border-foreground/50`}
                   onMouseDown={(event) => event.preventDefault()}
                 />
               }
@@ -201,7 +236,7 @@ function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
           }
         >
           {label}
-          {opening ? <Spinner size="xs" aria-hidden="true" /> : null}
+          {opening ? <Spinner size="xs" className="shrink-0" aria-hidden="true" /> : null}
         </SharedTooltipTrigger>
         <MenuPopup align="start" width="content">
           {source ? (
@@ -261,7 +296,9 @@ function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
   );
 }
 
-type TagProject = ReturnType<typeof readProjects>[number];
+type TagProject = ReturnType<typeof readProjects>[number] & {
+  recipient?: { id: string; title: string };
+};
 function ProjectTagMenu({
   projects,
   selected,
@@ -275,12 +312,12 @@ function ProjectTagMenu({
   return (
     <div
       role="listbox"
-      aria-label={gt("Projects")}
+      aria-label={projects[0]?.recipient ? gt("Share this paragraph") : gt("Projects")}
       className="max-h-64 min-w-52 overflow-auto rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-md"
     >
       {projects.map((project, index) => (
         <div
-          key={project.id}
+          key={project.recipient?.id ?? project.id}
           role="option"
           aria-selected={index === selected}
           className={`flex cursor-pointer items-center gap-2 rounded-sm px-2 py-1.5 text-sm ${index === selected ? "bg-accent text-accent-foreground" : ""}`}
@@ -290,7 +327,16 @@ function ProjectTagMenu({
           }}
         >
           <ProjectFavicon project={project} className="size-4" />
-          <span className="truncate">{project.title}</span>
+          {project.recipient ? (
+            <span className="max-w-80 truncate">
+              {gt("Also send to {name} in {project}", {
+                name: project.recipient.title,
+                project: project.title,
+              })}
+            </span>
+          ) : (
+            <span className="truncate">{project.title}</span>
+          )}
         </div>
       ))}
     </div>
@@ -303,7 +349,7 @@ function lineTag(view: EditorView) {
   let offset = 0;
   for (let index = 0; index < $from.parent.childCount; index++) {
     const node = $from.parent.child(index);
-    if (node.type.name === NODE)
+    if (node.type.name === NODE && !node.attrs.shareThreadId)
       return {
         tag: {
           blockId: String(node.attrs.blockId),
@@ -335,6 +381,7 @@ export const ProjectTagExtension = Node.create<{
     source: { default: "" },
     continuation: { default: false },
     opened: { default: false },
+    shareThreadId: { default: null },
   }),
   parseHTML: () => [{ tag: "span[data-project-tag]" }],
   renderHTML: ({ node }) => [
@@ -363,10 +410,20 @@ export const ProjectTagExtension = Node.create<{
       const { $from } = view.state.selection;
       const query = projectTagQuery($from.parent.textBetween(0, $from.parentOffset, "", "\ufffc"));
       if (!query) return;
-      const tag = { blockId: randomUUID(), projectId: project.id, name: project.title };
+      const tag = {
+        blockId: randomUUID(),
+        projectId: project.id,
+        name: project.recipient?.title ?? project.title,
+        ...(project.recipient ? { shareThreadId: project.recipient.id } : {}),
+      };
+      if (project.recipient) rememberParagraphRecipient(environmentId, tag);
       const node = view.state.schema.nodes[NODE]!.create({ ...tag, source: projectTagSource(tag) });
-      const start = $from.start();
-      const tr = view.state.tr.delete($from.pos - query.length, $from.pos).insert(start, node);
+      const start = project.recipient ? $from.pos - query.length : $from.start();
+      // The editor pairs the opening parenthesis while the picker is open.
+      const paired = project.recipient && $from.nodeAfter?.text?.startsWith(")");
+      const tr = view.state.tr
+        .delete($from.pos - query.length, $from.pos + (paired ? 1 : 0))
+        .insert(start, node);
       tr.setSelection(
         TextSelection.create(tr.doc, Math.max(start + 1, $from.pos - query.length + 1)),
       );
@@ -378,21 +435,47 @@ export const ProjectTagExtension = Node.create<{
       new Plugin({
         props: {
           decorations: (state) => {
-            const decorations: Decoration[] = [];
+            const tagged: Array<{
+              pos: number;
+              end: number;
+              blockId: string;
+              continuation: boolean;
+            }> = [];
             state.doc.descendants((node, position) => {
-              if (
-                node.type.name !== "paragraph" ||
-                !Array.from({ length: node.childCount }, (_, index) => node.child(index)).some(
-                  (child) => child.type.name === NODE,
-                )
-              )
-                return;
-              decorations.push(
-                Decoration.node(position, position + node.nodeSize, {
-                  class: "border-l-2 border-border pl-2",
-                  "data-project-tag-block": "",
-                }),
-              );
+              if (node.type.name !== "paragraph") return;
+              for (let index = 0; index < node.childCount; index++) {
+                const child = node.child(index);
+                if (child.type.name === NODE && !child.attrs.shareThreadId) {
+                  tagged.push({
+                    pos: position,
+                    end: position + node.nodeSize,
+                    blockId: String(child.attrs.blockId),
+                    continuation: Boolean(child.attrs.continuation),
+                  });
+                  return false;
+                }
+              }
+              return false;
+            });
+            const decorations = tagged.map((entry, index) => {
+              const previous = tagged[index - 1];
+              const next = tagged[index + 1];
+              const continuesPrevious =
+                previous !== undefined &&
+                previous.end === entry.pos &&
+                previous.blockId === entry.blockId &&
+                entry.continuation;
+              const continuesNext =
+                next !== undefined &&
+                entry.end === next.pos &&
+                entry.blockId === next.blockId &&
+                next.continuation;
+              return Decoration.node(entry.pos, entry.end, {
+                "data-project-tag-block": "",
+                ...(entry.continuation ? { "data-project-tag-continuation": "" } : {}),
+                ...(!continuesPrevious ? { "data-project-tag-block-start": "" } : {}),
+                ...(!continuesNext ? { "data-project-tag-block-end": "" } : {}),
+              });
             });
             return DecorationSet.create(state.doc, decorations);
           },
@@ -473,7 +556,9 @@ export const ProjectTagExtension = Node.create<{
           update: (view) => {
             const { $from, empty } = view.state.selection;
             const query =
-              empty && $from.parent.type.name === "paragraph" && !lineTag(view)
+              empty &&
+              $from.parent.type.name === "paragraph" &&
+              !$from.parent.content.content.some((child) => child.type.name === NODE)
                 ? projectTagQuery($from.parent.textBetween(0, $from.parentOffset, "", "\ufffc"))
                 : null;
             if (!query || !view.hasFocus()) {
@@ -485,23 +570,32 @@ export const ProjectTagExtension = Node.create<{
             if (query.query === dismissed) return;
             if (query.query !== activeQuery) selected = 0;
             activeQuery = query.query;
-            const recency = new Map<string, string>();
-            for (const thread of readThreadShells()) {
-              if (thread.environmentId !== environmentId) continue;
-              recency.set(
-                thread.projectId,
-                [recency.get(thread.projectId) ?? "", String(thread.updatedAt)].sort().at(-1)!,
+            const available = new Map(
+              readProjects()
+                .filter((p) => p.environmentId === environmentId && !p.archivedAt)
+                .map((p) => [p.id, p]),
+            );
+            const threads = readThreadShells().filter(
+              (t) =>
+                t.environmentId === environmentId && !t.deletedAt && available.has(t.projectId),
+            );
+            if (query.share) {
+              const matches = threads
+                .filter((t) => !t.archivedAt)
+                .map((t) => ({ recipient: t, title: t.title, lastUsed: t.updatedAt }));
+              projects = searchTagProjects(matches, query.query)
+                .slice(0, 10)
+                .map(({ recipient }) => ({ ...available.get(recipient.projectId)!, recipient }));
+            } else {
+              const recency = new Map<string, string>();
+              for (const thread of threads)
+                if ((recency.get(thread.projectId) ?? "") < thread.updatedAt)
+                  recency.set(thread.projectId, thread.updatedAt);
+              projects = searchTagProjects(
+                [...available.values()].map((p) => ({ ...p, lastUsed: recency.get(p.id) ?? "" })),
+                query.query,
               );
             }
-            projects = searchTagProjects(
-              readProjects()
-                .filter(
-                  (project) =>
-                    project.environmentId === environmentId && project.archivedAt == null,
-                )
-                .map((project) => ({ ...project, lastUsed: recency.get(project.id) ?? "" })),
-              query.query,
-            );
             if (!projects.length) {
               close();
               return;

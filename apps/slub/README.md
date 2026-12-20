@@ -150,7 +150,10 @@ its own web lane, `~/.slub/web/alpha`, against the same local backend, on its ow
 
 - **Open it:** app menu → **Open Alpha Window** (brings an open one forward), or
   `open -g slubcode://alpha` (opens it behind your current app and leaves an open one
-  alone). Closing it touches nothing else, and it is not reopened after a restart.
+  alone). It opens once per launch by default. Toggle **Open Alpha Window on Startup**
+  in the app menu to change that. Closing it leaves the daily window alone.
+- **Tasks** shows existing threads and scheduled tasks. **Show full controls** brings back
+  the full workspace on the same conversation. This preference stays in the alpha window.
 - **Ship to it:** `bun run ship-web --alpha` builds the checkout you run it in and flips
   only the alpha link. The alpha window reloads by itself within a few seconds, even
   when visible. Stable windows keep their bundle.
@@ -178,7 +181,7 @@ whole query still ask for an exact phrase.
 
 Descriptions use up to eight searchable clues and four exclusions. At least one
 positive clue needs to occur in a visible message. On the packaged Mac server,
-[Apple’s English sentence embedding](https://developer.apple.com/documentation/naturallanguage/nlembedding/sentenceembedding(for:))
+[Apple’s English sentence embedding](<https://developer.apple.com/documentation/naturallanguage/nlembedding/sentenceembedding(for:)>)
 compares the request with up to twelve short excerpts. This runs locally, with
 no API key, network model call or stored embeddings. Clue matching still works
 if the model is unavailable. Ordinary keyword searches skip it.
@@ -241,6 +244,10 @@ The status folder is placed beside that data directory, and the rollback copy in
 `defaults.json` holds Slub's own defaults; it is applied over the compiled ones (the snooze presets are the first entry). On the owner's machine (`~/.slub/owner.json` names a checkout that contains `apps/slub/defaults.json`) a changed settings row shows **Make this the default**, which edits `defaults.json`, appends to `DEFAULTS_LOG.md`, commits just those two files and tries to push. Promote the old value again to undo it. Everyone else sees a muted dot on a changed row, "Default: …" on its reset arrow, and **I think this should be the default**, an anonymous vote sent to `feedback/` (see its README; nothing is deployed until you run `bun run feedback:deploy`). The vote carries the key, the value only when it holds no free text, the app version and a random install id; if the backend is unreachable the vote is queued and retried. Server settings changes are appended to `<logsDir>/settings-changes.jsonl`; device settings changes go to a capped list in the browser's local storage (`slub.settingsChanges.v1`). Credentials are never logged, voted on or promoted. Rows are matched by `settingKeys` or by the id table in `settingRowKeys.json`; a row with neither shows the dot only. Web and desktop only, English copy only.
 
 ## Sentence completion
+
+Desktop and web leave inline completions to tools such as Cotypist. Typing corrections,
+including emphasis and spelling, stay active. The older predictor below is available
+for comparison in tests with `VITE_TEST_COMPLETIONS=1` in test mode.
 
 Tab accepts the next word, including trailing punctuation and space. Shift-Tab,
 Option-Tab or a tap takes the whole suggestion. Escape dismisses it. Mac and

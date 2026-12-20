@@ -2,6 +2,7 @@ import type { VoiceInputState } from "@t3tools/client-runtime/voice-input";
 import { useGT } from "gt-react";
 import { MicIcon, SaveIcon } from "lucide-react";
 import { createContext, use, type ReactNode } from "react";
+import { useMinimalAlphaWorkspace } from "../web/src/components/alpha/alphaWorkspace";
 import { ComposerControl, ComposerControlIcon } from "../web/src/components/chat/ComposerControl";
 import { SharedTooltipTrigger } from "../web/src/components/ui/shared-tooltip";
 import { cn } from "../web/src/lib/utils";
@@ -31,6 +32,13 @@ export function ComposerFinishPill(props: {
   readonly beforeSend?: ReactNode;
 }) {
   const slots = use(FinishSlots);
+  if (useMinimalAlphaWorkspace())
+    return (
+      <>
+        {props.beforeSend}
+        {props.children}
+      </>
+    );
   const settle = props.showSegments === false ? null : (slots?.settle ?? null);
   const save = props.showSegments === false ? null : (slots?.save ?? null);
   return (

@@ -65,7 +65,7 @@ A local delegation can wake its parent for a progress review or stop at a reques
 
 ## Inline sentence completion
 
-Typing offers sentence continuations from recent human prompts in the open thread and a local language model when available. On an opted-in Mac, phrases used across projects help the local model. Enter holds unfinished contractions and partial words once. Tab accepts one word, Shift-Tab, Option-Tab or a tap accepts the rest, Escape dismisses it, and sending ignores it. No provider sees the draft for predictions.
+The Mac and web composers leave inline completions to external tools. No local completion requests or previews run while typing. Spelling, prose corrections, immediate undo and the unfinished-word check remain available. The older predictor is exercised only in comparison tests.
 
 - **ID:** `inline-prediction`
 - **Overlaps upstream:** Web, desktop and native iOS message composers
@@ -651,7 +651,7 @@ Thread cards in the sidebar show the project icon as a large side column, and le
 
 ## Alpha window
 
-A second desktop window (app menu **Open Alpha Window**, or `open -g slubcode://alpha`) runs the web lane `bun run ship-web --alpha` ships to, with its own origin and storage, against the same local backend. It reloads by itself on every alpha ship; its sidebar tag shows the build, or "same as stable" while there is no compatible alpha bundle.
+A second desktop window opens by default with a minimal Tasks view. **Show full controls** restores the full workspace. Toggle **Open Alpha Window on Startup** in the app menu. The window (**Open Alpha Window**, or `open -g slubcode://alpha`) runs the web lane `bun run ship-web --alpha` ships to, with its own origin and storage, against the same local backend. It reloads by itself on every alpha ship; its sidebar tag shows the build, or "same as stable" while there is no compatible alpha bundle.
 
 - **ID:** `alpha-window`
 - **Overlaps upstream:** Desktop protocol, IPC trust, app menu and deep links, sidebar header, Slub build scripts
@@ -943,6 +943,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 29 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/index.css`: 11 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
 - **Upstream code it imports:**
+  - `apps/web/src/components/alpha/alphaWorkspace.ts`: `useMinimalAlphaWorkspace`
   - `apps/web/src/components/chat/ComposerControl.tsx`: `ComposerControl`, `ComposerControlIcon`
   - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
   - `apps/web/src/lib/utils.ts`: `cn`
@@ -1458,7 +1459,7 @@ Picks and notes in a design round enable Submit answers in the thread composer. 
 
 ## #project tags route part of a message to a new thread in another project
 
-Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one makes a chip. Click the tag for its menu: Move to a new thread takes that block out of the message and opens it as an unsent draft in a new thread in its project; Open in a new thread, keep a copy here does the same but leaves the block behind, marked so Send does not route it again; Change project changes the destination for the entire block. The new draft keeps the composer's model and effort, and the rest of the message travels with it as a removable, folded Context banner that the first send appends as context. If the thread cannot be opened, the message stays as it was. Enter follows the standard send shortcut. Shift+Enter continues a tagged block, and Shift+Enter on its empty line ends the block. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan. iPhone uses the same search and send planner, with Return for continuing or ending a block and the durable mobile outbox for all parts of the send.
+On Mac and web, type (# and choose an existing thread to share just that paragraph. The original thread gets the full message. Ordinary links and unselected names send nothing elsewhere. Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one makes a chip. Click the tag for its menu: Move to a new thread takes that block out of the message and opens it as an unsent draft in a new thread in its project; Open in a new thread, keep a copy here does the same but leaves the block behind, marked so Send does not route it again; Change project changes the destination for the entire block. The new draft keeps the composer's model and effort, and the rest of the message travels with it as a removable, folded Context banner that the first send appends as context. If the thread cannot be opened, the message stays as it was. Enter follows the standard send shortcut. Shift+Enter continues a tagged block, and Shift+Enter on its empty line ends the block. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan. iPhone uses the same search and send planner, with Return for continuing or ending a block and the durable mobile outbox for all parts of the send.
 
 - **ID:** `project-tags`
 - **Overlaps upstream:** Composer editor, composer send path, new-thread bootstrap
@@ -1503,12 +1504,12 @@ Typing # and a letter at a word start in the composer opens a fuzzy project menu
   - `apps/web/src/i18n/messages.ts`: `m`, `MessageResolver`
   - `apps/web/src/lib/composerContextRecords.ts`: `fileContextReference`, `imageContextReference`, `previewAnnotationContextId`, `reviewCommentContextId`, `terminalContextReference`
   - `apps/web/src/lib/utils.ts`: `randomUUID`, `newMessageId`
-  - `apps/web/src/state/entities.ts`: `readProjects`, `readThreadShells`, `useProjects`
+  - `apps/web/src/state/entities.ts`: `readProjects`, `readThreadShells`, `useProjects`, `readThreadShell`
   - `apps/web/src/state/threads.ts`: `threadEnvironment`
   - `apps/web/src/state/use-orchestration-command.ts`: `useOrchestrationCommand`
   - `apps/web/src/threadRoutes.ts`: `buildThreadRouteParams`
   - `apps/web/src/types.ts`: `DEFAULT_INTERACTION_MODE`
-  - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`, `scopeThreadRef`
+  - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`, `scopeThreadRef`, `scopedThreadKey`
   - `packages/client-runtime/src/state/models.ts`: `EnvironmentProject`
   - `packages/client-runtime/src/state/runtime.ts`: `settlePromise`, `squashAtomCommandFailure`, `AtomCommandResult`
   - `packages/contracts/src/index.ts`: `EnvironmentId`, `ScopedProjectRef`, `ModelSelection`, `ProjectId`, `ThreadId`, `OrchestrationMessageContext`, `RuntimeMode`, `PROVIDER_SEND_TURN_MAX_INPUT_CHARS`, `CommandId`, `DEFAULT_PROVIDER_INTERACTION_MODE`, `MessageId`, `ServerConfig`
@@ -1701,7 +1702,7 @@ The Chrome sidebar and Slub Code share unsent composer text for the same owner, 
 
 ## /new: fresh session in the same thread, from an agent brief
 
-Type /new (or /new <focus>) in a thread's composer: the box clears at once and a toast shows progress. The thread's own agent writes a 40–120 line handoff brief; its request shows as one "/new · handing off to a fresh session" divider and the brief folds into one line (click to open). Your next message in the same thread starts a fresh agent session seeded with that brief (the chain stays one thread; sessions rotate behind it), with the usual "New session" divider and Undo. If the thread is busy, waiting on an approval or question, the provider is unavailable, or the brief fails, the seed is the saved history instead and the toast says so. The queued seed lives in server memory, so a restart before the next message drops it. Agents can do the same with the t3_thread_new MCP tool.
+Type /new (or /new <focus>) in a thread's composer: a toast shows progress. With attachments or linked threads, the next draft keeps the text and context without the command. Failure or intervening edits preserve the draft. The thread's own agent writes a 40–120 line handoff brief; its request shows as one "/new · handing off to a fresh session" divider and the brief folds into one line (click to open). Your next message in the same thread starts a fresh agent session seeded with that brief (the chain stays one thread; sessions rotate behind it), with the usual "New session" divider and Undo. If the thread is busy, waiting on an approval or question, the provider is unavailable, or the brief fails, the seed is the saved history instead and the toast says so. The queued seed lives in server memory, so a restart before the next message drops it. Agents can do the same with the t3_thread_new MCP tool.
 
 - **ID:** `new-thread-continue`
 - **Overlaps upstream:** Composer slash command, server service, websocket method, MCP thread tool

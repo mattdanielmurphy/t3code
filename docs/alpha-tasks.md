@@ -1,6 +1,14 @@
 # Alpha window: Hootie and tasks
 
-Design decisions, 2026-12-18. Nothing here is built yet. It sits beside [Hootie routes everything you send](hootie-router.md), which covers how a message gets routed. This file covers what you see and touch.
+## First version, 2026-12-20
+
+Slub Alpha opens alongside the daily window by default. Turn this off with **Open Alpha Window on Startup**. The separate web build has its own storage and uses the same backend. Tasks show existing conversations and scheduled tasks. Choose a project or use **All projects**. **Show full controls** keeps the conversation open and restores the full workspace. The minimal view keeps the conversation neutral and reveals reply actions on hover or keyboard focus.
+
+The priority is a quiet place to read and write. Advanced tools remain available on demand. Automatic Hootie routing, suggested tasks and a combined Chat, Code and Design switcher are still design goals. The first build keeps the current routing.
+
+## Original design, 2026-12-18
+
+This is the longer-term design. It sits beside [Hootie routes everything you send](hootie-router.md), which covers how a message gets routed. This file covers what you see and touch.
 
 **The idea in one line: you talk to Hootie; the work shows up as tasks.** You stop managing threads. Hootie is the only coordinator. Each task is one item that keeps its own sessions out of sight.
 
