@@ -110,8 +110,29 @@ it("answers questions between the paragraphs they're about, comments, then sends
   const markers = () =>
     [...document.querySelectorAll("[data-paragraph-reaction]")].map((node) => node.textContent);
   await expect.poll(markers).toEqual([expect.stringContaining("Disagree")]);
-  await userEvent.hover(page.getByText("so the layout no longer jumps", { exact: false }).last());
+  // A split pane wraps this paragraph. Follow the pointer down both lines, then
+  // across to Comment. Neither the text nor the click target should move.
+  const target = page.getByText("so the layout no longer jumps", { exact: false }).last();
+  const paragraph = target.element() as HTMLElement;
+  const message = paragraph.closest<HTMLElement>("[data-paragraph-reactions]")!;
+  message.style.maxWidth = "365px";
+  await userEvent.hover(target, { position: { x: 12, y: 7 } });
+  const before = paragraph.getBoundingClientRect();
+  const actions = page.getByRole("toolbar", { name: "React to this paragraph" });
+  await expect.element(actions).toBeVisible();
+  await expect
+    .poll(() => actions.element().getBoundingClientRect().top)
+    .toBeGreaterThanOrEqual(before.top - 8);
+  const anchor = actions.element().getBoundingClientRect();
+  expect(before.height).toBeGreaterThan(36);
+  await userEvent.hover(target, { position: { x: 12, y: before.height - 7 } });
+  expect(actions.element().getBoundingClientRect().top).toBeCloseTo(anchor.top, 0);
+  expect(paragraph.getBoundingClientRect().height).toBe(before.height);
+  const range = document.createRange();
+  range.selectNodeContents(paragraph);
+  for (const rect of range.getClientRects()) expect(rect.right).toBeLessThanOrEqual(anchor.left);
   await userEvent.click(page.getByRole("button", { name: "Comment on this paragraph" }));
+  message.style.removeProperty("max-width");
   await insertText("Use a named constant");
   await userEvent.keyboard("{Enter}");
   await expect.poll(markers).toHaveLength(2);

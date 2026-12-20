@@ -132,6 +132,18 @@ function blocksOf(root: HTMLElement): HTMLElement[] {
   );
 }
 
+// Positioned copy buttons can insert line breaks into innerText in the middle of a
+// sentence. For prose with those controls, quote only the inline content.
+function paragraphText(block: HTMLElement | undefined): string {
+  if (!block) return "";
+  if (!block.matches("p") || !block.querySelector('[data-markdown-copy=""]'))
+    return block.innerText;
+  const copy = block.cloneNode(true) as HTMLElement;
+  for (const action of copy.querySelectorAll('[data-markdown-copy=""]')) action.remove();
+  for (const br of copy.querySelectorAll("br")) br.replaceWith("\n");
+  return copy.textContent;
+}
+
 interface Placement {
   readonly top: number;
   readonly height: number;
@@ -151,15 +163,7 @@ const REACTIONS: readonly {
   { kind: "why", icon: <HelpCircleIcon /> },
 ];
 
-/** Half the toolbar's height, so it centres on the line under the pointer. */
-const TOOLBAR_HALF = 13;
-
-/**
- * Hover any paragraph of an agent message to comment on it, or tap Disagree or "Why?". The
- * buttons sit beside the line under the pointer, so commenting is one short move from where you
- * are reading. Reactions wait beside their paragraph and go with the next Send, each quoting its
- * paragraph.
- */
+/** Keep the actions beside the paragraph as the pointer travels from text to button. */
 export function ParagraphReactions({
   messageId,
   replyKey,
@@ -174,10 +178,9 @@ export function ParagraphReactions({
   const gt = useGT();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const [hovered, setHovered] = useState<{
+    block: HTMLElement;
     index: number;
     placement: Placement;
-    /** The pointer's height within the message, where the toolbar centres. */
-    y: number;
   } | null>(null);
   const [commenting, setCommenting] = useState<number | null>(null);
   const [commentHeight, setCommentHeight] = useState(36);
@@ -251,7 +254,27 @@ export function ParagraphReactions({
     return () => document.removeEventListener("selectionchange", update);
   }, []);
 
-  if (!replyKey) return <>{children}</>;
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- realign with the measured paragraph after a split pane or content resize
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const block = hovered?.block;
+    if (!root || !block) return;
+    return observeResize(root, () => {
+      const placement = placementOf(root, block);
+      setHovered((active) => {
+        if (active?.block !== block) return active;
+        if (!root.contains(block)) return null;
+        return active.placement.top === placement.top &&
+          active.placement.height === placement.height
+          ? active
+          : { ...active, placement };
+      });
+    });
+  }, [hovered?.block]);
+
+  // Reserve the same gutter while streaming so finishing a message never rewraps it.
+  const gutter = "relative pointer-fine:pe-10";
+  if (!replyKey) return <div className={gutter}>{children}</div>;
 
   const react = (index: number, kind: ParagraphReactionKind, comment = "") => {
     const root = rootRef.current;
@@ -260,7 +283,7 @@ export function ParagraphReactions({
     const reaction: ParagraphReaction = {
       messageId,
       paragraphIndex: index,
-      paragraph: block.innerText,
+      paragraph: paragraphText(block),
       kind,
       comment,
     };
@@ -271,22 +294,12 @@ export function ParagraphReactions({
     useInlineReplyStore.getState().removeReaction(replyKey, messageId, index);
 
   const onPointerMove = (event: React.PointerEvent) => {
-    if (disabled) return;
     const root = rootRef.current;
-    if (!root) return;
+    if (!root || disabled || event.pointerType === "touch") return;
     const block = blockFor(root, event.target);
-    if (!block) return;
+    if (!block || block === hovered?.block) return;
     const index = blocksOf(root).indexOf(block);
-    if (index < 0) return;
-    const placement = placementOf(root, block);
-    const pointer = event.clientY - root.getBoundingClientRect().top;
-    const y = Math.min(
-      Math.max(pointer, placement.top + TOOLBAR_HALF),
-      placement.top + Math.max(placement.height - TOOLBAR_HALF, TOOLBAR_HALF),
-    );
-    // Follow the pointer line by line, not pixel by pixel.
-    if (hovered?.index === index && Math.abs(hovered.y - y) < 8) return;
-    setHovered({ index, placement, y });
+    if (index >= 0) setHovered({ block, index, placement: placementOf(root, block) });
   };
 
   const current = (index: number) =>
@@ -296,7 +309,7 @@ export function ParagraphReactions({
     <div
       ref={rootRef}
       className={cn(
-        "relative",
+        gutter,
         // A reacted paragraph makes room under itself for its reaction, like a reply.
         "[&_[data-paragraph-reacted]]:rounded-sm [&_[data-paragraph-reacted]]:bg-primary/6 [&_[data-paragraph-reacted]]:pb-7",
       )}
@@ -305,38 +318,41 @@ export function ParagraphReactions({
       onPointerLeave={() => setHovered(null)}
     >
       {children}
-      {hovered && commenting === null && !selecting ? (
-        <div
-          role="toolbar"
-          aria-label={gt("React to this paragraph")}
-          className={cn("absolute end-0 z-10 -translate-y-1/2", MESSAGE_ACTION_TOOLBAR_CLASS)}
-          style={{ top: hovered.y }}
-        >
-          <Button
-            size="xs"
-            variant={current(hovered.index)?.kind === "comment" ? "secondary" : "ghost"}
-            aria-label={gt("Comment on this paragraph")}
-            onClick={() => setCommenting(hovered.index)}
+      {hovered && !disabled && commenting === null && !selecting ? (
+        <div className="absolute end-0 z-10" style={hovered.placement}>
+          <div
+            role="toolbar"
+            aria-orientation="vertical"
+            aria-label={gt("React to this paragraph")}
+            className={cn(MESSAGE_ACTION_TOOLBAR_CLASS, "sticky top-1 flex-col")}
           >
-            <MessageSquarePlusIcon />
-            {gt("Comment")}
-          </Button>
-          {REACTIONS.map(({ kind, icon }) => {
-            const active = current(hovered.index)?.kind === kind;
-            const label = kind === "down" ? gt("Disagree") : gt("Ask why");
-            return (
-              <Button
-                key={kind}
-                size="icon-xs"
-                variant={active ? "secondary" : "ghost"}
-                aria-label={label}
-                aria-pressed={active}
-                onClick={() => (active ? remove(hovered.index) : react(hovered.index, kind))}
-              >
-                {icon}
-              </Button>
-            );
-          })}
+            <Button
+              size="icon-xs"
+              title={gt("Comment on this paragraph")}
+              variant={current(hovered.index)?.kind === "comment" ? "secondary" : "ghost"}
+              aria-label={gt("Comment on this paragraph")}
+              onClick={() => setCommenting(hovered.index)}
+            >
+              <MessageSquarePlusIcon />
+            </Button>
+            {REACTIONS.map(({ kind, icon }) => {
+              const active = current(hovered.index)?.kind === kind;
+              const label = kind === "down" ? gt("Disagree") : gt("Ask why");
+              return (
+                <Button
+                  key={kind}
+                  size="icon-xs"
+                  variant={active ? "secondary" : "ghost"}
+                  aria-label={label}
+                  title={label}
+                  aria-pressed={active}
+                  onClick={() => (active ? remove(hovered.index) : react(hovered.index, kind))}
+                >
+                  {icon}
+                </Button>
+              );
+            })}
+          </div>
         </div>
       ) : null}
       {mine.map((reaction) => {
@@ -361,7 +377,7 @@ export function ParagraphReactions({
           <InlineCommentField
             initial={current(commenting)?.kind === "comment" ? current(commenting)!.comment : ""}
             readParagraph={() =>
-              rootRef.current ? (blocksOf(rootRef.current)[commenting]?.innerText ?? "") : ""
+              rootRef.current ? paragraphText(blocksOf(rootRef.current)[commenting]) : ""
             }
             replyKey={replyKey}
             environmentId={row?.activeThreadEnvironmentId ?? null}
