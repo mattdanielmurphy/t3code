@@ -156,7 +156,7 @@ it("drops fillers from live words without touching real words or spacing", () =>
       { committed: "Uh-huh, mm hmm. The design is, um, too busy. Ummm okay", tentative: "" },
       "en",
     ),
-  ).toEqual({ committed: "Uh-huh, mm hmm. The design is, too busy. Okay", tentative: "" });
+  ).toEqual({ committed: "Uh-huh, mm hmm. The design is too busy. Okay", tentative: "" });
   // "um" is Portuguese for "one".
   expect(previewWithoutFillers({ committed: "Comprei um livro", tentative: "" }, "pt-BR")).toEqual({
     committed: "Comprei um livro",

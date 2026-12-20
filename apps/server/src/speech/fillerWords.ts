@@ -1,4 +1,4 @@
-import { withoutSpeechFillers } from "../../../slub/sharedCorrections";
+import { withoutSpeechFillers } from "../../../slub/sharedCorrections.ts";
 
 export function removeSpeechFillerWords(
   text: string,

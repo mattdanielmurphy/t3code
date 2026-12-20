@@ -1,4 +1,5 @@
 import { expect, it } from "vite-plus/test";
+import { preservesSpeechIntent } from "../sharedCorrections";
 import { proseEdit } from "../composerProse";
 import { previewWithoutFillers } from "../appleSpeechLive";
 import { removeSpeechFillerWords } from "../../server/src/speech/fillerWords";
@@ -90,4 +91,11 @@ it("preserves cues and named fillers on both sides of a preview boundary", () =>
     tentative: " um.",
   });
   expect(removeSpeechFillerWords("First um\r\n\r\nuh Second.", "en")).toBe("First\r\n\r\nSecond.");
+});
+
+it("rejects model cleanups that lose a negative, hedge or named sound", () => {
+  expect(preservesSpeechIntent("I do not agree.", "I agree.")).toBe(false);
+  expect(preservesSpeechIntent("Maybe we could go.", "We could go.")).toBe(false);
+  expect(preservesSpeechIntent("Write um or uh.", "Write.")).toBe(false);
+  expect(preservesSpeechIntent("Um, I think it’s done.", "I think it's done.")).toBe(true);
 });
