@@ -6,48 +6,50 @@ import { m } from "../web/src/i18n/messages";
 import { toastManager } from "../web/src/components/ui/toast";
 import { voiceRecordings } from "./voiceRecordingStore";
 
-let announced = false;
+const announced = new Set<string>();
 let storageWarningShown = false;
 
 export function useVoiceRecordingRecovery(): void {
   const navigate = useNavigate();
   useEffect(() => {
-    let disposed = false;
-    const unsubscribe = voiceRecordings.subscribe(() => {
+    const actionProps = {
+      children: m(msg("Open recordings")),
+      onClick: () => void navigate({ to: "/settings/voice", hash: "recent-recordings" }),
+    };
+    const notice = () => {
+      const records = voiceRecordings.getSnapshot();
+      if (voiceRecordings.storageFailed) {
+        if (storageWarningShown || !records.some((record) => record.samples > 0)) return;
+        storageWarningShown = true;
+        toastManager.add({
+          type: "warning",
+          title: m(msg("Recording storage is unavailable")),
+          description: m(
+            msg("Keep this window open and download your audio from Recent recordings."),
+          ),
+          actionProps,
+        });
+        return;
+      }
+      const latest = records[0];
       if (
-        storageWarningShown ||
-        !voiceRecordings.storageFailed ||
-        !voiceRecordings.getSnapshot().some((record) => record.samples > 0)
+        !latest?.samples ||
+        announced.has(latest.id) ||
+        voiceRecordings.isActive(latest.id) ||
+        (latest.status !== "interrupted" && latest.status !== "failed")
       )
         return;
-      storageWarningShown = true;
+      announced.add(latest.id);
       toastManager.add({
         type: "warning",
-        title: m(msg("Recording storage is unavailable")),
-        description: m(
-          msg("Keep this window open and download your audio from Recent recordings."),
-        ),
-        actionProps: {
-          children: m(msg("Open recordings")),
-          onClick: () => void navigate({ to: "/settings/voice", hash: "recent-recordings" }),
-        },
-      });
-    });
-    void voiceRecordings.initialize().then((interrupted) => {
-      if (disposed || announced || interrupted.length === 0) return;
-      announced = true;
-      toastManager.add({
-        type: "warning",
+        timeout: 15_000,
         title: m(msg("Interrupted voice recordings were saved")),
-        actionProps: {
-          children: m(msg("Open recordings")),
-          onClick: () => void navigate({ to: "/settings/voice", hash: "recent-recordings" }),
-        },
+        actionProps,
       });
-    });
-    return () => {
-      disposed = true;
-      unsubscribe();
     };
+    const unsubscribe = voiceRecordings.subscribe(notice);
+    void voiceRecordings.initialize();
+    notice();
+    return unsubscribe;
   }, [navigate]);
 }

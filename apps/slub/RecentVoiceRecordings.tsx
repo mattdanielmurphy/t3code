@@ -73,8 +73,8 @@ export function RecentVoiceRecordings() {
     }
   };
   return (
-    <SettingsSection id="recent-recordings" title={gt("Recent recordings")}>
-      <p className="text-sm text-muted-foreground">
+    <SettingsSection id="recent-recordings" title={gt("Recent recordings")} variant="plain">
+      <p className="px-3 pb-2 text-sm text-muted-foreground">
         {gt(
           "Audio stays on this device for 7 days, up to 200 MB. Retry uses your current voice destination and keeps completed segments.",
         )}
@@ -93,9 +93,9 @@ export function RecentVoiceRecordings() {
       <div className="max-h-96 space-y-3 overflow-y-auto">
         {recordings.map((record) => {
           const active = record.status === "recording" || record.status === "transcribing";
-          const working = busy === record.id || active;
+          const working = busy === record.id || active || voiceRecordings.isActive(record.id);
           return (
-            <article key={record.id} className="space-y-2 rounded-lg border p-3">
+            <article key={record.id} className="min-w-0 space-y-2 rounded-lg border p-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                 <time dateTime={new Date(record.createdAt).toISOString()}>
                   {new Date(record.createdAt).toLocaleString()}
@@ -110,14 +110,29 @@ export function RecentVoiceRecordings() {
                 {[record.label, record.destination].filter(Boolean).join(" · ")}
               </p>
               {record.transcript && (
-                <p className="line-clamp-3 whitespace-pre-wrap break-words text-sm">
+                <p className="max-h-40 overflow-y-auto whitespace-pre-wrap wrap-anywhere text-sm">
                   {record.transcript}
                 </p>
               )}
-              {record.lastError && (
+              {record.status === "failed" && record.lastError && (
                 <p className="break-words text-xs text-destructive">{record.lastError}</p>
               )}
               <div className="flex flex-wrap gap-2">
+                {record.status !== "done" && (
+                  <Button
+                    size="xs"
+                    disabled={
+                      busy !== null ||
+                      working ||
+                      record.samples === 0 ||
+                      (!destination.prepared && !destination.onDevice)
+                    }
+                    onClick={() => void retry(record)}
+                  >
+                    <RefreshCwIcon />
+                    {working ? messages(STATUS_LABELS[record.status]) : gt("Retry transcription")}
+                  </Button>
+                )}
                 <Button
                   size="xs"
                   variant="outline"
@@ -133,20 +148,6 @@ export function RecentVoiceRecordings() {
                 >
                   <CopyIcon />
                   {gt("Copy transcript")}
-                </Button>
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={
-                    busy !== null ||
-                    active ||
-                    record.samples === 0 ||
-                    (!destination.prepared && !destination.onDevice)
-                  }
-                  onClick={() => void retry(record)}
-                >
-                  <RefreshCwIcon />
-                  {working ? gt("Transcribing") : gt("Retry transcription")}
                 </Button>
                 <Button
                   size="xs"

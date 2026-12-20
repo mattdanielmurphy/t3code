@@ -43,6 +43,7 @@ export function createBrowserPcmCapture(
     options: VoiceTranscriptionOptions,
     canStream: () => boolean,
     onText: (text: SpeechStreamText) => void,
+    onStreamError: () => void,
   ) => Promise<PreparedPcmTranscription>,
 ) {
   let recordingId: string | undefined;
@@ -127,7 +128,10 @@ export function createBrowserPcmCapture(
         stopped?.resolve();
         return;
       }
-      if (captureSignal.aborted) return;
+      if (captureSignal.aborted) {
+        if (typeof data !== "number") feed?.(data);
+        return;
+      }
       watchdog?.heard();
       if (typeof data === "number") {
         input.onLevel(data);
@@ -329,7 +333,9 @@ export function createBrowserPcmCapture(
     get recordingId() {
       return recordingId;
     },
-    updateRecording: (patch: Partial<Pick<VoiceRecording, "status" | "lastError">>) => {
+    updateRecording: (
+      patch: Partial<Pick<VoiceRecording, "status" | "lastError" | "editedTranscript">>,
+    ) => {
       if (!recordingId) return;
       const current = voiceRecordings.get(recordingId);
       // A start that fails before preparing a new recording must not relabel the previous one.
@@ -339,6 +345,7 @@ export function createBrowserPcmCapture(
         current?.status !== "transcribing"
       )
         return;
+      if (patch.status === "transcribing") voiceRecordings.acquire(recordingId);
       voiceRecordings.update(recordingId, patch);
       if (patch.status === "done" || patch.status === "failed" || patch.status === "interrupted") {
         voiceRecordings.release(recordingId);
@@ -369,18 +376,21 @@ export function createBrowserPcmCapture(
         const prepared = createSegmentedTranscription({
           options,
           recordingId,
-          prepare: (canStream, onText, segmentOptions) =>
-            prepare(segmentOptions, () => acceptingAudio && canStream(), onText).catch(
-              (cause: unknown) => {
-                throw new VoiceTranscriptionError({
-                  code: "preparation-failed",
-                  message: isVoiceTranscriptionError(cause)
-                    ? cause.message
-                    : m(msg("Could not prepare voice transcription.")),
-                  cause,
-                });
-              },
-            ),
+          prepare: (canStream, onText, segmentOptions, onStreamError) =>
+            prepare(
+              segmentOptions,
+              () => acceptingAudio && canStream(),
+              onText,
+              onStreamError,
+            ).catch((cause: unknown) => {
+              throw new VoiceTranscriptionError({
+                code: "preparation-failed",
+                message: isVoiceTranscriptionError(cause)
+                  ? cause.message
+                  : m(msg("Could not prepare voice transcription.")),
+                cause,
+              });
+            }),
           onText: input.onText,
           live: input.live,
           onWarning: () => input.onDurationWarning?.(),
