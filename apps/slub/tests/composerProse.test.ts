@@ -204,3 +204,60 @@ it("italicizes ordinary words but leaves initialisms, code and ambiguous forms i
   expect(insideCode("here ``with `")).toBe(true);
   expect(insideCode("here ``with ``` this``")).toBe(false);
 });
+
+it("recognizes ordinary emphasis, bracketed asides and proper nouns", () => {
+  for (const line of ["should NOT", "maybe SHE", "is SOMEWHAT", "etc [idk why SOMEWHAT"]) {
+    expect(proseEdit(line), line).toMatchObject({
+      text: line.split(" ").at(-1)!.toLowerCase(),
+      emphasis: true,
+    });
+  }
+  for (const [line, result] of [
+    ["say i", "I"],
+    ["oh jesus", "Jesus"],
+    ["Jesus christ", "Christ"],
+    ["in edmonton", "Edmonton"],
+    ["iphone", "iPhone"],
+  ] as const) {
+    expect(proseEdit(line)?.text, line).toBe(result);
+  }
+  for (const text of [
+    "API",
+    "HDMI",
+    "IIRC",
+    "IMO",
+    "ABC",
+    "git show NOT",
+    "use `SHE",
+    "use [label SOMEWHAT",
+    "user@iirc",
+    "a.bc",
+  ]) {
+    expect(proseEdit(text), text).toBeNull();
+  }
+});
+
+it("expands full, newly typed shortcuts before spelling, preserving phrase case", () => {
+  for (const [line, result] of [
+    ["iirc", "If I recall correctly"],
+    ["today imo", "in my opinion"],
+    ["So imho", "in my humble opinion"],
+    ["well idk", "I don't know"],
+    ["Iirc", "If I recall correctly"],
+  ] as const) {
+    expect(proseEdit(line, "into")?.text, line).toBe(result);
+    expect(spellingWord(line)).toBeNull();
+    expect(proseEdit(line, undefined, 1)).toBeNull();
+  }
+});
+
+it("expands the shared catalog without converting any uppercase initialism", async () => {
+  const { default: rules } = await import("../proseRules.json");
+  for (const [word, phrase] of Object.entries(rules.shortcuts)) {
+    expect(proseEdit("And " + word)?.text, word).toBe(phrase);
+    expect(proseEdit("And " + word.toUpperCase()), word).toBeNull();
+  }
+  for (const [word, name] of Object.entries(rules.names)) {
+    expect(proseEdit("And " + word)?.text, word).toBe(name);
+  }
+});

@@ -36,7 +36,7 @@ beforeEach(() => {
 });
 afterEach(() => setTypingHoldTimingsForTests());
 
-async function openIdleThread(name: string) {
+async function openIdleThread(name: string, assistant?: string) {
   const thread = threadWithHistory(name, 1);
   const other = threadWithHistory(name + "-other", 1);
   const environment = installFakeEnvironment(
@@ -46,7 +46,9 @@ async function openIdleThread(name: string) {
         items: thread.items.map((item) =>
           item.type === "user_message"
             ? { ...item, text: "Move the rehearsal to Friday afternoon." }
-            : item,
+            : assistant && item.type === "assistant_message"
+              ? { ...item, text: assistant }
+              : item,
         ),
       },
       other,
@@ -468,6 +470,97 @@ function spellingHelper(
   return { remember, calls };
 }
 const text = () => editor.element().textContent;
+
+it("uses names from the visible conversation without teaching them to the system", async () => {
+  const helper = spellingHelper({ drumforge: "drumroll" });
+  try {
+    const { app, environment } = await openIdleThread(
+      "thread-name",
+      "Try DrumForge with the new pack.",
+    );
+    await using _app = app;
+    using _environment = environment;
+    await userEvent.click(editor);
+    await userEvent.keyboard("Open drumforge ");
+    expect(text()).toBe("Open DrumForge ");
+    expect(helper.calls("used")).not.toContain("drumforge");
+    await userEvent.keyboard("{Meta>}z{/Meta} and drumforge ");
+    expect(text()).toBe("Open drumforge and drumforge ");
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it("rechecks owned words, leaves possessives alone and remembers a declined phrase", async () => {
+  const { app, environment } = await openIdleThread("later-context");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard("its ");
+  expect(text()).toBe("Its ");
+  await userEvent.keyboard("been ");
+  expect(text()).toBe("It's been ");
+  await userEvent.keyboard("{Backspace} and its been with its owner. Its going to ");
+  expect(text()).toBe("Its been and its been with its owner. It's going to ");
+});
+
+it("leaves pasted prefixes and code alone when later words arrive", async () => {
+  const { app, environment } = await openIdleThread("no-paste-review");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  const data = new DataTransfer();
+  data.setData("text/plain", "I wonder if its ");
+  editor
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  await userEvent.keyboard("been good. \x60its been ");
+  expect(text()).toBe("I wonder if its been good. \x60its been ");
+});
+
+it("emphasizes ordinary capitals inside a draft without eating the following words", async () => {
+  const { app, environment } = await openIdleThread("mid-draft-caps");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard("This should work.");
+  const view = (editor.element() as HTMLElement & { editor: Editor }).editor;
+  view.commands.setTextSelection("This should ".length + 1);
+  await userEvent.keyboard("NOT ");
+  expect(serializeEditorDoc(view.state.doc).value).toBe("This should *not* work.");
+  view.commands.setTextSelection(view.state.doc.content.size - 1);
+  await userEvent.keyboard(" Maybe SHE is SOMEWHAT sure about HDMI.{Enter}");
+  await expect
+    .poll(() => sentMessages()[0]?.text)
+    .toBe("This should *not* work. Maybe *she* is *somewhat* sure about HDMI.");
+});
+
+it("respects an explicitly undone abbreviation while still expanding other phrases", async () => {
+  const { app, environment } = await openIdleThread("undo-shortcut");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard("iirc ");
+  expect(text()).toBe("If I recall correctly ");
+  await userEvent.keyboard("{Meta>}z{/Meta} and iirc but imo ");
+  expect(text()).toBe("iirc and iirc but in my opinion ");
+});
+
+it("hints at a shorthand only while the complete phrase is at the caret", async () => {
+  const { app, environment } = await openIdleThread("shortcut-hint");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard("If I recall correctly ");
+  const hints = () => editor.element().querySelectorAll('[data-slub-shortcut="iirc"]');
+  expect(hints()).toHaveLength(4);
+  await userEvent.keyboard("w");
+  expect(hints()).toHaveLength(0);
+  await userEvent.keyboard("e did{Enter}");
+  await expect.poll(() => sentMessages()[0]?.text).toBe("If I recall correctly we did");
+});
 
 it("remembers a word put back with Backspace, and counts its later uses", async () => {
   const helper = spellingHelper({ wurdone: "wordone" });

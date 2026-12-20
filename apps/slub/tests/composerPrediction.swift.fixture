@@ -232,3 +232,67 @@ do {
   for key in "API Slub fucking fooBar foo_bar \u{60}becuase\u{60} " { editor.insertText(String(key)) }
   check(view.text.hasSuffix("API Slub fucking fooBar foo_bar \u{60}becuase\u{60} "), "Changed protected words")
 }
+
+do {
+  for (draft, expected) in [
+    ("You should NOT move.", "You should *not* move."),
+    ("Maybe SHE is SOMEWHAT right.", "Maybe *she* is *somewhat* right."),
+    ("iirc, jesus christ, i agree. imo, imho ", "If I recall correctly, Jesus Christ, I agree. In my opinion, in my humble opinion "),
+    ("its going to work ", "It's going to work "),
+    ("Use HDMI and IIRC ", "Use HDMI and IIRC "),
+    ("I use github. iphone ", "I use GitHub. iPhone "),
+    ("It works [idk why SOMEWHAT ", "It works [I don't know why *somewhat* ]"),
+    ("git show iirc ", "git show iirc "),
+    ("Use imo.com ", "Use imo.com ")
+  ] {
+    let view = makeEditor("")
+    let editor = view.editor as! SlubPairingTextView
+    editor.resetProse(true)
+    for key in draft { editor.insertText(String(key)) }
+    check(view.text == expected, "Shared typing: \(draft) became \(view.text)")
+  }
+  let view = makeEditor("You should (wait) later")
+  let editor = view.editor as! SlubPairingTextView
+  editor.resetProse(true)
+  editor.selectedRange = NSRange(location: 11, length: 0)
+  for key in "NOT " { editor.insertText(String(key)) }
+  check(view.text == "You should NOT (wait) later", "A suggestion consumed an unverified suffix")
+  let middle = makeEditor("You should wait")
+  let mid = middle.editor as! SlubPairingTextView
+  mid.resetProse(true)
+  mid.selectedRange = NSRange(location: 11, length: 0)
+  for key in "NOT " { mid.insertText(String(key)) }
+  check(middle.text == "You should *not* wait", "Missed a word added before a sentence suffix")
+  let aside = makeEditor("You should ) later")
+  let field = aside.editor as! SlubPairingTextView
+  field.resetProse(true)
+  field.selectedRange = NSRange(location: 11, length: 0)
+  for key in "NOT " { field.insertText(String(key)) }
+  check(aside.text == "You should *not* ) later", "Missed emphasis inside a draft: \(aside.text)")
+  field.deleteBackward()
+  check(aside.text == "You should *not*) later", "Backspace damaged the suffix")
+  let named = makeEditor("Try ")
+  let n = named.editor as! SlubPairingTextView
+  n.resetProse(true)
+  n.selectedRange = NSRange(location: 4, length: 0)
+  n.literalWord = "RiverKit"
+  for key in "riverkit " { n.insertText(String(key)) }
+  check(named.text == "Try RiverKit ", "Missed a name from the current conversation: \(named.text)")
+  print("Shared prose and mid-draft checks passed")
+}
+
+do {
+  let view = makeEditor("")
+  let editor = view.editor as! SlubPairingTextView
+  editor.resetProse(true)
+  for key in "If I recall correctly " { editor.insertText(String(key)) }
+  check(editor.shortcutLetters.count == 4, "Missing shortcut initials")
+  check(view.text == "If I recall correctly ", "A discovery hint changed the document")
+  editor.insertText("a")
+  check(editor.shortcutLetters.isEmpty, "Stale discovery hint")
+  for key in " note imo " { editor.insertText(String(key)) }
+  editor.deleteBackward()
+  check(view.text.hasSuffix("a note imo"), "Failed to restore shortcut")
+  for key in " imo " { editor.insertText(String(key)) }
+  check(view.text.hasSuffix("a note imo imo "), "Ignored shortcut override")
+}

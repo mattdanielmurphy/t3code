@@ -1,10 +1,14 @@
 import { Extension } from "@tiptap/core";
+import type { ScopedThreadRef } from "@t3tools/contracts";
+import { readThreadSpelling } from "./readThreadSpelling";
+import { shortcutDiscovery } from "./shortcutDiscovery";
 import { closeHistory, isHistoryTransaction } from "@tiptap/pm/history";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { sentenceEngine, sentenceRequests } from "./sentenceCompletion";
 import { toastManager } from "../web/src/components/ui/toast";
 import {
+  contextualIts,
   insideCode,
   proseEdit,
   proseWord,
@@ -115,7 +119,10 @@ export function predictionKey(view: EditorView, event: KeyboardEvent) {
   return true;
 }
 
-export function predictionExtension(history: () => string | undefined) {
+export function predictionExtension(
+  history: () => string | undefined,
+  scope: () => ScopedThreadRef | null = () => null,
+) {
   return Extension.create({
     name: "slub-inline-prediction",
     addProseMirrorPlugins() {
@@ -124,12 +131,24 @@ export function predictionExtension(history: () => string | undefined) {
       // paste, Undo or switching drafts must not rewrite the preceding text.
       let typedStart = -1;
       let typedEnd = -1;
+      let typedThread: ScopedThreadRef | null = null;
+      const sameThread = () => {
+        const ref = scope();
+        return (
+          ref?.threadId === typedThread?.threadId &&
+          ref?.environmentId === typedThread?.environmentId
+        );
+      };
+      const declinedPhrases = new Set<string>();
+      const declinedWords = new Set<string>();
+      const reviewed = new Map<number, string>();
       let spelling: { word: string; result?: string; pending: Promise<string> } | undefined;
       type Correction = {
         start: number;
         original: string;
         word: string;
         boundary: string;
+        local?: "phrase" | "word";
         emphasis?: { text: string; standalone: boolean };
       };
       let revert: Correction | undefined;
@@ -223,7 +242,13 @@ export function predictionExtension(history: () => string | undefined) {
       function checkSpelling(view: EditorView, line: string) {
         const engine = view.dom.ownerDocument.defaultView?.slubSentence;
         const word = engine?.correct && spellingWord(line);
-        if (!engine?.correct || !word || rejected.has(word)) return undefined;
+        if (
+          !engine?.correct ||
+          !word ||
+          rejected.has(word) ||
+          readThreadSpelling(scope())?.words.has(word)
+        )
+          return undefined;
         if (word === spelling?.word) return spelling;
         const pending = engine.correct(word).catch(() => "");
         spelling = { word, pending };
@@ -243,7 +268,10 @@ export function predictionExtension(history: () => string | undefined) {
           !view.editable ||
           view.composing ||
           $from.parent.type.name !== "paragraph" ||
-          $from.parentOffset !== $from.parent.content.size ||
+          !sameThread() ||
+          ($from.parentOffset !== $from.parent.content.size &&
+            !/^[\s.,!?;:…—–)\]}”"]/.test($from.nodeAfter?.text ?? "") &&
+            !(boundary === " " && /^[a-z]/i.test($from.nodeAfter?.text ?? ""))) ||
           $from.marks().length > 0 ||
           history() === undefined
         )
@@ -259,6 +287,7 @@ export function predictionExtension(history: () => string | undefined) {
         if (!word) return false;
         const lower = word.toLowerCase();
         const start = from - word.length - period.length;
+        if (start < typedStart) return false;
         // Typed again where Slub had just changed it: the person wants their word.
         const again = fixes.find((fix) => fix.anchor === start && fix.word === lower);
         if (again && word !== again.fixed) {
@@ -267,12 +296,47 @@ export function predictionExtension(history: () => string | undefined) {
         }
         const plain = spellingWord(source);
         // The first boundary after a word counts it once ("word." then a space is still one use).
-        const counts = boundary !== "" && !period && plain !== null;
-        if (rejected.has(lower)) {
+        const name = plain ? readThreadSpelling(scope())?.words.get(plain) : undefined;
+        const counts = boundary !== "" && !period && plain !== null && name === undefined;
+        if ((word !== word.toUpperCase() && rejected.has(lower)) || declinedWords.has(word)) {
           if (counts) used(view, plain);
           return false;
         }
-        const lookup = sentWord(source, history() ?? "") ? undefined : checkSpelling(view, source);
+        // Only review uninterrupted typing from this editor. An explicit apostrophe is
+        // never ours to remove. Check at a second boundary, once the following word is whole.
+        const phrase = contextualIts.exec(source)?.[1];
+        if (
+          phrase &&
+          phrase.length <= from - typedStart - period.length &&
+          !declinedPhrases.has(phrase.toLowerCase()) &&
+          !rejected.has("its") &&
+          ($from.nodeBefore?.text?.length ?? 0) >= phrase.length + period.length
+        ) {
+          const anchor = from - period.length - phrase.length;
+          // Retyping an entire phrase at its original position is an explicit override too.
+          if (reviewed.get(anchor) === phrase.toLowerCase()) {
+            declinedPhrases.add(phrase.toLowerCase());
+            return false;
+          }
+          const corrected = phrase.slice(0, 2) + "'" + phrase.slice(2);
+          view.dispatch(
+            closeHistory(state.tr).insertText(corrected + period + boundary, anchor, from),
+          );
+          reviewed.set(anchor, phrase.toLowerCase());
+          if (reviewed.size > MAX_FIXES) reviewed.delete(reviewed.keys().next().value!);
+          revert = {
+            start: anchor,
+            original: phrase + period,
+            word: phrase.toLowerCase(),
+            boundary,
+            local: "phrase",
+          };
+          return true;
+        }
+        const lookup =
+          name !== undefined || sentWord(source, history() ?? "")
+            ? undefined
+            : checkSpelling(view, source);
         // A word that stands as typed counts as a use of it (the helper says so with no fix).
         if (counts) {
           if (lookup)
@@ -292,6 +356,7 @@ export function predictionExtension(history: () => string | undefined) {
             if (
               view.isDestroyed ||
               view.state.doc !== state.doc ||
+              !sameThread() ||
               typedEnd !== from ||
               !view.editable ||
               view.composing ||
@@ -312,7 +377,7 @@ export function predictionExtension(history: () => string | undefined) {
           });
           return true;
         }
-        const edit = proseEdit(source, lookup?.result, from - typedStart - period.length);
+        const edit = proseEdit(source, name || lookup?.result, from - typedStart - period.length);
         if (!edit && !(boundary && lookup && lookup.result === undefined)) return false;
         if (boundary && lookup && lookup.result === undefined) {
           // A fast space can beat the IPC response. Only patch the exact edit
@@ -325,6 +390,8 @@ export function predictionExtension(history: () => string | undefined) {
               !view.editable ||
               view.composing ||
               view.state.doc !== tr.doc ||
+              !sameThread() ||
+              readThreadSpelling(scope())?.words.has(lookup.word) ||
               !view.state.selection.eq(tr.selection) ||
               history() === undefined ||
               rejected.has(lookup.word)
@@ -347,7 +414,6 @@ export function predictionExtension(history: () => string | undefined) {
         }
         typedEnd = -1;
         if (edit?.emphasis) {
-          if (rejected.has(source.slice(-edit.length).toLowerCase())) return false;
           return emphasize(
             view,
             {
@@ -369,17 +435,38 @@ export function predictionExtension(history: () => string | undefined) {
           from,
         );
         view.dispatch(tr.scrollIntoView());
-        if (edit) revert = { start, original: word + period, word: lower, boundary };
+        if (edit)
+          revert = {
+            start,
+            original: word + period,
+            word: lower,
+            boundary,
+            ...(name || edit.text.includes(" ") ? { local: "word" as const } : {}),
+          };
+        if (
+          boundary === " " &&
+          !period &&
+          (edit?.text ?? word).toLowerCase() === lower &&
+          /^(its|going|time|hard|easy|nice|worth|working|up)$/.test(lower)
+        ) {
+          typedEnd = tr.selection.from;
+        }
         if (edit && lookup?.result && spellingFix(lower, lookup.result))
           watch({ anchor: start, word: lower, original: word, fixed: edit.text });
         return true;
       }
       return [
+        shortcutDiscovery(history),
         new Plugin<DecorationSet>({
           key,
           state: {
             init: () => DecorationSet.empty,
             apply(tr, previous, old) {
+              if (tr.getMeta("preventUpdate") || tr.doc.content.size <= 2) reviewed.clear();
+              if (isHistoryTransaction(tr) && revert?.local) {
+                if (revert.local === "phrase") declinedPhrases.add(revert.word);
+                else declinedWords.add(revert.original.replace(/\.$/, ""));
+              }
               if (tr.docChanged || tr.selectionSet || tr.getMeta("blur")) revert = undefined;
               trackFixes(tr);
               if (
@@ -558,7 +645,10 @@ export function predictionExtension(history: () => string | undefined) {
                 }
                 // A period on an unchanged word can still be followed by Send.
                 const at = view.state.selection.from;
-                if (at !== typedEnd) typedStart = at;
+                if (at !== typedEnd || !sameThread()) {
+                  typedStart = at;
+                  typedThread = scope();
+                }
                 typedEnd =
                   direct && ch && (/^[a-z]$/i.test(ch) || (". '’".includes(ch) && at === typedEnd))
                     ? at + 1
@@ -610,7 +700,10 @@ export function predictionExtension(history: () => string | undefined) {
                   ) {
                     fixes = fixes.filter((fix) => fix.anchor !== undone.start);
                     putBack(view, undone.word);
-                  } else rejected.add(undone.word);
+                  } else if (undone.local === "phrase") declinedPhrases.add(undone.word);
+                  else if (undone.local === "word")
+                    declinedWords.add(undone.original.replace(/\.$/, ""));
+                  else rejected.add(undone.word);
                   view.dispatch(
                     closeHistory(view.state.tr).insertText(
                       revert.original,
