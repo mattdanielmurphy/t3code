@@ -1,5 +1,9 @@
 import { voiceRecordings, type VoiceRecordingStore } from "./voiceRecordingStore";
-import { MIN_UPLOAD_SAMPLES } from "./overrides/segmentedTranscription";
+import {
+  completedSegmentText,
+  MIN_UPLOAD_SAMPLES,
+  SEGMENT_LIMIT,
+} from "./overrides/segmentedTranscription";
 
 const retries = new Map<string, Promise<string>>();
 
@@ -13,40 +17,41 @@ export function retryVoiceRecording(
   const pending = (async () => {
     const record = store.get(id);
     if (!record || store.isActive(id)) throw new Error("Recording is still active.");
+    if (record.status === "done") return record.transcript;
     store.acquire(id);
     store.update(id, { status: "transcribing", lastError: null });
     try {
-      const audio = await store.read(id);
-      if (!audio || audio.size === 0) throw new Error("Saved audio is unavailable.");
-      const pcm = await audio.arrayBuffer();
+      if (!record.samples) throw new Error("Saved audio is unavailable.");
       const segments = structuredClone(record.segments);
-      // A crash can leave a partial segment after the last completed boundary.
-      const end = segments.at(-1)?.end ?? 0;
-      if (end < record.samples) segments.push({ start: end, end: record.samples });
+      for (let start = segments.at(-1)?.end ?? 0; start < record.samples; start += SEGMENT_LIMIT)
+        segments.push({ start, end: Math.min(start + SEGMENT_LIMIT, record.samples) });
+      store.update(id, { segments });
       for (const segment of segments) {
         if (segment.text !== undefined) continue;
         if (segment.end - segment.start < MIN_UPLOAD_SAMPLES) {
-          segment.text = "";
+          segment.text = segment.preview ?? "";
           continue;
         }
-        segment.text = (
-          await transcribe(new Uint8Array(pcm.slice(segment.start * 4, segment.end * 4)))
-        ).trim();
+        const audio = await store.read(id, segment.start, segment.end);
+        if (!audio || audio.size !== (segment.end - segment.start) * 4)
+          throw new Error("Saved audio is unavailable.");
+        segment.text = completedSegmentText(
+          segment,
+          await transcribe(new Uint8Array(await audio.arrayBuffer())),
+        );
         delete segment.error;
-        store.update(id, {
-          segments,
-          transcript: segments
-            .map((part) => part.text ?? "")
-            .filter(Boolean)
-            .join(" "),
-        });
+        // Keep the full live preview available if a later request fails.
+        store.update(id, { segments });
+        await store.flush();
       }
       const transcript = segments
         .map((part) => part.text ?? "")
         .filter(Boolean)
         .join(" ");
-      store.update(id, { status: "done", transcript, lastError: null });
-      return transcript;
+      const recovered = transcript || record.transcript;
+      store.update(id, { status: "done", segments, transcript: recovered, lastError: null });
+      await store.flush();
+      return recovered;
     } catch (error) {
       store.update(id, {
         status: "failed",

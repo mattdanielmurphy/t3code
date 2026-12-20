@@ -1,5 +1,101 @@
 import { expect, it, vi } from "vite-plus/test";
 import { createSegmentedTranscription } from "../overrides/segmentedTranscription";
+import { retryVoiceRecording } from "../recordingRecovery";
+import { VoiceRecordingStore, type VoiceRecording } from "../voiceRecordingStore";
+
+it("streams past twelve minutes, survives double Escape during finish, and resumes only the tail", async () => {
+  const records = new Map<string, VoiceRecording>();
+  const chunks: Float32Array<ArrayBuffer>[] = [];
+  const backend = {
+    list: async () => structuredClone([...records.values()]),
+    put: async (record: VoiceRecording) => {
+      records.set(record.id, structuredClone(record));
+    },
+    append: async (_id: string, index: number, pcm: Float32Array<ArrayBuffer>) => {
+      chunks[index] = pcm;
+    },
+    readChunk: vi.fn(async (_id: string, index: number) => chunks[index]),
+    delete: async () => {},
+  };
+  const store = new VoiceRecordingStore(backend);
+  const id = store.create({ ownerKey: "draft", label: null, destination: "test" });
+  const abort = new AbortController();
+  const last = Promise.withResolvers<string>();
+  const stopping = Promise.withResolvers<void>();
+  const samples: number[] = [];
+  const onText = vi.fn();
+  const transcribe = vi.fn(async () => "unexpected upload");
+  const session = createSegmentedTranscription({
+    recordingId: id,
+    store,
+    options: { signal: abort.signal },
+    prepare: async (_canStream, preview) => {
+      const n = samples.length;
+      samples.push(0);
+      return {
+        locale: "en",
+        transcribe,
+        streaming: {
+          feed: (pcm) => {
+            samples[n] = samples[n]! + pcm.length;
+            if (samples[n]! > 600 * 16_000) throw new Error("relay deadline");
+            preview({ committed: "", tentative: "live-" + n });
+          },
+          finish: async () => {
+            if (n === 16) {
+              stopping.resolve();
+              return last.promise;
+            }
+            return "part-" + n;
+          },
+        },
+      };
+    },
+    onText,
+    onWarning: vi.fn(),
+    onLimit: vi.fn(),
+    onError: vi.fn(),
+  });
+  for (let i = 0; i < 1441; i++) {
+    session.feed(new Float32Array(i === 1440 ? 2135 : 8000).fill((i + 1) / 2048));
+    await store.flush();
+  }
+  const prefix = Array.from({ length: 16 }, (_, i) => "part-" + i).join(" ");
+  expect(onText.mock.lastCall?.[0]).toMatchObject({
+    committed: prefix,
+    tentative: expect.stringContaining("live-16"),
+  });
+  expect(samples).toEqual([...Array(16).fill(720000), 2135]);
+  const finishing = session.finish();
+  await stopping.promise;
+  abort.abort();
+  abort.abort();
+  last.resolve("late answer");
+  await expect(finishing).rejects.toBeDefined();
+  await store.flush();
+  expect(transcribe).not.toHaveBeenCalled();
+  const reloaded = new VoiceRecordingStore(backend);
+  await reloaded.initialize();
+  expect(reloaded.get(id)).toMatchObject({
+    status: "interrupted",
+    samples: 11522135,
+    chunks: 1441,
+    transcript: prefix + " live-16",
+  });
+  const recover = vi.fn(async (pcm: Uint8Array) => {
+    expect(new Float32Array(pcm.buffer)).toEqual(chunks[1440]);
+    return "The final sentence was recovered.";
+  });
+  await expect(retryVoiceRecording(id, async () => "", reloaded)).rejects.toBeDefined();
+  expect(reloaded.get(id)).toMatchObject({ status: "failed", transcript: prefix + " live-16" });
+  backend.readChunk.mockClear();
+  await expect(retryVoiceRecording(id, recover, reloaded)).resolves.toBe(
+    prefix + " The final sentence was recovered.",
+  );
+  expect(recover).toHaveBeenCalledOnce();
+  expect(backend.readChunk).toHaveBeenCalledOnce();
+  expect(onText.mock.lastCall?.[0].committed).not.toContain("late answer");
+});
 
 it("serializes segments, retries only failures, and joins in capture order", async () => {
   const first = Promise.withResolvers<string>();
@@ -198,7 +294,7 @@ it("lets live words own the preview while batch segments transcribe quietly", as
   expect(fake.live.cancel).toHaveBeenCalled();
 });
 
-it("hands the preview back to batch text when live words fail", async () => {
+it("keeps the last live words visible until batch text replaces them", async () => {
   const fake = fakeLive();
   const onText = vi.fn();
   const transcription = createSegmentedTranscription({
@@ -213,11 +309,52 @@ it("hands the preview back to batch text when live words fail", async () => {
   transcription.feed(new Float32Array(16_000).fill(0.25));
   fake.preview.onText({ committed: "live", tentative: "" });
   fake.preview.onFail();
-  expect(onText).toHaveBeenLastCalledWith({ committed: "", tentative: "" });
+  expect(onText).toHaveBeenLastCalledWith({ committed: "live", tentative: "" });
   transcription.feed(new Float32Array(16_000).fill(0.25));
   expect(fake.live.feed).toHaveBeenCalledOnce();
   await expect(transcription.finish()).resolves.toBe("batch words");
   expect(onText).toHaveBeenLastCalledWith({ committed: "batch words", tentative: "" });
+});
+
+it("continues streaming after a disconnect while a previous segment is still being recovered", async () => {
+  const repair = Promise.withResolvers<string>();
+  const connected = Promise.withResolvers<void>();
+  const resumed = Promise.withResolvers<void>();
+  const preview = vi.fn();
+  let count = 0;
+  const transcribe = vi.fn(async () => repair.promise);
+  const capture = createSegmentedTranscription({
+    options: { signal: new AbortController().signal },
+    prepare: async (_, onText, _options, fail) => {
+      const first = ++count === 1;
+      return {
+        locale: "en",
+        transcribe,
+        streaming: {
+          feed: () => {
+            onText({ committed: first ? "partial" : "next", tentative: "" });
+            if (first) {
+              fail();
+              connected.resolve();
+            } else resumed.resolve();
+          },
+          finish: async () => (first ? "incomplete" : "next"),
+        },
+      };
+    },
+    onText: preview,
+    onWarning: vi.fn(),
+    onLimit: vi.fn(),
+    onError: vi.fn(),
+  });
+  capture.feed(new Float32Array(48000).fill(0.2));
+  await connected.promise;
+  capture.feed(new Float32Array(8000).fill(0.2));
+  await resumed.promise;
+  expect(preview.mock.lastCall?.[0].committed).toBe("partial next");
+  repair.resolve("recovered");
+  await expect(capture.finish()).resolves.toBe("recovered next");
+  expect(transcribe).toHaveBeenCalledOnce();
 });
 
 it("drops the live preview for destinations that stream their own words or are cancelled", async () => {

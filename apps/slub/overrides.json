@@ -5569,6 +5569,14 @@
         {
           "before": "        const builtInMicFirst =\n          Platform.OS === \"ios\" && recordingMicrophoneOrder?.[0]?.kind === \"builtIn\";",
           "after": "        const builtInMicFirst =\n          Platform.OS === \"ios\" &&\n          (registry.get(voiceRouteAtom)?.live !== undefined ||\n            recordingMicrophoneOrder?.[0]?.kind === \"builtIn\");"
+        },
+        {
+          "before": "import { VoiceInputSession } from \"./voiceInputSession\";",
+          "after": "import { VoiceInputSession } from \"./voiceInputSession\";\nimport { managedRelaySessionAtom } from \"@t3tools/client-runtime/relay\";\nimport Storage from \"expo-sqlite/kv-store\";\nimport { loadMobileCorrections } from \"../../../../slub/mobileInlineDictationContract\";"
+        },
+        {
+          "before": "  get.subscribe(voiceGrantAtom, () => session.transcriptionChoiceChanged());",
+          "after": "  get.subscribe(voiceGrantAtom, () => session.transcriptionChoiceChanged());\n  const profile = () => registry.get(managedRelaySessionAtom)?.accountId ?? null;\n  let account = profile();\n  void loadMobileCorrections(Storage, account);\n  get.subscribe(managedRelaySessionAtom, () => {\n    const next = profile();\n    if (account === next) return;\n    session.cancel(session.ownerKey);\n    account = next;\n    void loadMobileCorrections(Storage, account);\n  });"
         }
       ]
     },
@@ -5578,8 +5586,8 @@
       "reason": "Durable voice recording recovery without losing audio",
       "edits": [
         {
-          "before": "        return draft?.text === this.startText ? draft : null;",
-          "after": "        return draft;"
+          "before": "      // The target's selection is fixed at start, so a draft changed since refuses the transcript.\n      readDraft: () => {\n        const draft = this.target?.readDraft() ?? null;\n        return draft?.text === this.startText ? draft : null;\n      },",
+          "after": "      readDraft: () => this.target?.readDraft() ?? null,"
         },
         {
           "before": "    return this.target ? this.start(this.target) : Promise.resolve();",
@@ -5595,7 +5603,7 @@
         },
         {
           "before": "import { m } from \"../../i18n/messages\";",
-          "after": "import { m } from \"../../i18n/messages\";\nimport type { SpeechStreamText } from \"@t3tools/contracts\";"
+          "after": "import { m } from \"../../i18n/messages\";\nimport type { SpeechStreamText } from \"@t3tools/contracts\";\nimport { MobileInlineDictation } from \"../../../../slub/mobileInlineDictationContract\";"
         },
         {
           "before": "  readonly elapsedSeconds: number;",
@@ -5607,7 +5615,7 @@
         },
         {
           "before": "  setOwnerFocused(ownerKey: string, focused: boolean): void {",
-          "after": "  updateTranscript(update: SpeechStreamText): void {\n    if (this.snapshot.state.phase !== \"recording\") return;\n    const raw = [update.committed, update.tentative].filter(Boolean).join(\" \");\n    const liveTranscript = this.target?.correctDictation?.(raw) ?? raw;\n    if (this.snapshot.liveTranscript !== liveTranscript)\n      this.publish({ ...this.snapshot, liveTranscript });\n  }\n\n  setOwnerFocused(ownerKey: string, focused: boolean): void {"
+          "after": "  updateTranscript(update: SpeechStreamText): void {\n    if (this.snapshot.state.phase !== \"recording\") return;\n    const raw = [update.committed, update.tentative].filter(Boolean).join(\" \");\n    const liveTranscript = this.target?.correctDictation?.(raw) ?? raw;\n    if (this.inline) return this.inline.preview(liveTranscript);\n    if (this.snapshot.liveTranscript !== liveTranscript)\n      this.publish({ ...this.snapshot, liveTranscript });\n  }\n\n  setOwnerFocused(ownerKey: string, focused: boolean): void {"
         },
         {
           "before": "      elapsedSeconds,\n    });",
@@ -5615,11 +5623,39 @@
         },
         {
           "before": "export type VoiceInputTarget = {",
-          "after": "export type VoiceInputTarget = {\n  readonly correctDictation?: ((text: string) => string) | undefined;"
+          "after": "export type VoiceInputTarget = {\n  readonly correctDictation?: ((text: string) => string) | undefined;\n  readonly inline?: boolean | undefined;\n  readonly maxLength?: number | undefined;"
         },
         {
           "before": "      ...dependencies,\n      onStateChange:",
-          "after": "      ...dependencies,\n      correctDictation: (text, owner) => this.target?.ownerKey === owner ? this.target.correctDictation?.(text) ?? text : text,\n      onStateChange:"
+          "after": "      ...dependencies,\n      correctDictation: (text, owner) => this.target?.ownerKey === owner ? this.target.correctDictation?.(text) ?? text : text,\n      resolveTranscript: (text, locale) => this.inline?.resolve(text, locale),\n      onStateChange:"
+        },
+        {
+          "before": "  private startText: string | null = null;",
+          "after": "  private inline: MobileInlineDictation | undefined;"
+        },
+        {
+          "before": "    this.startText = target.readDraft()?.text ?? null;",
+          "after": "    if (!options?.retry || !this.snapshot.state.hasRecording) {\n      this.inline?.dispose();\n      const draft = target.readDraft();\n      this.inline = target.inline && draft ? new MobileInlineDictation(target, draft) : undefined;\n    }"
+        },
+        {
+          "before": "  setOwnerFocused(ownerKey: string, focused: boolean): void {",
+          "after": "  onEditorChange(owner: string | null, text: string) {\n    this.inline?.onEdit(owner, text);\n  }\n\n  setOwnerFocused(ownerKey: string, focused: boolean): void {"
+        },
+        {
+          "before": "    if (ownerKey === null || this.ownerKey !== ownerKey) return;",
+          "after": "    if (ownerKey === null || this.ownerKey !== ownerKey) return;\n    this.inline?.dispose();\n    this.inline = undefined;"
+        },
+        {
+          "before": "    this.controller.dispose();",
+          "after": "    this.inline?.dispose();\n    this.controller.dispose();"
+        },
+        {
+          "before": "  selection: VoiceDraftSnapshot[\"selection\"],",
+          "after": "  selection: VoiceDraftSnapshot[\"selection\"] | (() => VoiceDraftSnapshot[\"selection\"]),"
+        },
+        {
+          "before": "return text === null ? null : { ownerKey, text, selection };",
+          "after": "return text === null ? null : { ownerKey, text, selection: typeof selection === \"function\" ? selection() : selection };"
         }
       ]
     },
@@ -7644,6 +7680,22 @@
         {
           "before": "    if (openQuestions.length > 0 && !props.canOperateThread) return null;",
           "after": "    if (dictatingReaction || (openQuestions.length > 0 && !props.canOperateThread)) return null;"
+        },
+        {
+          "before": "  const dictatingReaction = voiceInputBlocksSubmission(voiceInputSession.controller.currentState) &&\n    inlineReply.reactions.some(r => voiceInputSession.ownerKey === reactionOwner(r.messageId, r.paragraphIndex));",
+          "after": "  const dictatingReply = voiceInputBlocksSubmission(voiceInputSession.controller.currentState) && (\n    inlineReply.reactions.some(r => voiceInputSession.ownerKey === reactionOwner(r.messageId, r.paragraphIndex)) ||\n    openQuestions.some(q => voiceInputSession.ownerKey === answerOwnerKey(selectedThreadKey, q.id))\n  );"
+        },
+        {
+          "before": "    if (dictatingReaction ||",
+          "after": "    if (dictatingReply ||"
+        },
+        {
+          "before": "interactionLocked={dictatingReaction ||",
+          "after": "interactionLocked={dictatingReply ||"
+        },
+        {
+          "before": "import { useGlobalVoiceInput } from \"../voice-input/VoiceInputProvider\";",
+          "after": "import { useGlobalVoiceInput } from \"../voice-input/VoiceInputProvider\";\nimport { answerOwnerKey } from \"../../slub/answerField\";"
         }
       ]
     },
@@ -7743,6 +7795,34 @@
         {
           "before": "      label: captured.label,",
           "after": "      label: captured.label,\n      correctDictation: captured.prepareDictation?.(),"
+        },
+        {
+          "before": "  readonly selection: ComposerEditorSelection;",
+          "after": "  readonly selection: ComposerEditorSelection;\n  readonly inline?: boolean;\n  readonly maxLength?: number | undefined;\n  readonly readResetGeneration?: () => number;"
+        },
+        {
+          "before": "        captured.selection,",
+          "after": "        () => mounted.current && latestInput.current.ownerKey === captured.ownerKey\n          ? latestInput.current.selection\n          : captured.selection,"
+        },
+        {
+          "before": "      label: captured.label,",
+          "after": "      label: captured.label,\n      inline: captured.inline,\n      maxLength: captured.maxLength,"
+        },
+        {
+          "before": "            latestInput.current.onChangeSelection(selection);",
+          "after": "            latestInput.current = { ...latestInput.current, selection };\n            latestInput.current.onChangeSelection(selection);"
+        },
+        {
+          "before": "    freezesEditor: isBusy,",
+          "after": "    freezesEditor: isBusy && !input.inline,\n    onEdit: (text: string) => session.onEditorChange(input.ownerKey, text),"
+        },
+        {
+          "before": "    void session.start({",
+          "after": "    const generation = captured.readResetGeneration?.();\n    void session.start({"
+        },
+        {
+          "before": "        captured.readDraftMessage,",
+          "after": "        () => {\n          if (generation !== captured.readResetGeneration?.()) return null;\n          if (captured.inline && !captured.readResetGeneration && !mounted.current) return null;\n          return captured.readDraftMessage();\n        },"
         }
       ]
     },
@@ -7865,6 +7945,50 @@
         {
           "before": "    ownerKey: composerDraftKey,\n    label: props.selectedThread.title",
           "after": "    ownerKey: composerDraftKey,\n    prepareDictation: freshContext ? undefined : props.readDictation,\n    label: props.selectedThread.title"
+        },
+        {
+          "before": "    selection: composerMenu.selection,",
+          "after": "    inline: true,\n    readResetGeneration,\n    selection: composerMenu.selection,"
+        },
+        {
+          "before": "  const isSubmissionLocked =\n    props.interactionLocked === true || queuedEdit?.saving === true || voiceInput.blocksSubmission;",
+          "after": "  const editorLocked = props.interactionLocked === true || queuedEdit?.saving === true;\n  const isSubmissionLocked = editorLocked || voiceInput.blocksSubmission;"
+        },
+        {
+          "before": "  const showsCompactDictation = isVoiceInputPresented;\n",
+          "after": ""
+        },
+        {
+          "before": "              hidden={showsCompactDictation}",
+          "after": "              hidden={false}"
+        },
+        {
+          "before": "                style={[\n                  compactEditor.editorStyle,\n                  // iOS destroys a view under display: none; the editor would lose its focus and caret.\n                  Platform.OS === \"android\" && showsCompactDictation\n                    ? { display: \"none\" }\n                    : undefined,\n                ]}",
+          "after": "                style={compactEditor.editorStyle}"
+        },
+        {
+          "before": "                  readOnly={isSubmissionLocked}",
+          "after": "                  readOnly={editorLocked}"
+        },
+        {
+          "before": "                    if (!isSubmissionLocked) props.onChangeDraftMessage(text);",
+          "after": "                    if (editorLocked) return;\n                    voiceInput.onEdit(text);\n                    props.onChangeDraftMessage(text);"
+        },
+        {
+          "before": "                  onPasteText={(paste) => {\n                    if (isSubmissionLocked) return;",
+          "after": "                  onPasteText={(paste) => {\n                    if (editorLocked) return;"
+        },
+        {
+          "before": "            style={{ position: \"absolute\", bottom: surfacePaddingVertical, left: 0, right: 0 }}",
+          "after": "            style={isToolbarVisible ? undefined : { display: \"none\" }}"
+        },
+        {
+          "before": "                  isAvailable={voiceInput.isAvailable}\n                  disabled={isSubmissionLocked}\n                  onStart={voiceInput.start}",
+          "after": "                  isAvailable={voiceInput.isAvailable && !isVoiceInputPresented}\n                  disabled={isSubmissionLocked}\n                  onStart={voiceInput.start}"
+        },
+        {
+          "before": "                  onCancel={voiceInput.cancel}\n                />\n                {showStopAction ?",
+          "after": "                  onCancel={voiceInput.cancel}\n                />\n                {isVoiceInputPresented ? null : showStopAction ?"
         }
       ]
     },

@@ -286,7 +286,11 @@ it("keeps the quoted paragraph with the comment field and ignores late speech af
   const option = "Comment on: Second paragraph, with a choice.";
   screen.press(option);
   expect(excerpt).toBe("Second paragraph, with a choice.");
-  act(() => commit("My answer"));
+  const burst = commit;
+  act(() => {
+    burst("My");
+    burst("My answer");
+  });
   expect(getInlineReplyDraft(THREAD).reactions[0]?.comment).toBe("My answer");
   screen.press(option);
   act(() => commit("Arrived late"));

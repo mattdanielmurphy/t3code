@@ -254,6 +254,7 @@ it("replaces a chunk whose write failed with silence instead of losing the recor
   expect(audio && [...new Float32Array(await audio.arrayBuffer())]).toEqual(
     [0.1, 0.2, 0, 0, 0.5].map(Math.fround),
   );
+  await expect(reloaded.read(id, 1, 5)).resolves.toBeNull();
 });
 
 it("drops in-memory audio once a transcribed recording is safely on disk", async () => {
@@ -295,4 +296,33 @@ it("never re-sends a tail too short to hold a word when retrying", async () => {
   const transcribe = vi.fn(async () => "words");
   await expect(retryVoiceRecording(id, transcribe, store)).resolves.toBe("");
   expect(transcribe).not.toHaveBeenCalled();
+});
+
+it("keeps the entire preview across a failed repair and checkpoints bounded crash tails", async () => {
+  const backend = storage();
+  const store = new VoiceRecordingStore(backend);
+  const id = store.create(context);
+  const block = 45 * 16_000;
+  store.append(id, new Float32Array(block * 2 + 3200).fill(0.1));
+  store.update(id, { status: "interrupted", transcript: "last live words" });
+  store.release(id);
+  const lengths: number[] = [];
+  const transcribe = async (pcm: Uint8Array) => {
+    lengths.push(pcm.byteLength / 4);
+    if (lengths.length === 2) throw new Error("unavailable");
+    return lengths.length === 1 ? "first" : lengths.length === 3 ? "second" : "last";
+  };
+  await expect(retryVoiceRecording(id, transcribe, store)).rejects.toThrow("unavailable");
+  await store.flush();
+  const reloaded = new VoiceRecordingStore(backend);
+  await reloaded.initialize();
+  expect(reloaded.get(id)?.transcript).toBe("last live words");
+  await expect(retryVoiceRecording(id, transcribe, reloaded)).resolves.toBe("first second last");
+  expect(lengths).toEqual([block, block, block, 3200]);
+  reloaded.update(id, { editedTranscript: "edited words" });
+  expect(reloaded.get(id)).toMatchObject({
+    transcript: "first second last",
+    rawTranscript: "first second last",
+    editedTranscript: "edited words",
+  });
 });

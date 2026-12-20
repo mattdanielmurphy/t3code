@@ -291,6 +291,17 @@ function useCommentFocus(onInputFocusChange: (focused: boolean) => void) {
   };
 }
 
+// Consecutive speech updates may arrive before the field renders again. Accept
+// only this callback's own revisions, never a removed or replaced reaction.
+function editComment(threadKey: string, reaction: ParagraphReaction) {
+  let expected = reaction;
+  return (comment: string) => {
+    if (!getInlineReplyDraft(threadKey).reactions.includes(expected)) return;
+    expected = { ...expected, comment };
+    setParagraphReaction(threadKey, expected);
+  };
+}
+
 function ParagraphPicker(props: {
   readonly inline: InlineRepliesValue;
   readonly messageId: string;
@@ -382,11 +393,7 @@ function ParagraphPicker(props: {
                   label: gt("Comment on: {paragraph}", { paragraph: excerpt }),
                   disabled,
                   onFocusChange,
-                  onChange: (comment) => {
-                    // A late dictation commit must never restore a dismissed or sent reaction.
-                    if (getInlineReplyDraft(props.inline.threadKey).reactions.includes(current))
-                      setParagraphReaction(props.inline.threadKey, { ...current, comment });
-                  },
+                  onChange: editComment(props.inline.threadKey, current),
                 })
               ) : current?.kind === "comment" ? (
                 <AppTextInput

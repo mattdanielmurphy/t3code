@@ -65,7 +65,7 @@ export function createBrowserVoiceInputPlatform(input: {
         fallback?: string;
       }
     | undefined;
-  return createBrowserPcmCapture(input, async (options, canStream, onText) => {
+  return createBrowserPcmCapture(input, async (options, canStream, onText, onStreamError) => {
     const onStatus = input.getStatusListener?.();
     if (recording?.signal !== options.signal) {
       recording = {
@@ -140,7 +140,7 @@ export function createBrowserVoiceInputPlatform(input: {
             options: recordingOptions,
             signal: options.signal,
             onText,
-            onError: () => {},
+            onError: onStreamError,
           }),
         };
       }
@@ -191,8 +191,7 @@ export function createBrowserVoiceInputPlatform(input: {
           options: recordingOptions,
           signal: options.signal,
           onText,
-          // finish reports the error; keep capturing locally until the user stops, then retry it.
-          onError: () => {},
+          onError: onStreamError,
         }),
       };
     } catch {

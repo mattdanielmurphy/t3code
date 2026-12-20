@@ -253,6 +253,7 @@ it.each(["recording", "transcribing"] as const)(
       const stopping = controller.stop();
       await sent.promise;
       controller.cancel();
+      controller.cancel();
       reply.resolve("cancelled words");
       await stopping;
     } else {

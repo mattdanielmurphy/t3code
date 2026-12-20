@@ -8,6 +8,7 @@ import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import { resolveSpeechPostProcessingModelSelection } from "@t3tools/shared/serverSettings";
 
+import { preservesSpeechIntent } from "../../../slub/sharedCorrections.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import * as TextGeneration from "../textGeneration/TextGeneration.ts";
@@ -54,7 +55,7 @@ const make = Effect.gen(function* () {
         const text = generated.transcription.trim();
         return {
           text:
-            text.length > 0
+            text.length > 0 && (mode === "custom" || preservesSpeechIntent(input.transcript, text))
               ? applySpeechAliases(text, input.options.speechCustomWords)
               : input.transcript,
         };

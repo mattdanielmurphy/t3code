@@ -138,15 +138,19 @@ it("streams words, sends finish, and keeps the app's aliases on the final text",
   }
 });
 
-it("fails the stream when the relay sends an error, so the saved recording is used", async () => {
+it.each(["error", "premature completion"])("recovers locally on relay %s", async (reason) => {
   class Socket extends EventTarget {
     static readonly OPEN = 1;
     readonly readyState = Socket.OPEN;
     readonly send = vi.fn((data: unknown) => {
-      if (data === '{"type":"finish"}')
+      if (reason === "error" ? data === '{"type":"finish"}' : typeof data !== "string")
         this.dispatchEvent(
           new MessageEvent("message", {
-            data: JSON.stringify({ type: "error", error: { code: "engines_failed" } }),
+            data: JSON.stringify(
+              reason === "error"
+                ? { type: "error", error: { code: "engines_failed" } }
+                : { type: "done", text: "truncated" },
+            ),
           }),
         );
     });

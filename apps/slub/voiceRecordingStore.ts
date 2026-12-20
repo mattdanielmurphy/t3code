@@ -3,6 +3,7 @@ export type RecordingSegment = {
   start: number;
   end: number;
   text?: string;
+  preview?: string;
   error?: string;
 };
 
@@ -21,6 +22,8 @@ export type VoiceRecording = {
   destination: string;
   status: "recording" | "transcribing" | "done" | "failed" | "interrupted";
   transcript: string;
+  rawTranscript?: string;
+  editedTranscript?: string;
   lastError: string | null;
   segments: RecordingSegment[];
   /** Only recordings created with a local archive enabled participate. */
@@ -377,11 +380,14 @@ export class VoiceRecordingStore {
 
   update(
     id: string,
-    patch: Partial<Pick<VoiceRecording, "status" | "transcript" | "lastError" | "segments">>,
+    patch: Partial<
+      Pick<VoiceRecording, "status" | "transcript" | "editedTranscript" | "lastError" | "segments">
+    >,
   ): void {
     const record = this.get(id);
     if (!record) return;
     const next = structuredClone({ ...record, ...patch });
+    if (patch.transcript !== undefined) next.rawTranscript = patch.transcript;
     if (record.archivePending !== undefined) next.archivePending = true;
     this.records.set(id, next);
     this.enqueue(() => this.storage.put(next));
@@ -404,27 +410,33 @@ export class VoiceRecordingStore {
     this.prune();
   }
 
-  async read(id: string): Promise<Blob | null> {
+  async read(id: string, start = 0, end?: number): Promise<Blob | null> {
     await this.flush();
     const record = this.get(id);
     if (!record) return null;
     const chunks = this.audio.get(id);
-    if (chunks?.length === record.chunks)
-      return new Blob(chunks, { type: "application/octet-stream" });
+    const limit = end ?? record.samples;
     const parts: BlobPart[] = [];
+    let offset = 0;
     for (let index = 0; index < record.chunks; index++) {
-      const part = await this.storage.readChunk(id, index).catch(() => undefined);
-      if (part) {
-        parts.push(part);
+      if (offset >= limit) break;
+      const samples = chunkLength(record, index);
+      if (samples !== null && offset + samples <= start) {
+        offset += samples;
         continue;
       }
-      // A failed chunk write must not cost the rest of the recording.
-      const samples = chunkLength(record, index);
-      if (samples === null) {
+      const part =
+        chunks?.[index] ?? (await this.storage.readChunk(id, index).catch(() => undefined));
+      let data = part ? new Blob([part]) : undefined;
+      if (!data || (samples !== null && data.size !== samples * 4)) {
         this.storageFailed = true;
-        return null;
+        this.publish();
+        if (samples === null || end !== undefined) return null;
+        // Keep a full download aligned even if a chunk was lost. Never send fake audio on retry.
+        data = new Blob([new Float32Array(samples)]);
       }
-      parts.push(new Float32Array(samples));
+      parts.push(data.slice(Math.max(0, start - offset) * 4, (limit - offset) * 4));
+      offset += data.size / 4;
     }
     return new Blob(parts, { type: "application/octet-stream" });
   }

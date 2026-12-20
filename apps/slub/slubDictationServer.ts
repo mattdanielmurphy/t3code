@@ -143,6 +143,7 @@ export const startSlubDictationStream = Effect.fn("CloudSpeech.startSlubDictatio
     const opened = Promise.withResolvers<boolean>();
     const finished = Promise.withResolvers<string | null>();
     let disconnected = false;
+    let finishing = false;
     let errorCode: string | undefined;
     let byteLength = 0;
     let revision = 0;
@@ -165,8 +166,12 @@ export const startSlubDictationStream = Effect.fn("CloudSpeech.startSlubDictatio
           return;
         }
         const done = decodeDone(message);
-        if (done._tag === "Some") finished.resolve(done.value.text);
-        else transcript.receive(message);
+        if (done._tag === "Some") {
+          // A relay deadline or upstream disconnect can also send "done". Its text
+          // covers only a prefix, so the client must recover this range from PCM.
+          if (!finishing) return disconnect();
+          finished.resolve(done.value.text);
+        } else transcript.receive(message);
       } catch {
         disconnect();
       }
@@ -184,7 +189,7 @@ export const startSlubDictationStream = Effect.fn("CloudSpeech.startSlubDictatio
           try: () => {
             byteLength += bytes.byteLength;
             if (
-              // The relay caps a session at 10 minutes; past that the saved recording is used.
+              // The client rotates well before the relay's hard per-connection limit.
               byteLength > 10 * 60 * 16_000 * Float32Array.BYTES_PER_ELEMENT ||
               disconnected ||
               socket.readyState !== WebSocket.OPEN ||
@@ -207,7 +212,8 @@ export const startSlubDictationStream = Effect.fn("CloudSpeech.startSlubDictatio
         if (!byteLength) return "";
         yield* Effect.try({
           try: () => {
-            if (socket.readyState !== WebSocket.OPEN) throw failed(errorCode);
+            if (disconnected || socket.readyState !== WebSocket.OPEN) throw failed(errorCode);
+            finishing = true;
             socket.send('{"type":"finish"}');
           },
           catch: () => failed(errorCode),

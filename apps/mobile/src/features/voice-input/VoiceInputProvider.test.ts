@@ -18,6 +18,9 @@ vi.mock("expo-keep-awake", () => ({
   deactivateKeepAwake: async () => {},
 }));
 vi.mock("expo-haptics", () => ({}));
+vi.mock("expo-sqlite/kv-store", () => ({
+  default: { getItem: async () => null, setItem: async () => {} },
+}));
 vi.mock("expo-audio", () => ({
   AudioModule: {},
   RecordingPresets: { HIGH_QUALITY: { ios: {}, android: {} } },
