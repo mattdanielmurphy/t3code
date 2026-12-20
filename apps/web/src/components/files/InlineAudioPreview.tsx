@@ -12,6 +12,7 @@ export function InlineAudioPreview(props: {
   readonly src?: string;
   readonly copyMarkdown?: string;
   readonly onOpen?: () => void;
+  readonly onContextMenu?: React.MouseEventHandler<HTMLSpanElement>;
   readonly variant?: "chip" | "bubble";
 }) {
   const container = useRef<HTMLSpanElement>(null);
@@ -39,7 +40,11 @@ export function InlineAudioPreview(props: {
   }, []);
 
   return (
-    <span ref={container} data-markdown-copy={props.copyMarkdown}>
+    <span
+      ref={container}
+      data-markdown-copy={props.copyMarkdown}
+      onContextMenu={props.onContextMenu}
+    >
       <AudioPreview
         compact
         variant={props.variant ?? "chip"}

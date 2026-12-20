@@ -157,6 +157,7 @@ async function setup() {
   const environment = stack.move();
   return {
     screen,
+    platform: _platform,
     renderPicker,
     byLabel,
     primaryButton,
@@ -169,6 +170,33 @@ async function setup() {
 }
 
 describe("host editor access", () => {
+  it("opens both file actions directly and checks the current permission", async () => {
+    await using fixture = await setup();
+    fixture.platform.mockReturnValue("MacIntel");
+    state.allowed.add(selected);
+    const path = "/work/voice clip.mp3";
+    await fixture.renderPicker(["vscode", "file-manager"], false, {
+      openInCwd: path,
+      fileManagerAction: "reveal",
+    });
+    expect(fixture.screen.container.querySelector('[aria-label="Choose editor"]')).toBeNull();
+    using _timers = fakeTimers();
+    await fixture.click(fixture.byLabel("Reveal in Finder"));
+    expect(state.run).toHaveBeenCalledWith({
+      environmentId: selected,
+      input: { cwd: path, editor: "file-manager", reveal: true },
+    });
+    await fixture.click(fixture.byLabel("Open in VS Code"));
+    expect(state.run).toHaveBeenCalledWith({
+      environmentId: selected,
+      input: { cwd: path, editor: "vscode" },
+    });
+    state.allowed.delete(selected);
+    await fixture.click(fixture.byLabel("Reveal in Finder"));
+    expect(state.run).toHaveBeenCalledTimes(2);
+    await act(async () => vi.advanceTimersByTime(8000));
+  });
+
   it("uses the selected grant for both the button and a retained shortcut", async () => {
     await using fixture = await setup();
     const { renderPicker, byLabel, primaryButton, click, pressOpenFavorite } = fixture;

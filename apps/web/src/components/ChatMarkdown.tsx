@@ -1086,7 +1086,41 @@ function useChatMarkdownState(
     );
   };
 
+  const audioFileMenu = (event: React.MouseEvent, filePath: string) => {
+    if (
+      !canUseShellActions ||
+      !isClientHost ||
+      environmentId === null ||
+      !availableEditors.includes("file-manager") ||
+      (!cwd && !isHostPath(filePath))
+    )
+      return;
+    const api = readLocalApi();
+    if (!api) return;
+    const path = cwd ? resolveWorkspaceFilePath(filePath, cwd) : filePath;
+    event.preventDefault();
+    event.stopPropagation();
+    const items = [
+      ...(revealInFileManagerLabel ? [{ id: "reveal", label: revealInFileManagerLabel }] : []),
+      { id: "open", label: gt("Open in default app") },
+      { id: "copy", label: gt("Copy file path") },
+    ];
+    void api.contextMenu
+      .show(items, { x: event.clientX, y: event.clientY }, contextMenuSourceOf(event))
+      .then(async (action) => {
+        if (!action || !readEnvironmentScope(environmentId, AuthOrchestrationOperateScope)) return;
+        if (action === "copy") return navigator.clipboard.writeText(path);
+        if (action !== "reveal" && action !== "open") return;
+        const result = await openInEditor({
+          environmentId,
+          input: { cwd: path, editor: "file-manager", reveal: action === "reveal" },
+        });
+        if (result._tag === "Failure") throw result.cause;
+      })
+      .catch((cause) => reportMarkdownActionFailure({ operation: "audio-file-action" }, cause));
+  };
   const componentState = {
+    audioFileMenu,
     canOperateHost,
     canOperatePreview,
     cwd,
@@ -1658,6 +1692,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
       workspaceMutationId,
       renderContextReference,
       fileLinkChip,
+      audioFileMenu,
       resolvedTheme,
     } = use(ChatMarkdownRendererContext);
     const imageExpand = use(MarkdownLinkContext) ? undefined : expandMedia;
@@ -1703,6 +1738,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
                   threadId: threadRef.threadId,
                   path: filePath,
                 },
+                onContextMenu: (event: React.MouseEvent) => audioFileMenu(event, filePath),
                 onOpen: () => useRightPanelStore.getState().openFile(threadRef, filePath),
               }
             : imageSource._tag === "Direct"

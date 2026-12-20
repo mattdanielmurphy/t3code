@@ -995,3 +995,7 @@ The / command menu in answer fields (queued 2026-12-17, left out on purpose): Ho
 - “Maybe when I do this, we can just combine them.” Three quick Steers separated only by commands and progress are often one thought. I’d group the bubbles visually, with one heading. Keep the messages in order, separately editable with their own delivery state. A substantive reply breaks the group.
 - “I pressed Voice call, and then it made me click again to start it.” The handset can start the call directly. Drop the repeated label and the second panel, and replace the launcher with the active controls during a call.
 - “Normally when we do a handoff I can click in and actually see it.” A model change can reuse the session without a separate handoff brief. Show a small clickable continuity indicator in the divider and let Matt inspect what actually happened, including the continuation note when present. Only say a handoff happened when there is evidence for it.
+
+## 2026-12-19 · Open a file in one click
+
+Matt wants Finder and VS Code to be separate buttons. A menu item named after an app should act immediately. Keep the familiar icons, let the keyboard shortcut follow the last successful choice, and offer the native player and Finder on a local audio clip’s context menu. The preview should still play in place.

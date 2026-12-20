@@ -145,8 +145,9 @@ export const OpenInPicker = memo(function OpenInPicker({
         ...(fileManagerAction === "reveal" && editor === "file-manager" ? { reveal: true } : {}),
       },
     });
+    if ((await result)._tag !== "Success") return false;
     setPreferredEditor(editor);
-    return (await result)._tag === "Success";
+    return true;
   };
 
   const openFavoriteEditorShortcutLabel = shortcutLabelForCommand(
@@ -174,6 +175,11 @@ export const OpenInPicker = memo(function OpenInPicker({
           : gt("Open from a computer to edit on this machine")
         : null;
 
+  const directOptions =
+    compact && !isPanel && presentation === "toolbar" && remote.mode === "local-exec"
+      ? options.filter(({ value }) => value === "vscode" || value === "file-manager")
+      : [];
+  const paired = directOptions.length === 2;
   const editorItems = (
     <>
       {unavailableReason !== null ? (
@@ -190,18 +196,10 @@ export const OpenInPicker = memo(function OpenInPicker({
           {options.map(({ label, Icon, value, kind }) => (
             <MenuItem
               density={presentation === "menu" ? "touch" : "default"}
-              disabled={
-                !openInCwd ||
-                !canOpenEditor ||
-                (presentation === "menu" && isEditorUnavailable(value))
-              }
+              disabled={!openInCwd || !canOpenEditor || isEditorUnavailable(value)}
               key={value}
               onClick={() => {
-                if (presentation === "menu") {
-                  void openInEditor(value);
-                } else {
-                  setPreferredEditor(value);
-                }
+                void openInEditor(value);
               }}
             >
               <Icon aria-hidden="true" className={getOpenInIconClass(kind)} />
@@ -311,48 +309,90 @@ export const OpenInPicker = memo(function OpenInPicker({
         ? { className: THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS, ref: panelAnchorRef }
         : {})}
     >
-      <SharedTooltipTrigger render={primaryControl} label={primaryControlLabel} />
-      {isPanel ? (
-        <span aria-hidden="true" className={THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS} />
-      ) : (
-        <GroupSeparator {...(!compact ? { className: "hidden @3xl/header-actions:block" } : {})} />
-      )}
-      <Menu open={menuOpen} onOpenChange={setMenuOpen}>
-        <SharedTooltipTrigger
-          render={
-            <MenuTrigger
-              disabled={isHostEditorDenied}
+      {paired ? (
+        directOptions.map(({ value, Icon, label, kind }, index) => {
+          const name =
+            value === "file-manager" && fileManagerAction === "reveal"
+              ? gt("Reveal in {editor}", { editor: label })
+              : gt("Open in {editor}", { editor: label });
+          return (
+            <SharedTooltipTrigger
+              key={value}
+              label={name}
               render={
                 <ThreadDetailsControl
-                  aria-label={gt("Choose editor")}
+                  aria-label={name}
                   data-toolbar-control=""
-                  size={isPanel ? "sm" : "icon-xs"}
-                  variant={isPanel ? "ghost" : "outline"}
-                  part="secondary"
-                  panel={isPanel}
+                  size="icon-xs"
+                  variant="outline"
+                  part={index ? "secondary" : "primary"}
+                  panel={false}
+                  disabled={!openInCwd || !canOpenEditor || isEditorUnavailable(value)}
+                  {...(enableShortcut && !backgroundThread && value === preferredEditor
+                    ? { [OPEN_FAVORITE_EDITOR_ATTRIBUTE]: "" }
+                    : {})}
+                  onClick={() => {
+                    void openInEditor(value).then((opened) => {
+                      if (opened) announce(gt("Opened in {editor}", { editor: label }));
+                    });
+                  }}
                 />
               }
+            >
+              <Icon aria-hidden="true" className={cn("size-3.5", getOpenInIconClass(kind))} />
+            </SharedTooltipTrigger>
+          );
+        })
+      ) : (
+        <SharedTooltipTrigger render={primaryControl} label={primaryControlLabel} />
+      )}
+      {paired && options.length === directOptions.length ? null : (
+        <>
+          {isPanel ? (
+            <span aria-hidden="true" className={THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS} />
+          ) : (
+            <GroupSeparator
+              {...(!compact ? { className: "hidden @3xl/header-actions:block" } : {})}
             />
-          }
-          label={
-            <>
-              <T>Choose editor</T>
-            </>
-          }
-        >
-          <ChevronDownIcon
-            aria-hidden="true"
-            className={isPanel ? THREAD_DETAILS_PANEL_CHEVRON_CLASS : "size-4"}
-          />
-        </SharedTooltipTrigger>
-        <MenuPopup
-          align="end"
-          {...(isPanel ? { anchor: panelAnchorRef } : {})}
-          className={isPanel ? "w-(--anchor-width)" : undefined}
-        >
-          {editorItems}
-        </MenuPopup>
-      </Menu>
+          )}
+          <Menu open={menuOpen} onOpenChange={setMenuOpen}>
+            <SharedTooltipTrigger
+              render={
+                <MenuTrigger
+                  disabled={isHostEditorDenied}
+                  render={
+                    <ThreadDetailsControl
+                      aria-label={gt("Choose editor")}
+                      data-toolbar-control=""
+                      size={isPanel ? "sm" : "icon-xs"}
+                      variant={isPanel ? "ghost" : "outline"}
+                      part="secondary"
+                      panel={isPanel}
+                    />
+                  }
+                />
+              }
+              label={
+                <>
+                  <T>Choose editor</T>
+                </>
+              }
+            >
+              <ChevronDownIcon
+                aria-hidden="true"
+                className={isPanel ? THREAD_DETAILS_PANEL_CHEVRON_CLASS : "size-4"}
+              />
+            </SharedTooltipTrigger>
+            <MenuPopup
+              align="end"
+              {...(isPanel ? { anchor: panelAnchorRef } : {})}
+              className={isPanel ? "w-(--anchor-width)" : undefined}
+            >
+              {editorItems}
+            </MenuPopup>
+          </Menu>
+        </>
+      )}
     </ActionGroup>
   );
 });
