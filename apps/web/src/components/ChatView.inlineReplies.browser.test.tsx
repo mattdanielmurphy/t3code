@@ -12,6 +12,7 @@ import { getRouter } from "~/router";
 import {
   ENVIRONMENT_ID,
   dispatchedCommands,
+  emitThreadEvent,
   installFakeEnvironment,
   rejectPendingCommand,
   threadWithHistory,
@@ -184,4 +185,177 @@ it("shows a provider's own question at the end of the thread, not over it", asyn
   expect(card?.closest("[data-inline-reply-slot]")).not.toBeNull();
   expect(card?.closest("[data-chat-composer-form]")).toBeNull();
   expect(document.querySelector("[data-chat-composer-top-drawer]")).toBeNull();
+});
+
+it("comments on whole user and assistant messages while keeping assistant Reply and composer draft", async () => {
+  await page.viewport(1050, 800);
+  const thread = threadWithHistory("whole-message-comment", 1);
+  const userMessageId = "whole-message-comment-user-0";
+  const assistantMessageId = "whole-message-comment-assistant-0";
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const style = document.createElement("style");
+  style.textContent = stylesheet;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+
+  await expect.element(page.getByText("Answer 0 for whole-message-comment.")).toBeVisible();
+  await expect.element(page.getByRole("button", { name: "Reply to this response" })).toBeVisible();
+
+  const editor = page.getByTestId("composer-editor");
+  await userEvent.click(editor);
+  await insertText("Keep this draft");
+  await expect.element(editor).toHaveTextContent("Keep this draft");
+
+  const commentButtons = page.getByRole("button", { name: "Comment on this message" });
+  await expect
+    .poll(() =>
+      commentButtons
+        .elements()
+        .map((button) => button.closest("[data-message-id]")?.getAttribute("data-message-id")),
+    )
+    .toEqual([userMessageId, assistantMessageId]);
+
+  await userEvent.click(commentButtons.first());
+  const commentBox = page.getByRole("textbox", { name: "Comment on this message" });
+  await expect.element(commentBox).toBeVisible();
+  await insertText("Clarify this prompt");
+  await userEvent.keyboard("{Enter}");
+  await expect.element(commentBox).not.toBeInTheDocument();
+  await expect
+    .element(page.getByRole("button", { name: "Edit pending comment" }).first())
+    .toHaveTextContent("Clarify this prompt");
+  await expect.element(editor).toHaveTextContent("Keep this draft");
+  expect(dispatchedCommands().filter((command) => command.type === "message.dispatch")).toEqual([]);
+
+  await userEvent.click(commentButtons.last());
+  await expect.element(commentBox).toBeVisible();
+  await insertText("Keep this answer concise");
+  await userEvent.keyboard("{Enter}");
+  await expect.element(commentBox).not.toBeInTheDocument();
+  await expect
+    .poll(() =>
+      page
+        .getByRole("button", { name: "Edit pending comment" })
+        .elements()
+        .map((button) => button.textContent?.trim()),
+    )
+    .toEqual(["Clarify this prompt", "Keep this answer concise"]);
+  await expect.element(editor).toHaveTextContent("Keep this draft");
+  expect(dispatchedCommands().filter((command) => command.type === "message.dispatch")).toEqual([]);
+
+  const sends = () =>
+    dispatchedCommands().flatMap((command) =>
+      command.type === "message.dispatch" ? [command.text] : [],
+    );
+  await userEvent.click(editor);
+  await userEvent.keyboard("{Enter}");
+  await expect.poll(sends, { timeout: 4_000 }).toHaveLength(1);
+  const sent = sends()[0]!;
+  expect(sent).toContain("Keep this draft");
+  expect(sent).toContain("whole-message-comment: question 0");
+  expect(sent).toContain("Clarify this prompt");
+  expect(sent).toContain("Answer 0 for whole-message-comment.");
+  expect(sent).toContain("Keep this answer concise");
+});
+
+it("edits a user message as a queued correction without disturbing composer draft, history, or busy run", async () => {
+  await page.viewport(1050, 800);
+  const thread = threadWithHistory("whole-message-edit", 1);
+  const userMessageId = "whole-message-edit-user-0";
+  const assistantMessageId = "whole-message-edit-assistant-0";
+  const originalUserText = "whole-message-edit: question 0";
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const style = document.createElement("style");
+  style.textContent = stylesheet;
+  document.head.append(style);
+  using _style = { [Symbol.dispose]: () => style.remove() };
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+
+  await expect.element(page.getByText("Answer 0 for whole-message-edit.")).toBeVisible();
+
+  const editButtons = page.getByRole("button", { name: "Edit message" });
+  await expect
+    .poll(() =>
+      editButtons
+        .elements()
+        .map((button) => button.closest("[data-message-id]")?.getAttribute("data-message-id")),
+    )
+    .toEqual([userMessageId]);
+  expect(
+    [...document.querySelectorAll(`[data-message-id="${assistantMessageId}"] button`)].some(
+      (button) =>
+        button.getAttribute("aria-label") === "Edit message" ||
+        button.textContent?.trim() === "Edit message",
+    ),
+  ).toBe(false);
+
+  const editor = page.getByTestId("composer-editor");
+  await userEvent.click(editor);
+  await insertText("Unfinished composer draft");
+  await expect.element(editor).toHaveTextContent("Unfinished composer draft");
+
+  await userEvent.click(editButtons.first());
+  const dialog = page.getByRole("dialog", { name: "Edit message" });
+  await expect.element(dialog).toBeVisible();
+  const correctedField = dialog.getByRole("textbox", { name: "Corrected message" });
+  await expect.element(correctedField).toHaveValue(originalUserText);
+  await userEvent.clear(correctedField);
+  await userEvent.type(correctedField, "Canceled draft edit");
+  expect(dispatchedCommands()).toEqual([]);
+
+  await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+  await expect.element(dialog).not.toBeInTheDocument();
+  expect(dispatchedCommands()).toEqual([]);
+  await expect.element(page.getByText(originalUserText)).toBeVisible();
+  await expect.element(editor).toHaveTextContent("Unfinished composer draft");
+
+  const running = { ...thread.runs[0]!, status: "running" as const, completedAt: null };
+  await emitThreadEvent(thread.id, { type: "run.updated", payload: running });
+  await expect.element(page.getByRole("button", { name: "Steer message" })).toBeVisible();
+
+  await userEvent.click(editButtons.first());
+  await expect.element(dialog).toBeVisible();
+  await expect.element(correctedField).toHaveValue(originalUserText);
+  await userEvent.clear(correctedField);
+  await userEvent.type(correctedField, "whole-message-edit: corrected question 0");
+  expect(dispatchedCommands()).toEqual([]);
+
+  await userEvent.click(dialog.getByRole("button", { name: "Send correction" }));
+  await expect.element(dialog).not.toBeInTheDocument();
+
+  await expect.poll(() => dispatchedCommands(), { timeout: 4_000 }).toHaveLength(1);
+  const [command] = dispatchedCommands();
+  expect(command?.type).toBe("message.dispatch");
+  if (command?.type === "message.dispatch") {
+    expect(command.dispatchMode).toEqual({ type: "queue_after_active" });
+    expect(command.text).toContain("Correction to my earlier message");
+    expect(command.text).toContain(userMessageId);
+    expect(command.text).toContain(originalUserText);
+    expect(command.text).toContain("whole-message-edit: corrected question 0");
+  }
+
+  await expect.element(page.getByText(originalUserText)).toBeVisible();
+  await expect.element(editor).toHaveTextContent("Unfinished composer draft");
+
+  await userEvent.click(editor);
+  await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}{Backspace}");
+  await userEvent.keyboard("{ArrowUp}");
+  await expect.element(editor).toHaveTextContent(originalUserText);
 });

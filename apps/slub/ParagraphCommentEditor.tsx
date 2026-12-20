@@ -14,6 +14,8 @@ import type { SlubTextAreaHandle } from "./TextArea";
  */
 export function InlineCommentField({
   initial,
+  label,
+  messageId,
   replyKey,
   environmentId,
   projectId,
@@ -61,12 +63,14 @@ export function InlineCommentField({
         <SlubCommentField
           value={text}
           onChange={setText}
-          ariaLabel={gt("Comment on this paragraph")}
+          ariaLabel={label ?? gt("Comment on this paragraph")}
           editorTestId="paragraph-comment-editor"
           environmentId={environmentId ?? EnvironmentId.make("local")}
           projectId={projectId}
           dictationFocus={() => [readParagraph?.() ?? ""]}
-          ownerKey={JSON.stringify(["paragraph-comment", replyKey])}
+          ownerKey={JSON.stringify(
+            messageId ? ["message-comment", replyKey, messageId] : ["paragraph-comment", replyKey],
+          )}
           predictionHistory={extras?.predictionHistory}
           // A comment carries only text; a picture pasted here joins the reply, as in answers.
           onPasteImages={extras?.onPasteImages}

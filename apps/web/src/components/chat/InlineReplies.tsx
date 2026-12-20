@@ -4,9 +4,10 @@ import {
   type ThreadQuestion,
   type ThreadQuestionAnswer,
 } from "@t3tools/contracts";
-import type {
-  ParagraphReaction,
-  ParagraphReactionKind,
+import {
+  WHOLE_MESSAGE_REACTION_INDEX,
+  type ParagraphReaction,
+  type ParagraphReactionKind,
 } from "@t3tools/client-runtime/inline-replies";
 import { useGT } from "gt-react";
 import { HelpCircleIcon, MessageSquarePlusIcon, ThumbsDownIcon, XIcon } from "lucide-react";
@@ -185,7 +186,8 @@ export function ParagraphReactions({
   const row = use(TimelineRowCtx) as TimelineRowSharedState | null;
   const draft = useInlineReplyDraft(replyKey);
   const mine = Object.values(draft.reactions).filter(
-    (reaction) => reaction.messageId === messageId,
+    (reaction) =>
+      reaction.messageId === messageId && reaction.paragraphIndex !== WHOLE_MESSAGE_REACTION_INDEX,
   );
   const [placements, setPlacements] = useState<ReadonlyMap<number, Placement>>(new Map());
   const reactedKey = mine

@@ -13101,5 +13101,13 @@
   "27d76249d09eb69f": "Granskningsguiden är klar",
   "faa3bb26abb39c93": "Granskningsguiden misslyckades",
   "b7df38b7d8792d78": "Öppna guiden",
-  "9e91e9a77b664e4e": "Kunde inte starta en granskningsguide"
+  "9e91e9a77b664e4e": "Kunde inte starta en granskningsguide",
+  "ae195d9e8d3d768c": "Comment on this message",
+  "2c45941848c8c90c": "Edit pending comment",
+  "f8e3facbfee0bf65": "Remove pending comment",
+  "6aa69394ec8e9be1": "Edit message",
+  "bc8b2ff029e3dbcc": "Your correction will be sent as a follow-up in this thread.",
+  "b68271634b6fae89": "Corrected message",
+  "0293a7efeb823efc": "Could not send the correction. Try again.",
+  "27506b589d5d9186": "Send correction"
 }

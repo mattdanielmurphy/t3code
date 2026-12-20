@@ -9,6 +9,8 @@ import { questionRunStamp, type ThreadQuestion } from "@t3tools/contracts";
 /** Comment is the main one; Disagree and Why? are one-tap shortcuts for the commonest comments. */
 export type ParagraphReactionKind = "comment" | "down" | "why";
 
+export const WHOLE_MESSAGE_REACTION_INDEX = -1;
+
 export interface ParagraphReaction {
   readonly messageId: string;
   readonly paragraphIndex: number;
@@ -101,7 +103,12 @@ export function formatReactionsSection(reactions: readonly ParagraphReaction[]):
   const parts = sendable.map((reaction) => {
     const value =
       reaction.kind === "comment" ? reaction.comment.trim() : REACTION_TEXT[reaction.kind];
-    return `> ${paragraphExcerpt(reaction.paragraph)}\n\n${value}`;
+    const excerpt = paragraphExcerpt(reaction.paragraph);
+    const quote =
+      reaction.paragraphIndex === WHOLE_MESSAGE_REACTION_INDEX
+        ? `Whole message (message ID: ${reaction.messageId})${excerpt ? `\n> ${excerpt}` : ""}`
+        : `> ${excerpt}`;
+    return `${quote}\n\n${value}`;
   });
   return `## Reactions\n\n${parts.join("\n\n")}`;
 }

@@ -59,6 +59,7 @@ import {
 } from "./SnapShotAttachmentDetails";
 import { GuestMessageName, guestBubbleClassName } from "./guestMessageStyle";
 import { MessageCopyButton } from "./MessageCopyButton";
+import { MessageComment } from "./MessageComment";
 import { promptLinkFor } from "../promptLinks/copyPromptLink";
 import { PierreEntryIcon } from "./PierreEntryIcon";
 import { formatBytes } from "../../lib/formatBytes";
@@ -852,7 +853,16 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
   // Touch shows actions all the time, and narrow lanes have no room beside the
   // bubble, so both keep the actions on their own line.
   const floatActions = row.groupedWithNext === true && !coarsePointer;
-  const messageActions = (
+  const editMessage =
+    userMessage.attribution === null &&
+    row.message.createdBy !== "system" &&
+    row.projectedItem?.item.type === "user_message" &&
+    row.projectedItem.item.status !== "pending" &&
+    ctx.canOperateThread
+      ? ctx.onEditSentMessage
+      : undefined;
+  const editLabel = gt("Edit message");
+  const messageActions = (commentAction: ReactNode) => (
     <div
       className={cn(
         "flex items-center justify-end gap-x-2 gap-y-0.5",
@@ -880,6 +890,23 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
         )}
       </SharedTooltipTrigger>
       <div className={cn("flex items-center gap-0.5", floatActions && "flex-wrap justify-end")}>
+        {commentAction}
+        {editMessage && (
+          <SharedTooltipTrigger
+            render={
+              <Button
+                type="button"
+                size="xs"
+                variant="ghost-muted"
+                aria-label={editLabel}
+                onClick={() => editMessage(row.message.id, plainText)}
+              />
+            }
+            label={editLabel}
+          >
+            <PencilIcon />
+          </SharedTooltipTrigger>
+        )}
         {typeof revertTurnCount === "number" && (
           <RevertUserMessageButton turnCount={revertTurnCount} messageId={row.message.id} />
         )}
@@ -907,7 +934,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
       </div>
     </div>
   );
-  return (
+  const content = (commentAction: ReactNode) => (
     <div
       className="group @container flex flex-col items-end gap-1"
       data-user-message-attribution={folded ? "agent" : undefined}
@@ -1124,7 +1151,7 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
               ACTIONS_REVEAL_CLASS_NAME,
             )}
           >
-            {messageActions}
+            {messageActions(commentAction)}
           </div>
         ) : null}
       </div>
@@ -1140,10 +1167,17 @@ function UserTimelineRow({ row }: { row: Extract<TimelineRow, { kind: "message" 
             ACTIONS_REVEAL_CLASS_NAME,
           )}
         >
-          {messageActions}
+          {messageActions(commentAction)}
         </div>
       ) : null}
     </div>
+  );
+  return row.projectedItem && !folded && userMessage.attribution === null ? (
+    <MessageComment messageId={row.message.id} text={plainText} alignEnd>
+      {content}
+    </MessageComment>
+  ) : (
+    content(null)
   );
 }
 

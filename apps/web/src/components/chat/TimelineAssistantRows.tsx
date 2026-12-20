@@ -7,6 +7,7 @@ import { T, useGT, useMessages } from "gt-react";
 import { Fragment, use, useState } from "react";
 import { type ChatMessage } from "../../types";
 import ChatMarkdown from "../ChatMarkdown";
+import { MessageComment } from "./MessageComment";
 import { GitForkIcon, ReplyIcon } from "lucide-react";
 import { captureAssistantMessageOpening } from "~/lib/assistantTextSelection";
 import { responseContextRecord } from "~/lib/composerContextRecords";
@@ -244,7 +245,7 @@ function AssistantMessageMeta({
   const ctx = use(TimelineRowCtx);
   const m = useMessages();
 
-  return (
+  const meta = (commentAction: React.ReactNode) => (
     <div
       className={cn(
         "flex items-center gap-2 text-xs tabular-nums transition-opacity duration-200",
@@ -276,6 +277,7 @@ function AssistantMessageMeta({
       {!message.streaming && projectedItem ? (
         <AssistantReplyButton message={message} itemId={projectedItem.sourceItemId} />
       ) : null}
+      {commentAction}
       {!message.streaming && (
         <SharedTooltipTrigger
           render={<p className="text-muted-foreground text-xs tabular-nums" />}
@@ -285,6 +287,13 @@ function AssistantMessageMeta({
         </SharedTooltipTrigger>
       )}
     </div>
+  );
+  return !message.streaming && projectedItem ? (
+    <MessageComment messageId={message.id} text={message.text}>
+      {meta}
+    </MessageComment>
+  ) : (
+    meta(null)
   );
 }
 

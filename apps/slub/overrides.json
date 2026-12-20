@@ -9410,7 +9410,7 @@
     },
     {
       "upstream": "apps/web/src/components/chat/InlineCommentField.tsx",
-      "blob": "8a932d243011cce3e71d0da253ab32891b4f1a49",
+      "blob": "0317d98ab80728ddd85a4c4d6a59839374426cc0",
       "reason": "Paragraph comments use the same shared Slub comment editor as selection comments.",
       "replacement": "ParagraphCommentEditor.tsx"
     },

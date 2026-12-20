@@ -3,6 +3,8 @@ import { continueReadAloud, stopReadAloud, useReadAloud } from "../readAloud";
 import { m } from "../i18n/messages";
 import { thrownErrorMessage } from "@t3tools/client-runtime/errors";
 import { useGT, useMessages } from "gt-react";
+import { paragraphExcerpt } from "@t3tools/client-runtime/inline-replies";
+import { SentMessageCorrectionDialog } from "./chat/SentMessageCorrectionDialog";
 import { ChildThreadApprovals } from "./chat/ChildThreadApprovals";
 import {
   draftRuntimeModeLimitsInstance,
@@ -2078,6 +2080,14 @@ export default function ChatView(props: ChatViewProps) {
     }
   };
   const sendAppMessageStable = useStableCallback(sendAppMessage);
+  const [sentMessageCorrection, setSentMessageCorrection] = useState<{
+    threadKey: string;
+    messageId: MessageId;
+    text: string;
+  } | null>(null);
+  const editSentMessage = useStableCallback((messageId: MessageId, text: string) => {
+    setSentMessageCorrection({ threadKey: routeThreadKey, messageId, text });
+  });
   const queuedRunsControlRef = useRef<QueuedRunsControlHandle>(null);
 
   const {
@@ -3809,6 +3819,9 @@ export default function ChatView(props: ChatViewProps) {
                   citationHistory={citationHistory}
                   onCiteAssistantText={citeAssistantTextStable}
                   onReplyToResponse={replyToResponseStable}
+                  onEditSentMessage={
+                    isServerThread && canOperateThread ? editSentMessage : undefined
+                  }
                   {...(activeProject && !runsOutsideHostCheckout
                     ? { onRunShellCommand: parentPanel?.runShellCommand ?? runShellCommandStable }
                     : {})}
@@ -4478,6 +4491,25 @@ export default function ChatView(props: ChatViewProps) {
       {embedded ? null : <LinkPullRequestDialogHost />}
       <ThreadVisitWatermark threadRef={routeThreadRef} />
       <ExpandedImageDialogHost threadKey={routeThreadKey} />
+      {sentMessageCorrection?.threadKey === routeThreadKey && (
+        <SentMessageCorrectionDialog
+          key={sentMessageCorrection.messageId}
+          originalText={sentMessageCorrection.text}
+          onClose={() =>
+            setSentMessageCorrection((current) =>
+              current === sentMessageCorrection ? null : current,
+            )
+          }
+          onSend={async (text) => {
+            const excerpt = paragraphExcerpt(sentMessageCorrection.text);
+            await sendAppMessage(
+              `Correction to my earlier message (message ID: ${sentMessageCorrection.messageId}).` +
+                (excerpt ? `\n\n> ${excerpt}` : "") +
+                `\n\nCorrected message:\n\n${text}`,
+            );
+          }}
+        />
+      )}
       {usagePrompt && <UsageLimitSendDialog prompt={usagePrompt} />}
     </div>
   );
