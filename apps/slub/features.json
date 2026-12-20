@@ -34,6 +34,9 @@
       "area": "Mac composer and every shared text area",
       "files": [
         "spellingMemory.ts",
+        "dictationCorrections.ts",
+        "keyboardRules.ts",
+        "sharedCorrections.ts",
         "techWords.ts",
         "scripts/techWords.ts",
         "scripts/spellProbe.swift"
@@ -329,10 +332,10 @@
         "RecentVoiceRecordings.tsx",
         "useVoiceRecordingRecovery.ts",
         "voiceRecordingCopy.ts",
-        "dictationFormatContract.ts",
-        "inlineDictation.ts",
         "archiveVoiceRecording.ts",
         "streamVoiceArchive.ts",
+        "dictationFormatContract.ts",
+        "inlineDictation.ts",
         "microphoneCheck.ts",
         "MicrophonePicker.tsx",
         "MicrophoneCheckPill.tsx"
