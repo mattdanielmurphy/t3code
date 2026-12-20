@@ -278,6 +278,19 @@ function PendingReactionChips(props: {
   );
 }
 
+function useCommentFocus(onInputFocusChange: (focused: boolean) => void) {
+  const focusedRef = useRef(false);
+  const releaseFocus = useEffectEvent(() => {
+    if (focusedRef.current) onInputFocusChange(false);
+  });
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- release keyboard ownership when a focused comment closes
+  useEffect(() => () => releaseFocus(), []);
+  return (focused: boolean) => {
+    focusedRef.current = focused;
+    onInputFocusChange(focused);
+  };
+}
+
 function ParagraphPicker(props: {
   readonly inline: InlineRepliesValue;
   readonly messageId: string;
@@ -287,13 +300,7 @@ function ParagraphPicker(props: {
   const gt = useGT();
   const draft = useInlineReplyDraft(props.inline.threadKey);
   const paragraphs = splitParagraphs(props.text);
-  const { onInputFocusChange } = props.inline;
-  const focusedRef = useRef(false);
-  const releaseFocus = useEffectEvent(() => {
-    if (focusedRef.current) onInputFocusChange(false);
-  });
-  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- releases native keyboard ownership when the picker closes with a comment field focused
-  useEffect(() => () => releaseFocus(), []);
+  const onFocusChange = useCommentFocus(props.inline.onInputFocusChange);
   const disabled = !props.inline.canReply;
   return (
     <View className="mt-3 gap-4 border-l-2 border-primary/40 pl-3">
@@ -318,7 +325,6 @@ function ParagraphPicker(props: {
           // Paragraphs of one message can repeat, so their place is part of the key.
           key: `${paragraphIndex}`,
         }))
-        // oxlint-disable-next-line react/refs -- renderComment forwards onFocusChange to the editor. Only focus and blur events write focusedRef.
         .map(({ paragraph, paragraphIndex, key }) => {
           const current = draft.reactions.find(
             (reaction) =>
@@ -375,10 +381,7 @@ function ParagraphPicker(props: {
                   reaction: current,
                   label: gt("Comment on: {paragraph}", { paragraph: excerpt }),
                   disabled,
-                  onFocusChange: (focused) => {
-                    focusedRef.current = focused;
-                    onInputFocusChange(focused);
-                  },
+                  onFocusChange,
                   onChange: (comment) => {
                     // A late dictation commit must never restore a dismissed or sent reaction.
                     if (getInlineReplyDraft(props.inline.threadKey).reactions.includes(current))
@@ -393,14 +396,8 @@ function ParagraphPicker(props: {
                   maxLength={4000}
                   multiline
                   editable={!disabled}
-                  onFocus={() => {
-                    focusedRef.current = true;
-                    onInputFocusChange(true);
-                  }}
-                  onBlur={() => {
-                    focusedRef.current = false;
-                    onInputFocusChange(false);
-                  }}
+                  onFocus={() => onFocusChange(true)}
+                  onBlur={() => onFocusChange(false)}
                   onChangeText={(comment) =>
                     setParagraphReaction(props.inline.threadKey, { ...current, comment })
                   }
