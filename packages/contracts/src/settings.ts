@@ -737,6 +737,10 @@ export function makeProviderSettingsSchema<const Fields extends Schema.Struct.Fi
 
 export const CodexSettings = makeProviderSettingsSchema(
   {
+    // Per-instance opt-in to restrict Fast to the verified Business workspace and offer.
+    standardRateFastWorkspaceId: Schema.optionalKey(TrimmedNonEmptyString).pipe(
+      Schema.annotateKey({ providerSettingsForm: { hidden: true } }),
+    ),
     setupMode: Schema.optionalKey(Schema.Literals(["managed", "existing"])).pipe(
       Schema.annotateKey({ providerSettingsForm: { hidden: true } }),
     ),

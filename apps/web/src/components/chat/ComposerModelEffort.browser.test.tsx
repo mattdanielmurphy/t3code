@@ -10,7 +10,12 @@ import { expect, it } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 
 import { render } from "../../../test/render";
-import { ComposerEffortColumn, describeComposerEffort } from "./ComposerModelEffort";
+import { SharedTooltipProvider } from "../ui/shared-tooltip";
+import {
+  ComposerEffortColumn,
+  ComposerPickerFooter,
+  describeComposerEffort,
+} from "./ComposerModelEffort";
 import type { TraitsSelectionInput } from "./TraitsPicker";
 
 // Shaped like Devin over ACP: its session mode comes first, and its reasoning id is its own.
@@ -86,6 +91,56 @@ function Column() {
     </>
   );
 }
+
+it("shows the selected Codex tier's description and sends the catalog id", async () => {
+  const description = "1.5× speed · No extra cost until Jan 1 UTC";
+  const changes: Array<ReadonlyArray<ProviderOptionSelection> | undefined> = [];
+  const model = {
+    slug: "gpt-6.3-astra",
+    name: "GPT-6.3 Astra",
+    isCustom: false,
+    capabilities: createModelCapabilities({
+      optionDescriptors: [
+        {
+          id: "serviceTier",
+          label: "Service Tier",
+          type: "select",
+          currentValue: "priority",
+          options: [
+            { id: "default", label: "Standard" },
+            { id: "priority", label: "Fast", isDefault: true, description },
+          ],
+        },
+      ],
+    }),
+  };
+  await using screen = await render(
+    <SharedTooltipProvider>
+      <div className="p-24">
+        <ComposerPickerFooter
+          traits={{
+            provider: ProviderDriverKind.make("codex"),
+            instanceId: ProviderInstanceId.make("codex"),
+            models: [model],
+            model: model.slug,
+            modelOptions: [],
+            onModelOptionsChange: (next) => changes.push(next),
+          }}
+          runtimeMode="full-access"
+          runtimeModeOptions={[]}
+          onRuntimeModeChange={() => {}}
+        />
+      </div>
+    </SharedTooltipProvider>,
+    { router: false },
+  );
+  const fast = screen.getByRole("radio", { name: "Fast" });
+  await expect.element(fast).toHaveAttribute("aria-checked", "true");
+  await userEvent.hover(fast);
+  await expect.element(page.getByText(description)).toBeVisible();
+  await userEvent.click(screen.getByRole("radio", { name: "Standard" }));
+  expect(changes.at(-1)).toContainEqual({ id: "serviceTier", value: "default" });
+});
 
 it("draws an agent's reasoning as bars and keeps its mode out of the levels", async () => {
   await using screen = await render(<Column />, { router: false }); // no routes involved

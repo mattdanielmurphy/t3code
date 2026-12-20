@@ -39,6 +39,7 @@ import {
   formatCodexModelName,
 } from "@t3tools/shared/model";
 import { resolveSpawnCommand } from "@t3tools/shared/shell";
+import { businessFastOfferActive, isCodexFastTier } from "../codexModelOptions.ts";
 import { codexAppServerArgs, resolveCodexLaunchArgs } from "./codexLaunchArgs.ts";
 import {
   buildServerProvider,
@@ -430,6 +431,51 @@ function applyConfiguredCodexServiceTier(
         (option) =>
           option.id === serviceTier || (serviceTier === "fast" && option.id === "priority"),
       )?.id,
+  );
+}
+
+export function applyStandardRateFast(
+  models: ReadonlyArray<ServerProviderModel>,
+  workspaceId: string | undefined,
+  snapshot: Pick<CodexAppServerProviderSnapshot, "nativeUsage" | "account" | "rateLimits">,
+): ReadonlyArray<ServerProviderModel> {
+  if (!workspaceId) return models;
+  const limits = snapshot.rateLimits;
+  const eligible =
+    businessFastOfferActive() &&
+    snapshot.nativeUsage &&
+    snapshot.account.account?.type === "chatgpt" &&
+    limits &&
+    "snapshot" in limits &&
+    limits.accountId === workspaceId &&
+    ["self_serve_business_prolite", "self_serve_business_usage_based", "business"].includes(
+      limits.snapshot.planType ?? "",
+    );
+  // A model/list description is generic. Only offer the verified workspace's Fast
+  // tier here. Never expose Ultrafast or turn an unverified tier into a free one.
+  return mapCodexOptionDescriptors(models, (descriptors, model) =>
+    descriptors.flatMap((descriptor): ReadonlyArray<ProviderOptionDescriptor> => {
+      if (descriptor.id !== "serviceTier" || descriptor.type !== "select") return [descriptor];
+      if (!eligible || model.isCustom) return [];
+      const fast = descriptor.options.find((option) => isCodexFastTier(option.id));
+      const standard = descriptor.options.find((option) => option.id === DEFAULT_SERVICE_TIER_ID);
+      if (!fast || !standard) return [];
+      const selected = descriptor.currentValue === fast.id;
+      return [
+        {
+          ...descriptor,
+          currentValue: selected ? fast.id : standard.id,
+          options: [
+            { ...standard, isDefault: !selected },
+            {
+              ...fast,
+              isDefault: selected,
+              description: "1.5× speed · No extra cost until Jan 1 UTC",
+            },
+          ],
+        },
+      ];
+    }),
   );
 }
 
@@ -1156,6 +1202,8 @@ export const checkCodexProviderStatus = Effect.fn("checkCodexProviderStatus")(fu
       appendCustomCodexModels(snapshot.models ?? [], codexSettings.customModels),
       applyPreferredCodexDefaultModel,
       (models) => applyConfiguredCodexServiceTier(models, snapshot.serviceTier),
+      (models) =>
+        applyStandardRateFast(models, codexSettings.standardRateFastWorkspaceId, snapshot),
       (models) => applyConfiguredCodexCyberAccess(models, snapshot),
     ),
     skills: snapshot.skills,
