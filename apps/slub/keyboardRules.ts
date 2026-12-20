@@ -4,9 +4,9 @@ export const rules = {
     "slubcode": "Slub Code",
     "slubkeyboard": "Slub Keyboard"
   },
-  "protectedWords": "no not nor never none neither nobody nothing nowhere without cannot cant wont dont isnt arent wasnt werent didnt doesnt shouldnt wouldnt couldnt mustnt havent hasnt hadnt can will do did does is are was were should would could must have has had may might maybe perhaps think believe guess doubt unsure uncertain possibly probably always only except unless hardly barely rarely yes yep true false off on enable disable allow deny",
-  "literal": "\\x60[^\\x60]*(?:\\x60|$)|\"[^\"\\n]*(?:\"|$)|“[^”\\n]*(?:”|$)|‘[^’\\n]*(?:’|$)|(?:^|[\\s(])'[^'\\n]*'(?![\\p{L}])|(?:https?://|www\\.)\\S+|[\\w.+-]+@[\\w.-]+",
-  "named": "(?:\\b(?:words?|phrases?|terms?|sounds?|fillers?|literally|called|named|spell|spelled|spelling|quote|quotes|quoted|type|typed|write|wrote|saying|say|says|said|mean|means|keep|remove|delete|include|like|an|the|of|about|not|no|never|don't|don’t)\\b\\s*[:-]?\\s*|\\b(?:um+|uh+)\\s*(?:,|and|or|/)\\s*)$",
+  "protectedWords": "up down left right east west north south stop start send delete keep accept reject add remove increase decrease more less no not nor never none neither nobody nothing nowhere without cannot cant wont dont isnt arent wasnt werent didnt doesnt shouldnt wouldnt couldnt mustnt havent hasnt hadnt can will do did does is are was were should would could must have has had may might maybe perhaps think believe guess doubt unsure uncertain possibly probably always only except unless hardly barely rarely yes yep true false off on enable disable allow deny",
+  "literal": "\\x60[^\\x60]*(?:\\x60|$)|\"[^\"\\n]*(?:\"|$)|“[^”\\n]*(?:”|$)|‘[^’\\n]*(?:’|$)|(?:^|[\\s(])'[^'\\n]*'(?![\\p{L}])|(?:https?://|www\\.)\\S+|[\\w.+-]{1,64}@[\\w.-]+",
+  "named": "(?:\\b(?:words?|phrases?|terms?|tokens?|mention|mentions|mentioning|example|sounds?|fillers?|literally|called|named|spell|spelled|spelling|quote|quotes|quoted|type|typed|write|wrote|saying|say|says|said|mean|means|keep|remove|delete|include|like|an|the|of|about|not|no|never|don't|don’t)\\b\\s*[:-]?\\s*|\\b(?:um+|uh+)\\s*(?:,?\\s*(?:and|or)|/)\\s*)$",
   "naming": "^\\s*(?:(?:or|and|/)\\s+(?:um+|uh+)\\b|(?:is|means|counts|sounds|appears|was|as a)\\b)",
   "spoken": [
     [
