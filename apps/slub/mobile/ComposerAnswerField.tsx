@@ -32,6 +32,7 @@ import {
   clampAnswer,
   feedEndCover,
 } from "./answerField";
+import { useFillerFeedback } from "./FillerFeedback";
 import { inlinePrediction, predictionHistory, sentWord } from "./inlinePrediction";
 
 export type ComposerAnswerFieldHandle = {
@@ -148,7 +149,20 @@ export function ComposerAnswerField(props: {
     latest.current = { ...latest.current, value };
     latest.current.onChange(value);
   };
+  const feedback = useFillerFeedback({
+    ownerKey: props.ownerKey,
+    text: props.value,
+    selection,
+    read: () =>
+      latest.current.ownerKey === props.ownerKey && !latest.current.disabled
+        ? latest.current.value
+        : null,
+    write: change,
+    select: setSelection,
+    disabled: props.disabled,
+  });
   const voice = useVoiceInputController({
+    onTextChange: feedback.onTextChange,
     ownerKey: props.ownerKey,
     inline: true,
     maxLength: props.maxLength,
@@ -230,6 +244,7 @@ export function ComposerAnswerField(props: {
 
   return (
     <View className="gap-2">
+      {feedback.controls}
       <ComposerDictationError state={voice.state} onDismiss={voice.cancel} onRetry={voice.retry} />
       <View
         ref={boxRef}

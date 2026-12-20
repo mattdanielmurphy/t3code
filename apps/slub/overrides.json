@@ -7823,6 +7823,18 @@
         {
           "before": "        captured.readDraftMessage,",
           "after": "        () => {\n          if (generation !== captured.readResetGeneration?.()) return null;\n          if (captured.inline && !captured.readResetGeneration && !mounted.current) return null;\n          return captured.readDraftMessage();\n        },"
+        },
+        {
+          "before": "  readonly inline?: boolean;",
+          "after": "  readonly inline?: boolean;\n  readonly onTextChange?: (before: string, after: string) => void;"
+        },
+        {
+          "before": "          captured.onChangeDraftMessage(text);",
+          "after": "          if (mounted.current && latestInput.current.ownerKey === captured.ownerKey) {\n            const current = latestInput.current;\n            const before = current.readDraftMessage();\n            if (before !== null) current.onTextChange?.(before, text);\n          }\n          captured.onChangeDraftMessage(text);"
+        },
+        {
+          "before": "    onEdit: (text: string) => session.onEditorChange(input.ownerKey, text),",
+          "after": "    onEdit: (text: string) => {\n      const before = input.readDraftMessage();\n      if (before !== null) input.onTextChange?.(before, text);\n      session.onEditorChange(input.ownerKey, text);\n    },"
         }
       ]
     },
@@ -7989,6 +8001,18 @@
         {
           "before": "                  onCancel={voiceInput.cancel}\n                />\n                {showStopAction ?",
           "after": "                  onCancel={voiceInput.cancel}\n                />\n                {isVoiceInputPresented ? null : showStopAction ?"
+        },
+        {
+          "before": "import { useVoiceInputController }",
+          "after": "import { useFillerFeedback } from \"../../slub/FillerFeedback\";\nimport { useVoiceInputController }"
+        },
+        {
+          "before": "  const voiceInput = useVoiceInputController({",
+          "after": "  const feedback = useFillerFeedback({\n    ownerKey: composerDraftKey,\n    text: draftMessage,\n    selection: composerMenu.selection,\n    read: () => getComposerDraftSnapshot(composerDraftKey).text,\n    write: props.onChangeDraftMessage,\n    select: composerMenu.onSelectionChange,\n    disabled: props.hidden === true || props.interactionLocked === true || queuedEdit?.saving === true,\n  });\n  const voiceInput = useVoiceInputController({\n    onTextChange: feedback.onTextChange,"
+        },
+        {
+          "before": "          <ComposerDictationError",
+          "after": "          {feedback.controls}\n          <ComposerDictationError"
         }
       ]
     },

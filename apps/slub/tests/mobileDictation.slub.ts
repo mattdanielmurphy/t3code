@@ -6,6 +6,7 @@ import {
 } from "../../mobile/src/features/voice-input/voiceInputSession";
 import { prepareDictation } from "../dictationContextContract";
 import { correctDictation } from "../dictationCorrections";
+import { applyFiller, observeFiller } from "../mobileFillerContract";
 import { loadMobileCorrections } from "../mobileInlineDictationContract";
 
 vi.mock("../../mobile/src/i18n/messages", () => ({ m: (message: string) => message }));
@@ -126,6 +127,7 @@ function recording(ownerKey: string, final: () => Promise<string>, maxLength?: n
       session.onEditorChange(ownerKey, text);
     },
     read: () => draft,
+    write: target.commitDraft,
     dismiss: () => {
       active = false;
     },
@@ -230,4 +232,60 @@ it("learns only settled manual changes to dictated words in the current profile"
     await loadMobileCorrections(storage, null);
     vi.useRealTimers();
   }
+});
+
+it("offers a single tap through live revisions and preserves the user's selection on undo", () => {
+  const text = "Maybe I think, we should wait";
+  const first = observeFiller("Maybe I thin", "Maybe I think", null);
+  expect(first.tap).toBe(true);
+  const revised = observeFiller("Maybe I think", text, first.cue);
+  expect(revised.tap).toBe(false);
+  const selection = { start: 8, end: text.length };
+  const removed = applyFiller(revised.cue!, text, selection)!;
+  expect(removed.text).toBe("Maybe we should wait");
+  expect(removed.selection).toEqual({ start: 6, end: removed.text.length });
+  expect(applyFiller(removed.cue!, removed.text, removed.selection)).toEqual({
+    text,
+    selection,
+    cue: null,
+  });
+  expect(observeFiller(text, text + " longer", null).cue).toBeNull();
+});
+
+it("rejects a stale action, a dismissed composer, and edits after removal", () => {
+  const text = "I think yes";
+  const cue = observeFiller("", text, null).cue!;
+  const selection = { start: 0, end: 0 };
+  expect(applyFiller(cue, null, selection)).toBeNull();
+  expect(applyFiller(cue, text + "!", selection)).toBeNull();
+  const removed = applyFiller(cue, text, selection)!;
+  expect(applyFiller(removed.cue!, "yes!", selection)).toBeNull();
+  expect(observeFiller(removed.text, "yes!", removed.cue).cue).toBeNull();
+});
+
+it("keeps quoted examples, unfinished quotes, code and longer words out of the cue", () => {
+  for (const text of ['"I think"', "“I think", "'I think'", "`I think`", "I thinker"]) {
+    expect(observeFiller("", text, null)).toEqual({ cue: null, tap: false });
+  }
+});
+
+it("targets the inserted occurrence and keeps existing uncertainty intact", () => {
+  const original = "I think it will rain.";
+  const text = "I think, " + original;
+  const suggestion = observeFiller(original, text, null);
+  expect(applyFiller(suggestion.cue!, text, { start: 0, end: 0 })?.text).toBe(original);
+});
+
+it("keeps an explicit removal through a later interim and final result", async () => {
+  using phone = recording("reaction", async () => "I think blue boats");
+  await phone.start();
+  const before = phone.read().text;
+  phone.preview("I think blue");
+  const { text, selection } = phone.read();
+  const cue = observeFiller(before, text, null).cue!;
+  const removed = applyFiller(cue, text, selection)!;
+  phone.write(removed.text, removed.selection);
+  phone.preview("I think blue boats");
+  await phone.session.controller.stop();
+  expect(phone.read().text).toBe("Ask blue boats today");
 });
