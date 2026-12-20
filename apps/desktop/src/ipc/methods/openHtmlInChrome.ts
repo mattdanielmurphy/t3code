@@ -1,7 +1,7 @@
-import * as NodeChildProcess from "node:child_process";
 import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Schema from "effect/Schema";
+import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
 import * as IpcChannels from "../channels.ts";
@@ -35,16 +35,17 @@ export const openHtmlInChrome = makeIpcMethod({
     const stat = yield* fs.stat(file).pipe(Effect.orElseSucceed(() => null));
     if (stat?.type !== "File") return false;
 
-    return yield* Effect.promise(
-      () =>
-        new Promise<boolean>((resolve) => {
-          NodeChildProcess.execFile(
-            "/usr/bin/open",
-            ["-b", "com.google.Chrome", file],
-            { timeout: 10_000 },
-            (error) => resolve(error === null),
-          );
-        }),
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const command = ChildProcess.make("/usr/bin/open", ["-b", "com.google.Chrome", file], {
+      stdin: "ignore",
+      stdout: "ignore",
+      stderr: "ignore",
+      forceKillAfter: "1 second",
+    });
+    return yield* spawner.exitCode(command).pipe(
+      Effect.timeout("10 seconds"),
+      Effect.map((code) => code === 0),
+      Effect.orElseSucceed(() => false),
     );
   }),
 });

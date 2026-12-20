@@ -4,30 +4,16 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as NodeURL from "node:url";
-import { vi } from "vite-plus/test";
+import { ChildProcessSpawner } from "effect/process";
 
 import * as DesktopEnvironment from "../../app/DesktopEnvironment.ts";
 import { openHtmlInChrome } from "./openHtmlInChrome.ts";
 
-const { execFile } = vi.hoisted(() => ({
-  execFile:
-    vi.fn<
-      (
-        command: string,
-        args: string[],
-        options: unknown,
-        done: (error: Error | null) => void,
-      ) => void
-    >(),
-}));
-vi.mock("node:child_process", async (original) => ({
-  ...(await original<typeof import("node:child_process")>()),
-  execFile,
-}));
-
 it.effect("opens only regular HTML files in Chrome on the local Mac", () =>
   Effect.gen(function* () {
-    execFile.mockReset().mockImplementation((_command, _args, _options, done) => done(null));
+    const launches: Array<readonly unknown[]> = [];
+    let exitCode = 0;
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const fs = yield* FileSystem.FileSystem;
     const path = yield* Path.Path;
     const scratch = NodeURL.fileURLToPath(new URL("../../../../../tmp", import.meta.url));
@@ -46,6 +32,14 @@ it.effect("opens only regular HTML files in Chrome on the local Mac", () =>
     yield* fs.makeDirectory(directory);
     const run = (target: string, environmentId = "host", platform = "darwin") =>
       openHtmlInChrome.handler({ environmentId, path: target }).pipe(
+        Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, {
+          ...spawner,
+          exitCode: (command) => {
+            if (command._tag !== "StandardCommand") return Effect.die("Unexpected pipe");
+            launches.push([command.command, command.args]);
+            return Effect.succeed(ChildProcessSpawner.ExitCode(exitCode));
+          },
+        }),
         Effect.provideService(DesktopEnvironment.DesktopEnvironment, {
           path,
           stateDir,
@@ -69,20 +63,15 @@ it.effect("opens only regular HTML files in Chrome on the local Mac", () =>
     }
     assert.isFalse(yield* run(html, "remote"));
     assert.isFalse(yield* run(html, "host", "linux"));
-    assert.strictEqual(execFile.mock.calls.length, 0);
+    assert.strictEqual(launches.length, 0);
 
     assert.isTrue(yield* run(html));
     assert.isTrue(yield* run("~/home.htm"));
-    assert.deepEqual(
-      execFile.mock.calls.map(([command, args]) => [command, args]),
-      [
-        ["/usr/bin/open", ["-b", "com.google.Chrome", yield* fs.realPath(html)]],
-        ["/usr/bin/open", ["-b", "com.google.Chrome", yield* fs.realPath(htm)]],
-      ],
-    );
-    execFile.mockImplementationOnce((_command, _args, _options, done) =>
-      done(new Error("Chrome is unavailable")),
-    );
+    assert.deepEqual(launches, [
+      ["/usr/bin/open", ["-b", "com.google.Chrome", yield* fs.realPath(html)]],
+      ["/usr/bin/open", ["-b", "com.google.Chrome", yield* fs.realPath(htm)]],
+    ]);
+    exitCode = 1;
     assert.isFalse(yield* run(html));
   }).pipe(Effect.scoped, Effect.provide(NodeServices.layer)),
 );
