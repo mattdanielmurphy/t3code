@@ -330,6 +330,7 @@
         "useVoiceRecordingRecovery.ts",
         "voiceRecordingCopy.ts",
         "dictationFormatContract.ts",
+        "inlineDictation.ts",
         "microphoneCheck.ts",
         "MicrophonePicker.tsx",
         "MicrophoneCheckPill.tsx"

@@ -1,0 +1,178 @@
+import { diffArrays, diffChars } from "diff";
+
+type Range = { readonly start: number; readonly end: number };
+type Draft = { readonly text: string; readonly selection: Range };
+type Edit = Range & { readonly text: string };
+
+function tokens(text: string) {
+  return text.match(/[\p{L}\p{M}\p{N}]+(?:['’][\p{L}\p{M}\p{N}]+)*|[ \t]+|[^\n]|\n/gu) ?? [];
+}
+
+// Use word boundaries for corrections. "form" → "from" must replace the whole word
+// even when a later recognizer pass changes the spelling again.
+function changes(before: string[], after: string[], foldCase = false) {
+  const parts = diffArrays(before, after, {
+    maxEditLength: 512,
+    comparator: (a, b) => a === b || (foldCase && a.toLowerCase() === b.toLowerCase()),
+  });
+  if (!parts) return [{ start: 0, end: before.length, text: after.join("") }];
+  const edits: Edit[] = [];
+  let at = 0;
+  for (const part of parts) {
+    if (!part.added && !part.removed) {
+      at += part.count;
+      continue;
+    }
+    const last = edits.at(-1);
+    const current = last?.end === at ? edits.pop() : undefined;
+    if (part.removed) at += part.count;
+    edits.push({
+      start: current?.start ?? at - (part.removed ? part.count : 0),
+      end: at,
+      text: (current?.text ?? "") + (part.added ? part.value.join("") : ""),
+    });
+  }
+  return edits;
+}
+
+function replay(base: string[], edits: Edit[], next: string) {
+  const incoming = tokens(next);
+  const updates = changes(base, incoming, true);
+  function locate(point: number, right: boolean) {
+    let offset = 0;
+    for (const change of updates) {
+      if (point < change.start) break;
+      const added = tokens(change.text).length;
+      const removed = change.end - change.start;
+      if (point === change.start && !removed) return point + offset + (right ? added : 0);
+      if (point <= change.end) {
+        // A revised last word and newly spoken words often arrive in one update.
+        return change.start + offset + Math.min(point - change.start, added);
+      }
+      offset += added - removed;
+    }
+    return point + offset;
+  }
+  let result = "";
+  let cursor = 0;
+  for (const edit of edits) {
+    const start = locate(edit.start, edit.start !== edit.end);
+    const end = Math.max(start, locate(edit.end, false));
+    result += incoming.slice(cursor, start).join("");
+    let added = edit.text;
+    if (/^\s/u.test(added) && /\s$/u.test(result)) added = added.trimStart();
+    result += added;
+    cursor = Math.max(cursor, end);
+    if (/[.,;:!?]$/u.test(added) && /^[.,;:!?]$/u.test(incoming[cursor] ?? "")) cursor++;
+    if ((!result || /\s$/u.test(result)) && /^\s+$/u.test(incoming[cursor] ?? "")) cursor++;
+  }
+  return result + incoming.slice(cursor).join("");
+}
+
+// Keep both ends of a selection attached to the same text across disjoint revisions.
+function remap(before: string, after: string, range: Range, enclose: boolean): Range {
+  if (before === after) return range;
+  const diff = diffChars(before, after, { maxEditLength: 1024 });
+  function map(point: number, right: boolean) {
+    let old = 0;
+    let next = 0;
+    if (!diff) {
+      if (point === before.length) return after.length;
+      return Math.min(point, after.length);
+    }
+    for (const part of diff) {
+      if (part.added) {
+        if (point === old && !right) return next;
+        next += part.value.length;
+      } else {
+        if (point < old + part.value.length) {
+          return part.removed ? next : next + point - old;
+        }
+        old += part.value.length;
+        if (!part.removed) next += part.value.length;
+      }
+    }
+    return next;
+  }
+  const start = map(range.start, !enclose);
+  return { start, end: Math.max(start, map(range.end, enclose || range.start === range.end)) };
+}
+
+export class InlineDictation {
+  private text: string;
+  private span: Range;
+  private machine = "";
+  private base: string[] = [];
+  private edits: Edit[] = [];
+  private readonly wordSpaces: boolean;
+
+  constructor(draft: Draft, locale = "auto") {
+    this.text = draft.text;
+    this.span = draft.selection;
+    this.wordSpaces = !/^(ja|zh|cmn|yue|th|lo|km|my)(-|_|$)/i.test(locale);
+  }
+
+  // The field may reject a revision that exceeds its character limit.
+  fork(): InlineDictation {
+    return Object.assign(new InlineDictation({ text: this.text, selection: this.span }), this);
+  }
+
+  get dictatedText() {
+    return this.text.slice(this.span.start, this.span.end);
+  }
+
+  observe(draft: Draft) {
+    if (draft.text === this.text) return;
+    const previous = this.dictatedText;
+    const span = remap(this.text, draft.text, this.span, true);
+    this.text = draft.text;
+    if (!this.machine) {
+      // A user edit while the mic is starting takes precedence over the old selection.
+      this.span = { start: span.end, end: span.end };
+      return;
+    }
+    this.span = span;
+    if (this.dictatedText === previous) return;
+    this.base = tokens(this.machine);
+    this.edits = changes(this.base, tokens(this.dictatedText));
+  }
+
+  update(draft: Draft, transcript: string): Draft {
+    this.observe(draft);
+    const next = transcript.trim();
+    if (!next || next === this.machine) return draft;
+    const { start, end } = this.span;
+    const first = !this.machine;
+    let left = this.text.slice(0, start);
+    let right = this.text.slice(end);
+    if (!this.machine && start === end && this.wordSpaces) {
+      if (
+        /[\p{L}\p{N}.!?,:;)\]}'"]$/u.test(left) &&
+        (!right || /^\s/u.test(right)) &&
+        /^[\p{L}\p{N}]/u.test(next)
+      )
+        left += " ";
+      if (
+        /^[\p{L}\p{N}([{'"]/u.test(right) &&
+        (!left || /\s$/u.test(left)) &&
+        /[\p{L}\p{N}]$/u.test(next)
+      )
+        right = " " + right;
+    }
+    this.machine = next;
+    const spoken = this.edits.length ? replay(this.base, this.edits, next) : next;
+    this.span = { start: left.length, end: left.length + spoken.length };
+    this.text = left + spoken + right;
+    const selection = draft.selection;
+    const following =
+      selection.end === end && (selection.start === end || (first && selection.start === start));
+    if (following)
+      return { text: this.text, selection: { start: this.span.end, end: this.span.end } };
+    return { text: this.text, selection: remap(draft.text, this.text, selection, false) };
+  }
+
+  correction() {
+    if (!this.edits.length || this.machine === this.dictatedText) return null;
+    return { before: this.machine, after: this.dictatedText };
+  }
+}

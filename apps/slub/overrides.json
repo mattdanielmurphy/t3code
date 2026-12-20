@@ -5235,7 +5235,7 @@
     },
     {
       "upstream": "packages/client-runtime/src/voice-input/controller.ts",
-      "blob": "ffc6fb24c7b70dcdf4fe8448c96f08446400030e",
+      "blob": "a5442bcd632910d78b11712b62c68f07a5df9ab1",
       "reason": "Durable voice recording recovery and final dictation spelling",
       "edits": [
         {
@@ -5243,8 +5243,8 @@
           "after": "import { formatSlubDictation } from \"../../../../apps/slub/dictationFormatContract\";\n\nexport const VOICE_RECORDING_LIMIT_SECONDS"
         },
         {
-          "before": "      const result = resolveTranscriptCommit(\n        capturedDraft,\n        this.dependencies.readDraft(),\n        transcript,\n        transcription.locale,\n      );",
-          "after": "      const result = resolveTranscriptCommit(\n        capturedDraft,\n        this.dependencies.readDraft(),\n        formatSlubDictation(this.dependencies.correctDictation?.(transcript, capturedDraft.ownerKey) ?? transcript, transcription.locale),\n        transcription.locale,\n      );"
+          "before": "      const result =\n        (transcript.trim()",
+          "after": "      transcript = formatSlubDictation(this.dependencies.correctDictation?.(transcript, capturedDraft.ownerKey) ?? transcript, transcription.locale);\n      const result =\n        (transcript.trim()"
         },
         {
           "before": "\n/** Which known failure `error` describes, so clients label it without reading the text. */\nexport type VoiceInputErrorCode =\n  | \"microphone-blocked\"\n  | \"draft-unavailable\"\n  | \"already-recording\"\n",

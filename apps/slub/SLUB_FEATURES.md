@@ -350,7 +350,7 @@ Saves every half-second PCM chunk locally in OPFS or IndexedDB, transcribes orde
 
 - **ID:** `long-dictation`
 - **Overlaps upstream:** Web voice input (apps/web/src/speech) and its translations
-- **Slub files:** `overrides/browserPcmCapture.ts`, `overrides/browserVoiceInput.ts`, `overrides/pcmWorklet.ts`, `overrides/voiceInputSession.ts`, `overrides/segmentedTranscription.ts`, `microphoneWatchdog.ts`, `voiceRecordingStore.ts`, `recordingRecovery.ts`, `RecentVoiceRecordings.tsx`, `useVoiceRecordingRecovery.ts`, `voiceRecordingCopy.ts`, `dictationFormatContract.ts`, `microphoneCheck.ts`, `MicrophonePicker.tsx`, `MicrophoneCheckPill.tsx`
+- **Slub files:** `overrides/browserPcmCapture.ts`, `overrides/browserVoiceInput.ts`, `overrides/pcmWorklet.ts`, `overrides/voiceInputSession.ts`, `overrides/segmentedTranscription.ts`, `microphoneWatchdog.ts`, `voiceRecordingStore.ts`, `recordingRecovery.ts`, `RecentVoiceRecordings.tsx`, `useVoiceRecordingRecovery.ts`, `voiceRecordingCopy.ts`, `dictationFormatContract.ts`, `inlineDictation.ts`, `microphoneCheck.ts`, `MicrophonePicker.tsx`, `MicrophoneCheckPill.tsx`
 - **Upstream overrides:**
   - `apps/web/src/speech/browserPcmCapture.ts`: replaced by `overrides/browserPcmCapture.ts`. Bounded background transcription without a five-minute capture stop.
   - `apps/web/src/speech/browserVoiceInput.ts`: replaced by `overrides/browserVoiceInput.ts`. Bounded background transcription without a five-minute capture stop.

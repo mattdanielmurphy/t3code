@@ -114,6 +114,11 @@ export type VoiceInputControllerDependencies = {
     | undefined;
   readonly onPostProcessingError?: (error: unknown) => void;
   readonly readDraft: () => VoiceDraftSnapshot | null;
+  /** Editors with a live dictation span can reconcile the final transcript in place. */
+  readonly resolveTranscript?: (
+    transcript: string,
+    locale: string,
+  ) => TranscriptCommitResult | undefined;
   readonly commitDraft: (
     text: string,
     selection: { readonly start: number; readonly end: number },
@@ -663,12 +668,16 @@ export class VoiceInputController {
         if (!this.isCurrent(operationToken)) return;
       }
 
-      const result = resolveTranscriptCommit(
-        capturedDraft,
-        this.dependencies.readDraft(),
-        transcript,
-        transcription.locale,
-      );
+      const result =
+        (transcript.trim()
+          ? this.dependencies.resolveTranscript?.(transcript, transcription.locale)
+          : undefined) ??
+        resolveTranscriptCommit(
+          capturedDraft,
+          this.dependencies.readDraft(),
+          transcript,
+          transcription.locale,
+        );
       if (result.kind === "stale") {
         this.setError(
           this.text(
