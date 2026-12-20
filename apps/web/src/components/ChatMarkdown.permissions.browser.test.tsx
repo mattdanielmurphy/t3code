@@ -386,3 +386,47 @@ it("opens an editor link over the desktop bridge on a click and on a middle-clic
   }
   expect(state.openExternal).toHaveBeenCalledTimes(2);
 });
+
+it.each(["reveal", "open", "copy"])(
+  "acts on the inline audio file when choosing %s",
+  async (action) => {
+    using stack = setup();
+    vi.stubGlobal("desktopBridge", {});
+    stack.defer(() => vi.unstubAllGlobals());
+    appAtomRegistry.set(hostEnvironmentIdAtom, threadRef.environmentId);
+    stack.defer(() => appAtomRegistry.set(hostEnvironmentIdAtom, null));
+    state.choose.mockResolvedValue(action);
+    await using screen = await renderMarkdown("![Excerpt](/work/audio/clip.mp3)");
+    const chip = screen.container.querySelector("[data-markdown-copy]")!;
+    await act(async () => {
+      chip.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    });
+    expect(offeredActions()).toEqual(["reveal", "open", "copy"]);
+    if (action === "copy") {
+      expect(state.copy).toHaveBeenCalledExactlyOnceWith("/work/audio/clip.mp3");
+      expect(state.openEditor).not.toHaveBeenCalled();
+    } else {
+      expect(state.openEditor).toHaveBeenCalledExactlyOnceWith({
+        environmentId: threadRef.environmentId,
+        input: { cwd: "/work/audio/clip.mp3", editor: "file-manager", reveal: action === "reveal" },
+      });
+    }
+    const pending = Promise.withResolvers<string>();
+    state.choose.mockReturnValueOnce(pending.promise);
+    state.openEditor.mockClear();
+    state.copy.mockClear();
+    await act(async () => {
+      chip.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    });
+    expect(state.choose).toHaveBeenCalledTimes(2);
+    await setAllowed(false);
+    await act(async () => pending.resolve(action));
+    expect(state.openEditor).not.toHaveBeenCalled();
+    expect(state.copy).not.toHaveBeenCalled();
+    state.choose.mockClear();
+    await act(async () => {
+      chip.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
+    });
+    expect(state.choose).not.toHaveBeenCalled();
+  },
+);
