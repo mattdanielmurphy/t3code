@@ -692,6 +692,11 @@ interface ComposerDraftStoreState {
     },
   ) => string[];
   removeImage: (threadRef: ComposerThreadTarget, imageId: string) => void;
+  replaceImageFile: (
+    threadRef: ComposerThreadTarget,
+    expected: ComposerImageAttachment,
+    file: File,
+  ) => boolean;
   /** Returns the ids of files appended; a re-pick that replaces a marker is not listed. */
   addFiles: (
     threadRef: ComposerThreadTarget,
@@ -3702,6 +3707,35 @@ const composerDraftStore = create<ComposerDraftStoreState>()(
           });
           capacityRejections.forEach((image) => options?.onCapacityExceeded?.(image));
           return acceptedIds;
+        },
+        replaceImageFile: (threadRef, expected, file) => {
+          const threadKey = resolveComposerDraftKey(get(), threadRef);
+          if (!threadKey) return false;
+          const draft = get().draftsByThreadKey[threadKey];
+          const current = draft?.images.find((image) => image.id === expected.id);
+          if (!draft || current?.file !== expected.file) return false;
+          const replacement = {
+            ...current,
+            file,
+            name: file.name,
+            sizeBytes: file.size,
+            mimeType: file.type,
+            previewUrl: URL.createObjectURL(file),
+          };
+          set((state) => ({
+            draftsByThreadKey: {
+              ...state.draftsByThreadKey,
+              [threadKey]: {
+                ...draft,
+                images: draft.images.map((image) => (image === current ? replacement : image)),
+                persistedAttachments: draft.persistedAttachments.filter(
+                  ({ id }) => id !== current.id,
+                ),
+              },
+            },
+          }));
+          revokeObjectPreviewUrl(current.previewUrl);
+          return true;
         },
         removeImage: (threadRef, imageId) => {
           const threadKey = resolveComposerDraftKey(get(), threadRef) ?? "";

@@ -70,14 +70,34 @@ export function ThreadDetailsCard({
       useRightPanelStore.getState().setThreadPanelOpen(threadRef, "popover", false);
   }, [mode, popoverOpen, threadRef]);
   const [contentElement, setContentElement] = useState<HTMLDivElement | null>(null);
+  const [launcherOnly, setLauncherOnly] = useState(false);
   const { environmentId, threadId } = threadRef;
   // Re-measures when the density or measurement key changes, so each density's
   // height is measured once it renders.
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- measures the card's DOM height via ResizeObserver and reports it to the canvas
   useLayoutEffect(() => {
     const element = contentElement;
-    if (!element || density === "essential") return;
+    if (!element) return;
     const measure = () => {
+      const items = element.querySelector("[data-thread-details-items]");
+      const workspace = items?.querySelector("[data-thread-details-workspace-controls]");
+      const finder = workspace?.querySelector("[data-thread-details-finder]");
+      const isVisible = (child: Element) => child instanceof HTMLElement && child.offsetHeight > 0;
+      const onlyLauncher = !!(
+        items &&
+        workspace &&
+        finder &&
+        isVisible(finder) &&
+        !Array.from(workspace.children).some((child) => child !== finder && isVisible(child)) &&
+        !Array.from(items.children).some(
+          (child) =>
+            !child.hasAttribute("data-thread-details-workspace") &&
+            !child.hasAttribute("data-thread-details-choose") &&
+            isVisible(child),
+        )
+      );
+      setLauncherOnly(onlyLauncher);
+      if (density === "essential") return;
       const frame = element.closest<HTMLElement>("[data-thread-details-card]");
       const next = element.offsetHeight + (frame ? frame.offsetHeight - frame.clientHeight : 0);
       // PR and issue lists, servers, repositories, lineage, side chats and automations scroll as they grow.
@@ -99,7 +119,7 @@ export function ThreadDetailsCard({
         measureDetailsCard?.({
           threadRef: { environmentId, threadId },
           width: cardWidth,
-          fullContentHeight: next,
+          fullContentHeight: onlyLauncher ? 0 : next,
         });
       }
     };
@@ -117,7 +137,8 @@ export function ThreadDetailsCard({
   const card = (
     <div
       className={cn(
-        "dropdown-glass isolate contain-paint grid max-h-full grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl",
+        "isolate contain-paint grid max-h-full grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl",
+        (!launcherOnly || mode === "popover") && "dropdown-glass",
         mode === "popover" &&
           "max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))]",
       )}
@@ -160,11 +181,12 @@ export function ThreadDetailsCard({
           style={{
             right: placement.right,
             top: placement.y,
-            width: placement.width,
+            width: launcherOnly ? "max-content" : placement.width,
             maxHeight: height,
           }}
           data-density={density}
           data-thread-details-panel="inline"
+          data-thread-details-launcher-only={launcherOnly || undefined}
         >
           {card}
         </aside>

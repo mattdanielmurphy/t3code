@@ -83,6 +83,7 @@ export const OpenInPicker = memo(function OpenInPicker({
   enableShortcut = true,
   displayMode = "toolbar",
   fileManagerAction = "open",
+  iconOnlyFinder = false,
 }: {
   environmentId: EnvironmentId;
   keybindings: ResolvedKeybindingsConfig;
@@ -94,6 +95,7 @@ export const OpenInPicker = memo(function OpenInPicker({
   enableShortcut?: boolean;
   displayMode?: "toolbar" | "panel";
   fileManagerAction?: FileManagerAction;
+  iconOnlyFinder?: boolean;
 }) {
   const gt = useGT();
   const messages = useMessages();
@@ -158,6 +160,12 @@ export const OpenInPicker = memo(function OpenInPicker({
   const backgroundThread = use(BackgroundThreadContext);
   const options = resolveOpenInOptions(navigator.platform, effectiveEditors, messages);
   const primaryOption = options.find(({ value }) => value === preferredEditor) ?? null;
+  const showFinderIcon =
+    iconOnlyFinder &&
+    isPanel &&
+    primaryOption?.value === "file-manager" &&
+    navigator.platform.startsWith("Mac");
+  const panelRow = isPanel && !showFinderIcon;
   const primaryLabel = isPanel
     ? primaryOption
       ? gt("Open in {editor}", { editor: primaryOption.label })
@@ -261,10 +269,10 @@ export const OpenInPicker = memo(function OpenInPicker({
       aria-label={primaryControlLabel}
       // Tooltip replaces the button data-slot, so toolbar theming needs a separate hook.
       data-toolbar-control=""
-      size={isPanel ? "sm" : "xs"}
+      size={showFinderIcon ? "icon-sm" : isPanel ? "sm" : "xs"}
       variant={isPanel ? "ghost" : "outline"}
       part="primary"
-      panel={isPanel}
+      panel={panelRow}
       disabled={
         !preferredEditor || !openInCwd || !canOpenEditor || isEditorUnavailable(preferredEditor)
       }
@@ -281,7 +289,7 @@ export const OpenInPicker = memo(function OpenInPicker({
         <primaryOption.Icon
           aria-hidden="true"
           className={cn(
-            isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-3.5",
+            showFinderIcon ? "size-6" : isPanel ? THREAD_DETAILS_PANEL_ICON_CLASS : "size-3.5",
             getOpenInIconClass(primaryOption.kind),
           )}
         />
@@ -290,10 +298,10 @@ export const OpenInPicker = memo(function OpenInPicker({
       ) : null}
       <span
         className={cn(
-          compact
+          compact || showFinderIcon
             ? "sr-only"
             : "sr-only @3xl/header-actions:not-sr-only @3xl/header-actions:ml-0.5",
-          isPanel && cn("not-sr-only ml-0 min-w-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
+          panelRow && cn("not-sr-only ml-0 min-w-0 truncate", THREAD_DETAILS_PANEL_LABEL_CLASS),
         )}
       >
         {primaryLabel}
@@ -305,9 +313,12 @@ export const OpenInPicker = memo(function OpenInPicker({
     <ActionGroup
       aria-label={gt("Open in editor")}
       role="group"
-      {...(isPanel
+      data-thread-details-finder={showFinderIcon || undefined}
+      {...(panelRow
         ? { className: THREAD_DETAILS_PANEL_SPLIT_GROUP_CLASS, ref: panelAnchorRef }
-        : {})}
+        : showFinderIcon
+          ? { className: "inline-flex w-fit items-center" }
+          : {})}
     >
       {paired ? (
         directOptions.map(({ value, Icon, label, kind }, index) => {
@@ -346,11 +357,12 @@ export const OpenInPicker = memo(function OpenInPicker({
       ) : (
         <SharedTooltipTrigger render={primaryControl} label={primaryControlLabel} />
       )}
-      {paired && options.length === directOptions.length ? null : (
+      {(paired && options.length === directOptions.length) ||
+      (showFinderIcon && options.length === 1) ? null : (
         <>
-          {isPanel ? (
+          {panelRow ? (
             <span aria-hidden="true" className={THREAD_DETAILS_PANEL_SPLIT_SEPARATOR_CLASS} />
-          ) : (
+          ) : showFinderIcon ? null : (
             <GroupSeparator
               {...(!compact ? { className: "hidden @3xl/header-actions:block" } : {})}
             />
@@ -364,10 +376,10 @@ export const OpenInPicker = memo(function OpenInPicker({
                     <ThreadDetailsControl
                       aria-label={gt("Choose editor")}
                       data-toolbar-control=""
-                      size={isPanel ? "sm" : "icon-xs"}
+                      size={panelRow ? "sm" : "icon-xs"}
                       variant={isPanel ? "ghost" : "outline"}
                       part="secondary"
-                      panel={isPanel}
+                      panel={panelRow}
                     />
                   }
                 />
@@ -385,8 +397,8 @@ export const OpenInPicker = memo(function OpenInPicker({
             </SharedTooltipTrigger>
             <MenuPopup
               align="end"
-              {...(isPanel ? { anchor: panelAnchorRef } : {})}
-              className={isPanel ? "w-(--anchor-width)" : undefined}
+              {...(panelRow ? { anchor: panelAnchorRef } : {})}
+              className={panelRow ? "w-(--anchor-width)" : undefined}
             >
               {editorItems}
             </MenuPopup>

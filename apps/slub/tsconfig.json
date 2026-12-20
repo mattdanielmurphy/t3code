@@ -20,7 +20,8 @@
     "feedback",
     "../web/src/vite-env.d.ts",
     "../web/src/markdown/wordsWasm.d.ts",
-    "../web/src/router.ts"
+    "../web/src/router.ts",
+    "../web/test/browserSetup.ts"
   ],
   "exclude": [
     "ambiguityCheckServer.ts",

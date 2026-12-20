@@ -3569,7 +3569,7 @@
     {
       "upstream": "apps/web/src/components/chat/ChatComposer.tsx",
       "blob": "46cf8f7d0059574fa6150357464c108ddfa168f5",
-      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, align the paperclip above Save as draft, and reserve space for Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in; a footer too full for one row puts the model, level and mic on a row above Send",
+      "reason": "Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, keep editor text clear of attachment and wording controls, and keep Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in; a footer too full for one row puts the model, level and mic on a row above Send",
       "edits": [
         {
           "before": "          ref={composerMainSurfaceRef}",
@@ -3640,16 +3640,12 @@
           "after": "              <ComposerAttachmentRail\n                queued={\n                  !isComposerCollapsedMobile &&\n                  activeEditingQueuedAttachments !== null &&\n                  activeEditingQueuedAttachments.length > 0 ? (\n                    <ComposerQueuedAttachmentRow\n                      attachments={activeEditingQueuedAttachments}\n                      onRemove={onRemoveEditingQueuedAttachment}\n                    />\n                  ) : null\n                }\n                media={composerAttachmentMediaRow}\n                files={composerAttachmentFileList}\n              />"
         },
         {
+          "before": "                    data-chat-composer-mobile-pending-actions=\"true\"\n                    className=\"absolute bottom-0 right-0 flex items-center justify-end gap-1\"\n                  >\n",
+          "after": "                    data-chat-composer-mobile-pending-actions=\"true\"\n                    className=\"absolute bottom-0 right-0 flex items-center justify-end gap-1\"\n                  >\n                    {!dictationTakesFooter ? composerAttachButton : null}\n"
+        },
+        {
           "before": "                {composerAttachButton && !dictationTakesFooter ? (\n                  <div className=\"me-2\">{composerAttachButton}</div>\n                ) : null}\n",
-          "after": ""
-        },
-        {
-          "before": "                  \"relative transition-opacity duration-150\",\n                  composerSendHeld && \"opacity-65\",",
-          "after": "                  \"relative transition-opacity duration-150\",\n                  // Match the Send width plus the footer inset and its reserved Save slot.\n                  !dictationTakesFooter && (composerAttachButton\n                    ? \"min-h-8 pe-20 sm:pe-19\"\n                    : canOperateThread && !activePendingProgress && prompt.trim() && \"min-h-8 pe-10\"),\n                  composerSendHeld && \"opacity-65\","
-        },
-        {
-          "before": "                </ComposerContextActionsContext>\n                {showMobilePendingAnswerActions ? (",
-          "after": "                </ComposerContextActionsContext>\n                {composerAttachButton && !dictationTakesFooter ? (\n                  <div className=\"absolute -end-2 top-0 flex h-8 w-10 items-center justify-center\">\n                    {composerAttachButton}\n                  </div>\n                ) : null}\n                {!props.isHootieConversation && canOperateThread && !isComposerCollapsedMobile && !activePendingProgress && !dictationTakesFooter ? (\n                  <AmbiguityReview\n                    key={composerDraftTargetKey}\n                    draft={prompt}\n                    environmentId={environmentId}\n                    besideAttachment={Boolean(composerAttachButton)}\n                    apply={(start, end, replacement, excerpt) =>\n                      applyPromptReplacementStable(start, end, replacement, { expectedText: excerpt })\n                    }\n                  />\n                ) : null}\n                {showMobilePendingAnswerActions ? ("
+          "after": "                {composerAttachButton && !dictationTakesFooter ? (\n                  <div className=\"me-2\">{composerAttachButton}</div>\n                ) : null}\n                {!props.isHootieConversation && canOperateThread && !isComposerCollapsedMobile && !activePendingProgress && !dictationTakesFooter ? (\n                  <AmbiguityReview\n                    key={composerDraftTargetKey}\n                    draft={prompt}\n                    environmentId={environmentId}\n                    apply={(start, end, replacement, excerpt) =>\n                      applyPromptReplacementStable(start, end, replacement, { expectedText: excerpt })\n                    }\n                  />\n                ) : null}\n"
         },
         {
           "before": "import { SettleWithNoteButton } from \"../../../../slub/SettleWithNoteButton\";\n",
@@ -3721,7 +3717,7 @@
         },
         {
           "before": "import { ComposerSurface } from \"./ComposerSurface\";",
-          "after": "import \"../../../../slub/overrides/composerFolding.css\";\nimport { focusComposerBackground } from \"../../../../slub/composerSurfaceFocus\";\nimport { ComposerSurface } from \"./ComposerSurface\";"
+          "after": "import \"../../../../slub/overrides/composerFolding.css\";\nimport \"../../../../slub/overrides/composerLayout.css\";\nimport { focusComposerBackground } from \"../../../../slub/composerSurfaceFocus\";\nimport { ComposerSurface } from \"./ComposerSurface\";"
         },
         {
           "before": "          <div className=\"surface-glass rounded-2xl border border-border/50 px-3 py-1 text-xs text-muted-foreground\">\n            {gt(\"Commenting on selected text\")}",
@@ -6101,7 +6097,7 @@
     {
       "upstream": "apps/web/src/components/ChatView.tsx",
       "blob": "95e86feec2f1f2d6b343def83d5d396655690fa4",
-      "reason": "Stable semantic hook for the chat header; cap the composer width and anchor the new-thread composer at its bottom edge.; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft",
+      "reason": "Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft",
       "edits": [
         {
           "before": "  useChatShortcuts({",
@@ -6116,8 +6112,8 @@
           "after": "                  onCiteAssistantText={citeAssistantTextStable}\n                  onSideChatSelection={sideChat.available ? sendSideChatStable : undefined}\n                  sideChatDisabledReason={sideChatDisabledReason}"
         },
         {
-          "before": "className=\"group/composer-stack pointer-events-auto relative z-10 mx-auto w-full max-w-(--chat-content-max-width)\"",
-          "after": "className=\"group/composer-stack pointer-events-auto relative z-10 mx-auto w-full max-w-[min(var(--chat-content-max-width),36rem)]\""
+          "before": "data-chat-composer-overlay=\"true\"",
+          "after": "data-chat-composer-overlay=\"true\"\n              data-slub-draft-composer={isDraftHeroState || undefined}"
         },
         {
           "before": "\"pointer-events-none absolute inset-0 z-20 flex items-center [@media(max-height:34rem)]:items-end\"",
@@ -6316,7 +6312,7 @@
         },
         {
           "before": "ProjectTagExtension.configure({ environmentId: environmentId || null })",
-          "after": "ProjectTagExtension.configure({\n        environmentId: literalText ? null : environmentId || null,\n        onEnter: (event) => readCallbacks().onCommandKeyDown?.(\"Enter\", event) ?? false,\n      })"
+          "after": "ProjectTagExtension.configure({\n        environmentId: literalText ? null : environmentId || null,\n        onEnter: (event, isListItem) => readCallbacks().onCommandKeyDown?.(\"Enter\", event, isListItem) ?? false,\n      })"
         },
         {
           "before": "      saveCitationDraft(editor, previousSnapshot.value);\n      editor.commands.setContent",
@@ -6369,6 +6365,14 @@
         {
           "before": "{isEmpty && contextRecords.size === 0 && placeholder ?",
           "after": "{isEmpty && !props.callTranscript && contextRecords.size === 0 && placeholder ?"
+        },
+        {
+          "before": "find: /^(#{1,6})(\\s)$/",
+          "after": "find: /(?:^|(?<=^⟦slub-project:[^⟧]+⟧))(#{1,6})(\\s)$/"
+        },
+        {
+          "before": "find: /^>(\\s)$/",
+          "after": "find: /(?:^|(?<=^⟦slub-project:[^⟧]+⟧))>(\\s)$/"
         }
       ]
     },
@@ -6379,7 +6383,7 @@
       "edits": [
         {
           "before": "import { joinTextblockBackward, joinTextblockForward } from \"@tiptap/pm/commands\";",
-          "after": "import { projectTagDocument } from \"../../slub/projectTagDocument\";\nimport { joinTextblockBackward, joinTextblockForward } from \"@tiptap/pm/commands\";"
+          "after": "import { projectTagDocument, leadingProjectTagSize, leadingProjectTagSource } from \"../../slub/projectTagDocument\";\nimport { joinTextblockBackward, joinTextblockForward } from \"@tiptap/pm/commands\";"
         },
         {
           "before": "  return { type: \"doc\", content };",
@@ -6388,6 +6392,50 @@
         {
           "before": "    case \"composer-mention\":",
           "after": "    case \"composer-project-tag\":\n    case \"composer-mention\":"
+        },
+        {
+          "before": "newRange.from <= pos + 1 + parsed.markerLength",
+          "after": "newRange.from <= pos + 1 + leadingProjectTagSize(node) + parsed.markerLength"
+        },
+        {
+          "before": "node.rangeHasMark(0, markerLength, mark)",
+          "after": "node.rangeHasMark(leadingProjectTagSize(node), leadingProjectTagSize(node) + markerLength, mark)"
+        },
+        {
+          "before": "tr.delete(pos + 3, pos + 3 + markerLength);",
+          "after": "const markerStart = pos + 3 + leadingProjectTagSize(node);\n        tr.delete(markerStart, markerStart + markerLength);"
+        },
+        {
+          "before": "return node.textBetween(0, node.content.size, undefined, \"\\ufffc\");",
+          "after": "return node.textBetween(leadingProjectTagSize(node), node.content.size, undefined, \"\\ufffc\");"
+        },
+        {
+          "before": "const parsed = blockSyntax ? parseListPrefix(line) : null;\n    const content = parsed ? line.slice(parsed.markerLength) : line;",
+          "after": "const tag = leadingProjectTagSource(line);\n    const parsed = blockSyntax ? parseListPrefix(line.slice(tag.length)) : null;\n    const content = parsed ? tag + line.slice(tag.length + parsed.markerLength) : line;"
+        },
+        {
+          "before": "return blocks[next]?.type.name === \"paragraph\";",
+          "after": "return blocks[next]?.type.name === \"paragraph\" && !blocks[next]?.firstChild?.attrs.continuation;"
+        },
+        {
+          "before": "const heading = blockSyntax ? /^(#{1,6})([ \\t]+)([^\\n]*)$/.exec(line) : null;",
+          "after": "const tag = leadingProjectTagSource(line);\n      const body = line.slice(tag.length);\n      const heading = blockSyntax ? /^(#{1,6})([ \\t]+)([^\\n]*)$/.exec(body) : null;"
+        },
+        {
+          "before": "inline: buildInline(heading[3]!),",
+          "after": "inline: buildInline(tag + heading[3]!),"
+        },
+        {
+          "before": "const quote = blockSyntax ? /^(>[ \\t]*)([^\\n]*)$/.exec(line) : null;",
+          "after": "const quote = blockSyntax ? /^(>[ \\t]*)([^\\n]*)$/.exec(body) : null;"
+        },
+        {
+          "before": "inline: buildInline(quote[2]!)",
+          "after": "inline: buildInline(tag + quote[2]!)"
+        },
+        {
+          "before": "return block.type.name === \"paragraph\" && block.content.size > 0;",
+          "after": "return block.type.name === \"paragraph\" && block.content.size > 0 && !block.firstChild?.attrs.continuation;"
         }
       ]
     },
@@ -6564,7 +6612,7 @@
       "edits": [
         {
           "before": "@import \"tailwindcss\";",
-          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/AsanaBoard.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] pe-20 sm:pe-19 -end-2 sm:grid sm:items-end [@media(max-height:34rem)]:flex max-w-[min(var(--chat-content-max-width),36rem)] sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:max-w-[34.5rem] max-sm:w-(--available-width) wrap-anywhere sm:[contain:size] md:ml-[var(--workspace-titlebar-content-left)] sm:h-180 sm:max-h-none sm:max-w-2xl\");\n@source inline(\"@container/thread-header @max-[480px]/thread-header:hidden mr-[calc(var(--workspace-controls-right)-var(--workspace-gutter-end)+1px)] wco:mr-px sm:pl-[11px]\");"
+          "after": "@import \"tailwindcss\";\n@source \"../../slub/InlineCode.tsx\";\n@source \"../../slub/AsanaBoard.tsx\";\n@source \"../../slub/ComposerFinishPill.tsx\";\n@source \"../../slub/ComposerAttachmentRail.tsx\";\n@source \"../../slub/ModelChip.tsx\";\n@source \"../../slub/DefaultModel.tsx\";\n/* Classes only present in override edits, which Tailwind never reads from disk. */\n@source inline(\"sm:w-11 min-h-[calc(1lh+--spacing(2))] sm:grid sm:items-end [@media(max-height:34rem)]:flex sm:grid-rows-[min(100%,max(60%,31rem))_1fr] sm:min-h-(--slub-fit-height) sm:max-w-[34.5rem] max-sm:w-(--available-width) wrap-anywhere sm:[contain:size] md:ml-[var(--workspace-titlebar-content-left)] sm:h-180 sm:max-h-none sm:max-w-2xl\");\n@source inline(\"@container/thread-header @max-[480px]/thread-header:hidden mr-[calc(var(--workspace-controls-right)-var(--workspace-gutter-end)+1px)] wco:mr-px sm:pl-[11px]\");"
         },
         {
           "before": "@source \"../../slub/InlineCode.tsx\";\n",

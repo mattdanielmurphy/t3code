@@ -99,7 +99,11 @@ async function setup() {
   async function renderPicker(
     availableEditors: readonly EditorId[] = editors,
     panel = false,
-    { openInCwd = "/work/project", fileManagerAction = "open" as FileManagerAction } = {},
+    {
+      openInCwd = "/work/project",
+      fileManagerAction = "open" as FileManagerAction,
+      iconOnlyFinder = false,
+    } = {},
   ) {
     await act(async () => {
       for (const listener of state.listeners) listener();
@@ -111,6 +115,7 @@ async function setup() {
           openInCwd={openInCwd}
           fileManagerAction={fileManagerAction}
           displayMode={panel ? "panel" : "toolbar"}
+          iconOnlyFinder={iconOnlyFinder}
           compact={!panel}
         />
       );
@@ -219,6 +224,32 @@ describe("host editor access", () => {
 });
 
 describe("file manager", () => {
+  it("shows an icon-only Finder launcher and keeps other editors in its menu", async () => {
+    await using fixture = await setup();
+    fixture.platform.mockReturnValue("MacIntel");
+    state.allowed.add(selected);
+    await fixture.renderPicker(["file-manager"], true, { iconOnlyFinder: true });
+    const finder = fixture.byLabel("Open in Finder");
+    expect(finder.querySelector(".sr-only")?.textContent).toBe("Open in Finder");
+    expect(finder.querySelector(".size-6")).not.toBeNull();
+    expect(finder.closest("[data-thread-details-finder]")?.querySelectorAll("button")).toHaveLength(
+      1,
+    );
+    {
+      using _timers = fakeTimers();
+      await fixture.click(finder);
+      await act(async () => vi.advanceTimersByTime(8000));
+    }
+    expect(state.run).toHaveBeenCalledWith({
+      environmentId: selected,
+      input: { cwd: "/work/project", editor: "file-manager" },
+    });
+    await fixture.renderPicker(["file-manager", "vscode"], true, { iconOnlyFinder: true });
+    await fixture.click(fixture.byLabel("Choose editor"));
+    await vi.waitFor(() =>
+      expect(fixture.menuItems().some((item) => item.textContent?.includes("VS Code"))).toBe(true),
+    );
+  });
   it("waits for the path's type, then shows a file in its folder", async () => {
     await using fixture = await setup();
     const { renderPicker, primaryButton, click, pressOpenFavorite } = fixture;

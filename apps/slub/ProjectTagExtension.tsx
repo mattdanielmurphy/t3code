@@ -1,6 +1,6 @@
 import { Node } from "@tiptap/core";
 import { splitBlock } from "@tiptap/pm/commands";
-import { Plugin, TextSelection } from "@tiptap/pm/state";
+import { Plugin, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import {
   NodeViewWrapper,
@@ -14,6 +14,8 @@ import { useGT } from "gt-react";
 import { ArrowUpRightIcon, CopyPlusIcon, CornerUpRightIcon, FolderInputIcon } from "lucide-react";
 import { use, useId, useState } from "react";
 import { openCommandPalette } from "../web/src/commandPaletteBus";
+import { collapseShownMarkdownSource } from "../web/src/composer-markdown-source";
+import { splitOrLiftListItem } from "../web/src/composer-rich-text-doc";
 import { CommandDialog } from "../web/src/components/ui/command";
 import {
   Menu,
@@ -61,14 +63,7 @@ function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
       entry.id === node.attrs.projectId && entry.environmentId === extension.options.environmentId,
   );
   if (node.attrs.continuation) {
-    return (
-      <NodeViewWrapper
-        as="span"
-        data-project-tag-continuation-spacer=""
-        className="inline-block w-0"
-        aria-hidden="true"
-      />
-    );
+    return <NodeViewWrapper as="span" data-project-tag-continuation-marker="" aria-hidden="true" />;
   }
   const name = String(node.attrs.name);
   const chipClassName =
@@ -345,7 +340,7 @@ function ProjectTagMenu({
 
 function lineTag(view: EditorView) {
   const { $from } = view.state.selection;
-  if ($from.parent.type.name !== "paragraph") return null;
+  if ($from.parent.type.name !== "paragraph" && $from.parent.type.name !== "heading") return null;
   let offset = 0;
   for (let index = 0; index < $from.parent.childCount; index++) {
     const node = $from.parent.child(index);
@@ -364,9 +359,24 @@ function lineTag(view: EditorView) {
   return null;
 }
 
+function continueProjectBlock(tr: Transaction, tag: ProjectTag) {
+  const { $from } = tr.selection;
+  if ($from.parent.firstChild?.type.name === NODE) return;
+  const start = $from.start();
+  const nextTag: ProjectTag = { ...tag, continuation: true };
+  tr.insert(
+    start,
+    tr.doc.type.schema.nodes[NODE]!.create({
+      ...nextTag,
+      source: projectTagSource(nextTag),
+    }),
+  );
+  tr.setSelection(TextSelection.create(tr.doc, start + 1));
+}
+
 export const ProjectTagExtension = Node.create<{
   environmentId: EnvironmentId | null;
-  onEnter?: (event: KeyboardEvent) => boolean;
+  onEnter?: (event: KeyboardEvent, isListItem: boolean) => boolean;
 }>({
   name: NODE,
   group: "inline",
@@ -436,17 +446,21 @@ export const ProjectTagExtension = Node.create<{
         props: {
           decorations: (state) => {
             const tagged: Array<{
+              line: number;
               pos: number;
               end: number;
               blockId: string;
               continuation: boolean;
             }> = [];
+            let line = 0;
             state.doc.descendants((node, position) => {
-              if (node.type.name !== "paragraph") return;
+              if (!node.isTextblock) return;
+              line++;
               for (let index = 0; index < node.childCount; index++) {
                 const child = node.child(index);
                 if (child.type.name === NODE && !child.attrs.shareThreadId) {
                   tagged.push({
+                    line,
                     pos: position,
                     end: position + node.nodeSize,
                     blockId: String(child.attrs.blockId),
@@ -462,12 +476,12 @@ export const ProjectTagExtension = Node.create<{
               const next = tagged[index + 1];
               const continuesPrevious =
                 previous !== undefined &&
-                previous.end === entry.pos &&
+                previous.line + 1 === entry.line &&
                 previous.blockId === entry.blockId &&
                 entry.continuation;
               const continuesNext =
                 next !== undefined &&
-                entry.end === next.pos &&
+                entry.line + 1 === next.line &&
                 entry.blockId === next.blockId &&
                 next.continuation;
               return Decoration.node(entry.pos, entry.end, {
@@ -516,39 +530,43 @@ export const ProjectTagExtension = Node.create<{
               }
               const tag = lineTag(view);
               if (!tag || event.key !== "Enter") return false;
-              if (!event.shiftKey && onEnter?.(event)) {
+              const { $from } = view.state.selection;
+              const parentType = $from.node(-1).type.name;
+              const isListItem = parentType === "listItem" || parentType === "taskItem";
+              if (!event.shiftKey && onEnter?.(event, isListItem)) {
                 event.preventDefault();
                 event.stopPropagation();
                 return true;
               }
               event.preventDefault();
               event.stopPropagation();
-              const { $from } = view.state.selection;
               if ($from.parent.textContent.trim() === "" && $from.parent.childCount === 1) {
-                view.dispatch(
-                  view.state.tr.delete($from.start() + tag.offset, $from.start() + tag.offset + 1),
-                );
+                const from = $from.start() + tag.offset;
+                if (isListItem || parentType === "blockquote") {
+                  const chain = editor.chain();
+                  (isListItem ? chain.liftListItem(parentType) : chain.lift(parentType))
+                    .command(({ tr }) => {
+                      const liftedTagPosition = tr.selection.$from.start() + tag.offset;
+                      tr.delete(liftedTagPosition, liftedTagPosition + 1);
+                      return true;
+                    })
+                    .run();
+                } else view.dispatch(view.state.tr.delete(from, from + 1));
                 return true;
               }
-              splitBlock(view.state, (tr) => {
-                const { $from: nextLine } = tr.selection;
-                if (nextLine.parent.firstChild?.type.name === NODE) {
-                  view.dispatch(tr.scrollIntoView());
-                  return;
-                }
-                const start = nextLine.start();
-                const nextTag: ProjectTag = { ...tag.tag, continuation: true };
-                tr.insert(
-                  start,
-                  tr.doc.type.schema.nodes[NODE]!.create({
-                    ...nextTag,
-                    source: projectTagSource(nextTag),
-                  }),
-                );
-                tr.setSelection(TextSelection.create(tr.doc, start + 1));
-                view.dispatch(tr.scrollIntoView());
-              });
-              return true;
+              const finish = ({ tr }: { tr: Transaction }) => {
+                continueProjectBlock(tr, tag.tag);
+                return true;
+              };
+              return isListItem
+                ? splitOrLiftListItem(editor, collapseShownMarkdownSource, finish)
+                : editor
+                    .chain()
+                    .command(collapseShownMarkdownSource)
+                    .splitBlock()
+                    .command(finish)
+                    .scrollIntoView()
+                    .run();
             },
           },
         },

@@ -1486,7 +1486,7 @@ function renumberFollowingItems(
 }
 
 /** `prepare` runs first in the same transaction, which the split then reads. */
-export function splitOrLiftListItem(editor: Editor, prepare: Command): boolean {
+export function splitOrLiftListItem(editor: Editor, prepare: Command, finish?: Command): boolean {
   const $from = editor.state.selection.$from;
   const itemType = listItemTypeAt($from);
   if (!itemType) return false;
@@ -1501,7 +1501,9 @@ export function splitOrLiftListItem(editor: Editor, prepare: Command): boolean {
     if (moved) alignListItemWithSiblings(tr, itemType);
     return moved;
   };
-  return editor.can().command(move) && editor.chain().command(prepare).command(move).run();
+  if (!editor.can().command(move)) return false;
+  const chain = editor.chain().command(prepare).command(move);
+  return (finish ? chain.command(finish) : chain).run();
 }
 
 export function convertBulletItemToTask(

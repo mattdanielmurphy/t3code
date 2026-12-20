@@ -1,7 +1,8 @@
-import type {
-  PreviewAnnotationPoint,
-  PreviewAnnotationRect,
-  ScopedThreadRef,
+import {
+  PROVIDER_SEND_TURN_MAX_IMAGE_BYTES,
+  type PreviewAnnotationPoint,
+  type PreviewAnnotationRect,
+  type ScopedThreadRef,
 } from "@t3tools/contracts";
 import {
   addStrokePoint,
@@ -38,6 +39,7 @@ import { AttachmentImage } from "../media/AttachmentImage";
 import { Button } from "../ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "../ui/dialog";
 import { HtmlRenderCanvas } from "./HtmlRenderCanvas";
+import { composerFloatingLayerProps } from "./composerEventScope";
 
 type Size = { width: number; height: number };
 type Point = PreviewAnnotationPoint;
@@ -56,9 +58,14 @@ type Drag =
 const FIT = { zoom: 1, x: 0, y: 0 };
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
 
-export function DesignCanvasDialog(props: {
-  src: string;
+type CanvasDialogProps = {
   title: string;
+  onClose: () => void;
+} & (HtmlCanvasProps | DraftCanvasProps);
+
+type HtmlCanvasProps = {
+  draftImage?: never;
+  src: string;
   htmlHeight: number;
   threadRef: ScopedThreadRef | undefined;
   initialBox: Rect | null;
@@ -67,8 +74,52 @@ export function DesignCanvasDialog(props: {
   onComment: (anchor: string) => void;
   onCancelComment: () => void;
   renderComment: (afterSave: () => void, onCancel: () => void) => ReactNode;
-  onClose: () => void;
-}) {
+};
+
+type DraftCanvasProps = {
+  draftImage: { src: string; name: string; mimeType: string };
+  draftImageActions?: ReactNode;
+  onSaveImage: (file: File) => boolean;
+  disabled?: boolean;
+  commenting?: false;
+};
+
+function annotatedImageBlob(
+  image: HTMLImageElement,
+  overlay: SVGSVGElement,
+  marks: Mark[],
+  scale: number,
+) {
+  const canvas = document.createElement("canvas");
+  canvas.width = image.naturalWidth;
+  canvas.height = image.naturalHeight;
+  const context = canvas.getContext("2d");
+  if (!context) return Promise.resolve(null);
+  context.drawImage(image, 0, 0);
+  context.fillStyle = context.strokeStyle = getComputedStyle(overlay).color;
+  context.lineCap = "round";
+  context.lineJoin = "round";
+  for (const mark of marks) {
+    const { x, y, width, height } = mark.rect;
+    if (mark.kind === "stroke") {
+      context.lineWidth = 3 / scale;
+      for (const path of mark.paths) context.stroke(new Path2D(path));
+    } else if (mark.kind === "point") {
+      context.beginPath();
+      context.arc(x, y, 5 / scale, 0, 2 * Math.PI);
+      context.fill();
+    } else {
+      context.globalAlpha = 0.1;
+      context.fillRect(x, y, width, height);
+      context.globalAlpha = 1;
+      context.lineWidth = 2 / scale;
+      context.strokeRect(x, y, width, height);
+    }
+  }
+  return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+}
+
+export function DesignCanvasDialog(props: CanvasDialogProps) {
   const gt = useGT();
   const viewportRef = useRef<HTMLDivElement>(null);
   const [viewportNode, setViewportNode] = useState<HTMLDivElement | null>(null);
@@ -90,12 +141,17 @@ export function DesignCanvasDialog(props: {
   const [gallery, setGallery] = useState<ImageRequest | null>(null);
   const [imageSize, setImageSize] = useState<Size | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
-  const htmlSize = { width: HTML_RENDER_COLUMN_WIDTH, height: props.htmlHeight };
-  const image = gallery && gallery.images[gallery.index];
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const htmlSize = {
+    width: HTML_RENDER_COLUMN_WIDTH,
+    height: props.draftImage ? 0 : props.htmlHeight,
+  };
+  const image = props.draftImage ?? gallery?.images[gallery.index];
   const size = image ? imageSize : htmlSize;
   const surfaceKey = gallery ? String(gallery.index) : "html";
   const [marks, setMarks] = useState<Record<string, Mark[]>>(() => {
-    const box = props.initialBox;
+    const box = props.draftImage ? null : props.initialBox;
     return box
       ? {
           html: [
@@ -120,7 +176,7 @@ export function DesignCanvasDialog(props: {
   const scale = fit * view.zoom;
   const selectingHtml = !image && tool === "select" && !space;
   const pan = tool === "pan" || space;
-  const canAnnotate = !props.disabled && !props.commenting;
+  const canAnnotate = !props.disabled && !props.commenting && !saving;
 
   const bounded = (next: View, bounds = viewport): View => {
     if (!size) return FIT;
@@ -255,7 +311,7 @@ export function DesignCanvasDialog(props: {
     wasCommenting.current = props.commenting;
   }, [props.commenting]);
   const comment = () => {
-    if (props.disabled || props.commenting || !size) return;
+    if (props.draftImage || props.disabled || props.commenting || !size) return;
     const parts: string[] = [];
     if (gallery && image)
       parts.push(
@@ -275,6 +331,33 @@ export function DesignCanvasDialog(props: {
     }
     props.onComment(parts.join("\n"));
   };
+  const saveImage = async () => {
+    const surface = surfaceRef.current;
+    const picture = surface?.querySelector("img");
+    const overlay = surface?.querySelector("svg");
+    if (!props.draftImage || !picture || !overlay || saving || shown.length === 0) return;
+    setSaving(true);
+    setSaveError(null);
+    try {
+      const blob = await annotatedImageBlob(picture, overlay, shown, scale);
+      if (!surface?.isConnected) return;
+      if (!blob) throw new Error("Unable to encode image");
+      if (blob.size > PROVIDER_SEND_TURN_MAX_IMAGE_BYTES) {
+        setSaveError(gt("The annotated image exceeds the attachment size limit."));
+        return;
+      }
+      const name = props.draftImage.name.replace(/\.[^.]+$/, "").slice(0, 251) + ".png";
+      if (!props.onSaveImage(new File([blob], name, { type: blob.type }))) {
+        setSaveError(gt("This draft image changed. Open it again to save markup."));
+        return;
+      }
+      close();
+    } catch {
+      setSaveError(gt("The annotated image could not be saved."));
+    } finally {
+      setSaving(false);
+    }
+  };
 
   return (
     <Dialog
@@ -288,6 +371,7 @@ export function DesignCanvasDialog(props: {
       }}
     >
       <DialogPopup
+        {...(props.draftImage ? composerFloatingLayerProps : {})}
         variant="media"
         showCloseButton={false}
         bottomStickOnMobile={false}
@@ -313,15 +397,23 @@ export function DesignCanvasDialog(props: {
         }}
       >
         <DialogTitle className="sr-only">
-          {gt("Expanded {title} preview", { title: props.title })}
+          {props.draftImage
+            ? gt("Mark up {title}", { title: props.title })
+            : gt("Expanded {title} preview", { title: props.title })}
         </DialogTitle>
         <div
           ref={attachViewport}
           role="region"
           aria-label={gt("Design canvas")}
-          aria-description={gt(
-            "Pinch to zoom, scroll or Space-drag to pan. Press R for a region, D to draw, E to erase, or 0 to fit. Select lets you open images in the mockup.",
-          )}
+          aria-description={
+            props.draftImage
+              ? gt(
+                  "Pinch to zoom, scroll or Space-drag to pan. Press R for a region, D to draw, E to erase, or 0 to fit.",
+                )
+              : gt(
+                  "Pinch to zoom, scroll or Space-drag to pan. Press R for a region, D to draw, E to erase, or 0 to fit. Select lets you open images in the mockup.",
+                )
+          }
           tabIndex={0}
           className="relative min-h-0 flex-1 touch-none overflow-hidden outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
           style={{ cursor: pan ? "grab" : selectingHtml ? undefined : "crosshair" }}
@@ -423,11 +515,12 @@ export function DesignCanvasDialog(props: {
                 <AttachmentImage
                   src={image.src}
                   name={image.name}
+                  mimeType={props.draftImage?.mimeType}
                   alt={image.name}
                   draggable={false}
                   className="pointer-events-none block size-full select-none"
                 />
-              ) : (
+              ) : !props.draftImage ? (
                 <HtmlRenderCanvas height={size.height} scale={scale}>
                   <HtmlRenderDocument
                     src={props.src}
@@ -441,7 +534,7 @@ export function DesignCanvasDialog(props: {
                     onOpenImage={openImage}
                   />
                 </HtmlRenderCanvas>
-              )}
+              ) : null}
               <svg
                 className="pointer-events-none absolute inset-0 size-full text-primary"
                 viewBox={`0 0 ${size.width} ${size.height}`}
@@ -489,6 +582,7 @@ export function DesignCanvasDialog(props: {
             <AttachmentImage
               src={image.src}
               name={image.name}
+              mimeType={props.draftImage?.mimeType}
               alt=""
               className="invisible absolute size-px"
               onLoad={(event) =>
@@ -505,6 +599,11 @@ export function DesignCanvasDialog(props: {
             </p>
           ) : null}
         </div>
+        {saveError && (
+          <p role="alert" className="px-2 text-center text-white">
+            {saveError}
+          </p>
+        )}
         <div
           className="flex shrink-0 flex-wrap items-center justify-center gap-1 px-2 py-1.5 text-white"
           aria-label={gt("Canvas controls")}
@@ -570,7 +669,7 @@ export function DesignCanvasDialog(props: {
                     : gt("Interact with the mockup and open images (V)")
                   : title
               }
-              disabled={props.commenting || (props.disabled && id !== "select")}
+              disabled={props.commenting || saving || (props.disabled && id !== "select")}
               onClick={() => changeTool(id)}
             >
               {label}
@@ -600,20 +699,38 @@ export function DesignCanvasDialog(props: {
           >
             <PlusIcon />
           </Button>
-          {!props.commenting && (
-            <Button
-              variant="overlay"
-              size="xs"
-              disabled={props.disabled || !size}
-              onClick={comment}
-            >
-              {gt("Comment")}
-              {shown.length ? ` (${shown.length})` : ""}
+          {props.draftImage ? (
+            <>
+              {props.draftImageActions}
+              <Button variant="overlay" size="xs" onClick={close}>
+                {gt("Cancel")}
+              </Button>
+              <Button
+                size="xs"
+                disabled={props.disabled || saving || !size || shown.length === 0}
+                onClick={() => void saveImage()}
+              >
+                {gt("Save markup")}
+              </Button>
+            </>
+          ) : (
+            !props.commenting && (
+              <Button
+                variant="overlay"
+                size="xs"
+                disabled={props.disabled || !size}
+                onClick={comment}
+              >
+                {gt("Comment")}
+                {shown.length ? ` (${shown.length})` : ""}
+              </Button>
+            )
+          )}
+          {!props.draftImage && (
+            <Button variant="media-close" size="icon-xs" aria-label={gt("Close")} onClick={close}>
+              <XIcon />
             </Button>
           )}
-          <Button variant="media-close" size="icon-xs" aria-label={gt("Close")} onClick={close}>
-            <XIcon />
-          </Button>
         </div>
         {props.commenting && (
           <div className="mx-auto max-h-[40%] w-full max-w-xl shrink-0 overflow-auto rounded-t-lg bg-background p-2">

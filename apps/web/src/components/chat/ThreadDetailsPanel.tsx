@@ -204,15 +204,16 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
         };
         return (
           <>
-            <div className="group/details-items">
+            <div className="group/details-items" data-thread-details-items>
               {show.environment || show.openIn || show.scripts ? (
                 <ThreadDetailsSection
                   headingId="thread-details-workspace-heading"
                   title={gt("Workspace")}
                   separated={false}
                   showHeading={false}
+                  data-thread-details-workspace
                 >
-                  <div className="flex flex-col">
+                  <div className="flex flex-col" data-thread-details-workspace-controls>
                     {show.environment ? (
                       <BranchToolbar
                         layout="panel"
@@ -237,6 +238,7 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
                         openInCwd={props.gitCwd}
                         enableShortcut={props.openInShortcutEnabled}
                         displayMode="panel"
+                        iconOnlyFinder
                       />
                     ) : null}
 
@@ -336,7 +338,10 @@ export function ThreadDetailsPanel(props: ThreadDetailsPanelProps) {
               ) : null}
 
               {/* Shown only when no section above has content, so an emptied card can be refilled. */}
-              <div className="p-2 group-has-[>section>:last-child:not(:empty)]/details-items:hidden">
+              <div
+                className="p-2 group-has-[>section>:last-child:not(:empty)]/details-items:hidden"
+                data-thread-details-choose
+              >
                 <ThreadDetailsControl
                   size="xs"
                   variant="ghost"

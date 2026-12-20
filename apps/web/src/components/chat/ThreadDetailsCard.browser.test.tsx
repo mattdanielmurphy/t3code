@@ -53,6 +53,8 @@ function Card({
   automationRows = 0,
   serverOverflowRows = 0,
   issueListRows = 0,
+  finder = false,
+  measureDetailsCard = () => {},
 }: {
   threadRef: ScopedThreadRef;
   inline: boolean;
@@ -65,6 +67,10 @@ function Card({
   serverOverflowRows?: number;
   /** Rows of 100px that expanded linked issues add, which density ignores. */
   issueListRows?: number;
+  finder?: boolean;
+  measureDetailsCard?: NonNullable<
+    React.ContextType<typeof ChatCanvasContext>
+  >["measureDetailsCard"];
 }) {
   return (
     // The web root renders in StrictMode, which re-runs ref callbacks on every mount.
@@ -76,7 +82,7 @@ function Card({
           layout: resolveChatCanvasLayout({ container, preview: null }),
           previewKey: null,
           registerTimeline: () => {},
-          measureDetailsCard: () => {},
+          measureDetailsCard,
           detailsCardTopInset: 0,
           preferredDetailsCard: placement,
           detailsCardPlacement: inline ? placement : null,
@@ -89,10 +95,21 @@ function Card({
           contentKey={String(rows)}
         >
           {(density) => (
-            <>
-              <p style={{ height: density === "full" ? rows * 100 : 50 }}>
-                Details for {threadRef.threadId}
-              </p>
+            <div data-thread-details-items>
+              {finder && (
+                <section data-thread-details-workspace>
+                  <div data-thread-details-workspace-controls>
+                    <button data-thread-details-finder aria-label="Open in Finder">
+                      Finder
+                    </button>
+                  </div>
+                </section>
+              )}
+              {rows > 0 && (
+                <p style={{ height: density === "full" ? rows * 100 : 50 }}>
+                  Details for {threadRef.threadId}
+                </p>
+              )}
               {density === "full" && automationRows > 0 ? (
                 <section data-thread-automations-panel style={{ height: automationRows * 100 }} />
               ) : null}
@@ -105,13 +122,40 @@ function Card({
               {issueListRows > 0 ? (
                 <div data-thread-details-issue-list style={{ height: issueListRows * 100 }} />
               ) : null}
-            </>
+            </div>
           )}
         </ThreadDetailsCard>
       </ChatCanvasContext>
     </StrictMode>
   );
 }
+
+it("shrinks a Finder-only card and reserves space again when details appear", async () => {
+  using fixture = setup();
+  const measureDetailsCard = vi.fn();
+  const card = (rows: number) => (
+    <Card
+      threadRef={threadB}
+      inline
+      finder
+      fixture={fixture}
+      rows={rows}
+      measureDetailsCard={measureDetailsCard}
+    />
+  );
+  await using screen = await render(card(0));
+  const region = page.getByRole("region", { name: "Thread details" });
+  await expect.element(region.getByRole("button", { name: "Open in Finder" })).toBeVisible();
+  await expect.poll(() => region.element().getBoundingClientRect().width).toBeLessThan(100);
+  expect(measureDetailsCard).toHaveBeenLastCalledWith(
+    expect.objectContaining({ fullContentHeight: 0 }),
+  );
+
+  await screen.rerender(card(1));
+  await expect.element(region.getByText("Details for thread-b")).toBeVisible();
+  await expect.poll(() => region.element().getBoundingClientRect().width).toBe(placement.width);
+  expect(measureDetailsCard.mock.lastCall?.[0].fullContentHeight).toBeGreaterThan(100);
+});
 
 it("stays open once opened", async () => {
   using fixture = setup();

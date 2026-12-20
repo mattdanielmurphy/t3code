@@ -1,57 +1,70 @@
-/* Project tag composer blocks: soft filled panel with the #project marker in a side column. */
-.composer-tiptap p[data-project-tag-block] {
+/* The chip and its text share the full width of the soft panel. */
+.composer-tiptap [data-project-tag-block] {
   --slub-project-block-pad-x: 0.5625rem;
   --slub-project-block-pad-y: 0.4375rem;
-  --slub-project-block-side: 8rem;
-  --slub-project-block-gap: 0.625rem;
-  position: relative;
-  display: flow-root;
   background-color: color-mix(in srgb, var(--foreground) 5%, transparent);
-  padding-inline-start: calc(
-    var(--slub-project-block-pad-x) + var(--slub-project-block-side) + var(--slub-project-block-gap)
-  );
-  padding-inline-end: var(--slub-project-block-pad-x);
+  padding-inline: var(--slub-project-block-pad-x);
   padding-block: 0.125rem;
   margin-block: 0;
   min-height: calc(1lh + 0.25rem);
 }
 
-@media (max-width: 480px) {
-  .composer-tiptap p[data-project-tag-block] {
-    --slub-project-block-side: 6.25rem;
-  }
+.composer-tiptap > [data-project-tag-block] {
+  margin-inline: calc(-1 * var(--slub-project-block-pad-x));
 }
 
-.dark .composer-tiptap p[data-project-tag-block] {
+.dark .composer-tiptap [data-project-tag-block] {
   background-color: color-mix(in srgb, var(--foreground) 6.5%, transparent);
 }
 
-.composer-tiptap p[data-project-tag-block][data-project-tag-block-start] {
+.composer-tiptap [data-project-tag-block-start] {
   border-start-start-radius: var(--control-radius, 0.5rem);
   border-start-end-radius: var(--control-radius, 0.5rem);
   padding-top: var(--slub-project-block-pad-y);
   margin-top: 0.375rem;
 }
 
-.composer-tiptap p[data-project-tag-block][data-project-tag-block-end] {
+.composer-tiptap [data-project-tag-block-end] {
   border-end-start-radius: var(--control-radius, 0.5rem);
   border-end-end-radius: var(--control-radius, 0.5rem);
   padding-bottom: var(--slub-project-block-pad-y);
   margin-bottom: 0.375rem;
 }
 
-.composer-tiptap > p[data-project-tag-block][data-project-tag-block-start]:first-child {
+.composer-tiptap > [data-project-tag-block-start]:first-child {
   margin-top: 0;
 }
 
-.composer-tiptap > p[data-project-tag-block][data-project-tag-block-end]:last-child {
+.composer-tiptap > [data-project-tag-block-end]:last-child {
   margin-bottom: 0;
 }
 
-.composer-tiptap p[data-project-tag-block] [data-project-tag-marker] {
-  float: inline-start;
-  margin-inline-start: calc(-1 * (var(--slub-project-block-side) + var(--slub-project-block-gap)));
-  width: var(--slub-project-block-side);
-  display: inline-flex;
-  align-items: flex-start;
+.composer-tiptap [data-project-tag-block] [data-project-tag-marker] {
+  display: flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  margin-block-end: 0.25rem;
+}
+
+.composer-tiptap > ol {
+  --slub-project-list-offset: var(--list-gutter);
+}
+
+.composer-tiptap > ul {
+  --slub-project-list-offset: max(1.25rem, 2ch);
+}
+
+.composer-tiptap > ul[data-type="taskList"] {
+  --slub-project-list-offset: 1.45rem;
+}
+
+.composer-tiptap > :is(ul, ol) > li > [data-project-tag-block],
+.composer-tiptap > ul[data-type="taskList"] > li > div > [data-project-tag-block] {
+  --slub-project-list-pad: calc(var(--slub-project-block-pad-x) + var(--slub-project-list-offset));
+  padding-inline-start: var(--slub-project-list-pad);
+  margin-inline: calc(-1 * var(--slub-project-list-pad)) calc(-1 * var(--slub-project-block-pad-x));
+}
+
+.composer-tiptap :is(ul, ol):has(> li > [data-project-tag-continuation]:first-child) {
+  margin-block-start: 0;
 }

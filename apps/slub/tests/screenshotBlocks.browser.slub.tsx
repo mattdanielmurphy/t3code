@@ -5,7 +5,7 @@ import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import { expect, it, vi } from "vite-plus/test";
-import { page, userEvent } from "vite-plus/test/browser";
+import { commands, page, userEvent } from "vite-plus/test/browser";
 import { AppRoot } from "../../web/src/AppRoot";
 import "../../web/src/components/ChatView";
 import "../../web/src/index.css";
@@ -15,6 +15,9 @@ import {
 } from "../../web/src/composerDraftStore";
 import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
 import { setAppearanceMode, setTheme } from "../../web/src/hooks/useTheme";
+import { readAttachmentUpload } from "../../web/src/lib/attachmentUploadQueue";
+import { imageContextReference } from "../../web/src/lib/composerContextRecords";
+import { formatInlineContextReference } from "../../web/src/lib/composerContextReferences";
 import { getRouter } from "../../web/src/router";
 import {
   ENVIRONMENT_ID,
@@ -26,6 +29,127 @@ import {
 } from "../../web/test/fakeEnvironment";
 import { render } from "../../web/test/render";
 import { DEFAULT_TYPING_HOLD_TIMINGS } from "../typingHold";
+
+it("opens draft screenshots in the shared canvas and saves markup to the selected attachment", async () => {
+  const thread = threadWithHistory("screenshot-markup", 1);
+  using _environment = installFakeEnvironment([thread], { acceptCommands: true });
+  using _uploads = acceptUploads();
+  __setClientSettingsForTests({
+    ...DEFAULT_CLIENT_SETTINGS,
+    onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+  });
+  const router = getRouter(
+    createMemoryHistory({ initialEntries: [`/${ENVIRONMENT_ID}/${thread.id}`] }),
+  );
+  await router.load();
+  await page.viewport(1240, 900);
+  await using _app = await render(<AppRoot router={router} />, { router: false });
+  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+
+  const target = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  const snapshot = await makeSnapShotImage(1, { appName: "Finder", windowTitle: "Downloads" });
+  const { source: _source, ...thumbnail } = await makeSnapShotImage(2, {
+    appName: "Safari",
+    windowTitle: "Docs",
+  });
+  const store = useComposerDraftStore.getState();
+  store.addImages(target, [snapshot, thumbnail]);
+  using _draft = {
+    [Symbol.dispose]() {
+      store.removeImage(target, snapshot.id);
+      store.removeImage(target, thumbnail.id);
+    },
+  };
+
+  const dialog = (image: ComposerImageAttachment) =>
+    page.getByRole("dialog", { name: `Mark up ${image.name}` });
+  await userEvent.click(page.getByRole("button", { name: `Preview ${thumbnail.name}` }));
+  await expect.element(dialog(thumbnail)).toBeVisible();
+  await userEvent.click(dialog(thumbnail).getByRole("button", { name: "Cancel" }));
+  expect(store.getComposerDraft(target)?.images[1]?.file).toBe(thumbnail.file);
+  await userEvent.click(page.getByRole("button", { name: `Preview ${snapshot.name}` }));
+  const preview = dialog(snapshot);
+  const viewport = preview.getByRole("region", { name: "Design canvas" });
+  const image = preview.getByRole("img", { name: snapshot.name });
+  await expect.element(image).toBeVisible();
+  const imageBox = () => image.element().getBoundingClientRect();
+  const fit = imageBox();
+  const wheel = (init: WheelEventInit) =>
+    viewport.element().dispatchEvent(
+      new WheelEvent("wheel", {
+        bubbles: true,
+        cancelable: true,
+        clientX: fit.left + fit.width / 2,
+        clientY: fit.top + fit.height / 2,
+        ...init,
+      }),
+    );
+  expect(wheel({ ctrlKey: true, deltaY: -30 })).toBe(false);
+  await expect.poll(() => imageBox().width).toBeGreaterThan(fit.width * 1.3);
+  const zoomed = imageBox();
+  expect(wheel({ deltaX: 24, deltaY: -19 })).toBe(false);
+  await expect.poll(() => imageBox().left).toBeCloseTo(zoomed.left - 24, 0);
+  expect(imageBox().top).toBeCloseTo(zoomed.top + 19, 0);
+
+  await userEvent.click(preview.getByRole("button", { name: "Reset zoom" }));
+  await userEvent.click(preview.getByRole("button", { name: "Region" }));
+  const viewportBox = viewport.element().getBoundingClientRect();
+  const position = (x: number, y: number) => {
+    const rect = imageBox();
+    return {
+      x: rect.left - viewportBox.left + (x * rect.width) / 320,
+      y: rect.top - viewportBox.top + (y * rect.height) / 180,
+    };
+  };
+  await userEvent.hover(viewport, { position: position(80, 60), force: true });
+  await commands.pointerDown();
+  try {
+    await userEvent.hover(viewport, { position: position(240, 155), force: true });
+  } finally {
+    await commands.pointerUp();
+  }
+  expect(preview.element().querySelector("[data-design-region]")).not.toBeNull();
+  await page.screenshot({ path: "../../slub/tmp/screenshot-blocks/composer-markup.png" });
+  await userEvent.click(preview.getByRole("button", { name: "Cancel" }));
+  expect(store.getComposerDraft(target)?.images[0]?.file).toBe(snapshot.file);
+
+  const text = `Look here ${formatInlineContextReference(imageContextReference(snapshot))}`;
+  store.setPrompt(target, text);
+  const chip = page.getByRole("button", { name: /^Image attachment, snapshot-1\.png,/ });
+  await userEvent.click(chip);
+  await expect.element(image).toBeVisible();
+  await userEvent.click(preview.getByRole("button", { name: "Select" }));
+  await userEvent.click(viewport, { position: position(160, 90) });
+  const upload = await vi.waitFor(() => {
+    const pending = readAttachmentUpload(snapshot.id);
+    if (pending?.status !== "ready") throw new Error("Original upload is not ready");
+    return pending.attachmentId;
+  });
+  await userEvent.click(preview.getByRole("button", { name: "Save markup" }));
+  await expect.element(preview).not.toBeInTheDocument();
+  const draft = store.getComposerDraft(target)!;
+  const updated = draft.images[0]!;
+  expect(updated.id).toBe(snapshot.id);
+  expect(updated.file).not.toBe(snapshot.file);
+  expect(draft.images[1]?.file).toBe(thumbnail.file);
+  expect(draft.prompt).toBe(text);
+  await vi.waitFor(() => {
+    const replacement = readAttachmentUpload(snapshot.id);
+    expect(replacement?.status).toBe("ready");
+    expect(replacement?.status === "ready" && replacement.attachmentId).not.toBe(upload);
+    expect(store.getComposerDraft(target)?.persistedAttachments[0]?.sizeBytes).toBe(
+      updated.sizeBytes,
+    );
+  });
+  const bitmap = await createImageBitmap(updated.file);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width;
+  canvas.height = bitmap.height;
+  const context = canvas.getContext("2d")!;
+  context.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  expect([...context.getImageData(160, 90, 1, 1).data]).not.toEqual([51, 65, 85, 255]);
+});
 
 vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
   const [actual, { fakeDriver }, Layer] = await Promise.all([

@@ -175,6 +175,8 @@ import {
   useAttachmentUploadStore,
 } from "../../lib/attachmentUploadQueue";
 import { attachmentUploadBlockReason } from "../../lib/attachmentUploadState";
+import { DesignCanvasDialog } from "./DesignCanvasDialog";
+import { SnapShotContentsButton, SnapShotCopyButton } from "./SnapShotAttachmentDetails";
 import { useDictationShortcut } from "../../speech/useDictationShortcut";
 import { useDictationSubmissionShortcut } from "../../speech/useDictationSubmissionShortcut";
 import { useEnvironmentSpeechInput } from "../../speech/useEnvironmentSpeechInput";
@@ -891,19 +893,32 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
   const openPrLink = useOpenPrLink(routeThreadRef);
   const [previewFileId, setPreviewFileId] = useState<string | null>(null);
   const previewFile = composerFiles.find((file) => file.id === previewFileId);
+  const [markupSelection, setMarkupSelection] = useState<{
+    targetKey: string;
+    imageId: string;
+  } | null>(null);
+  const markupImage =
+    markupSelection?.targetKey === attachmentTargetKey
+      ? composerImages.find((image) => image.id === markupSelection.imageId)
+      : undefined;
+  const openDraftImage = useStableCallback((imageId: string) => {
+    setMarkupSelection({ targetKey: attachmentTargetKey, imageId });
+  });
   const composerContextActions = {
     environmentId,
     cwd: gitCwd ?? undefined,
     projectId: activeProjectId ?? undefined,
     expandImage: (imageId: string) => {
-      const preview =
-        buildExpandedImagePreview(composerImages, imageId, copyComposerSnapshotStable) ??
-        buildExpandedImagePreview(
-          (activeEditingQueuedAttachments ?? []).flatMap(({ attachment, url }) =>
-            isQueuedImageAttachment(attachment) && url ? [{ ...attachment, previewUrl: url }] : [],
-          ),
-          imageId,
-        );
+      if (composerImages.some((image) => image.id === imageId)) {
+        openDraftImage(imageId);
+        return;
+      }
+      const preview = buildExpandedImagePreview(
+        (activeEditingQueuedAttachments ?? []).flatMap(({ attachment, url }) =>
+          isQueuedImageAttachment(attachment) && url ? [{ ...attachment, previewUrl: url }] : [],
+        ),
+        imageId,
+      );
       if (preview) onExpandImage(preview);
     },
     openFile: (fileId: string) => {
@@ -3017,6 +3032,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
         allImages={composerImages}
         resolvedTheme={resolvedTheme}
         onExpandImage={onExpandImage}
+        onOpenDraftImage={openDraftImage}
         onCopySnapshot={copyComposerSnapshotStable}
       />
     ) : null;
@@ -4011,6 +4027,7 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
               }
         }
         onExpandImage={onExpandImage}
+        onOpenDraftImage={openDraftImage}
         onFileOpen={onFileOpen}
         onRemoveImage={removeComposerImage}
         onRemoveFile={removeComposerFileFromDraft}
@@ -4705,6 +4722,37 @@ export const ChatComposer = memo(function ChatComposer(props: ChatComposerProps)
           </AlertDialogFooter>
         </AlertDialogPopup>
       </AlertDialog>
+      {markupImage && (
+        <DesignCanvasDialog
+          key={`${attachmentTargetKey}/${markupImage.id}`}
+          title={markupImage.name}
+          draftImage={{
+            src: markupImage.previewUrl,
+            name: markupImage.name,
+            mimeType: markupImage.mimeType,
+          }}
+          draftImageActions={
+            markupImage.source?.kind === "snap-shot" ? (
+              <>
+                <SnapShotContentsButton source={markupImage.source} side="top" />
+                <SnapShotCopyButton onCopy={() => copyComposerSnapshotStable(markupImage.id)} />
+              </>
+            ) : null
+          }
+          disabled={questionAttachmentTarget !== null && activePendingIsResponding}
+          onClose={() => setMarkupSelection(null)}
+          onSaveImage={(file) => {
+            if (attachmentTargetKeyRef.current !== attachmentTargetKey) return false;
+            const replaced = useComposerDraftStore
+              .getState()
+              .replaceImageFile(attachmentDraftTarget, markupImage, file);
+            if (!replaced) return false;
+            cancelHeldComposerSend(composerDraftTargetKey);
+            releaseAttachmentUpload(markupImage.id);
+            return true;
+          }}
+        />
+      )}
     </form>
   );
 });

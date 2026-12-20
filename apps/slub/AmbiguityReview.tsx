@@ -26,12 +26,10 @@ export function AmbiguityReview({
   draft,
   environmentId,
   apply,
-  besideAttachment,
 }: {
   readonly draft: string;
   readonly environmentId: EnvironmentId;
   readonly apply: (start: number, end: number, replacement: string, excerpt: string) => boolean;
-  readonly besideAttachment: boolean;
 }) {
   const gt = useGT();
   const [pending, setPending] = useState<string | null>(null);
@@ -73,13 +71,7 @@ export function AmbiguityReview({
           : null;
   return (
     <>
-      <span
-        className={
-          besideAttachment
-            ? "absolute end-8 top-0 flex size-8 items-center justify-center"
-            : "absolute -end-2 top-0 flex h-8 w-10 items-center justify-center"
-        }
-      >
+      <span className="flex size-8 shrink-0 items-center justify-center">
         <SharedTooltipTrigger
           label={gt("Check wording for ambiguity with your configured model")}
           render={
@@ -102,12 +94,16 @@ export function AmbiguityReview({
         </SharedTooltipTrigger>
       </span>
       {message ? (
-        <span role="status" className="block pt-1 text-xs text-muted-foreground">
+        <span
+          data-slub-composer-wording-result
+          role="status"
+          className="block pt-1 text-xs text-muted-foreground"
+        >
           {message}
         </span>
       ) : null}
       {flag ? (
-        <span className="block pb-1 text-xs break-words">
+        <span data-slub-composer-wording-result className="block pb-1 text-xs break-words">
           <span className="block py-1">
             {gt("What did you mean by")}{" "}
             <span className="font-medium underline decoration-wavy underline-offset-4">

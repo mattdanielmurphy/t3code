@@ -926,7 +926,7 @@
     {
       "id": "composer-image-pills",
       "name": "Inline image pills",
-      "summary": "Pasting a screenshot into an empty message leaves a compact image reference. Hover or focus it on desktop and web for the filename and size. Tap to preview. Captures and dropped macOS screenshots each get a panel. Comment on an image to write beside its reference in the draft.",
+      "summary": "Pasting a screenshot into an empty message leaves a compact image reference. Hover or focus it on desktop and web for the filename and size. On Mac and web, draft thumbnails, screenshot panels and inline Picture chips open the shared markup canvas. Pinch to zoom and scroll to pan. Save markup replaces just that attachment with a PNG and keeps its inline references. Cancel leaves it unchanged. Comment on an image to write beside its reference in the draft.",
       "area": "Web, desktop and iOS composers",
       "files": ["overrides/composerImagePill.css", "ComposerAttachmentRail.tsx"],
       "upstream": [
@@ -938,22 +938,33 @@
       ],
       "alsoTouches": [
         "apps/web/src/components/chat/ComposerAttachmentStrip.tsx",
-        "apps/web/src/components/chat/SnapShotAttachmentDetails.tsx"
+        "apps/web/src/components/chat/SnapShotAttachmentDetails.tsx",
+        "apps/web/src/components/chat/DesignCanvasDialog.tsx",
+        "apps/web/src/composerDraftStore.ts"
       ],
       "keywords": ["screenshots", "paste", "image chips"]
     },
     {
       "id": "composer-finish-pill",
       "name": "Composer finish pill",
-      "summary": "Send stays anchored as the editor grows upward. Settle extends to the left, and Save as draft appears in a reserved slot on the right. The paperclip sits above the reserved Save as draft slot, at the right edge of the composer. Attachment previews open beside the composer when there is room, matching the composer's top and bottom edges at any editor height and wrapping into as many columns as fit; in narrower windows they sit above the editor. Both placements keep the same writing width.",
+      "summary": "Send stays anchored as the editor grows upward. Settle extends to the left, and Save as draft appears in a reserved slot on the right. The paperclip and Check wording sit in the footer. A new draft fills its pane. Attachment previews sit beside it when there is room and above it in a narrow pane. When Finder is the only workspace action, its icon takes no space away from the writing area.",
       "area": "Web composer footer, Send button and editor",
-      "files": ["ComposerFinishPill.tsx", "ComposerAttachmentRail.tsx", "composerSurfaceFocus.ts"],
+      "files": [
+        "ComposerFinishPill.tsx",
+        "ComposerAttachmentRail.tsx",
+        "composerSurfaceFocus.ts",
+        "overrides/composerLayout.css"
+      ],
       "upstream": [
         "apps/web/src/components/ChatView.tsx",
         "apps/web/src/components/chat/ChatComposer.tsx",
         "apps/web/src/components/chat/ComposerPrimaryActions.tsx",
         "apps/web/src/components/ComposerPromptEditorTiptap.tsx",
         "apps/web/src/index.css"
+      ],
+      "alsoTouches": [
+        "apps/web/src/components/chat/OpenInPicker.tsx",
+        "apps/web/src/components/chat/ThreadDetailsCard.tsx"
       ],
       "keywords": ["send pill", "settle", "save draft", "mic", "composer footer", "attachments"]
     },
@@ -1363,7 +1374,7 @@
     {
       "id": "project-tags",
       "name": "#project tags route part of a message to a new thread in another project",
-      "summary": "On Mac and web, type (# and choose an existing thread to share just that paragraph. The original thread gets the full message. Ordinary links and unselected names send nothing elsewhere. Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one makes a chip. Click the tag for its menu: Move to a new thread takes that block out of the message and opens it as an unsent draft in a new thread in its project; Open in a new thread, keep a copy here does the same but leaves the block behind, marked so Send does not route it again; Change project changes the destination for the entire block. The new draft keeps the composer's model and effort, and the rest of the message travels with it as a removable, folded Context banner that the first send appends as context. If the thread cannot be opened, the message stays as it was. Enter follows the standard send shortcut. Shift+Enter continues a tagged block, and Shift+Enter on its empty line ends the block. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan. iPhone uses the same search and send planner, with Return for continuing or ending a block and the durable mobile outbox for all parts of the send.",
+      "summary": "On Mac and web, type (# and choose an existing thread to share just that paragraph. The original thread gets the full message. Ordinary links and unselected names send nothing elsewhere. Typing # and a letter at a word start in the composer opens a fuzzy project menu (most recently used first, with project icons; abbreviations and typos match). Picking one puts a chip above the block. Tagged lines use the full writing width and the same Markdown lists, headings and quotes as ordinary lines. Click the tag for its menu: Move to a new thread takes that block out of the message and opens it as an unsent draft in a new thread in its project; Open in a new thread, keep a copy here does the same but leaves the block behind, marked so Send does not route it again; Change project changes the destination for the entire block. The new draft keeps the composer's model and effort, and the rest of the message travels with it as a removable, folded Context banner that the first send appends as context. If the thread cannot be opened, the message stays as it was. Enter follows the standard send shortcut. Shift+Enter continues a tagged block, and Shift+Enter on its empty line ends the block. On send, each tagged block starts a new thread in its project (the tagged text as the main message, the rest of the message as context) while the current thread gets the whole message with the tagged part marked as sent elsewhere. Untagged messages send exactly as before. The routing is a pure planner (planSend) separate from the dispatcher, so a later preview can edit the plan. iPhone uses the same search and send planner, with Return for continuing or ending a block and the durable mobile outbox for all parts of the send.",
       "area": "Composer editor, composer send path, new-thread bootstrap",
       "files": [
         "ProjectTagExtension.tsx",

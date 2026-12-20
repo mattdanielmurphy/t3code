@@ -161,6 +161,7 @@ export function ComposerAttachmentMediaRow({
   attachmentDraftTarget,
   canOperateThread,
   onExpandImage,
+  onOpenDraftImage,
   onCopySnapshot,
   onNoteImage,
   onFileOpen,
@@ -184,6 +185,7 @@ export function ComposerAttachmentMediaRow({
   readonly onCopySnapshot: (imageId: string) => Promise<void>;
   readonly onNoteImage?: ((image: ComposerImageAttachment) => void) | undefined;
   readonly onExpandImage: (preview: ExpandedImagePreview) => void;
+  readonly onOpenDraftImage?: (imageId: string) => void;
   readonly onFileOpen: (attachment: ChatFileAttachment) => void;
   readonly onRemoveImage: (imageId: string) => void;
   readonly onRemoveFile: (fileId: string) => void;
@@ -217,6 +219,10 @@ export function ComposerAttachmentMediaRow({
             aria-label={gt("Preview {name}", { name: image.name })}
             disabled={!ready}
             onClick={() => {
+              if (onOpenDraftImage) {
+                onOpenDraftImage(image.id);
+                return;
+              }
               const preview = buildExpandedImagePreview(images, image.id, onCopySnapshot);
               if (!preview) return;
               onExpandImage(preview);
@@ -657,6 +663,7 @@ export function ComposerRestingImagePreviews({
   allImages,
   resolvedTheme,
   onExpandImage,
+  onOpenDraftImage,
   onCopySnapshot,
 }: {
   readonly images: ReadonlyArray<ComposerImageAttachment>;
@@ -664,6 +671,7 @@ export function ComposerRestingImagePreviews({
   readonly resolvedTheme: "light" | "dark";
   readonly onCopySnapshot: (imageId: string) => Promise<void>;
   readonly onExpandImage: (preview: ExpandedImagePreview) => void;
+  readonly onOpenDraftImage?: (imageId: string) => void;
 }) {
   const gt = useGT();
   return (
@@ -679,6 +687,10 @@ export function ComposerRestingImagePreviews({
           aria-label={gt("Preview {name}", { name: image.name })}
           onPointerDown={(event) => event.preventDefault()}
           onClick={() => {
+            if (onOpenDraftImage) {
+              onOpenDraftImage(image.id);
+              return;
+            }
             const preview = buildExpandedImagePreview(allImages, image.id, onCopySnapshot);
             if (preview) onExpandImage(preview);
           }}

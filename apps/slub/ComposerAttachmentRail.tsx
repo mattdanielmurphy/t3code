@@ -37,10 +37,12 @@ function RailBox(props: { readonly children: ReactNode }) {
       const box = surface.getBoundingClientRect();
       const rtl = getComputedStyle(surface).direction === "rtl";
       const laneBox = lane?.getBoundingClientRect();
+      const laneStyle = lane ? getComputedStyle(lane) : null;
+      const edgeInset = laneStyle ? parseFloat(laneStyle.paddingInlineEnd) : 0;
       const room =
         (rtl
-          ? box.left - Math.max(laneBox?.left ?? box.left, 0)
-          : Math.min(laneBox?.right ?? box.right, window.innerWidth) - box.right) -
+          ? box.left - Math.max((laneBox?.left ?? box.left) + edgeInset, 0)
+          : Math.min((laneBox?.right ?? box.right) - edgeInset, window.innerWidth) - box.right) -
         RAIL_GAP_PX -
         RAIL_EDGE_PX;
       const hasScreenshotBlocks = rail.querySelector('[data-screenshot-block="true"]') !== null;
@@ -50,7 +52,7 @@ function RailBox(props: { readonly children: ReactNode }) {
       rail.style.removeProperty("visibility");
       if (!fitsBesideComposer) {
         rail.style.removeProperty("top");
-        rail.style.removeProperty("height");
+        rail.style.removeProperty("max-height");
         rail.style.removeProperty("max-width");
         rail.style.removeProperty("width");
         return;
@@ -59,25 +61,25 @@ function RailBox(props: { readonly children: ReactNode }) {
       rail.style.maxWidth = `${Math.min(RAIL_MAX_PX, room)}px`;
       // Wrapped previews can leave a gap after the last column in a max-content box.
       rail.style.removeProperty("width");
+      rail.style.removeProperty("max-height");
       if (hasScreenshotBlocks) {
         const scrollTop = rail.scrollTop;
-        rail.style.removeProperty("height");
-        const naturalHeight = rail.scrollHeight;
-        const targetHeight = Math.max(
+        const naturalHeight = rail.scrollHeight + rail.offsetHeight - rail.clientHeight;
+        const maxHeight = Math.max(
           box.height,
           Math.min(
-            naturalHeight,
             SCREENSHOT_STACK_MAX_HEIGHT_PX,
             Math.floor(window.innerHeight * 0.45),
             box.bottom - RAIL_EDGE_PX,
           ),
         );
-        rail.style.top = `${box.bottom - targetHeight - origin.top}px`;
-        rail.style.height = `${targetHeight}px`;
+        const extension = Math.max(0, Math.min(naturalHeight, maxHeight) - box.height);
+        rail.style.top = `${box.top - extension - origin.top}px`;
+        rail.style.maxHeight = `${maxHeight}px`;
         rail.scrollTop = scrollTop;
       } else {
         rail.style.top = `${box.top - origin.top}px`;
-        rail.style.height = `${box.height}px`;
+        rail.style.maxHeight = `${box.height}px`;
       }
       const railBox = rail.getBoundingClientRect();
       let contentWidth = 0;
@@ -112,7 +114,7 @@ function RailBox(props: { readonly children: ReactNode }) {
       observeRows();
       sync();
     });
-    rows.observe(rail, { childList: true });
+    rows.observe(rail, { childList: true, subtree: true });
     sync();
     return () => {
       observer.disconnect();

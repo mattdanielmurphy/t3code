@@ -43,7 +43,7 @@ function firstTextRect(paragraph: Element): DOMRect {
   return range.getBoundingClientRect();
 }
 
-it("renders #project blocks as soft filled panels with the chip in a side column beside aligned text", async () => {
+it("aligns project text with the surrounding editor and keeps Markdown live in the soft panel", async () => {
   const thread = threadWithHistory("project-block-layout", 1);
   using _environment = installFakeEnvironment([thread], {
     acceptCommands: true,
@@ -105,14 +105,16 @@ it("renders #project blocks as soft filled panels with the chip in a side column
     expect(parseFloat(firstStyle.borderTopLeftRadius)).toBeGreaterThanOrEqual(6);
     expect(parseFloat(secondStyle.borderBottomLeftRadius)).toBeGreaterThanOrEqual(6);
 
-    // Chip sits in the side column to the left of line 1 and continuation line text.
     const marker = firstLine.querySelector<HTMLElement>("[data-project-tag-marker]")!;
     const markerRect = marker.getBoundingClientRect();
     const line1Text = firstTextRect(firstLine);
     const line2Text = firstTextRect(secondLine);
 
-    expect(markerRect.right).toBeLessThanOrEqual(line1Text.left + 1);
+    expect(markerRect.bottom).toBeLessThanOrEqual(line1Text.top + 2);
     expect(Math.abs(line1Text.left - line2Text.left)).toBeLessThanOrEqual(2);
+    expect(
+      Math.abs(firstTextRect(editor.element().firstElementChild!).left - line1Text.left),
+    ).toBeLessThanOrEqual(2);
     expect(firstLine.getBoundingClientRect().bottom).toBeLessThanOrEqual(
       secondLine.getBoundingClientRect().top + 1,
     );
@@ -128,4 +130,21 @@ it("renders #project blocks as soft filled panels with the chip in a side column
       path: `../../slub/tmp/project-block-layout/project-block-${mode}.png`,
     });
   }
+
+  await userEvent.keyboard("{Shift>}{Enter}{/Shift}## Timing");
+  expect(editor.element().querySelector("h2[data-project-tag-block]")?.textContent).toBe("Timing");
+  await userEvent.keyboard("{Shift>}{Enter}{/Shift}- compare **sync**");
+  expect(editor.element().querySelector("ul:has([data-project-tag-block])")).not.toBeNull();
+  await userEvent.keyboard("{Shift>}{Enter}{/Shift}check timing");
+  const taggedList = editor.element().querySelector("ul:has([data-project-tag-block])")!;
+  expect(taggedList.querySelectorAll("li")).toHaveLength(2);
+  expect(taggedList.querySelector("strong")?.textContent).toBe("sync");
+  await userEvent.keyboard("{Shift>}{Enter}{Enter}{/Shift}");
+  const selectedBlock = () => window.getSelection()?.anchorNode?.parentElement;
+  expect(selectedBlock()?.closest("li"), selectedBlock()?.outerHTML).toBeNull();
+  await userEvent.keyboard("- outside");
+  const items = [...editor.element().querySelectorAll("li")];
+  expect(items.at(-1)?.textContent?.trim().toLowerCase()).toBe("outside");
+  expect(items.at(-1)?.querySelector("[data-project-tag-block]")).toBeNull();
+  await page.screenshot({ path: "../../slub/tmp/project-block-layout/project-block-markdown.png" });
 });
