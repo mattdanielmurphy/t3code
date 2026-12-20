@@ -166,6 +166,16 @@ export function proseEdit(line: string, spelling?: string, typedLength?: number)
     (word === word.toUpperCase() &&
       (emphasisWords.has(lower.replaceAll("’", "'")) ||
         (word.length === 2 && contextualEmphasis.test(line))));
+  const shortcut = !emphasis ? shortcuts.get(lower) : undefined;
+  if (
+    !emphasis &&
+    !shortcut &&
+    word.length <= (typedLength ?? word.length) &&
+    !literalPrefix.test(line)
+  ) {
+    const corrected = correctTypedWord(word);
+    if (corrected) return { length: word.length, text: corrected, emphasis: false };
+  }
   if (!emphasis && !/^[a-z][a-z'’]*$|^[A-Z][a-z'’]+$/.test(word)) return null;
   const prefix = line.slice(0, -word.length);
   if (emphasis && (word.length > (typedLength ?? word.length) || literalPrefix.test(line)))
@@ -174,12 +184,6 @@ export function proseEdit(line: string, spelling?: string, typedLength?: number)
   const lead = candidate.length + word.length <= (typedLength ?? 0) ? candidate : "";
   const start = sentenceStart(line.slice(0, -word.length - lead.length));
   if (lower === "lets" && !start && !emphasis) return null;
-  const shortcut = !emphasis ? shortcuts.get(lower) : undefined;
-  const corrected =
-    !emphasis && !shortcut && word.length <= (typedLength ?? word.length)
-      ? correctTypedWord(word)
-      : undefined;
-  if (corrected) return { length: word.length, text: corrected, emphasis: false };
   const proper = !emphasis ? properNames.get(lower) : undefined;
   if ((proper || shortcut) && word.length > (typedLength ?? word.length)) return null;
   const fix =

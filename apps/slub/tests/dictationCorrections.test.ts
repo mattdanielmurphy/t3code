@@ -22,6 +22,10 @@ function profile() {
 
 it("shares reviewed forms without turning typing into spoken instructions", () => {
   expect(proseEdit("Try slubcode")?.text).toBe("Slub Code");
+  expect(proseEdit("Try SlubCode")?.text).toBe("Slub Code");
+  expect(proseEdit("Try “SlubCode")).toBeNull();
+  expect(proseEdit("Try SLUBCODE")).toBeNull();
+  expect(proseEdit("Try CodeBase")).toBeNull();
   expect(correctDictation("Slubcode: capital A agent, J-E-V.")).toBe("Slub Code: Agent, Jev.");
   expect(correctDictation("My MacBooks internal microphone?")).toBe(
     "My MacBook’s internal microphone?",
