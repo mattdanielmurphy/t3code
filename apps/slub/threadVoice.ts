@@ -20,6 +20,8 @@ export class VoiceUnavailable extends Schema.TaggedError<VoiceUnavailable>()("Vo
 }) {}
 
 export type SpeechEvents = {
+  /** Unlike playback, observation survives a temporary interruption. */
+  observation: AbortSignal;
   /** A piece of the reply became audible. */
   started(text: string): void;
   /** Playback caught up with the reply, which may still be arriving. */
@@ -87,6 +89,47 @@ function words(text: string) {
   );
 }
 
+type CallResponse = {
+  observation: AbortController;
+  pieces: Promise<AsyncIterable<string>>;
+  phase: ReplyPhase | "Listening";
+  playback?: AbortController;
+};
+
+// Only return to a previous answer for an aside or an explicit request to continue.
+// Corrections, a change of task and requests to stop supersede the old narration.
+function interruptionIntent(text: string) {
+  if (
+    /^(?:please )?(?:stop|stop reading|stop talking|skip (?:that|the rest)|be quiet|that s enough)(?: please)?$/.test(
+      text,
+    )
+  )
+    return "stop";
+  if (
+    /^(?:please )?(?:continue|resume|go on|keep going|carry on|finish what you were saying)(?: please)?$/.test(
+      text,
+    )
+  )
+    return "continue";
+  if (
+    /\b(?:stop|skip|instead|never mind|nevermind|forget that|different topic|change (?:the )?subject|don t (?:continue|resume|finish))\b/.test(
+      text,
+    )
+  )
+    return "replace";
+  if (/\b(?:then continue|then resume|then go on|finish what you were saying)\b/.test(text))
+    return "aside";
+  if (
+    /^(?:can|could|would|will) you (?:please )?(?:change|add|remove|delete|make|fix|switch|start|do)\b/.test(
+      text,
+    )
+  )
+    return "replace";
+  const question =
+    /^(?:(?:wait|sorry|hey|ok|okay|but|and|so|quick question|hang on|hold on) )*(?:who|what|when|where|why|how|which|is|are|was|were|do|does|did|can|could|would|will|has|have|explain|clarify|tell me more)\b/;
+  return question.test(text) ? "aside" : "replace";
+}
+
 export class VoiceCall {
   private phase: VoicePhase = "Listening";
   private heard = "";
@@ -100,7 +143,8 @@ export class VoiceCall {
   private readonly parts: string[] = [];
   private processing = false;
   private failed = false;
-  private pending: AbortController | null = null;
+  private pending: CallResponse | null = null;
+  private readonly paused: CallResponse[] = [];
   private echo = "";
   private echoTail = 0;
   private early: Early | null = null;
@@ -173,7 +217,9 @@ export class VoiceCall {
 
   close() {
     this.lifetime.abort();
-    this.pending?.abort();
+    this.discardPaused();
+    this.pending?.observation.abort();
+    this.pending = null;
     this.dropEarly();
     this.reset();
     for (const segment of this.queue) {
@@ -188,8 +234,9 @@ export class VoiceCall {
 
   interrupt() {
     if (this.lifetime.signal.aborted || !this.pending) return;
-    this.pending.abort();
-    this.pending = null;
+    const speaking = this.phase === "Speaking";
+    this.pauseReply();
+    if (!speaking) this.discardPaused();
     this.showPreview();
     this.publish("Listening");
   }
@@ -216,8 +263,7 @@ export class VoiceCall {
       this.voiced = above ? this.voiced + 1 : 0;
       if (this.voiced < 3) return;
       // Barge in before transcription, leaving earlier input and accepted work intact.
-      this.pending?.abort();
-      this.pending = null;
+      this.pauseReply();
       this.speech = true;
       this.voicedSinceChunk = true;
       this.showPreview();
@@ -314,21 +360,27 @@ export class VoiceCall {
           (spoken.split(" ").length >= 4 && (" " + this.echo + " ").includes(" " + spoken + " "));
         if (!spoken || echo) {
           this.showPreview();
-          if (!this.speech && !this.queue.length)
-            this.publish("Listening", "No clear speech. Nothing sent.");
+          if (!this.speech && !this.queue.length) this.resume();
           continue;
         }
         this.heard = thought;
         this.echo = "";
         const observe = !this.speech && !this.queue.length;
-        const turn = new AbortController();
-        if (observe) {
-          this.pending = turn;
-          this.publish("Thinking");
+        if (this.paused.length) {
+          const intent = interruptionIntent(spoken);
+          if (intent === "stop" || intent === "replace") this.discardPaused();
+          if (intent === "continue" || intent === "stop") {
+            this.showPreview();
+            if (observe) this.resume();
+            continue;
+          }
         }
         if (observe) this.showPreview(thought);
-        void this.respond(thought, turn.signal);
-        if (!observe) turn.abort();
+        this.follow(
+          (signal, phase) => this.host.reply(thought, signal, phase),
+          observe,
+          "Thinking",
+        );
       }
     } catch {
       if (!signal.aborted) {
@@ -340,40 +392,85 @@ export class VoiceCall {
     }
   }
 
-  // Pieces play as they arrive, so the first sentence is heard while the rest of the
-  // reply, or any longer work, is still running. Hanging up only stops observation.
-  private async respond(text: string, signal: AbortSignal) {
-    const done = new AbortController();
-    const observe = AbortSignal.any([signal, done.signal]);
-    let phase: VoicePhase = "Thinking";
-    let speaking = false;
+  private pauseReply() {
+    if (!this.pending) return;
+    this.pending.playback?.abort();
+    this.paused.push(this.pending);
+    this.pending = null;
+  }
+
+  private discardPaused() {
+    for (const response of this.paused.splice(0)) response.observation.abort();
+  }
+
+  private resume() {
+    const response = this.paused.pop();
+    if (response) void this.play(response);
+    else this.publish("Listening");
+  }
+
+  // An existing turn and one we just sent share the same playback lifecycle.
+  follow(
+    source: (
+      signal: AbortSignal,
+      phase: (value: ReplyPhase) => void,
+    ) => Promise<AsyncIterable<string>>,
+    observe = true,
+    initialPhase: "Listening" | "Thinking" = "Listening",
+  ) {
+    if (this.lifetime.signal.aborted) return;
+    const observation = new AbortController();
+    const response: CallResponse = {
+      observation,
+      phase: initialPhase,
+      pieces: Promise.resolve()
+        .then(() =>
+          source(observation.signal, (value) => {
+            response.phase = value;
+            if (this.pending === response && this.phase !== "Speaking" && value !== this.phase)
+              this.publish(value);
+          }),
+        )
+        .then(replyPieces),
+    };
+    if (observe) void this.play(response);
+    else {
+      observation.abort();
+      void response.pieces.catch(() => undefined);
+    }
+  }
+
+  private async play(response: CallResponse) {
+    this.pending = response;
+    const playback = new AbortController();
+    response.playback = playback;
+    const signal = AbortSignal.any([response.observation.signal, playback.signal]);
+    this.publish(response.phase);
     let heard = false;
     try {
-      const pieces = await this.host.reply(text, observe, (value) => {
-        phase = value;
-        if (!signal.aborted && !speaking && value !== this.phase) this.publish(value);
-      });
+      const pieces = await response.pieces;
       signal.throwIfAborted();
       this.showPreview();
-      await this.host.speak(replyPieces(pieces), observe, {
+      await this.host.speak(pieces, signal, {
+        observation: response.observation.signal,
         started: (piece) => {
           if (signal.aborted || !this.host.allowed()) return;
-          speaking = true;
-          this.echo = heard && this.echo ? `${this.echo} ${words(piece)}` : words(piece);
+          this.echo = words(piece);
           heard = true;
           this.echoTail = 14;
           this.publish("Speaking");
         },
         paused: () => {
-          speaking = false;
-          if (!signal.aborted) this.publish(phase);
+          if (!signal.aborted) this.publish(response.phase);
         },
       });
       signal.throwIfAborted();
-      this.publish("Listening");
+      this.pending = null;
+      this.resume();
     } catch (error) {
       if (signal.aborted) return;
       this.showPreview();
+      this.discardPaused();
       if (isVoiceUnavailable(error)) {
         this.publish("Listening", error.message, true);
       } else {
@@ -386,8 +483,10 @@ export class VoiceCall {
         );
       }
     } finally {
-      done.abort();
-      if (this.pending?.signal === signal) this.pending = null;
+      if (!playback.signal.aborted) {
+        response.observation.abort();
+        if (this.pending === response) this.pending = null;
+      }
     }
   }
 }

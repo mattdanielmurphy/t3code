@@ -232,7 +232,7 @@ Open your signed-in ChatGPT Dot as Hootie from the desktop thread list, command 
 
 ## Hands-free calls in a Mac thread
 
-Start a voice call beside Dictate on a Mac. Live words appear at the composer caret. Pauses or Your Turn queue the spoken text and preserve the draft. Speechify reads replies as they arrive. Speaking again interrupts playback. Closing the call leaves accepted work running.
+Start a voice call beside Dictate on a Mac. Live words appear at the composer caret. Pauses or Your Turn queue the spoken text and preserve the draft. Joining work in progress reads new replies aloud while you listen quietly. A spoken question pauses playback until its answer finishes. Say “stop reading” to skip the rest. Closing the call leaves accepted work running.
 
 - **ID:** `thread-voice`
 - **Overlaps upstream:** Desktop composer and local speech
@@ -262,7 +262,7 @@ Start a voice call beside Dictate on a Mac. Live words appear at the composer ca
   - `apps/web/src/state/session.ts`: `useEnvironmentScope`, `usePreparedConnection`
   - `apps/web/src/state/threads.ts`: `environmentThreadDetails`, `threadEnvironment`
   - `apps/web/src/state/use-orchestration-command.ts`: `useOrchestrationCommand`
-  - `packages/client-runtime/src/read-aloud/text.ts`: `speakableText`
+  - `packages/client-runtime/src/read-aloud/text.ts`: `speakableText`, `speechChunks`
   - `packages/client-runtime/src/voice-input/index.ts`: `downloadEnvironmentSpeechModel`, `getEnvironmentSpeechStatus`, `getSpeechModelDownloadOutcome`, `synthesizeSpeech`, `transcribeEnvironmentPcm`, `voiceInputBlocksSubmission`
   - `packages/contracts/src/index.ts`: `MessageId`, `OrchestrationV2ThreadShell`, `ScopedThreadRef`, `AuthOrchestrationOperateScope`, `AuthSettingsWriteScope`, `DEFAULT_SPEECH_TRANSCRIPTION_OPTIONS`, `OrchestrationV2ThreadProjection`
 - **Keywords the audit matches:** live voice, hands-free, barge-in, Your Turn

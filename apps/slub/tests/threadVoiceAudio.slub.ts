@@ -65,6 +65,22 @@ it("starts only on request, stops the track and worklet on hang-up, and ignores 
     expect(release).toHaveBeenCalledTimes(1);
 });
 
+it("keeps a temporarily muted microphone open and still detects an ended track", async () => {
+  const { track } = mockAudio();
+  const controller = new AbortController();
+  const disconnected = vi.fn();
+  const events = new EventTarget();
+  track.addEventListener.mockImplementation(events.addEventListener.bind(events));
+  Object.assign(track, { muted: true });
+  await openCallAudio(controller.signal, vi.fn(), disconnected);
+  events.dispatchEvent(new Event("mute"));
+  events.dispatchEvent(new Event("unmute"));
+  expect(disconnected).not.toHaveBeenCalled();
+  events.dispatchEvent(new Event("ended"));
+  expect(disconnected).toHaveBeenCalledOnce();
+  controller.abort();
+});
+
 it("releases late permission grants and refuses to run without echo cancellation", async () => {
   const { track, media } = mockAudio(false);
   const controller = new AbortController();
@@ -97,16 +113,24 @@ it("stops the current audio buffer synchronously on interruption", async () => {
     disconnect: vi.fn(),
     onended: null as (() => void) | null,
   };
-  const context = { createBufferSource: () => source } as unknown as BaseAudioContext;
+  const clock = { currentTime: 10, createBufferSource: () => source };
+  const context = clock as unknown as BaseAudioContext;
+  const buffer = { duration: 8 } as AudioBuffer;
   const started = vi.fn();
   const controller = new AbortController();
-  const playing = playCallBuffer(context, {} as AudioBuffer, controller.signal, started);
+  const playing = playCallBuffer(context, buffer, controller.signal, started);
   expect(source.start).toHaveBeenCalledOnce();
   expect(started).toHaveBeenCalledOnce();
+  clock.currentTime += 2.5;
   controller.abort();
   expect(source.stop).toHaveBeenCalledOnce();
   expect(source.disconnect).toHaveBeenCalledOnce();
   await expect(playing).rejects.toThrow();
+  clock.currentTime += 12;
+  const resumed = playCallBuffer(context, buffer, new AbortController().signal, started);
+  expect(source.start).toHaveBeenLastCalledWith(0, 2.5);
+  source.onended?.();
+  await resumed;
 });
 
 it("delivers short call frames without a second meter stream and leaves dictation at half a second", async () => {

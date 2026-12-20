@@ -65,14 +65,14 @@ async function* followReply(
   target: Target,
   id: MessageId,
   signal: AbortSignal,
-  phase: (value: ReplyPhase) => void,
+  phase: ((value: ReplyPhase) => void) | undefined,
+  reader = new VoiceReplyPieces(),
 ) {
   const atom = environmentThreadDetails.threadAtom({
     environmentId: target.environmentId,
     threadId: target.threadId,
   });
   signal.throwIfAborted();
-  const reader = new VoiceReplyPieces();
   let change = Promise.withResolvers<void>();
   const wake = () => change.resolve();
   const unsubscribe = appAtomRegistry.subscribe(atom, wake);
@@ -88,7 +88,7 @@ async function* followReply(
       if (projection) {
         const { state, pieces } = reader.read(projection, target, id);
         if (state && "failed" in state) throw new Error("Turn failed");
-        if (state && "phase" in state) phase(state.phase);
+        if (state && "phase" in state) phase?.(state.phase);
         for (const piece of pieces) {
           signal.throwIfAborted();
           yield piece;
@@ -253,6 +253,24 @@ function CallPanel({
 
   async function start() {
     if (active.current || !ready || !prepared || !grantId || missing) return;
+    const projection = appAtomRegistry.get(
+      environmentThreadDetails.threadAtom({
+        environmentId: target.environmentId,
+        threadId: target.threadId,
+      }),
+    )?.projection;
+    const activeRun =
+      projection?.thread.id === target.threadId
+        ? (projection.runs.findLast(
+            (run) =>
+              run.threadId === target.threadId &&
+              ["starting", "preparing", "running", "waiting"].includes(run.status),
+          ) ??
+          projection.runs.find(
+            (run) => run.threadId === target.threadId && run.status === "queued",
+          ))
+        : undefined;
+    const joined = activeRun && projection ? new VoiceReplyPieces(projection.turnItems) : null;
     const consent = bindAudioGrant(grantId);
     const stop = new AbortController();
     const { signal } = stop;
@@ -269,6 +287,15 @@ function CallPanel({
       setStatus(null);
     };
     let audio: Awaited<ReturnType<typeof openCallAudio>>;
+    type Clip = { text: string; buffer: AudioBuffer };
+    // Preserve both the interrupted clip and the one being prepared ahead of it.
+    const playback = new WeakMap<
+      AsyncIterable<string>,
+      {
+        current: Promise<Clip | null>;
+        upcoming: Promise<Clip | null> | undefined;
+      }
+    >();
     const call = new VoiceCall({
       allowed,
       fail,
@@ -313,30 +340,34 @@ function CallPanel({
         const prepare = async () => {
           const next = await input.next();
           if (next.done) return null;
-          turn.throwIfAborted();
+          events.observation.throwIfAborted();
           if (!allowed()) throw new Error("Voice permission changed");
           try {
             const bytes = await runEnvironmentSpeech(synthesizeSpeech(prepared, next.value), {
-              signal: turn,
+              signal: events.observation,
             });
-            turn.throwIfAborted();
+            events.observation.throwIfAborted();
             return { text: next.value, buffer: await audio.decode(bytes) };
           } catch {
-            turn.throwIfAborted();
+            events.observation.throwIfAborted();
             throw new VoiceUnavailable({
               message: "Speechify couldn’t speak. The reply is in the thread.",
             });
           }
         };
-        let next = await prepare();
-        while (next) {
-          const { text, buffer } = next;
-          const upcoming = prepare();
-          void upcoming.catch(() => undefined);
+        const cursor = playback.get(pieces) ?? { current: prepare(), upcoming: undefined };
+        playback.set(pieces, cursor);
+        while (!turn.aborted) {
+          const clip = await cursor.current;
+          turn.throwIfAborted();
+          if (!clip) return;
+          cursor.upcoming ??= prepare();
+          void cursor.upcoming.catch(() => undefined);
           if (!allowed()) throw new Error("Voice permission changed");
-          await audio.play(buffer, turn, () => events.started(text));
+          await audio.play(clip.buffer, turn, () => events.started(clip.text));
+          cursor.current = cursor.upcoming;
+          cursor.upcoming = undefined;
           events.paused();
-          next = await upcoming;
         }
       },
     });
@@ -364,8 +395,14 @@ function CallPanel({
         () => fail("Microphone disconnected."),
         allowed,
       );
-      if (!signal.aborted)
+      if (signal.aborted) return;
+      if (activeRun && joined) {
+        call.follow(async (turn) =>
+          followReply(target, activeRun.userMessageId, turn, undefined, joined),
+        );
+      } else {
         setStatus({ phase: "Listening", hasSpeech: false, heard: "", retry: false });
+      }
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === "NotAllowedError")
         return fail(

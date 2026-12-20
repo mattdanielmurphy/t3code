@@ -3,12 +3,12 @@ import type {
   OrchestrationV2ThreadProjection,
   ScopedThreadRef,
 } from "@t3tools/contracts";
-import { speakableText } from "@t3tools/client-runtime/read-aloud";
+import { speakableText, speechChunks } from "@t3tools/client-runtime/read-aloud";
 import type { ReplyPhase } from "./threadVoice";
 
 /** Keep the written reply intact. Markdown strips link destinations but can leave a URL as its label. */
 export function spokenVoiceReply(markdown: string): string {
-  const answer = speakableText(markdown).replace(
+  return speakableText(markdown).replace(
     /\b(?:[a-z][a-z0-9+.-]{0,31}:\/\/|www\.)[^\s<>"“”]+/gi,
     (address) => {
       let end = address.length;
@@ -19,9 +19,6 @@ export function spokenVoiceReply(markdown: string): string {
       return "the link in the thread" + address.slice(end);
     },
   );
-  return answer.length <= 480
-    ? answer
-    : answer.slice(0, 460).replace(/\s+\S*$/, "") + ". More in the thread.";
 }
 
 export function voiceReply(
@@ -59,7 +56,12 @@ export function voiceReply(
 /** Emits complete paragraphs while a message streams, then the remaining text on completion. */
 export class VoiceReplyPieces {
   private readonly emitted = new Map<MessageId, string>();
-  private remaining = 480;
+  // Joining a running turn starts at the current text, even during microphone setup.
+  constructor(existing: OrchestrationV2ThreadProjection["turnItems"] = []) {
+    for (const item of existing) {
+      if (item.type === "assistant_message") this.emitted.set(item.messageId, item.text);
+    }
+  }
 
   read(
     projection: Pick<OrchestrationV2ThreadProjection, "thread" | "runs" | "turnItems">,
@@ -73,7 +75,6 @@ export class VoiceReplyPieces {
       (entry) => entry.threadId === target.threadId && entry.userMessageId === id,
     );
     for (const item of projection.turnItems) {
-      if (this.remaining <= 0) break;
       if (item.type !== "assistant_message" || item.runId !== run?.id || item.delivery === "async")
         continue;
       const previous = this.emitted.get(item.messageId) ?? "";
@@ -83,17 +84,7 @@ export class VoiceReplyPieces {
       if (end <= previous.length) continue;
       this.emitted.set(item.messageId, item.text.slice(0, end));
       const spoken = spokenVoiceReply(item.text.slice(previous.length, end));
-      if (!spoken) continue;
-      const shortened = spoken.length > this.remaining;
-      const text = shortened
-        ? spoken
-            .slice(0, this.remaining)
-            .replace(/\s+\S*$/, "")
-            .trim()
-        : spoken;
-      this.remaining -= shortened ? this.remaining : spoken.length;
-      if (text) pieces.push(...text.split(/\n\s*\n/));
-      if (shortened) pieces.push("More in the thread.");
+      for (const chunk of speechChunks(spoken)) pieces.push(chunk.text);
     }
     return { state, pieces };
   }

@@ -20,6 +20,7 @@ const mock = vi.hoisted(() => ({
   watch: vi.fn(),
   get: vi.fn(),
   unwatch: vi.fn(),
+  subscribe: vi.fn(),
   mac: {
     httpBaseUrl: "http://127.0.0.1",
     environmentId: "mac",
@@ -87,7 +88,7 @@ vi.mock("../../web/src/state/threads", () => ({
   threadEnvironment: { startTurn: {} },
 }));
 vi.mock("../../web/src/rpc/atomRegistry", () => ({
-  appAtomRegistry: { get: mock.get, subscribe: () => mock.unwatch },
+  appAtomRegistry: { get: mock.get, subscribe: mock.subscribe },
 }));
 
 const target = { environmentId: EnvironmentId.make("work"), threadId: ThreadId.make("chosen") };
@@ -105,6 +106,7 @@ const callButton = () => (
 
 beforeEach(() => {
   vi.resetAllMocks();
+  mock.subscribe.mockReturnValue(mock.unwatch);
   vi.stubGlobal("desktopBridge", {});
   vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
   vi.spyOn(document, "hasFocus").mockReturnValue(true);
@@ -495,4 +497,97 @@ it("ends a call if dictation starts or local permission goes away", async () => 
   await screen.rerender(callButton());
   expect(mock.open.mock.calls[1]![0].aborted).toBe(true);
   expect(button("Start call").query()).toBeNull();
+});
+
+it.each([
+  { text: "What does that mean?", resume: true },
+  { text: "Instead, change the schedule.", resume: false },
+  { text: "Stop reading.", resume: false },
+  { text: "Go on.", resume: true },
+  { text: "", resume: true },
+])("joins work quietly and handles an interruption with '$text'", async ({ text, resume }) => {
+  const original = { id: "active", threadId: "chosen", userMessageId: "typed", status: "running" };
+  const earlier = {
+    type: "assistant_message",
+    runId: "active",
+    messageId: "before",
+    text: "Already visible. ".repeat(40),
+    streaming: false,
+  };
+  const projection = { thread: { id: "chosen" }, runs: [original], turnItems: [earlier] };
+  mock.get.mockReturnValue({ projection });
+  const played: string[] = [];
+  const play = vi.fn(async (clip: string, signal: AbortSignal, start: () => void) => {
+    played.push(clip);
+    start();
+    if (played.length === 1) {
+      await new Promise<void>((_, reject) => {
+        signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+      });
+    }
+  });
+  mock.open.mockResolvedValue({
+    decode: (bytes: Uint8Array) => new TextDecoder().decode(bytes),
+    play,
+  });
+  mock.send.mockImplementation(async ({ input }) => {
+    projection.runs.push({
+      id: "answer",
+      threadId: "chosen",
+      userMessageId: input.message.messageId,
+      status: "completed",
+    });
+    projection.turnItems.push({
+      ...earlier,
+      runId: "answer",
+      messageId: "direct",
+      text: "Direct answer.",
+    });
+    return { _tag: "Success" };
+  });
+  await using _screen = await render(callButton());
+  await button("Voice call in this thread").click();
+  await button("Start call").click();
+  await expect.poll(() => mock.subscribe.mock.calls.length).toBe(1);
+  const frame = mock.open.mock.calls[0]![1];
+  function frames(count: number, level: number) {
+    const samples = new Float32Array(800).fill(level);
+    for (let i = 0; i < count; i++) frame(samples);
+  }
+  mock.transcribe.mockReturnValue(Effect.succeed({ text: "" }));
+  await act(async () => {
+    frames(12000, 0);
+    frames(6, 0.05);
+    frames(30, 0);
+  });
+  await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
+  expect(mock.send).not.toHaveBeenCalled();
+  expect(played).toEqual([]);
+  await act(async () => {
+    original.status = "completed";
+    projection.turnItems.push(
+      { ...earlier, messageId: "after", text: "Next reply." },
+      { ...earlier, messageId: "last", text: "Final passage." },
+    );
+    mock.subscribe.mock.calls[0]![1]();
+  });
+  await expect.poll(() => played).toEqual(["Next reply."]);
+  mock.transcribe.mockReturnValue(Effect.succeed({ text }));
+  await act(async () => {
+    frames(5, 0.05);
+    expect(play.mock.calls[0]![1].aborted).toBe(true);
+    frames(30, 0);
+  });
+  await expect.element(page.getByText("Listening", { exact: true })).toBeVisible();
+  const send = !["", "Stop reading.", "Go on."].includes(text);
+  expect(mock.send).toHaveBeenCalledTimes(send ? 1 : 0);
+  expect(played).toEqual([
+    "Next reply.",
+    ...(send ? ["Direct answer."] : []),
+    ...(resume ? ["Next reply.", "Final passage."] : []),
+  ]);
+  expect(mock.synth.mock.calls.filter((args) => args[1] === "Next reply.")).toHaveLength(1);
+  await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
+  await button("Hang up").click();
+  expect(mock.open.mock.calls[0]![0].aborted).toBe(true);
 });

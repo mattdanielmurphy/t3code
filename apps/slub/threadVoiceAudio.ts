@@ -31,10 +31,9 @@ export async function openCallAudio(
   try {
     signal.throwIfAborted();
     const track = media.getAudioTracks()[0];
-    if (!track || track.muted || track.readyState === "ended")
-      throw new Error("Missing microphone");
+    if (!track || track.readyState === "ended") throw new Error("Missing microphone");
     track.addEventListener("ended", disconnected, { signal });
-    track.addEventListener("mute", disconnected, { signal });
+    // A temporarily muted track can recover without reopening the microphone.
     await track.applyConstraints({ echoCancellation: true, noiseSuppression: true });
     signal.throwIfAborted();
     if (!track.getSettings().echoCancellation) throw new Error("Echo cancellation unavailable");
@@ -67,6 +66,9 @@ export async function openCallAudio(
   }
 }
 
+// An interrupted reply retains the decoded clip until it resumes or is discarded.
+const offsets = new WeakMap<AudioBuffer, number>();
+
 export function playCallBuffer(
   audio: BaseAudioContext,
   buffer: AudioBuffer,
@@ -78,6 +80,8 @@ export function playCallBuffer(
     const source = audio.createBufferSource();
     source.buffer = buffer;
     source.connect(audio.destination);
+    const offset = offsets.get(buffer) ?? 0;
+    const startedAt = audio.currentTime;
     const cleanup = () => {
       turn.removeEventListener("abort", abort);
       source.onended = null;
@@ -85,16 +89,18 @@ export function playCallBuffer(
     };
     const abort = () => {
       cleanup();
+      offsets.set(buffer, Math.min(buffer.duration, offset + audio.currentTime - startedAt));
       source.stop();
       reject(turn.reason);
     };
     source.onended = () => {
       cleanup();
+      offsets.delete(buffer);
       resolve();
     };
     turn.addEventListener("abort", abort, { once: true });
     try {
-      source.start();
+      source.start(0, offset);
     } catch (cause) {
       cleanup();
       const error = new Error("Unable to play call audio", { cause });

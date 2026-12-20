@@ -36,10 +36,11 @@ it("speaks link labels and leaves bare addresses in the written reply", () => {
   expect(spokenVoiceReply("Use HTTPS and the `URL` field.")).toBe("Use HTTPS and the URL field.");
 });
 
-it("removes long URLs before shortening the voice reply", () => {
+it("removes long URLs while keeping the full spoken answer", () => {
   const result = spokenVoiceReply(`Read https://example.invalid/${"x".repeat(650)}. Keep this.`);
   expect(result).toBe("Read the link in the thread. Keep this.");
-  expect(spokenVoiceReply("Testing ".repeat(100))).toMatch(/\. More in the thread\.$/);
+  const long = "Testing ".repeat(100) + "Last sentence.";
+  expect(spokenVoiceReply(long)).toBe(long);
 });
 
 beforeEach(() => {
