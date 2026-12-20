@@ -18,6 +18,14 @@ import { HighlightedTokens } from "./HighlightedTokens";
 export const SNAP_SHOT_ATTACHMENT_FRAME_CLASS =
   "relative h-28 w-52 max-w-full overflow-hidden rounded-lg border border-border/80";
 
+/** Soft filled panel for a single screenshot block in the composer. */
+export const SNAP_SHOT_COMPOSER_BLOCK_CLASS =
+  "relative flex w-52 max-w-full flex-col gap-2 rounded-lg border border-border/60 bg-foreground/5 p-2 dark:bg-foreground/7";
+
+/** Large top preview inside a composer screenshot block, scaled down slightly from 220x130. */
+export const SNAP_SHOT_COMPOSER_PREVIEW_CLASS =
+  "relative h-24 w-full overflow-hidden rounded-md border border-border/60 bg-background";
+
 interface SnapShotAccessibilityDetails {
   content: string;
   format: "json" | "text";
@@ -131,11 +139,13 @@ export function SnapShotContentsButton({
   source,
   className,
   side = "top",
+  buttonVariant = "overlay",
   onCopySnapshot,
 }: {
   source: SnapShotSource;
   className?: string;
   side?: "top" | "right" | "bottom" | "left";
+  buttonVariant?: "overlay" | "ghost-muted";
   onCopySnapshot?: (() => Promise<void>) | undefined;
 }) {
   const gt = useGT();
@@ -160,7 +170,7 @@ export function SnapShotContentsButton({
                   className={className}
                   onClick={(event) => event.stopPropagation()}
                   size="icon-micro"
-                  variant="overlay"
+                  variant={buttonVariant}
                 />
               }
             />
@@ -209,12 +219,49 @@ export function SnapShotAttachmentDetails({
   source,
   onCopySnapshot,
   className,
+  variant = "overlay",
 }: {
   source: SnapShotSource;
   onCopySnapshot?: (() => Promise<void>) | undefined;
   className?: string;
+  variant?: "overlay" | "panel";
 }) {
   const gt = useGT();
+  if (variant === "panel") {
+    return (
+      <div
+        data-screenshot-details="panel"
+        className={cn("grid min-w-0 grid-cols-[1.5rem_minmax(0,1fr)] items-start gap-2", className)}
+      >
+        <div
+          data-screenshot-marker="true"
+          className="flex size-6 shrink-0 items-center justify-center"
+        >
+          {source.appIconDataUrl ? (
+            <img src={source.appIconDataUrl} alt="" className="size-6 rounded-md" />
+          ) : (
+            <div className="flex size-6 items-center justify-center rounded-md border border-border/70 bg-card text-3xs font-medium text-foreground uppercase">
+              {source.appName.slice(0, 1)}
+            </div>
+          )}
+        </div>
+        <div data-screenshot-text="true" className="min-w-0">
+          <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium leading-4 text-foreground">
+            <span className="min-w-0 wrap-anywhere">{source.appName}</span>
+            <SnapShotContentsButton
+              source={source}
+              className="shrink-0"
+              buttonVariant="ghost-muted"
+              onCopySnapshot={onCopySnapshot}
+            />
+          </div>
+          <div className="wrap-anywhere text-2xs leading-3.5 text-muted-foreground">
+            {source.windowTitle || gt("Captured window")}
+          </div>
+        </div>
+      </div>
+    );
+  }
   return (
     <div
       className={cn(

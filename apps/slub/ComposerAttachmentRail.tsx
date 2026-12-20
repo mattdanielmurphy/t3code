@@ -1,13 +1,13 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react";
 
-// Wide windows: the rail sits beside the composer and matches the whole composer box, top edge to
-// bottom edge, at any editor height. Its CSS containing block is the editor body, which ends above
-// the footer, so the box is measured and the rail's top and height follow it. Previews wrap into
-// as many columns as the space beside the composer allows, then scroll.
+// The side rail is positioned from the editor body and aligned to the composer box. Screenshot
+// blocks can extend above the composer while the regular previews wrap within its height.
 const RAIL_GAP_PX = 8;
 const RAIL_EDGE_PX = 16;
 const RAIL_MIN_PX = 100; // One thumbnail, padding, and a vertical scrollbar.
 const RAIL_MAX_PX = 288;
+const SCREENSHOT_RAIL_MIN_PX = 240; // One full screenshot card, padding, and a vertical scrollbar.
+const SCREENSHOT_STACK_MAX_HEIGHT_PX = 352; // Shows up to ~2 screenshot blocks; longer stacks scroll.
 
 export function ComposerAttachmentRail(props: {
   readonly queued: ReactNode;
@@ -43,7 +43,9 @@ function RailBox(props: { readonly children: ReactNode }) {
           : Math.min(laneBox?.right ?? box.right, window.innerWidth) - box.right) -
         RAIL_GAP_PX -
         RAIL_EDGE_PX;
-      const fitsBesideComposer = room >= RAIL_MIN_PX;
+      const hasScreenshotBlocks = rail.querySelector('[data-screenshot-block="true"]') !== null;
+      const fitsBesideComposer =
+        room >= (hasScreenshotBlocks ? SCREENSHOT_RAIL_MIN_PX : RAIL_MIN_PX);
       rail.toggleAttribute("data-side", fitsBesideComposer);
       rail.style.removeProperty("visibility");
       if (!fitsBesideComposer) {
@@ -54,11 +56,29 @@ function RailBox(props: { readonly children: ReactNode }) {
         return;
       }
       const origin = body.getBoundingClientRect();
-      rail.style.top = `${box.top - origin.top}px`;
-      rail.style.height = `${box.height}px`;
       rail.style.maxWidth = `${Math.min(RAIL_MAX_PX, room)}px`;
       // Wrapped previews can leave a gap after the last column in a max-content box.
       rail.style.removeProperty("width");
+      if (hasScreenshotBlocks) {
+        const scrollTop = rail.scrollTop;
+        rail.style.removeProperty("height");
+        const naturalHeight = rail.scrollHeight;
+        const targetHeight = Math.max(
+          box.height,
+          Math.min(
+            naturalHeight,
+            SCREENSHOT_STACK_MAX_HEIGHT_PX,
+            Math.floor(window.innerHeight * 0.45),
+            box.bottom - RAIL_EDGE_PX,
+          ),
+        );
+        rail.style.top = `${box.bottom - targetHeight - origin.top}px`;
+        rail.style.height = `${targetHeight}px`;
+        rail.scrollTop = scrollTop;
+      } else {
+        rail.style.top = `${box.top - origin.top}px`;
+        rail.style.height = `${box.height}px`;
+      }
       const railBox = rail.getBoundingClientRect();
       let contentWidth = 0;
       let visibleItems = 0;
@@ -104,7 +124,7 @@ function RailBox(props: { readonly children: ReactNode }) {
     <div
       ref={railRef}
       data-slub-composer-attachments="true"
-      className="mb-2 max-h-24 min-w-0 overflow-y-auto overscroll-contain rounded-xl border border-border/60 bg-card p-2 [&>*:last-child]:mb-0 data-side:absolute data-side:start-full data-side:top-0 data-side:ms-2 data-side:mb-0 data-side:max-h-none data-side:w-max data-side:shadow-xs"
+      className="mb-2 max-h-24 min-w-0 overflow-y-auto overscroll-contain rounded-xl border border-border/60 bg-card p-2 has-[[data-screenshot-block=true]]:max-h-[min(22rem,42dvh)] [&>*:last-child]:mb-0 data-side:absolute data-side:start-full data-side:top-0 data-side:ms-2 data-side:mb-0 data-side:max-h-none data-side:w-max data-side:shadow-xs"
     >
       {props.children}
     </div>
