@@ -17,3 +17,8 @@
     font-size: 0.85em;
   }
 }
+
+.composer-tiptap [data-slub-shortcut] {
+  text-decoration: underline dotted var(--muted-foreground);
+  text-underline-offset: 0.18em;
+}

@@ -1,4 +1,8 @@
+import rules from "./proseRules.json" with { type: "json" };
 import { continuations, vocabulary } from "./predictionTable";
+
+const shortcuts = new Map(Object.entries(rules.shortcuts));
+const properNames = new Map(Object.entries(rules.names));
 
 // Names typed in ALL CAPS are emphasis, not acronyms (Matt, 2026-12-18: "I'm clearly talking about
 // Claude Opus, which is not an acronym. It's a name."): OPUS becomes *Opus*, MATT *Matt*. Only names
@@ -9,7 +13,9 @@ const names =
   "Matt Matthew Tyler Kristy Alice Andrew Anna Anthony Charlie Chris Daniel David Emma James Jessica John Joseph Lisa Mary Michael Peter Robert Sarah Steve Thomas William " +
   "London Paris Edmonton Alberta Vancouver Canada America Europe England India Japan " +
   "Google Microsoft Android iPhone iPad Facebook Instagram Twitter YouTube";
-export const nameCasing = new Map(names.split(" ").map((name) => [name.toLowerCase(), name]));
+export const nameCasing = new Map(
+  [...names.split(" "), ...properNames.values()].map((name) => [name.toLowerCase(), name]),
+);
 
 // The same lists are embedded in the native editor at staging time. Never
 // downcase an unfamiliar capitalized identifier on the strength of its shape.
@@ -24,7 +30,7 @@ const protectedWords = new Set(
   )
     .toLowerCase()
     .split(" ")
-    .concat([...nameCasing.keys()]),
+    .concat([...nameCasing.keys(), ...shortcuts.keys()]),
 );
 export const literalWords = new Set([
   ...protectedWords,
@@ -77,7 +83,7 @@ export function insideCode(prefix: string) {
 }
 
 export function proseWord(line: string) {
-  const match = /(?:^|[\s("“])([A-Za-z]+(?:['’][A-Za-z]+)?)$/u.exec(line);
+  const match = /(?:^|[\s("“[])([A-Za-z]+(?:['’][A-Za-z]+)?)$/u.exec(line);
   const word = match?.[1];
   if (
     !word ||
@@ -96,7 +102,8 @@ export function spellingWord(line: string) {
   const word = proseWord(line);
   if (!word || !/^[A-Za-z][a-z]{2,23}$/.test(word)) return null;
   const lower = word.toLowerCase();
-  if (contractions.has(lower) || lower === "lets") return null;
+  if (shortcuts.has(lower) || properNames.has(lower) || contractions.has(lower) || lower === "lets")
+    return null;
   if (word !== lower && !sentenceStart(line.slice(0, -word.length))) return null;
   return lower;
 }
@@ -122,7 +129,7 @@ export const emphasisLead = /(?:^| )((?:OR )?AN? |OR )$/;
 // The caret can be inside a link label, quote or manual span before its closing marker exists.
 export const literalPrefix =
   // oxlint-disable-next-line no-useless-escape -- ICU treats a bare [ as a nested set in this shared expression.
-  /(?:\[[^\[\]]*|(?:^|\s)(?:"[^"]*|“[^”]*|\*{1,2}[^*\s][^*]*|_{1,2}[^_\s][^_]*|~~[^~]*|<u>[^<]*))$/;
+  /(?:\[(?!(?:i |i\x27m |idk |why |if |I |I\x27m |I don[\x27’]t know ))[^\[\]]*|(?:^|\s)(?:"[^"]*|“[^”]*|\*{1,2}[^*\s][^*]*|_{1,2}[^_\s][^_]*|~~[^~]*|<u>[^<]*))$/;
 
 // Ambiguous short words need evidence from the preceding phrase. Use the local
 // prediction table's first choice for "of", supplemented by common constructions.
@@ -145,6 +152,9 @@ export const contextualEmphasis = new RegExp(
   "i",
 );
 
+export const contextualIts =
+  /(?:^|\s)((?:Its|its) (?:a|an|been|not|going to|time to|hard to|easy to|nice to|worth it|working now|up to))$/;
+
 export function proseEdit(line: string, spelling?: string, typedLength?: number) {
   const word = proseWord(line);
   if (!word) return null;
@@ -163,10 +173,17 @@ export function proseEdit(line: string, spelling?: string, typedLength?: number)
   const lead = candidate.length + word.length <= (typedLength ?? 0) ? candidate : "";
   const start = sentenceStart(line.slice(0, -word.length - lead.length));
   if (lower === "lets" && !start && !emphasis) return null;
-  const fix = emphasis || contractions.has(lower) ? undefined : spellingFix(lower, spelling);
+  const shortcut = !emphasis ? shortcuts.get(lower) : undefined;
+  const proper = !emphasis ? properNames.get(lower) : undefined;
+  if ((proper || shortcut) && word.length > (typedLength ?? word.length)) return null;
+  const fix =
+    emphasis || contractions.has(lower) || shortcut || proper
+      ? undefined
+      : spellingFix(lower, spelling);
   // The Mac's capitals for the same letters stand as they are, like a name's.
-  const cased = fix !== undefined && fix !== fix.toLowerCase();
-  let text = contractions.get(lower) ?? name ?? (emphasis ? lower : fix || word);
+  const cased = !!proper || (fix !== undefined && fix !== fix.toLowerCase());
+  let text =
+    shortcut ?? proper ?? contractions.get(lower) ?? name ?? (emphasis ? lower : fix || word);
   if (lead) text = lead.toLowerCase() + text;
   // A name keeps its own casing (iPhone stays iPhone at the start of a sentence).
   if (

@@ -6125,7 +6125,7 @@
         },
         {
           "before": "import { ProjectTagExtension }",
-          "after": "import { predictionExtension, predictionKey } from \"../../../slub/InlinePredictionExtension\";\nimport { ProjectTagExtension }"
+          "after": "import { predictionExtension, predictionKey } from \"../../../slub/InlinePredictionExtension\";\nimport { FileMetadataThreadContext as SpellingThreadContext } from \"../hooks/FileMetadataThreadProvider\";\nimport { ProjectTagExtension }"
         },
         {
           "before": "  suggestionListId?: string | undefined;",
@@ -6133,11 +6133,11 @@
         },
         {
           "before": "  const readCallbacks = useStableCallback(() => ({",
-          "after": "  const readCallbacks = useStableCallback(() => ({\n    predictionHistory: props.predictionHistory,\n    textMode: props.textMode,"
+          "after": "  const spellingThread = use(SpellingThreadContext);\n  const readCallbacks = useStableCallback(() => ({\n    spellingThread,\n    predictionHistory: props.predictionHistory,\n    textMode: props.textMode,"
         },
         {
           "before": "ProjectTagExtension.configure({",
-          "after": "predictionExtension(() => readCallbacks().predictionHistory?.()), ProjectTagExtension.configure({"
+          "after": "predictionExtension(() => readCallbacks().predictionHistory?.(), () => readCallbacks().spellingThread), ProjectTagExtension.configure({"
         },
         {
           "before": "handler(event.key, event) || dispatchLauncherEditorEscape(event);",

@@ -121,7 +121,17 @@ export function predictionHistory(entries: readonly Entry[]) {
 
 export function sentWord(value: string, history: string) {
   const word = /(?:^|\s)([a-z]{3,24})\.?$/i.exec(value)?.[1]?.toLowerCase();
-  return word && new RegExp("\\b" + word + "\\b", "i").test(history) ? word : undefined;
+  if (!word) return undefined;
+  const pattern = new RegExp("\\b" + word + "\\b", "i");
+  const found = pattern.exec(history);
+  if (!found) return undefined;
+  // The native editor already receives one matching word. Preserve distinctive product
+  // casing from recent prose without passing it a transcript or learning a new word.
+  const line = history.slice(history.lastIndexOf("\n", found.index) + 1).split("\n", 1)[0] ?? "";
+  return /[a-z][A-Z]/.test(found[0]) &&
+    !/[/@=_`]|password|secret|token|api[ -]?key|bearer|credential|passphrase/i.test(line)
+    ? found[0]
+    : word;
 }
 
 const ranked = new Map<string, string[]>();

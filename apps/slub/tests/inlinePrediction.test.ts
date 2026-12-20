@@ -115,5 +115,8 @@ it("finishes a new sentence from an earlier human message, including the punctua
     longer.slice("Could you make the sidebar stay".length),
   );
   expect(sentWord("The Slubbit.", "I use Slubbit")).toBe("slubbit");
+  expect(sentWord("Try riverkit", "I like RiverKit")).toBe("RiverKit");
+  expect(sentWord("Try riverkit", "See `RiverKit`")).toBe("riverkit");
+  expect(sentWord("Try riverkit", "See RIVERKIT")).toBe("riverkit");
   expect(sentWord("An absoltute", "absolute")).toBeUndefined();
 });

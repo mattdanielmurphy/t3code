@@ -10,16 +10,22 @@ Pinned to T3 v0.1.13: 82 features covering 319 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
-Typing an opening quote, backtick or bracket in a message puts the cursor between the pair. Typing its closing mark moves past it. Backspace removes an empty pair. Inside backticks, quotes and brackets are literal. Typed prose gets sentence capitals, missing apostrophes and italics for recognized all-caps words. Punctuation finishes emphasis immediately. Nearby words distinguish one OF from on OF. Backspace keeps italics and capitalization, but restores a spelling change. Use Undo to restore the original capitals.
+Typing an opening quote, backtick or bracket in a message puts the cursor between the pair. Typing its closing mark moves past it. Backspace removes an empty pair. Inside backticks, quotes and brackets are literal. Typed prose gets sentence capitals, missing apostrophes and italics for recognized all-caps words. Punctuation finishes emphasis immediately. Nearby words distinguish one OF from on OF. Backspace keeps italics and capitalization, but restores a spelling change. Use Undo to restore the original capitals. Lowercase shortcuts expand in prose. Matching initials hint at shortcuts while you type. Nearby words can clarify its and the current conversation can supply spelling.
 
 - **ID:** `composer-pairs`
 - **Overlaps upstream:** Desktop, web and iOS composers
-- **Slub files:** `composerPairs.ts`, `composerProse.ts`, `assets/ComposerSpelling.swift`
+- **Slub files:** `composerPairs.ts`, `composerProse.ts`, `scripts/proseSwift.ts`, `readThreadSpelling.ts`, `shortcutDiscovery.ts`, `assets/ComposerSpelling.swift`
 - **Upstream overrides:**
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 22 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/mobile/modules/t3-composer-editor/ios/T3ComposerEditorView.swift`: 44 exact edits. Pair typed delimiters, hide inline Markdown away from the selection and give iPhone project blocks their own fields.
   - `apps/mobile/modules/t3-composer-editor/tests/run-ios.sh`: 4 exact edits. Compile Slub presentation and layout in the native composer test harness.
-- **Also touches:** `apps/slub/mobile/ComposerPairs.swift`, `apps/slub/tests/composerFormatting.swift.fixture`, `apps/slub/tests/composerPairs.browser.slub.tsx` (outside overrides.json)
+- **Also touches:** `apps/slub/proseRules.json`, `apps/slub/mobile/ComposerPairs.swift`, `apps/slub/tests/composerFormatting.swift.fixture`, `apps/slub/tests/composerPairs.browser.slub.tsx` (outside overrides.json)
+- **Upstream code it imports:**
+  - `apps/web/src/components/chat/freshSessionArms.ts`: `readFreshSessionArm`
+  - `apps/web/src/rpc/atomRegistry.ts`: `appAtomRegistry`
+  - `apps/web/src/state/threads.ts`: `environmentThreadDetails`
+  - `packages/client-runtime/src/environment/index.ts`: `scopedThreadKey`
+  - `packages/contracts/src/index.ts`: `ScopedThreadRef`
 - **Keywords the audit matches:** brackets, quotes, backticks, auto-pairing
 
 ## Spelling that learns your words
@@ -79,6 +85,7 @@ Typing offers sentence continuations from recent human prompts in the open threa
 - **Also touches:** `apps/slub/PREDICTION-LICENSE.md`, `apps/slub/mobile/ComposerPrediction.swift`, `apps/slub/tests/composerPrediction.swift.fixture` (outside overrides.json)
 - **Upstream code it imports:**
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
+  - `packages/contracts/src/index.ts`: `ScopedThreadRef`
 - **Keywords the audit matches:** inline completion, predictive text, ghost text, autocomplete
 
 ## Inline formatting in the iOS composer

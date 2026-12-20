@@ -15,10 +15,12 @@ class SlubPairingTextView: UITextView {
     return width != 0
   }
 
-  private static let word = try! NSRegularExpression(pattern: #"(?:^|[\s("“])([A-Za-z]+(?:['’][A-Za-z]+)?)$"#)
+  private static let word = try! NSRegularExpression(pattern: #"(?:^|[\s("“\[])([A-Za-z]+(?:['’][A-Za-z]+)?)$"#)
   private static let technical = try! NSRegularExpression(pattern: #"^\s*(?:[/#>$@]|(?:git|bun|cd|echo|curl|sudo|const|var|func|import|export|def|return|pip|ls|mkdir|ssh|python|python3|docker|node|xcodebuild)(?:\s|$))"#)
   private static let sentence = try! NSRegularExpression(pattern: #"(?:^|[.!?]["'’”)*]*)[\s("“]*$"#)
   private var proseEnabled = false
+  private let hintLine = CAShapeLayer()
+  private(set) var shortcutLetters: [Int] = []
   private var typedStart = 0
   private var typedEnd: Int?
   private static let checker = UITextChecker()
@@ -44,7 +46,7 @@ class SlubPairingTextView: UITextView {
 
   private func applyCorrection(_ edit: Correction) {
     typedEnd = nil
-    selectedRange = NSRange(location: edit.start, length: textStorage.length - edit.start)
+    selectedRange = NSRange(location: edit.start, length: selectedRange.location - edit.start)
     super.insertText(edit.inserted)
     correction = edit
   }
@@ -53,7 +55,7 @@ class SlubPairingTextView: UITextView {
   private func spelling(_ word: String) -> String? {
     guard (3...24).contains(word.count), word.allSatisfy({ $0.isASCII && $0.isLetter }),
           !literalWords.contains(word[...]),
-          word != literalWord, !UITextChecker.hasLearnedWord(word) else { return nil }
+          word != literalWord?.lowercased(), !UITextChecker.hasLearnedWord(word) else { return nil }
     let range = NSRange(location: 0, length: word.utf16.count)
     guard Self.checker.rangeOfMisspelledWord(in: word, range: range, startingAt: 0, wrap: false, language: "en_US") == range,
           let guess = Self.checker.guesses(forWordRange: range, in: word, language: "en_US")?.first,
@@ -70,7 +72,46 @@ class SlubPairingTextView: UITextView {
     return nil
   }
 
+  // Underline only matching initials, outside text storage, the clipboard and the undo stack.
+  private func clearShortcut() {
+    shortcutLetters = []
+    hintLine.removeFromSuperlayer()
+  }
+
+  private func discoverShortcut() {
+    guard typedEnd == textStorage.length, selectedRange.location == typedEnd, markedTextRange == nil else { return }
+    let tail = String(textStorage.string.suffix(96))
+    guard let key = ProseRules.hint(tail), let phrase = ProseRules.shortcuts[key],
+          String(phrase.split(separator: " ").compactMap(\.first)).lowercased() == key,
+          !Self.rejected.contains(key) else { return }
+    let words = tail.split(whereSeparator: { $0.isWhitespace }).suffix(key.count)
+    shortcutLetters = words.map { textStorage.length - tail[$0.startIndex...].utf16.count }
+    hintLine.lineWidth = 1
+    hintLine.lineDashPattern = [1, 1]
+    layer.addSublayer(hintLine)
+    setNeedsLayout()
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    guard !shortcutLetters.isEmpty else { return }
+    guard selectedRange == NSRange(location: textStorage.length, length: 0),
+          typedEnd == textStorage.length, markedTextRange == nil else { clearShortcut(); return }
+    let path = UIBezierPath()
+    for index in shortcutLetters {
+      guard index < textStorage.length else { clearShortcut(); return }
+      let glyphs = layoutManager.glyphRange(forCharacterRange: NSRange(location: index, length: 1), actualCharacterRange: nil)
+      let rect = layoutManager.boundingRect(forGlyphRange: glyphs, in: textContainer)
+      let y = rect.maxY + textContainerInset.top
+      path.move(to: CGPoint(x: rect.minX + textContainerInset.left, y: y))
+      path.addLine(to: CGPoint(x: rect.maxX + textContainerInset.left, y: y))
+    }
+    hintLine.strokeColor = UIColor.secondaryLabel.resolvedColor(with: traitCollection).cgColor
+    hintLine.path = path.cgPath
+  }
+
   func resetProse(_ enabled: Bool) {
+    clearShortcut()
     correction = nil
     proseEnabled = enabled
     typedEnd = nil
@@ -78,9 +119,16 @@ class SlubPairingTextView: UITextView {
 
   @discardableResult
   func finishWord(_ boundary: String) -> Bool {
-    let end = textStorage.length
-    guard canPair, typedEnd == end, selectedRange == NSRange(location: end, length: 0), end > 0 else { return false }
-    let source = textStorage.string as NSString
+    let end = selectedRange.location
+    guard canPair, typedEnd == end, selectedRange.length == 0, end > 0, end <= textStorage.length else { return false }
+    let document = textStorage.string as NSString
+    // Autopaired delimiters and later paragraphs can follow the caret. Never consume a word suffix.
+    if end < document.length {
+      let after = document.substring(with: document.rangeOfComposedCharacterSequence(at: end))
+      guard !boundary.isEmpty, after.first?.isWhitespace == true || ")]}.,!?;:".contains(after)
+        || (boundary == " " && after.first?.isLetter == true) else { return false }
+    }
+    let source = document.substring(to: end) as NSString
     let period = source.hasSuffix(".") ? "." : ""
     var line = source.lineRange(for: NSRange(location: end, length: 0))
     line.length -= period.utf16.count
@@ -91,7 +139,18 @@ class SlubPairingTextView: UITextView {
     let word = source.substring(with: range)
     let lower = word.lowercased()
     let normalized = lower.replacingOccurrences(of: "’", with: "'")
-    guard !Self.rejected.contains(lower) else { return false }
+    guard range.location >= typedStart, word == word.uppercased() || !Self.rejected.contains(lower) else { return false }
+    if let match = contextualIts.firstMatch(in: source as String, range: line),
+       match.range(at: 1).location >= typedStart {
+      let span = match.range(at: 1)
+      let phrase = source.substring(with: span)
+      if !Self.rejected.contains(phrase.lowercased()), !Self.rejected.contains("its") {
+        applyCorrection(Correction(start: span.location, original: phrase + period,
+                                   replacement: String(phrase.prefix(2)) + "'" + phrase.dropFirst(2),
+                                   emphasis: false, standalone: false, boundary: period + boundary))
+        return true
+      }
+    }
     // ALL-CAPS names are emphasis with their own casing: OPUS becomes *Opus* (composerProse.ts nameCasing).
     let name = word.count > 1 && word == word.uppercased() ? nameCasing[lower] : nil
     let emphasis = name != nil || (word == word.uppercased() &&
@@ -109,15 +168,22 @@ class SlubPairingTextView: UITextView {
     }
     let start = Self.sentence.firstMatch(in: source as String, range: prefix) != nil
     if lower == "lets" && !start && !emphasis { return false }
-    let corrected = !emphasis && (word == lower || start) && contractions[lower] == nil ? spelling(lower) : nil
-    var replacement = contractions[lower] ?? corrected ?? name ?? (emphasis ? lower : word)
+    let contextualName = literalWord.flatMap { candidate -> String? in
+      guard candidate.lowercased() == lower, candidate != lower, candidate != candidate.uppercased() else { return nil }
+      return candidate
+    }
+    let shared = emphasis ? nil : (contextualName ?? ProseRules.replacement(word, sentenceStart: start))
+    let corrected = shared == nil && !emphasis && (word == lower || start) && contractions[lower] == nil ? spelling(lower) : nil
+    var replacement = shared ?? contractions[lower] ?? corrected ?? name ?? (emphasis ? lower : word)
     replacement = lead.lowercased() + replacement
-    if (start && (!lead.isEmpty || name == nil)) || (!emphasis && word.first?.isUppercase == true) || ["i", "i'm", "i'd", "i'll", "i've"].contains(normalized) {
+    let needsCapital = (start && (!lead.isEmpty || name == nil)) || (!emphasis && word.first?.isUppercase == true)
+    if (needsCapital && (emphasis || (ProseRules.names[lower] == nil && contextualName == nil))) || ["i", "i'm", "i'd", "i'll", "i've"].contains(normalized) {
       replacement = replacement.prefix(1).uppercased() + replacement.dropFirst()
     }
     guard emphasis || replacement != word else { return false }
     applyCorrection(Correction(start: NSMaxRange(prefix), original: lead + word + period, replacement: replacement,
                                emphasis: emphasis, standalone: start && lead.isEmpty, boundary: period + boundary))
+    if lower == "its" && !emphasis && boundary == " " { typedEnd = selectedRange.location }
     return true
   }
 
@@ -131,11 +197,11 @@ class SlubPairingTextView: UITextView {
 
   // Slub Keyboard sends both delimiters in a single insertText, then moves the caret itself.
   override func insertText(_ text: String) {
+    clearShortcut()
     let last = correction
     correction = nil
     let direct = proseEnabled && canPair && selectedRange.length == 0 && text.utf16.count == 1
-    if direct, var last, selectedRange.location == textStorage.length,
-       textStorage.length == last.start + last.inserted.utf16.count, textStorage.string.hasSuffix(last.inserted) {
+    if direct, var last, matchesCorrection(last) {
       if last.emphaticMarks && (text == "?" || text == "!") {
         last.boundary += text
         applyCorrection(last)
@@ -143,7 +209,7 @@ class SlubPairingTextView: UITextView {
       }
       // A letter after a period makes this a file name or domain.
       if last.boundary == ".", text.range(of: "^[A-Za-z0-9_-]$", options: .regularExpression) != nil {
-        selectedRange = NSRange(location: last.start, length: textStorage.length - last.start)
+        selectedRange = NSRange(location: last.start, length: last.inserted.utf16.count)
         super.insertText(last.original + "." + text)
         return
       }
@@ -154,6 +220,9 @@ class SlubPairingTextView: UITextView {
     typedEnd = direct && continuesWord ? selectedRange.location + 1 : nil
     guard text.utf16.count == 1, Self.pairs[text] != nil || Self.closers.contains(text), canPair else {
       super.insertText(text)
+      if direct && text == " " && !Self.insideCode(textStorage.string as NSString, at: selectedRange.location) {
+        discoverShortcut()
+      }
       return
     }
     let source = textStorage.string as NSString
@@ -194,13 +263,19 @@ class SlubPairingTextView: UITextView {
     character == "_" || character.first?.isLetter == true || character.first?.isNumber == true
   }
 
+  private func matchesCorrection(_ edit: Correction) -> Bool {
+    let range = NSRange(location: edit.start, length: edit.inserted.utf16.count)
+    return selectedRange == NSRange(location: NSMaxRange(range), length: 0)
+      && NSMaxRange(range) <= textStorage.length && (textStorage.string as NSString).substring(with: range) == edit.inserted
+  }
+
   override func deleteBackward() {
+    clearShortcut()
     typedEnd = nil
     let offset = selectedRange.location
     let last = correction
     correction = nil
-    if var last, canPair, selectedRange.length == 0, offset == textStorage.length,
-       offset == last.start + last.inserted.utf16.count, textStorage.string.hasSuffix(last.inserted) {
+    if var last, canPair, matchesCorrection(last) {
       if last.emphasis {
         // Delete visible characters inside automatic Markdown, never a hidden star.
         if !last.boundary.isEmpty {
