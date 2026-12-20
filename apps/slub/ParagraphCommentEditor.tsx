@@ -1,4 +1,4 @@
-import { EnvironmentId } from "@t3tools/contracts";
+import { ASSISTANT_CITATION_MAX_COMMENT_LENGTH, EnvironmentId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import type { ComposerPromptEditorHandle } from "~/components/ComposerPromptEditorTiptap";
@@ -30,10 +30,14 @@ export function InlineCommentField({
   useLayoutEffect(() => {
     editorRef.current?.focusAtEnd();
   }, []);
-  const finish = (action: () => void) => {
+  const finish = (action: () => boolean | void) => {
     if (done.current) return;
     done.current = true;
-    action();
+    if (action() === false) done.current = false;
+  };
+  const save = (value: string, options?: { send: boolean }) => {
+    if (value.length > ASSISTANT_CITATION_MAX_COMMENT_LENGTH) return;
+    finish(() => onSave(value, options));
   };
   // The composer lends its prediction history to the fields in the thread.
   const extras = useInlineFieldExtras(replyKey) as
@@ -51,7 +55,7 @@ export function InlineCommentField({
           const next = event.relatedTarget;
           if (next instanceof Node && event.currentTarget.parentElement?.contains(next)) return;
           if (next instanceof Element && next.closest("[data-slub-answer-menu]")) return;
-          finish(() => onSave(text));
+          save(text);
         }}
       >
         <SlubCommentField
@@ -71,10 +75,8 @@ export function InlineCommentField({
           // Dictation settles first, so the saved comment has every word.
           onSubmit={(send) =>
             handleRef.current
-              ? handleRef.current.submitAfterDictation((final) =>
-                  finish(() => onSave(final, { send })),
-                )
-              : finish(() => onSave(text, { send }))
+              ? handleRef.current.submitAfterDictation((final) => save(final, { send }))
+              : save(text, { send })
           }
           onCancel={() => finish(onCancel)}
         />

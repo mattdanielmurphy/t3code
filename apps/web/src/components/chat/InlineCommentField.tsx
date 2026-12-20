@@ -12,8 +12,8 @@ export type InlineCommentFieldProps = {
   readParagraph?: () => string;
   environmentId: EnvironmentId | null;
   projectId: ProjectId | null;
-  /** Keep `text` as the paragraph's comment ("" removes it); `send` also sends the reply now. */
-  onSave: (text: string, options?: { send?: boolean }) => void;
+  /** Omit options on blur. Explicit saves return to the composer or send. False keeps the draft open. */
+  onSave: (text: string, options?: { send: boolean }) => boolean;
   /** Close without changing the saved comment. */
   onCancel: () => void;
 };
@@ -37,9 +37,10 @@ export function InlineCommentField({ initial, onSave, onCancel }: InlineCommentF
       onChange={(event) => setText(event.target.value)}
       onBlur={() => onSave(text)}
       onKeyDown={(event) => {
-        if (event.key === "Enter" && !event.shiftKey) {
+        if (event.nativeEvent.isComposing || event.keyCode === 229) return;
+        if (event.key === "Enter" && !event.shiftKey && !event.altKey && !event.repeat) {
           event.preventDefault();
-          onSave(text);
+          onSave(text, { send: event.metaKey || event.ctrlKey });
         } else if (event.key === "Escape") {
           event.preventDefault();
           onCancel();

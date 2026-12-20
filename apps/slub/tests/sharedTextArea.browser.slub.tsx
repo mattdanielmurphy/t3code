@@ -1,4 +1,5 @@
 import { createMemoryHistory } from "@tanstack/react-router";
+import { ASSISTANT_CITATION_MAX_COMMENT_LENGTH } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import { beforeEach, expect, it, vi } from "vite-plus/test";
@@ -74,6 +75,62 @@ const paragraphEditor = () =>
   document.querySelector<HTMLElement>('[data-testid="paragraph-comment-editor"]');
 const markers = () =>
   [...document.querySelectorAll("[data-paragraph-reaction]")].map((node) => node.textContent);
+
+async function expectMessageFocus() {
+  const message = page.getByTestId("composer-editor");
+  await expect.element(message).toHaveFocus();
+  await userEvent.keyboard("Next thought");
+  expect(message.element().textContent).toContain("Next thought");
+  expect(sends()).toHaveLength(0);
+}
+
+it.each(["paragraph", "selection"])("Enter returns focus after a %s comment", async (kind) => {
+  const name = `comment-focus-${kind}`;
+  await using _app = await openThread(name);
+  const paragraph = page.getByText(`Answer 1 for ${name}.`, { exact: true });
+  await userEvent.hover(paragraph);
+  if (kind === "selection") await userEvent.tripleClick(paragraph);
+  const label = kind === "selection" ? "Comment on selection" : "Comment on this paragraph";
+  await userEvent.click(page.getByRole("button", { name: label }));
+  const field = page.getByTestId(`${kind === "selection" ? "citation" : kind}-comment-editor`);
+  await expect.element(field).toHaveFocus();
+  await insertText("x".repeat(ASSISTANT_CITATION_MAX_COMMENT_LENGTH + 1));
+  await userEvent.keyboard("{Enter}");
+  await expect.element(field).toHaveFocus();
+  expect(field.element().textContent).toHaveLength(ASSISTANT_CITATION_MAX_COMMENT_LENGTH + 1);
+  await userEvent.keyboard("{Meta>}a{/Meta}");
+  await insertText("First");
+  field
+    .element()
+    .dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Enter", isComposing: true, bubbles: true }),
+    );
+  await expect.element(field).toHaveFocus();
+  await userEvent.keyboard("{Shift>}{Enter}{/Shift}Second");
+  expect((field.element() as HTMLElement).innerText).toMatch(/First\n+Second/);
+  await userEvent.keyboard("{Enter}");
+  await expect.element(field).not.toBeInTheDocument();
+  await expectMessageFocus();
+});
+
+it("keeps an empty paragraph comment open and respects the next click on blur", async () => {
+  await using _app = await openThread("paragraph-blur");
+  await userEvent.hover(page.getByText("Answer 1 for paragraph-blur.", { exact: true }));
+  await userEvent.click(page.getByRole("button", { name: "Comment on this paragraph" }));
+  await userEvent.keyboard("{Enter}");
+  await expect.element(page.getByTestId("paragraph-comment-editor")).toHaveFocus();
+  await insertText("Keep on blur");
+  const other = document.body.appendChild(document.createElement("input"));
+  try {
+    other.focus();
+    await expect.poll(markers).toEqual([expect.stringContaining("Keep on blur")]);
+    await new Promise(requestAnimationFrame);
+    expect(document.activeElement).toBe(other);
+    expect(sends()).toHaveLength(0);
+  } finally {
+    other.remove();
+  }
+});
 
 it("opens the paragraph comment in the shared comment editor, with the composer's shortcuts", async () => {
   await using _app = await openThread("shared-paragraph");
