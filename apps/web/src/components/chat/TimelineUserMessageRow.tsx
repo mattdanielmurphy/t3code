@@ -856,8 +856,12 @@ function UserTimelineRow({
                   className={cn(
                     "block transform-gpu",
                     loneImage || (standaloneMedia && image.source?.kind === "snap-shot")
-                      ? "h-auto max-h-48 w-auto min-w-24 max-w-full object-contain"
+                      ? "h-auto max-h-48 w-auto max-w-full object-contain"
                       : "size-full object-cover",
+                    !loneImage &&
+                      standaloneMedia &&
+                      image.source?.kind === "snap-shot" &&
+                      "min-w-24",
                   )}
                 />
               </button>
