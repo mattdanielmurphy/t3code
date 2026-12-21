@@ -63,7 +63,10 @@ import {
   COMPOSER_CONTEXT_CLIPBOARD_MIME,
   decodeComposerContextFragment,
 } from "@t3tools/shared/composerContextClipboard";
-import { collectComposerContextReferences } from "@t3tools/shared/composerContextReferences";
+import {
+  collectComposerContextReferences,
+  formatComposerContextReference,
+} from "@t3tools/shared/composerContextReferences";
 
 const environmentQuery = vi.hoisted(() => ({
   error: "Pull request not found" as string | null,
@@ -2195,6 +2198,106 @@ describe("MessagesTimeline agent messages", () => {
 });
 
 describe("MessagesTimeline attachments", () => {
+  it.each([900, 360])(
+    "keeps consecutive read badges clear of media and bubbles at %ipx",
+    async (width) => {
+      await page.viewport(1050, 850);
+      const canvas = document.createElement("canvas");
+      canvas.width = 1000;
+      canvas.height = 170;
+      const context = canvas.getContext("2d")!;
+      context.fillStyle = "rgb(70 80 95)";
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      const screenshot = {
+        type: "image" as const,
+        id: "inline-screenshot",
+        name: "screenshot.png",
+        mimeType: "image/png",
+        sizeBytes: 55_000,
+        previewUrl: canvas.toDataURL(),
+      };
+      const attachment = { ...screenshot, id: "image-attachment", name: "image.png" };
+      const record = {
+        kind: "image" as const,
+        version: 1 as const,
+        contextId: ComposerContextId.make("attached-image"),
+        attachmentId: attachment.id,
+        label: attachment.name,
+        name: attachment.name,
+        mimeType: attachment.mimeType,
+        sizeBytes: attachment.sizeBytes,
+      };
+      const onImageExpand = vi.fn();
+      const entries = [
+        message("Wait, I found it.", {}, "first"),
+        message("", { attachments: [screenshot] }, "screenshot"),
+        message(
+          formatComposerContextReference(record),
+          { attachments: [attachment], context: { version: 1, records: [record] } },
+          "attachment",
+        ),
+        message("This should sit below the image attachment with room for its badge.", {}, "last"),
+      ].map((entry) =>
+        entry.kind === "message"
+          ? {
+              ...entry,
+              message: { ...entry.message, inputIntent: "steer" as const },
+              projectedItem: v2Item("user_message", { messageId: entry.message.id }),
+            }
+          : entry,
+      );
+      const container = document.createElement("div");
+      container.style.cssText = `width: ${width}px; height: 740px; display: flex; flex-direction: column;`;
+      await using screen = await render(
+        <MessagesTimeline
+          {...baseProps()}
+          timelineEntries={entries}
+          onImageExpand={onImageExpand}
+        />,
+        { container },
+      );
+      const screenshotButton = page.getByRole("button", { name: "Preview screenshot.png" });
+      await expect.element(screenshotButton).toBeVisible();
+      const preview = screenshotButton.element().querySelector("img")!;
+      await vi.waitFor(() => expect(preview.naturalWidth).toBe(canvas.width));
+      const frame = screenshotButton.element().getBoundingClientRect();
+      expect(frame.height).toBeCloseTo((frame.width * canvas.height) / canvas.width, 0);
+
+      await vi.waitFor(() => {
+        const rows = [
+          ...screen.container.querySelectorAll<HTMLElement>("[data-message-role=user]"),
+        ];
+        expect(rows.map((row) => row.dataset.messageId)).toEqual([
+          "first",
+          "screenshot",
+          "attachment",
+          "last",
+        ]);
+        for (const [index, row] of rows.entries()) {
+          const glyph = row.querySelector('[aria-label="The agent read this"]')!;
+          expect(glyph.textContent).toBe("👍");
+          const badge = glyph.parentElement!;
+          const bounds = badge.getBoundingClientRect();
+          expect(bounds.height).toBeGreaterThan(0);
+          expect(bounds.bottom).toBeLessThan(row.getBoundingClientRect().bottom);
+          const next = rows[index + 1];
+          if (next) expect(bounds.bottom).toBeLessThan(next.getBoundingClientRect().top);
+          const x = bounds.left + bounds.width / 2;
+          for (const y of [bounds.top + 2, bounds.bottom - 2]) {
+            const hit = document.elementFromPoint(x, y);
+            expect(
+              badge.contains(hit),
+              `${row.dataset.messageId} badge at ${x},${y}, hit ${hit?.outerHTML.slice(0, 240)}`,
+            ).toBe(true);
+          }
+        }
+      });
+      await userEvent.click(screenshotButton);
+      await userEvent.click(page.getByText("image.png", { exact: true }));
+      expect(onImageExpand).toHaveBeenCalledTimes(2);
+    },
+  );
+
   it.each(["image", "file"] as const)(
     "copies only matching context records for a wordless %s attachment",
     async (kind) => {

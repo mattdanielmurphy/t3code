@@ -2417,6 +2417,15 @@ function renderFeedEntry(
         (foldRowId !== null ||
           presentation.text.trim().length > 0 ||
           visibleAttachments.length + pendingBubbleAttachments.length > 0);
+      const readBadge = steerRead ? (
+        <View
+          accessible
+          accessibilityLabel={m(msg("The agent read this"))}
+          className="absolute -bottom-2 -left-2 z-10 rounded-full border border-border bg-background px-1.5 py-0.5"
+        >
+          <Text>👍</Text>
+        </View>
+      ) : null;
       return (
         <Animated.View
           // A prompt sits close to its own response; the answer's margin separates turns.
@@ -2433,7 +2442,7 @@ function renderFeedEntry(
           ) : null}
           {mediaAttachments.length + pendingMedia.length > 0 ? (
             <View
-              className={hasBubble ? "mb-2" : undefined}
+              className={cn("relative", hasBubble ? "mb-2" : steerRead && "mb-3")}
               style={{ width: props.duoColumns ? "85%" : props.userBubbleMaxWidth }}
             >
               <UserMessageMedia
@@ -2445,11 +2454,12 @@ function renderFeedEntry(
                 onPressPreview={props.onPressPreview}
                 onPlaybackStart={props.onPlaybackStart}
               />
+              {!hasBubble ? readBadge : null}
             </View>
           ) : null}
           {fileCards ? (
             <View
-              className="items-end"
+              className={cn("relative items-end", steerRead && "mb-3")}
               style={{ maxWidth: props.duoColumns ? "85%" : props.userBubbleMaxWidth }}
             >
               {fileCards.map((file) => {
@@ -2474,6 +2484,7 @@ function renderFeedEntry(
                   />
                 );
               })}
+              {readBadge}
             </View>
           ) : null}
           {steerUnread ? (
@@ -2486,6 +2497,8 @@ function renderFeedEntry(
             <View
               className={cn(
                 "relative min-w-0 rounded-[20px]",
+                // Keep the overhanging badge inside the virtualized row.
+                steerRead && "mb-3",
                 steerUnread && "border-2 border-dashed border-primary",
               )}
               style={{
@@ -2500,15 +2513,7 @@ function renderFeedEntry(
                       : null),
               }}
             >
-              {steerRead ? (
-                <View
-                  accessible
-                  accessibilityLabel={props.m(msg("The agent read this"))}
-                  className="absolute -bottom-2 -left-2 z-10 rounded-full border border-border bg-background px-1.5 py-0.5"
-                >
-                  <Text>👍</Text>
-                </View>
-              ) : null}
+              {readBadge}
               {presentation.attribution === "guest" ? <GuestBubbleTint /> : null}
               {foldRowId !== null ? (
                 <AgentMessageFoldHeader

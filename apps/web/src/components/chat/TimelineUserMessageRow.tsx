@@ -100,7 +100,7 @@ import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 
 // Drawn inside the media so dark screenshots keep an edge on the dark background.
 const MEDIA_EDGE_CLASS_NAME =
-  "relative after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:ring-1 after:ring-inset after:ring-black/9 dark:after:ring-white/12";
+  "relative isolate after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-[inherit] after:ring-1 after:ring-inset after:ring-black/9 dark:after:ring-white/12";
 
 const BUBBLE_CHIP_CLASS_NAME =
   "[&_[data-slot=context-chip]]:[--context-chip-message-ink:var(--context-chip-message)]";
@@ -336,6 +336,7 @@ function AutomationMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mess
 
   const revertTurnCount = row.revertTurnCount;
   const promptLink = promptLinkFor(text);
+  const steerRead = isSteerMessage(row.message) && row.projectedItem?.item.status === "completed";
   // Find reads the DOM, so a folded prompt stays mounted but hidden while find is open.
   const bodyMounted = expanded || ctx.findActive;
 
@@ -350,7 +351,8 @@ function AutomationMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mess
       ) : null}
       <div
         className={cn(
-          "min-w-0 max-w-[80%] rounded-2xl bg-message text-message-foreground",
+          "relative min-w-0 max-w-[80%] rounded-2xl bg-message text-message-foreground",
+          steerRead && "mb-3",
           BUBBLE_CHIP_CLASS_NAME,
           isSteerMessage(row.message) &&
             row.projectedItem?.item.status === "pending" &&
@@ -359,9 +361,7 @@ function AutomationMessageRow({ row }: { row: Extract<TimelineRow, { kind: "mess
         )}
         data-user-message-bubble=""
       >
-        {isSteerMessage(row.message) && row.projectedItem?.item.status === "completed" ? (
-          <SteerReadBadge />
-        ) : null}
+        {steerRead ? <SteerReadBadge /> : null}
         <MessageAuthorHeading>{gt("Automation")}</MessageAuthorHeading>
         <FoldedMessageHeader
           icon={CalendarClockIcon}
@@ -855,11 +855,9 @@ function UserTimelineRow({
                   loading="lazy"
                   className={cn(
                     "block transform-gpu",
-                    standaloneMedia && image.source?.kind === "snap-shot"
+                    loneImage || (standaloneMedia && image.source?.kind === "snap-shot")
                       ? "h-auto max-h-48 w-auto min-w-24 max-w-full object-contain"
-                      : loneImage
-                        ? "h-48 w-auto min-w-24 max-w-full object-contain"
-                        : "size-full object-cover",
+                      : "size-full object-cover",
                   )}
                 />
               </button>
@@ -1018,6 +1016,9 @@ function UserTimelineRow({
       <div
         className={cn(
           "relative min-w-0 max-w-[80%] rounded-2xl text-message-foreground",
+          // The badge hangs 8px below the bubble. Keep it inside the measured row,
+          // including when grouped steers have no gap between rows.
+          steerRead && "mb-3",
           (mediaAboveText || groupedAbove) && "rounded-tr-md",
           groupedBelow && "rounded-br-md",
           BUBBLE_CHIP_CLASS_NAME,
