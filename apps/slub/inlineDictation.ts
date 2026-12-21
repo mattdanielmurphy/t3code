@@ -56,9 +56,7 @@ function replay(base: string[], edits: Edit[], next: string, left: string, engli
   // sentence. Anchor the user's replacement to the preceding words instead.
   const last = edits.at(-1);
   const replacesStop =
-    last?.end === base.length &&
-    last.start === base.length - 1 &&
-    /^[.!?]$/.test(base.at(-1) ?? "");
+    last?.end === base.length && last.start < base.length && /^[.!?]$/.test(base.at(-1) ?? "");
   const alignment = replacesStop ? base.slice(0, -1) : base;
   const updates = changes(alignment, incoming.slice(0, base.length + 64), true);
   function locate(point: number, right: boolean) {
@@ -80,9 +78,13 @@ function replay(base: string[], edits: Edit[], next: string, left: string, engli
   let cursor = 0;
   for (const edit of edits) {
     const atStop = replacesStop && edit === last;
-    const start = locate(edit.start, !atStop && edit.start !== edit.end);
+    const start = locate(
+      edit.start,
+      edit.start !== edit.end && (!atStop || edit.start < alignment.length),
+    );
+    const stop = atStop ? Math.max(start, locate(alignment.length, false)) : start;
     const end = atStop
-      ? start + Number(/^[.!?]$/.test(incoming[start] ?? ""))
+      ? stop + Number(/^[.!?]$/.test(incoming[stop] ?? ""))
       : Math.max(start, locate(edit.end, false));
     result += incoming.slice(cursor, start).join("");
     let added = edit.text;

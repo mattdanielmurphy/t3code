@@ -182,6 +182,8 @@ it("keeps prefix and suffix outside learning and abstains after a machine-only r
 });
 
 it.each([
+  ["We want", "We need more time.", "We want more time."],
+  ["We want,", "We need. More time.", "We want, more time."],
   ["We need ", "We need. More time.", "We need more time."],
   ["We need", "We need. More time.", "We need more time."],
   ["We need to", "We need Continue this.", "We need to continue this."],
