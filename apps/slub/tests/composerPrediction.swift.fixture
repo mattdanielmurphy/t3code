@@ -94,6 +94,8 @@ do {
   check((view.readState()["value"] as? String)?.hasSuffix("\ngit status\nfoo.ts is *really* good. Wasn't") == true, "Changed a command or filename: \(view.text)")
   for key in "\n$73 CAD! there's GOT to be a cheaper place!\n$ echo GOT " { editor.insertText(String(key)) }
   check(view.text.hasSuffix("There's *got* to be a cheaper place!\n$ echo GOT "), "Price or shell prompt misclassified: \(view.text)")
+  for key in "\nThe CHECKMARKS and TEACUP by the HDMI " { editor.insertText(String(key)) }
+  check(view.text.hasSuffix("The *checkmarks* and *teacup* by the HDMI "), "Ordinary compounds or acronym misclassified: \(view.text)")
   print("Composer prose, emphasis, code and final-word checks passed")
 }
 

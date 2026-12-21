@@ -12,6 +12,7 @@ import { toastManager } from "../web/src/components/ui/toast";
 import {
   contextualIts,
   insideCode,
+  nameCasing,
   proseEdit,
   proseWord,
   sentenceStart,
@@ -503,7 +504,18 @@ export function predictionExtension(
           });
           return true;
         }
-        const edit = proseEdit(source, name || lookup?.result, from - typedStart - period.length);
+        const edit = proseEdit(
+          source,
+          name || lookup?.result,
+          from - typedStart - period.length,
+          $from.nodeAfter?.text?.slice(0, 32),
+        );
+        if (
+          edit?.emphasis &&
+          !nameCasing.has(lower) &&
+          readThreadSpelling(scope())?.words.has(lower)
+        )
+          return false;
         if (!edit && !(boundary && lookup && lookup.result === undefined)) return false;
         if (boundary && lookup && lookup.result === undefined) {
           // A fast space can beat the IPC response. Only patch the exact edit

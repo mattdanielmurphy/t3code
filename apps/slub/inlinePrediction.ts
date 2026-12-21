@@ -155,6 +155,10 @@ for (const row of continuations.split("\n")) {
   next.set(row.slice(0, pos), row.slice(pos + 1));
 }
 
+export function predictedWords(context: string) {
+  return next.get(context)?.split(" ").slice(1);
+}
+
 const fold = (text: string) => text.toLowerCase().replaceAll("’", "'");
 const phrases = fold(starters);
 const negatives = new Set([

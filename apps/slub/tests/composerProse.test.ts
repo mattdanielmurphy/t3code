@@ -1,5 +1,6 @@
 import { expect, it } from "vite-plus/test";
 import { insideCode, proseEdit, spellingFix, spellingWord } from "../composerProse";
+import { vocabulary } from "../predictionTable";
 
 it("uses sentence case and missing apostrophes for ordinary prose", () => {
   for (const [line, expected] of [
@@ -100,7 +101,7 @@ it("formats only the newly typed parts of uppercase phrases", () => {
   expect(typed("Use **bold** OR A SENTENCE")?.text).toBe("or a sentence");
 });
 
-it("emphasizes checkmark in prose while preserving acronyms", () => {
+it("recognizes compounds outside the prediction vocabulary while preserving acronyms", () => {
   expect(proseEdit("the CHECKMARK", undefined, 9)).toEqual({
     length: 9,
     text: "checkmark",
@@ -108,7 +109,35 @@ it("emphasizes checkmark in prose while preserving acronyms", () => {
   });
   expect(proseEdit("CHECKMARK")?.text).toBe("Checkmark");
   expect(proseEdit("two CHECKMARKS")?.text).toBe("checkmarks");
+  for (const word of ["raincoat", "teacup", "jazzing"]) {
+    expect(vocabulary.split(" ")).not.toContain(word);
+    expect(proseEdit(`the ${word.toUpperCase()}`)).toMatchObject({ text: word, emphasis: true });
+  }
   expect(proseEdit("the HDMI")).toBeNull();
+  expect(proseEdit("the JSONAPI")).toBeNull();
+  expect(proseEdit("the MARK")).toBeNull();
+});
+
+it("uses local sentence evidence for words that can also be acronyms", () => {
+  for (const [line, text] of [
+    ["guess WHO", "who"],
+    ["I wonder WHO", "who"],
+    ["get some REST", "rest"],
+    ["needs more REST", "rest"],
+    ["They gave IT", "it"],
+    ["please tell US", "us"],
+    ["please help US", "us"],
+  ] as const) {
+    expect(proseEdit(line), line).toMatchObject({ text, emphasis: true });
+  }
+
+  for (const line of ["WHO", "The WHO", "REST", "the REST", "Ask IT", "the US", "from US"]) {
+    expect(proseEdit(line), line).toBeNull();
+  }
+  expect(proseEdit("get some REST", undefined, 4, " APIs")).toBeNull();
+  expect(proseEdit("get some REST", undefined, 4, " before lunch")?.text).toBe("rest");
+  expect(proseEdit("guess WHO", undefined, 2)).toBeNull();
+  expect(proseEdit("git show guess WHO")).toBeNull();
 });
 
 it("emphasizes names typed in capitals with their own casing", () => {

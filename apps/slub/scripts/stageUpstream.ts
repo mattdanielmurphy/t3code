@@ -4,6 +4,7 @@ import * as NodePath from "node:path";
 import * as NodeCrypto from "node:crypto";
 import * as NodeChildProcess from "node:child_process";
 import {
+  compoundNameStems,
   contextualEmphasis,
   contextualIts,
   contractions,
@@ -137,6 +138,7 @@ private let contextualEmphasis = try! NSRegularExpression(pattern: #"${contextua
 private let emphasisLead = try! NSRegularExpression(pattern: #"${emphasisLead.source}"#)
 private let literalWords = Set("${[...literalWords].join(" ")}".split(separator: " "))
 private let emphasisWords = Set("${[...emphasisWords].join(" ")}".split(separator: " "))
+private let compoundNameStems = Set("${[...compoundNameStems].join(" ")}".split(separator: " "))
 private let nameCasing = Dictionary(uniqueKeysWithValues: "${[...nameCasing.values()].join(" ")}".split(separator: " ").map { ($0.lowercased(), String($0)) })
 ` +
         `private let contractions = Dictionary(uniqueKeysWithValues: "${[...contractions.values()].join(" ")}".split(separator: " ").map { ($0.lowercased().replacingOccurrences(of: "'", with: ""), String($0)) })

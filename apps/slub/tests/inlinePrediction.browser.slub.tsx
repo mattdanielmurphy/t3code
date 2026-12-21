@@ -311,6 +311,28 @@ it("keeps pasted capitals literal and undoes only the latest automatic emphasis"
     .toBe("Leave WORDS OR A *sentence* and OR A TEST");
 });
 
+it("uses sentence context for ambiguous capitals and keeps names, code and immediate undo", async () => {
+  const { app, environment } = await openIdleThread("contextual-capitals", "Try RainCoat here.");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  const tiptap = (editor.element() as HTMLElement & { editor: Editor }).editor;
+  const draft = () => serializeEditorDoc(tiptap.state.doc).value;
+
+  await userEvent.keyboard("Guess WHO ");
+  expect(draft()).toBe("Guess *who* ");
+  await userEvent.keyboard("{Backspace}");
+  expect(draft()).toBe("Guess WHO");
+  await userEvent.keyboard(
+    ". WHO issued guidance. Get some REST. Use the REST API. Ask IT. Fix IT. Help US. The US office. The CHECKMARK and RAINCOAT. A TEACUP and `guess WHO`.{Enter}",
+  );
+  await expect
+    .poll(() => sentMessages()[0]?.text)
+    .toBe(
+      "Guess WHO. WHO issued guidance. Get some *rest*. Use the REST API. Ask IT. Fix *it*. Help *us*. The US office. The *checkmark* and RAINCOAT. *A teacup* and `guess WHO`.",
+    );
+});
+
 it("emphasizes a directly typed word after fixing it with Backspace, at a boundary or send", async () => {
   const { app, environment } = await openIdleThread("corrected-caps");
   await using _app = app;

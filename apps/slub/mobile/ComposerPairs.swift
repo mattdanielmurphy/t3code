@@ -18,6 +18,26 @@ class SlubPairingTextView: UITextView {
   private static let word = try! NSRegularExpression(pattern: #"(?:^|[\s("“\[])([A-Za-z]+(?:['’][A-Za-z]+)?)$"#)
   private static let technical = try! NSRegularExpression(pattern: #"^\s*(?:[/#>@]|\$(?![0-9]|\.[0-9])|(?:git|bun|cd|echo|curl|sudo|const|var|func|import|export|def|return|pip|ls|mkdir|ssh|python|python3|docker|node|xcodebuild)(?:\s|$))"#)
   private static let sentence = try! NSRegularExpression(pattern: #"(?:^|[.!?]["'’”)*]*)[\s("“]*$"#)
+
+  private static func ordinaryCapital(_ word: String) -> Bool {
+    if emphasisWords.contains(word[...]) { return true }
+    guard !literalWords.contains(word[...]), (5...24).contains(word.count),
+          word.utf8.allSatisfy({ (97...122).contains($0) }) else { return false }
+    let ending = ["ing", "ed", "s"].first(where: { word.hasSuffix($0) })
+    let stem = word.dropLast(ending?.count ?? 0)
+    if ending != nil && stem.count >= 4 && emphasisWords.contains(stem) { return true }
+    // Match the desktop vocabulary fallback for regular inflections and compounds.
+    for base in (ending == nil ? [word[...]] : [word[...], stem]) where base.count >= 6 {
+      for count in 3...(base.count - 3) {
+        let left = base.prefix(count)
+        let right = base.dropFirst(count)
+        if (emphasisWords.contains(left) && (emphasisWords.contains(right) || compoundNameStems.contains(right)))
+          || (compoundNameStems.contains(left) && emphasisWords.contains(right)) { return true }
+      }
+    }
+    return false
+  }
+
   private var proseEnabled = false
   private let hintLine = CAShapeLayer()
   private(set) var shortcutLetters: [Int] = []
@@ -204,7 +224,7 @@ class SlubPairingTextView: UITextView {
     // ALL-CAPS names are emphasis with their own casing: OPUS becomes *Opus* (composerProse.ts nameCasing).
     let name = word.count > 1 && word == word.uppercased() ? nameCasing[lower] : nil
     let emphasis = name != nil || (word == word.uppercased() &&
-      (emphasisWords.contains(normalized[...]) || contextualMatch))
+      (Self.ordinaryCapital(normalized) || contextualMatch))
     guard emphasis || ProseRules.emoji[lower] != nil || (word.dropFirst() == lower.dropFirst() && (word.count > 1 || word == lower)) else { return false }
     var prefix = NSRange(location: line.location, length: range.location - line.location)
     var lead = ""
