@@ -100,6 +100,17 @@ it("formats only the newly typed parts of uppercase phrases", () => {
   expect(typed("Use **bold** OR A SENTENCE")?.text).toBe("or a sentence");
 });
 
+it("emphasizes checkmark in prose while preserving acronyms", () => {
+  expect(proseEdit("the CHECKMARK", undefined, 9)).toEqual({
+    length: 9,
+    text: "checkmark",
+    emphasis: true,
+  });
+  expect(proseEdit("CHECKMARK")?.text).toBe("Checkmark");
+  expect(proseEdit("two CHECKMARKS")?.text).toBe("checkmarks");
+  expect(proseEdit("the HDMI")).toBeNull();
+});
+
 it("emphasizes names typed in capitals with their own casing", () => {
   const typed = (value: string) => proseEdit(value, undefined, value.length);
   // Matt, 2026-12-18: "I'm clearly talking about Claude Opus, which is not an acronym. It's a name."

@@ -44,6 +44,9 @@ export const literalWords = new Set([
 export const emphasisWords = new Set(
   [
     ...vocabulary.split(" "),
+    // The prediction corpus omits some ordinary compounds and their plurals.
+    "checkmark",
+    "checkmarks",
     "hell",
     "damn",
     "hate",
