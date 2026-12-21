@@ -136,6 +136,8 @@
         "TextArea.tsx",
         "ParagraphCommentEditor.tsx",
         "SentMessage.tsx",
+        // ChatView and the timeline load the edit store through Slub overlay edits.
+        "sentMessageEdits.ts",
         "StudioCommentEditor.tsx",
         "composerTextRules.ts",
         // Run by hand to rebuild techWords.ts (needs the network and swiftc); nothing imports it.

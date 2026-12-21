@@ -18,6 +18,12 @@ import { threadContextRecord } from "@t3tools/shared/composerContextReferences";
 import { formatInlineContextReference } from "../../web/src/lib/composerContextReferences";
 import { threadContextReference } from "../../web/src/lib/composerContextRecords";
 import { useComposerDraftStore } from "../../web/src/composerDraftStore";
+import { newThreadBriefPrompt } from "../newThreadContract";
+import {
+  trackRpcRequestSent,
+  acknowledgeRpcRequest,
+  subscribeSlowRpcAckRequests,
+} from "../../web/src/rpc/requestLatencyState";
 import { requestNewThread } from "../newThreadClient";
 import { AppRoot } from "../../web/src/AppRoot";
 import "../../web/src/components/ChatView";
@@ -1113,6 +1119,79 @@ it("leaves completions to Cotypist while correcting emphasis", async () => {
   }
 });
 
+it("allows a handoff to finish while still flagging slow ordinary requests", async () => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  let slow: string[] = [];
+  const stop = subscribeSlowRpcAckRequests((requests) => {
+    slow = requests.map((r) => r.requestId);
+  });
+  try {
+    trackRpcRequestSent("brief", "server.slubNewThread");
+    trackRpcRequestSent("other", "server.other");
+    await vi.advanceTimersByTimeAsync(15_001);
+    expect(slow).toEqual(["other"]);
+    acknowledgeRpcRequest("other");
+    await vi.advanceTimersByTimeAsync(165_000);
+    expect(slow).toEqual([]);
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(slow).toEqual(["brief"]);
+  } finally {
+    stop();
+    acknowledgeRpcRequest("brief");
+    acknowledgeRpcRequest("other");
+    vi.useRealTimers();
+  }
+});
+
+it.each(["starting", "streaming", "ready", "ended without a brief"])(
+  "shows one handoff line while %s",
+  async (phase) => {
+    const ready = phase === "ready";
+    const ended = phase === "ended without a brief";
+    const id = MessageId.make("slub-new:sample:command");
+    const { app, environment } = await openIdleThread(
+      "handoff-row-" + phase,
+      "Private brief body",
+      {
+        original: newThreadBriefPrompt("Let's use Comet!", []),
+        update: (thread) => ({
+          ...thread,
+          runs: thread.runs.map((run) => ({
+            ...run,
+            userMessageId: id,
+            ...(ready || ended ? {} : { status: "running" as const, completedAt: null }),
+          })),
+          items: thread.items
+            .filter((item) => (!ended && phase !== "starting") || item.type !== "assistant_message")
+            .map((item) =>
+              item.type === "user_message"
+                ? { ...item, messageId: id }
+                : item.type === "assistant_message" && !ready
+                  ? { ...item, streaming: true, status: "running" as const, completedAt: null }
+                  : item,
+            ),
+        }),
+      },
+    );
+    await using _app = app;
+    using _env = environment;
+    const label = ready
+      ? "View handoff"
+      : ended
+        ? "Fresh session requested"
+        : "Preparing a fresh session…";
+    await expect.element(page.getByText(label, { exact: true })).toBeVisible();
+    expect(document.body.innerText.split(label)).toHaveLength(2);
+    expect(document.body.innerText).not.toContain("Working");
+    expect(document.body.innerText).not.toContain("Private brief body");
+    if (!ready) expect(document.body.innerText).toContain("Let's use Comet!");
+    if (ready) {
+      await page.getByText(label).click();
+      await expect.element(page.getByText("Private brief body")).toBeVisible();
+    }
+  },
+);
+
 it("keeps a linked thread for the next message when /new prepares a handoff", async () => {
   const { app, environment, other } = await openIdleThread("linked-handoff");
   await using _app = app;
@@ -1144,7 +1223,7 @@ it("keeps a linked thread for the next message when /new prepares a handoff", as
   expect(sentMessages()).toHaveLength(0);
 });
 
-it.each(["failure", "editing"])(
+it.each(["failure", "editing", "failure while editing", "success"])(
   "preserves /new drafts during a handoff on %s",
   async (scenario) => {
     const name = "handoff-" + scenario;
@@ -1160,11 +1239,12 @@ it.each(["failure", "editing"])(
       editor.element().closest("form")!.querySelector<HTMLButtonElement>('button[type="submit"]')!,
     );
     await expect.poll(() => request.mock.calls.length).toBe(1);
-    const changed = scenario === "editing";
+    await expect.poll(() => editor.element().textContent).toBe("");
+    const changed = scenario.includes("editing");
     const store = useComposerDraftStore.getState();
     if (changed) store.setPrompt(ref, "Another thought");
     pending.resolve(
-      changed
+      !scenario.startsWith("failure")
         ? {
             threadId: ref.threadId,
             parentThreadId: ref.threadId,
@@ -1175,7 +1255,9 @@ it.each(["failure", "editing"])(
         : null,
     );
     await pending.promise;
-    await expect.element(editor).toHaveTextContent(changed ? "Another thought" : "/new focus");
+    await expect
+      .poll(() => editor.element().textContent)
+      .toBe(changed ? "Another thought" : scenario === "success" ? "" : "/new focus");
     expect(sentMessages()).toHaveLength(0);
   },
 );

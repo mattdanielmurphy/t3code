@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 84 features covering 325 upstream overrides.
+Pinned to T3 v0.1.13: 84 features covering 326 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -887,7 +887,7 @@ Restore the last route, timeline anchor and disclosures, and sidebar scroll from
 - **Slub files:** `timelinePersistence.ts`, `sessionSnapshot.ts`, `useSessionRestore.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/timelineScrollAnchoring.ts`: 1 exact edit. Persist timeline anchors and expanded disclosures across restart and web reload.
-  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
+  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 7 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/router.ts`: 3 exact edits. Restore the saved workspace route and register the desktop-only Hootie thread..
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/timelineScrollAnchoring.ts`: `RememberedTimelinePosition`
@@ -1413,7 +1413,7 @@ Stable region IDs and accessible labels identify the composer, question cards, m
   - `apps/web/src/components/chat/ComposerQuestions.tsx`: 16 exact edits. Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it; answer fields type like the thread composer (predictions, typing fixes, dictation, pasted pictures) and grow with the text; answer fields open the composer's @ file and $ skill menus; the answer fields drawn in the thread get the same extras.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 62 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, keep editor text clear of attachment and wording controls, and keep Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in; a footer too full for one row puts the model, level and mic on a row above Send.
   - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
-  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
+  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 7 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/components/sidebar/SidebarFolderDrop.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
   - `apps/web/src/components/preview/PreviewPanelShell.tsx`: 3 exact edits. Stable semantic hooks for accessibility and the feedback picker.
   - `apps/web/src/components/RightPanelTabs.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
@@ -1601,7 +1601,7 @@ The floating selection toolbar puts Comment first, adds Side agent, which opens 
 - **Slub files:** `SelectionSendTarget.tsx`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/AssistantSelectionToolbar.tsx`: 29 exact edits. Selection toolbar destinations reuse side chats and project sending; the toolbar matches the paragraph toolbar (opaque popover, same Comment icon), no glass.
-  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
+  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 7 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
   - `apps/web/src/commandPaletteBus.ts`: 2 exact edits. Selection toolbar destinations reuse side chats and project sending.
   - `apps/web/src/components/CommandPalette.logic.ts`: 7 exact edits. Selection toolbar destinations reuse side chats and project sending; exact project searches list that project’s threads newest first.
@@ -1739,12 +1739,14 @@ The Chrome sidebar and Slub Code share unsent composer text for the same owner, 
 
 ## /new: fresh session in the same thread, from an agent brief
 
-Type /new (or /new <focus>) in a thread's composer: a toast shows progress. With attachments or linked threads, the next draft keeps the text and context without the command. Failure or intervening edits preserve the draft. The thread's own agent writes a 40–120 line handoff brief; its request shows as one "/new · handing off to a fresh session" divider and the brief folds into one line (click to open). Your next message in the same thread starts a fresh agent session seeded with that brief (the chain stays one thread; sessions rotate behind it), with the usual "New session" divider and Undo. If the thread is busy, waiting on an approval or question, the provider is unavailable, or the brief fails, the seed is the saved history instead and the toast says so. The queued seed lives in server memory, so a restart before the next message drops it. Agents can do the same with the t3_thread_new MCP tool.
+Send /new to prepare a fresh session in this thread. The command clears immediately. Attached material and its text stay in the next draft. A single timeline line shows progress and folds the finished brief. A failed request restores the command unless you have started another draft. Saved history is used when a brief is unavailable. The next message starts the fresh session.
 
 - **ID:** `new-thread-continue`
 - **Overlaps upstream:** Composer slash command, server service, websocket method, MCP thread tool
 - **Slub files:** `newThreadContract.ts`, `newThreadServer.ts`, `newThreadClient.ts`, `HandoffTurn.tsx`
 - **Upstream overrides:**
+  - `apps/web/src/rpc/requestLatencyState.ts`: 1 exact edit. The handoff waits up to three minutes for a brief before falling back to history..
+  - `apps/web/src/components/chat/MessagesTimeline.tsx`: 7 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/composer-logic.ts`: 1 exact edit. Continue a thread with /new and a handoff.
   - `apps/web/src/components/chat/composerSlashCommandSearch.ts`: 1 exact edit. Continue a thread with /new and a handoff.
   - `apps/web/src/components/chat/useComposerMenuItems.ts`: 2 exact edits. Continue a thread with /new and a handoff.
@@ -1765,6 +1767,8 @@ Type /new (or /new <focus>) in a thread's composer: a toast shows progress. With
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`
   - `apps/server/src/provider/ProviderRegistry.ts`
+  - `apps/web/src/components/chat/MessagesTimeline.logic.ts`: `MessagesTimelineRow`
+  - `apps/web/src/components/chat/timelineRowContext.ts`: `TimelineRowActivityCtx`
   - `apps/web/src/components/chat/TimelineSystemDivider.tsx`: `TimelineSystemDivider`
   - `apps/web/src/components/ui/toast.tsx`: `stackedThreadToast`, `toastManager`
   - `apps/web/src/i18n/messages.ts`: `m`

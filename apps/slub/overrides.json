@@ -3015,12 +3015,16 @@
       "reason": "Persist timeline anchors and expanded disclosures across restart and web reload",
       "edits": [
         {
+          "before": "  const rows = useStableRows(projectedRows, listIdentityKey);",
+          "after": "  const rows = useStableRows(\n    useHandoffTimelineRows(projectedRows, isWorking ? latestRun?.runId : undefined),\n    listIdentityKey,\n  );"
+        },
+        {
           "before": "  const handleScroll = () => {",
           "after": "  useTimelineSessionCapture(useStableCallback(() => {\n    rememberPosition(liveFollowEnabled && !anchoredEndSpace);\n  }));\n\n  const handleScroll = () => {"
         },
         {
           "before": "import { T, useGT, useMessages, Var } from \"gt-react\";",
-          "after": "import { useTimelineSessionCapture } from \"../../../../slub/useSessionRestore\";\nimport { T, useGT, useMessages, Var } from \"gt-react\";"
+          "after": "import { useHandoffTimelineRows } from \"../../../../slub/HandoffTurn\";\nimport { useTimelineSessionCapture } from \"../../../../slub/useSessionRestore\";\nimport { T, useGT, useMessages, Var } from \"gt-react\";"
         },
         {
           "before": "      data-message-role={row.kind === \"message\" ? row.message.role : undefined}",
@@ -4350,7 +4354,7 @@
         },
         {
           "before": "  ) : resolveUserMessagePresentation(row.message).attribution === \"automation\" ? (",
-          "after": "  ) : isHandoffPrompt(row.message.text) ? (\n    <SlubHandoffPromptRow text={row.message.text} />\n  ) : resolveUserMessagePresentation(row.message).attribution === \"automation\" ? ("
+          "after": "  ) : row.message.id.startsWith(\"slub-new:\") && isHandoffPrompt(row.message.text) ? (\n    <SlubHandoffPromptRow text={row.message.text} runId={row.projectedItem?.item.runId} />\n  ) : resolveUserMessagePresentation(row.message).attribution === \"automation\" ? ("
         },
         {
           "before": "<T>Edit from here</T>",
@@ -5054,7 +5058,7 @@
         },
         {
           "before": "    // Where side chats are unavailable, `/side` text can still be a literal answer.",
-          "after": "    const slubNew = parseNewThreadCommand(promptAtSend);\n    if (slubNew !== null && isServerThread && !queuedRunEdit.isEditing && !directAnnotation && !detachedOverride) {\n      const readDraft = () => useComposerDraftStore.getState().getComposerDraft(composerDraftTarget);\n      const draft = readDraft();\n      if (!draft) return;\n      const keep = Boolean(draft.images.length || draft.files.length || draft.terminalContexts.length ||\n        draft.previewAnnotations.length || draft.reviewComments.length || referencedThreadContexts(draft).length ||\n        draft.environmentContexts.length || draft.replyTo);\n      // /new prepares a handoff. Leave attached material for the user's next message.\n      sendInFlightRef.current = true;\n      try {\n        const result = await requestNewThread({ environmentId, input: { threadId: activeThread.id, focus: keep ? \"\" : slubNew.focus } });\n        if (!result || composerDraftContentChanged(draft, readDraft()) || !isCurrentRouteThread() || promptRef.current !== promptAtSend) return;\n        const next = keep ? slubNew.focus : \"\";\n        if (keep) setComposerDraftPrompt(composerDraftTarget, next);\n        else clearComposerDraftContent(composerDraftTarget);\n        promptRef.current = next;\n        composerRef.current?.resetCursorState();\n      } finally {\n        sendInFlightRef.current = false;\n      }\n      return;\n    }\n    // Where side chats are unavailable, `/side` text can still be a literal answer."
+          "after": "    const slubNew = parseNewThreadCommand(promptAtSend);\n    if (slubNew !== null && isServerThread && !queuedRunEdit.isEditing && !directAnnotation && !detachedOverride) {\n      const readDraft = () => useComposerDraftStore.getState().getComposerDraft(composerDraftTarget);\n      const draft = readDraft();\n      if (!draft) return;\n      const keep = Boolean(draft.images.length || draft.files.length || draft.terminalContexts.length ||\n        draft.previewAnnotations.length || draft.reviewComments.length || referencedThreadContexts(draft).length ||\n        draft.environmentContexts.length || draft.replyTo);\n      // /new prepares a handoff. Leave attached material for the user's next message.\n      const next = keep ? slubNew.focus : \"\";\n      sendInFlightRef.current = true;\n      try {\n        if (keep) setComposerDraftPrompt(composerDraftTarget, next);\n        else clearComposerDraftContent(composerDraftTarget);\n        promptRef.current = next;\n        composerRef.current?.resetCursorState();\n        const cleared = readDraft();\n        const result = await requestNewThread({ environmentId, input: { threadId: activeThread.id, focus: keep ? \"\" : slubNew.focus } });\n        if (!result && !composerDraftContentChanged(cleared, readDraft()) &&\n            (!isCurrentRouteThread() || promptRef.current === next)) {\n          setComposerDraftPrompt(composerDraftTarget, promptAtSend);\n          if (isCurrentRouteThread()) {\n            promptRef.current = promptAtSend;\n            composerRef.current?.resetCursorState();\n          }\n        }\n      } finally {\n        sendInFlightRef.current = false;\n      }\n      return;\n    }\n    // Where side chats are unavailable, `/side` text can still be a literal answer."
         },
         {
           "before": "  const sendWithEnvironmentRefreshLatest = useStableCallback(sendWithEnvironmentRefresh);\n",
@@ -9620,6 +9624,17 @@
       "blob": "27d31f1961c23a1848419f794cb2dcfc80c4b044",
       "reason": "Design Studio comments use the same shared Slub comment editor as selection and paragraph comments.",
       "replacement": "StudioCommentEditor.tsx"
+    },
+    {
+      "upstream": "apps/web/src/rpc/requestLatencyState.ts",
+      "blob": "c95ddae2afcde2b2994a45437a0120b60be9a44c",
+      "reason": "The handoff waits up to three minutes for a brief before falling back to history.",
+      "edits": [
+        {
+          "before": "function rpcAckThresholdMs(method: string): number {",
+          "after": "function rpcAckThresholdMs(method: string): number {\n  if (method === WS_METHODS.serverSlubNewThread) return 195_000;"
+        }
+      ]
     }
   ]
 }
