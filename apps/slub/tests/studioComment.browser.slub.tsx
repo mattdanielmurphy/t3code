@@ -232,3 +232,55 @@ it("sends a comment from the expanded viewer and returns focus to the canvas", a
   await userEvent.keyboard("{Escape}");
   await expect.element(opener).toHaveFocus();
 });
+
+it("opens each shared choice ready to type and keeps drafts separate", async () => {
+  await using round = await openRound("studio-choice");
+  const choose = async (name: string) => {
+    await userEvent.click(round.card.getByRole("button", { name, exact: true }));
+    await expect.element(page.getByRole("textbox", { name: "Comment on " + name })).toHaveFocus();
+    expect(round.pending()).toContain("Layout · Layout: " + name);
+  };
+  await choose("Like both");
+  await userEvent.keyboard("Great spacing");
+  await choose("Like neither");
+  expect(studioEditor()!.textContent).toBe("");
+  await userEvent.keyboard("{Escape}");
+  await vi.waitFor(() => expect(studioEditor()).toBeNull());
+  expect(round.pending()).toContain("Layout · Layout: Like neither");
+  await choose("Not sure");
+  await choose("Like both");
+  await vi.waitFor(() => expect(studioEditor()!.textContent).toBe("Great spacing"));
+  await userEvent.keyboard("{Meta>}{Enter}{/Meta}");
+  await vi.waitFor(() => expect(sentTexts()).toHaveLength(1), { timeout: 8000 });
+  expect(sentTexts()[0]).toContain("Layout · Layout: Comment on Like both: Great spacing");
+  expect(sentTexts()[0]).not.toContain("Not sure");
+});
+
+it("centers the preview, tools and comment in a wide lane and picks with one click", async () => {
+  await using round = await openRound("studio-pick-comment");
+  await page.viewport(1200, 900);
+  const button = (name: string) => round.card.getByRole("button", { name, exact: true });
+  await userEvent.click(button("Pick Y with comment"));
+  await expect.element(page.getByRole("textbox", { name: "Comment on Y" })).toHaveFocus();
+  expect(round.pending()).toContain("Layout · Layout: Y · Bold");
+  const rect = (element: Element) => element.getBoundingClientRect();
+  const center = (element: Element) => rect(element).x + rect(element).width / 2;
+  const preview = button("Zoom Y").element();
+  const frame = studioEditor()!.closest("[data-studio-comment-editor]")!;
+  expect(rect(round.card.element()).width).toBeGreaterThan(rect(preview).width + 50);
+  expect(Math.abs(center(round.card.element()) - center(preview))).toBeLessThan(2);
+  expect(Math.abs(center(frame) - center(preview))).toBeLessThan(2);
+  for (const name of [
+    "Pick Y",
+    "Pick Y with comment",
+    "Comment · Y",
+    "Mark up · Y",
+    "I hate this · Y",
+  ]) {
+    const tool = rect(button(name).element());
+    expect(tool.top).toBeGreaterThan(rect(preview).bottom);
+    expect(tool.bottom).toBeLessThan(rect(frame).top);
+  }
+  await userEvent.keyboard("Better contrast{Enter}");
+  await vi.waitFor(() => expect(round.pending()).toContain("Comment on Y · Bold: Better contrast"));
+});

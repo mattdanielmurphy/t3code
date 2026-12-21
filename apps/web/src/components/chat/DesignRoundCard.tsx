@@ -17,6 +17,7 @@ import {
   CircleSlashIcon,
   EqualIcon,
   MessageSquareIcon,
+  MessageSquarePlusIcon,
   SquareDashedMousePointerIcon,
 } from "lucide-react";
 import { useRef, useState } from "react";
@@ -47,6 +48,14 @@ import {
 
 type Box = { x: number; y: number; width: number; height: number };
 
+function finishComment(from: Element | null, send?: boolean) {
+  // Wait for the thread composer to unfold.
+  requestAnimationFrame(() => {
+    if (send) threadComposerForm(from)?.requestSubmit();
+    else focusThreadComposer(from);
+  });
+}
+
 export function DesignRoundCard(props: {
   round: DesignRound;
   environmentId: EnvironmentId;
@@ -57,6 +66,9 @@ export function DesignRoundCard(props: {
   projectId?: ProjectId | null | undefined;
 }) {
   const gt = useGT();
+  const card = useRef<HTMLElement>(null);
+  const [editor, setEditor] = useState<string | null>(null);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
   const storageKey = designRoundStorageKey(
     props.environmentId,
     props.threadRef?.threadId,
@@ -95,12 +107,15 @@ export function DesignRoundCard(props: {
   ] as const;
   return (
     <section
+      ref={card}
       aria-label={props.round.title}
       className="@container/design-round space-y-3 text-card-foreground"
     >
       <h3 className="text-sm font-medium">{props.round.title}</h3>
       {visible.map((step, index) => {
         const answer = answers[stepId(step)];
+        const editorKey = (choice: Choice) => JSON.stringify([stepId(step), choice]);
+        const shared = middle.find(([choice]) => choice === answer);
         const options = shownOptions(step, round.steps, answers);
         const basis = options.basis;
         const baseNumber = basis ? visible.indexOf(basis.step) + 1 : 0;
@@ -137,7 +152,12 @@ export function DesignRoundCard(props: {
                   replyKey={props.replyKey ?? null}
                   projectId={props.projectId ?? null}
                   disabled={disabled}
-                  onPick={() => pick(step, label)}
+                  inlineCommenting={editor === editorKey(label)}
+                  setCommenting={(open) => setEditor(open ? editorKey(label) : null)}
+                  onPick={() => {
+                    pick(step, label);
+                    setEditor(null);
+                  }}
                   onComment={(text) =>
                     note(step, `Comment on ${pickedText(label, options)}: ${text}`)
                   }
@@ -156,7 +176,10 @@ export function DesignRoundCard(props: {
                           size="icon"
                           variant={answer === choice ? "default" : "ghost"}
                           disabled={disabled}
-                          onClick={() => pick(step, choice)}
+                          onClick={() => {
+                            pick(step, choice);
+                            setEditor(editorKey(choice));
+                          }}
                         />
                       }
                     >
@@ -167,6 +190,31 @@ export function DesignRoundCard(props: {
                 ))}
               </div>
             </div>
+            {shared && editor === editorKey(shared[0]) ? (
+              <div
+                key={editor}
+                data-slub-studio-comment="true"
+                className="mx-auto w-full"
+                style={{ maxWidth: HTML_RENDER_COLUMN_WIDTH + 2 }}
+              >
+                <DesignCommentField
+                  label={gt("Comment on {option}", { option: shared[2] })}
+                  initial={drafts[editor] ?? ""}
+                  onDraftChange={(text) => setDrafts((current) => ({ ...current, [editor]: text }))}
+                  replyKey={props.replyKey ?? null}
+                  environmentId={props.environmentId}
+                  projectId={props.projectId ?? null}
+                  disabled={disabled}
+                  onCancel={() => setEditor(null)}
+                  onSave={(text, options) => {
+                    note(step, `Comment on ${shared[0]}: ${text.trim()}`);
+                    setDrafts((current) => ({ ...current, [editor]: "" }));
+                    setEditor(null);
+                    finishComment(card.current, options?.send);
+                  }}
+                />
+              </div>
+            ) : null}
           </div>
         );
       })}
@@ -205,6 +253,8 @@ function DesignOption(props: {
   disabled: boolean;
   replyKey: string | null;
   projectId: ProjectId | null;
+  inlineCommenting: boolean;
+  setCommenting: (open: boolean) => void;
   onPick: () => void;
   onComment: (text: string) => void;
   onHate: () => void;
@@ -220,7 +270,7 @@ function DesignOption(props: {
     disposition: "inline",
   });
   const [expanded, setExpanded] = useState(false);
-  const [inlineCommenting, setCommenting] = useState(false);
+  const { inlineCommenting, setCommenting } = props;
   const [expandedAnchor, setExpandedAnchor] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
   // A comment closed without saving is still there when the field opens again.
@@ -249,13 +299,7 @@ function DesignOption(props: {
     setExpandedAnchor(null);
     setBox(null);
     if (expanded && !options?.send) return;
-    // The comment waits with the round's answers, so the caret goes to the message box that sends
-    // them (⌘/Ctrl+Enter sends right away). Next frame: the composer can be folded while this is open.
-    const from = rootRef.current;
-    requestAnimationFrame(() => {
-      if (options?.send) threadComposerForm(from)?.requestSubmit();
-      else focusThreadComposer(from);
-    });
+    finishComment(rootRef.current, options?.send);
   };
   const tools = [
     [gt("Comment"), MessageSquareIcon, () => setCommenting(true)],
@@ -286,7 +330,11 @@ function DesignOption(props: {
     disabled: props.disabled,
   };
   return (
-    <div ref={rootRef} className={cn("group/option min-w-0 space-y-1", props.className)}>
+    <div
+      ref={rootRef}
+      className={cn("mx-auto w-full min-w-0 space-y-1", props.className)}
+      style={{ maxWidth: HTML_RENDER_COLUMN_WIDTH + 2 }}
+    >
       <p className="text-xs font-medium">
         {props.label} · {option.title}
       </p>
@@ -297,7 +345,6 @@ function DesignOption(props: {
           "relative overflow-hidden rounded-md border border-border",
           props.picked && "ring-2 ring-primary ring-offset-2 ring-offset-card",
         )}
-        style={{ maxWidth: HTML_RENDER_COLUMN_WIDTH + 2 }}
       >
         <HtmlRenderCanvas height={pageHeight} scale={scale} overlay={annotation}>
           {asset._tag === "Success" ? (
@@ -363,22 +410,40 @@ function DesignOption(props: {
         >
           {Math.round(scale * 100)}%
         </span>
-        {props.picked ? (
-          <span className="pointer-events-none absolute start-1.5 top-1.5 flex items-center gap-1 rounded bg-primary px-1.5 py-0.5 text-xs font-medium text-primary-foreground">
-            <CheckIcon className="size-3.5" />
-            <T>Picked</T>
-          </span>
-        ) : null}
-        <div className="pointer-events-none absolute end-1.5 top-1.5 flex gap-1 opacity-0 transition-opacity group-focus-within/option:opacity-100 group-hover/option:opacity-100 pointer-coarse:opacity-100">
+      </div>
+      <div className="flex flex-wrap items-center justify-center gap-1 pt-1.5">
+        <Button
+          size="compact"
+          aria-label={gt("Pick {option}", { option: props.label })}
+          aria-pressed={props.picked}
+          disabled={props.disabled || props.picked}
+          onClick={props.onPick}
+        >
+          <CheckIcon className="size-4" />
+          {props.picked ? <T>Picked</T> : <T>Pick</T>}
+        </Button>
+        <Button
+          size="compact"
+          variant="outline"
+          aria-label={gt("Pick {option} with comment", { option: props.label })}
+          disabled={props.disabled}
+          onClick={() => {
+            props.onPick();
+            setCommenting(true);
+          }}
+        >
+          <MessageSquarePlusIcon className="size-4" />
+          <T>Pick with comment</T>
+        </Button>
+        <div className="flex gap-1">
           {tools.map(([title, Icon, onClick]) => (
             <Tooltip key={title}>
               <TooltipTrigger
                 render={
                   <Button
                     aria-label={`${title} · ${props.label}`}
-                    className="pointer-events-auto"
-                    variant="glass"
-                    size="icon"
+                    variant="ghost"
+                    size="icon-sm"
                     disabled={props.disabled}
                     onClick={onClick}
                   />
@@ -390,19 +455,6 @@ function DesignOption(props: {
             </Tooltip>
           ))}
         </div>
-        {props.picked ? null : (
-          <div className="pointer-events-none absolute inset-x-0 bottom-3 flex justify-center opacity-0 transition-opacity group-focus-within/option:opacity-100 group-hover/option:opacity-100 pointer-coarse:opacity-100">
-            <Button
-              className="pointer-events-auto"
-              aria-label={gt("Pick {option}", { option: props.label })}
-              disabled={props.disabled}
-              onClick={props.onPick}
-            >
-              <CheckIcon className="size-4" />
-              <T>Pick</T>
-            </Button>
-          </div>
-        )}
       </div>
       {commenting ? (
         <div className="space-y-1">
