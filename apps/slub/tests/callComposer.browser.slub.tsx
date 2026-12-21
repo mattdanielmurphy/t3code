@@ -1,3 +1,4 @@
+import { makeDesktopBridge } from "./fakeDesktopBridge";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { IssueTrackerKind, VoiceTranscriptionDestination } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
@@ -276,58 +277,7 @@ it("hides the competing ChatGPT Voice toolbar launcher in simplified Slub deskto
   audio.open.mockResolvedValue({ decode: vi.fn(), play: vi.fn() });
   audio.transcribe.mockReturnValue(Effect.succeed({ text: "hello" }));
 
-  const menuListeners = new Set<(action: string) => void>();
-  const noopUnsubscribe = () => {};
-  const desktopBridge = {
-    getAppBranding: () => null,
-    getRelayTelemetryEnabled: () => false,
-    getClientPlatform: () => "darwin",
-    getSystemLocale: () => "en-US",
-    getPreferredSystemLanguages: () => ["en-US"],
-    setNotificationBadge: async () => {},
-    getClientSettings: async () => DEFAULT_CLIENT_SETTINGS,
-    setClientSettings: async () => {},
-    getConnectionCatalog: async () => null,
-    getLocalEnvironmentBootstraps: () => [],
-    getLocalEnvironmentBearerToken: async () => null,
-    getLocalEnvironmentEnabled: () => true,
-    getWindowFullscreenState: () => false,
-    onWindowFullscreenStateChange: () => noopUnsubscribe,
-    getWindowZoomFactor: () => 1,
-    setTheme: async () => {},
-    listPendingSnapShots: async () => [],
-    onSnapShotEvent: () => noopUnsubscribe,
-    onSshPasswordPrompt: () => noopUnsubscribe,
-    onSshPasswordPromptSettled: () => noopUnsubscribe,
-    onQuitShortcut: () => noopUnsubscribe,
-    onTrackpadScrollBegin: () => noopUnsubscribe,
-    onTrackpadScrollEnd: () => noopUnsubscribe,
-    onNotificationBadgeClear: () => noopUnsubscribe,
-    onUpdateState: () => noopUnsubscribe,
-    webLinks: {
-      setReady: async () => {},
-      onOpen: () => noopUnsubscribe,
-    },
-    appActivation: {
-      setReady: async () => {},
-      complete: async () => {},
-      onRequest: () => noopUnsubscribe,
-    },
-    onMenuAction(listener: (action: string) => void) {
-      menuListeners.add(listener);
-      return () => {
-        menuListeners.delete(listener);
-      };
-    },
-    preview: {
-      onStateChange: () => noopUnsubscribe,
-      onOpenLink: () => noopUnsubscribe,
-      onPointerEvent: () => noopUnsubscribe,
-      onTunnelAccessRequest: () => noopUnsubscribe,
-      setAnnotationTheme: async () => {},
-      setForwardedShortcuts: async () => {},
-    },
-  };
+  const { desktopBridge, menuListeners } = makeDesktopBridge();
 
   const fullControlsKey = "slub:full-controls";
   const preloadKey = "slub:chatgpt-voice-preload";

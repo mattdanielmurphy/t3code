@@ -954,7 +954,7 @@ Pasting a screenshot into an empty message leaves a compact image reference. Hov
 - **Overlaps upstream:** Web, desktop and iOS composers
 - **Slub files:** `overrides/composerImagePill.css`, `ComposerAttachmentRail.tsx`
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/useComposerAttachmentIntake.ts`: 1 exact edit. Keep the inline reference on an ordinary image paste, including the first paste into an empty draft. Preserve paste-as-text and file picker behavior..
+  - `apps/web/src/components/chat/useComposerAttachmentIntake.ts`: 3 exact edits. Keep the inline reference on an ordinary image paste, including the first paste into an empty draft. Preserve paste-as-text and file picker behavior..
   - `apps/web/src/components/composerContextPresentation.tsx`: 3 exact edits. Show image details in the existing attachment tooltip while composing..
   - `apps/web/src/components/contextChipParts.tsx`: 4 exact edits. Keep image references small in the editor while preserving upload errors, preview and accessible metadata..
   - `apps/mobile/src/native/T3ComposerEditor.ios.tsx`: 10 exact edits. iPhone project tags reuse the composer command picker and native editing.
@@ -1463,6 +1463,7 @@ The free-text answer under each agent question uses the thread composer's editor
 - **Also touches:** `apps/slub/tests/questionAnswerField.browser.slub.tsx`, `apps/slub/tests/mobileAnswerField.slub.ts` (outside overrides.json)
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerCommandMenu.tsx`: `ComposerCommandMenu`, `composerSuggestionOptionId`, `ComposerCommandItem`
+  - `apps/web/src/components/chat/ComposerImageThumbnail.tsx`: `ComposerImageThumbnail`
   - `apps/web/src/components/chat/composerMenuHighlight.ts`: `resolveComposerMenuActiveItemId`
   - `apps/web/src/components/chat/composerSlashCommandSearch.ts`: `searchSlashCommandItems`
   - `apps/web/src/components/chat/useComposerTriggerState.ts`: `useComposerTriggerState`

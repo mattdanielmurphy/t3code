@@ -49,6 +49,14 @@
       "reason": "Keep the inline reference on an ordinary image paste, including the first paste into an empty draft. Preserve paste-as-text and file picker behavior.",
       "edits": [
         {
+          "before": "      readonly skipImageInlineChip?: boolean;",
+          "after": "      readonly skipImageInlineChip?: boolean;\n      readonly onIds?: ((ids: string[]) => void) | undefined;"
+        },
+        {
+          "before": "    addPreparingComposerImages(attachmentTargetKey, preparingImages);",
+          "after": "    addPreparingComposerImages(attachmentTargetKey, preparingImages);\n    options?.onIds?.(preparingImages.map((image) => image.id));"
+        },
+        {
           "before": "      (options?.selection !== undefined ||",
           "after": "      (options?.skipImageInlineChip === false ||\n        options?.selection !== undefined ||"
         }
@@ -3757,7 +3765,7 @@
         },
         {
           "before": "            onAnsweredInMessage={\n              composerSendState.hasSendableContent",
-          "after": "            predictionHistory={() =>\n              freshSessionArmed ? \"\" : predictionHistory(promptHistoryEntries)\n            }\n            // An answer carries only text, so a picture pasted there joins the reply below it.\n            onPasteImages={(files) => {\n              const end = promptRef.current.length;\n              void addComposerAttachments(files, { selection: { start: end, end } });\n            }}\n            // The answer field offers the composer's @ file, $ skill and / command menus for this thread.\n            answerMenus={{\n              cwd: gitCwd,\n              provider: selectedProvider,\n              skills: selectedProviderSkills,\n              slashCommands: selectedProviderSlashCommands,\n            }}\n            onAnsweredInMessage={\n              composerSendState.hasSendableContent"
+          "after": "            predictionHistory={() =>\n              freshSessionArmed ? \"\" : predictionHistory(promptHistoryEntries)\n            }\n            // An answer carries only text, so a picture pasted there joins the reply below it.\n            answerMedia={{ images: composerImages, open: openDraftImage, remove: removeComposerImage }}\n            onPasteImages={(files, onIds) => {\n              const end = promptRef.current.length;\n              void addComposerAttachments(files, { selection: { start: end, end }, onIds });\n            }}\n            // The answer field offers the composer's @ file, $ skill and / command menus for this thread.\n            answerMenus={{\n              cwd: gitCwd,\n              provider: selectedProvider,\n              skills: selectedProviderSkills,\n              slashCommands: selectedProviderSlashCommands,\n            }}\n            onAnsweredInMessage={\n              composerSendState.hasSendableContent"
         },
         {
           "before": "import { AmbiguityReview } from \"../../../../slub/AmbiguityReview\";",
@@ -6045,15 +6053,15 @@
         },
         {
           "before": "import { ComposerBanner } from \"./ComposerBanner\";",
-          "after": "import { ComposerBanner } from \"./ComposerBanner\";\nimport {\n  ComposerAnswerField,\n  type ComposerAnswerFieldHandle,\n} from \"../../../../slub/ComposerAnswerField\";\nimport type { ComposerAnswerMenuSource } from \"../../../../slub/ComposerAnswerMenu\";"
+          "after": "import { ComposerBanner } from \"./ComposerBanner\";\nimport {\n  ComposerAnswerField,\n  type ComposerAnswerFieldHandle,\n  type PasteAnswerImages,\n  type AnswerMedia,\n} from \"../../../../slub/ComposerAnswerField\";\nimport type { ComposerAnswerMenuSource } from \"../../../../slub/ComposerAnswerMenu\";"
         },
         {
           "before": "  onAnsweredInMessage,\n}: {",
-          "after": "  onAnsweredInMessage,\n  predictionHistory,\n  onPasteImages,\n  answerMenus,\n}: {"
+          "after": "  onAnsweredInMessage,\n  predictionHistory,\n  onPasteImages,\n  answerMedia,\n  answerMenus,\n}: {"
         },
         {
           "before": "  onAnsweredInMessage?: (() => void) | undefined;\n",
-          "after": "  onAnsweredInMessage?: (() => void) | undefined;\n  predictionHistory?: (() => string) | undefined;\n  onPasteImages?: ((files: File[]) => void) | undefined;\n  answerMenus?: ComposerAnswerMenuSource | undefined;\n"
+          "after": "  onAnsweredInMessage?: (() => void) | undefined;\n  predictionHistory?: (() => string) | undefined;\n  onPasteImages?: PasteAnswerImages | undefined;\n  answerMedia?: AnswerMedia | undefined;\n  answerMenus?: ComposerAnswerMenuSource | undefined;\n"
         },
         {
           "before": "<div className=\"max-h-64 space-y-3 overflow-y-auto px-3 py-2\">",
@@ -6061,7 +6069,7 @@
         },
         {
           "before": "                  projectId={projectId}\n                  onChange={onChange}\n                />",
-          "after": "                  projectId={projectId}\n                  onChange={onChange}\n                  predictionHistory={predictionHistory}\n                  onPasteImages={onPasteImages}\n                  answerMenus={answerMenus}\n                />"
+          "after": "                  projectId={projectId}\n                  onChange={onChange}\n                  predictionHistory={predictionHistory}\n                  onPasteImages={onPasteImages}\n                  answerMedia={answerMedia}\n                  answerMenus={answerMenus}\n                />"
         },
         {
           "before": "?.querySelector<HTMLElement>(\"button[data-question-option], input\")",
@@ -6069,19 +6077,19 @@
         },
         {
           "before": "  projectId,\n  onChange,\n}: {\n  question: ThreadQuestion;",
-          "after": "  projectId,\n  onChange,\n  predictionHistory,\n  onPasteImages,\n  answerMenus,\n}: {\n  question: ThreadQuestion;"
+          "after": "  projectId,\n  onChange,\n  predictionHistory,\n  onPasteImages,\n  answerMedia,\n  answerMenus,\n}: {\n  question: ThreadQuestion;"
         },
         {
           "before": "  onChange: (answer: ThreadQuestionAnswer) => void;\n}) {\n  const gt = useGT();\n  const inputRef = useRef<HTMLInputElement | null>(null);\n  const speech = useTextFieldSpeech({\n    environmentId,\n    projectId,\n    ownerKey: JSON.stringify([\"thread-question\", environmentId, question.id]),\n    text: answer.text,\n    textareaRef: inputRef,\n    onTextChange: (text) => onChange({ ...answer, text, skipped: false }),\n    disabled,\n  });\n",
-          "after": "  onChange: (answer: ThreadQuestionAnswer) => void;\n  predictionHistory?: (() => string) | undefined;\n  onPasteImages?: ((files: File[]) => void) | undefined;\n  answerMenus?: ComposerAnswerMenuSource | undefined;\n}) {\n  const gt = useGT();\n  // The answer field owns its dictation; Skip still stops it through this handle.\n  const answerField = useRef<ComposerAnswerFieldHandle | null>(null);\n  const speech = { cancel: () => answerField.current?.cancelDictation() };\n"
+          "after": "  onChange: (answer: ThreadQuestionAnswer) => void;\n  predictionHistory?: (() => string) | undefined;\n  onPasteImages?: PasteAnswerImages | undefined;\n  answerMedia?: AnswerMedia | undefined;\n  answerMenus?: ComposerAnswerMenuSource | undefined;\n}) {\n  const gt = useGT();\n  // The answer field owns its dictation; Skip still stops it through this handle.\n  const answerField = useRef<ComposerAnswerFieldHandle | null>(null);\n  const speech = { cancel: () => answerField.current?.cancelDictation() };\n"
         },
         {
           "before": "      <div className=\"flex flex-wrap items-center gap-1.5\">\n        <Input\n          ref={inputRef}\n          className=\"min-w-40 flex-1\"\n          maxLength={4000}\n          value={answer.text}\n          readOnly={speech.freezesEditor}\n          placeholder={gt(\"Other answer\")}\n          aria-label={gt(\"Other answer for: {question}\", { question: question.text })}\n          onChange={(event) => onChange({ ...answer, text: event.target.value, skipped: false })}\n          // Keep typing out of the composer's key handling, but let bound app shortcuts through.\n          onKeyDown={(event) => {\n            if (!hasCommandForKeyDown(event.nativeEvent)) event.stopPropagation();\n          }}\n        />\n        <TextFieldSpeechControls speech={speech} disabled={disabled} />\n      </div>",
-          "after": "      <ComposerAnswerField\n        handleRef={answerField}\n        value={answer.text}\n        dictationFocus={() => [question.text, ...(question.options ?? []).map((option) => option.label)]}\n        onChange={(text) => onChange({ ...answer, text, skipped: false })}\n        maxLength={4000}\n        placeholder={gt(\"Other answer\")}\n        ariaLabel={gt(\"Other answer for: {question}\", { question: question.text })}\n        disabled={disabled}\n        environmentId={environmentId}\n        projectId={projectId}\n        ownerKey={JSON.stringify([\"thread-question\", environmentId, question.id])}\n        predictionHistory={predictionHistory}\n        onPasteImages={onPasteImages}\n        menus={answerMenus}\n      />"
+          "after": "      <ComposerAnswerField\n        handleRef={answerField}\n        value={answer.text}\n        dictationFocus={() => [question.text, ...(question.options ?? []).map((option) => option.label)]}\n        onChange={(text) => onChange({ ...answer, text, skipped: false })}\n        maxLength={4000}\n        placeholder={gt(\"Other answer\")}\n        ariaLabel={gt(\"Other answer for: {question}\", { question: question.text })}\n        disabled={disabled}\n        environmentId={environmentId}\n        projectId={projectId}\n        ownerKey={JSON.stringify([\"thread-question\", environmentId, question.id])}\n        predictionHistory={predictionHistory}\n        onPasteImages={onPasteImages}\n        answerMedia={answerMedia}\n        menus={answerMenus}\n      />"
         },
         {
           "before": "  usePublishInlineFieldExtras(inline ? replyKey : undefined, { onSendAnswer, sendAnswerDisabled });\n",
-          "after": "  usePublishInlineFieldExtras(inline ? replyKey : undefined, {\n    onSendAnswer,\n    sendAnswerDisabled,\n    predictionHistory,\n    onPasteImages,\n    answerMenus,\n  });\n"
+          "after": "  usePublishInlineFieldExtras(inline ? replyKey : undefined, {\n    onSendAnswer,\n    sendAnswerDisabled,\n    predictionHistory,\n    onPasteImages,\n    answerMedia,\n    answerMenus,\n  });\n"
         }
       ]
     },

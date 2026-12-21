@@ -1,3 +1,4 @@
+import { makeDesktopBridge } from "./fakeDesktopBridge";
 import { createMemoryHistory } from "@tanstack/react-router";
 import type { DesignRound } from "@t3tools/contracts";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
@@ -23,7 +24,7 @@ import {
   threadWithHistory,
   type FakeDriver,
 } from "../../web/test/fakeEnvironment";
-import { render } from "../../web/test/render";
+import { render, stubGlobal } from "../../web/test/render";
 
 // Inert fixtures: the thread is local and its previews are small dummy documents.
 vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
@@ -143,7 +144,25 @@ async function shootBothThemes(name: string) {
 }
 
 it("opens a Design Studio comment in the shared editor; Enter saves it and moves to the message box", async () => {
+  const { desktopBridge } = makeDesktopBridge();
+
+  using _bridge = stubGlobal("desktopBridge", desktopBridge);
+  const previousSidebar = localStorage.getItem("chat_thread_sidebar_open");
+  const previousControls = localStorage.getItem("slub:full-controls");
+  using _preferences = {
+    [Symbol.dispose]() {
+      if (previousSidebar === null) removeLocalStorageItem("chat_thread_sidebar_open");
+      else localStorage.setItem("chat_thread_sidebar_open", previousSidebar);
+      if (previousControls !== null) localStorage.setItem("slub:full-controls", previousControls);
+    },
+  };
+  removeLocalStorageItem("slub:full-controls");
+  localStorage.setItem("chat_thread_sidebar_open", "true");
   await using round = await openRound("studio-comment");
+  await expect.element(page.getByRole("button", { name: "Settings", exact: true })).toBeVisible();
+  await expect
+    .element(page.getByRole("button", { name: "Pull requests", exact: true }))
+    .not.toBeInTheDocument();
   await round.openComment("Y");
   // The same frame, field and buttons as a selection or paragraph comment.
   const frame = studioEditor()!.closest("[data-studio-comment-editor]")!;

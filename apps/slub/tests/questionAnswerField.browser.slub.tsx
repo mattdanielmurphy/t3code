@@ -393,6 +393,9 @@ it("sends a picture pasted into the answer with the reply", async () => {
       timeout: 6000,
     })
     .toBeVisible();
+  const questions = page.getByRole("group", { name: QUESTION.text });
+  await expect.element(questions.getByRole("button", { name: "Preview tv.png" })).toBeVisible();
+  await expect.element(answer).toHaveFocus();
   expect(answerText()).toBe("Here is the screen");
   await userEvent.click(answer);
   await userEvent.keyboard("{Enter}");
