@@ -70,11 +70,31 @@ export function stripProjectTags(text: string): string {
   return result;
 }
 
-export function projectTagQuery(textBeforeCursor: string) {
+export function projectTagQuery(textBeforeCursor: string, multiword = false) {
   const share = /\(#(\p{L}[\p{L}\p{N}_-]*)$/u.exec(textBeforeCursor);
   if (share) return { query: share[1]!, length: share[0].length, share: true };
-  const match = /(?:^|\s)#(\p{L}[\p{L}\p{N}_-]*)$/u.exec(textBeforeCursor);
+  const match = multiword
+    ? /(?:^|[ \t])#(\p{L}[\p{L}\p{N}\p{M}_-]*(?: +[\p{L}\p{N}\p{M}_-]+)* *)$/u.exec(
+        textBeforeCursor,
+      )
+    : /(?:^|\s)#(\p{L}[\p{L}\p{N}_-]*)$/u.exec(textBeforeCursor);
   return match ? { query: match[1]!, length: match[1]!.length + 1 } : null;
+}
+
+/** Spaces belong to an inline tag only while they can complete a project name. */
+export function searchMultiwordTagProjects<
+  T extends { readonly title: string; readonly lastUsed: string },
+>(projects: ReadonlyArray<T>, query: string): T[] {
+  if (!query.includes(" ")) return searchTagProjects(projects, query);
+  const foldName = (name: string) => foldSearchQuery(name.replace(/[_-]+/g, " "));
+  const prefix = foldName(query) + (query.endsWith(" ") ? " " : "");
+  return projects
+    .filter((project) => foldName(project.title).startsWith(prefix))
+    .sort(
+      (a, b) =>
+        Number(foldName(b.title) === prefix) - Number(foldName(a.title) === prefix) ||
+        b.lastUsed.localeCompare(a.lastUsed),
+    );
 }
 
 export function searchTagProjects<T extends { readonly title: string; readonly lastUsed: string }>(

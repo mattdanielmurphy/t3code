@@ -17,6 +17,7 @@ import {
   type FakeDriver,
 } from "../../web/test/fakeEnvironment";
 import { render } from "../../web/test/render";
+import { threadColors } from "../projectThread";
 
 vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
   const [actual, { fakeDriver }, Layer] = await Promise.all([
@@ -45,12 +46,21 @@ function firstTextRect(paragraph: Element): DOMRect {
 
 it("aligns project text with the surrounding editor and keeps Markdown live in the soft panel", async () => {
   const thread = threadWithHistory("project-block-layout", 1);
+  const extraProjects = [
+    {
+      id: ProjectId.make("project-music"),
+      title: "Music Connect",
+      projectIcon: { kind: "monogram", text: "MC", color: "blue" },
+    },
+    {
+      id: ProjectId.make("project-notes"),
+      title: "Notes",
+      projectIcon: { kind: "monogram", text: "N", color: "rose" },
+    },
+  ] as const;
   using _environment = installFakeEnvironment([thread], {
     acceptCommands: true,
-    extraProjects: [
-      { id: ProjectId.make("project-music"), title: "Music Connect" },
-      { id: ProjectId.make("project-notes"), title: "Notes" },
-    ],
+    extraProjects,
   });
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
@@ -110,9 +120,14 @@ it("aligns project text with the surrounding editor and keeps Markdown live in t
 
     const firstStyle = getComputedStyle(firstLine);
     const secondStyle = getComputedStyle(secondLine);
-    // Soft filled panel instead of a left border rule.
-    expect(firstStyle.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
-    expect(secondStyle.backgroundColor).toBe(firstStyle.backgroundColor);
+    const panelColor = (block: HTMLElement) =>
+      getComputedStyle(
+        block.querySelector("[data-project-tag-marker], [data-project-tag-continuation-marker]")!,
+        "::before",
+      ).backgroundColor;
+    await expect.poll(() => panelColor(firstLine)).toBe(threadColors("blue", mode).canvas);
+    expect(panelColor(secondLine)).toBe(panelColor(firstLine));
+    expect(panelColor(secondBlock)).toBe(threadColors("rose", mode).canvas);
     expect(parseFloat(firstStyle.borderLeftWidth)).toBe(0);
     expect(parseFloat(firstStyle.borderTopLeftRadius)).toBeGreaterThanOrEqual(6);
     expect(parseFloat(secondStyle.borderBottomLeftRadius)).toBeGreaterThanOrEqual(6);

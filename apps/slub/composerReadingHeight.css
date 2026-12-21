@@ -1,0 +1,13 @@
+[data-slub-composer-height] [data-chat-composer-body] .composer-tiptap {
+  --slub-composer-writing-height: max(3lh, min(60dvh, calc(100dvh - 11rem)));
+  max-block-size: var(--slub-composer-writing-height);
+}
+
+[data-slub-draft-composer] [data-slub-composer-height] [data-chat-composer-body] .composer-tiptap {
+  /* Leave room above a tall draft for its project heading. */
+  --slub-composer-writing-height: max(3lh, min(43dvh, calc(100dvh - 13rem)));
+}
+
+[data-slub-composer-height="reading"] [data-chat-composer-body] .composer-tiptap {
+  max-block-size: min(calc(5lh + 0.5rem), var(--slub-composer-writing-height));
+}

@@ -5,6 +5,7 @@ import {
   projectTagQuery,
   projectTagSource,
   projectTagTokens,
+  searchMultiwordTagProjects,
   searchTagProjects,
   splitTagBlock,
   stripProjectTags,
@@ -80,6 +81,21 @@ it("ranks exact and prefix matches and tolerates abbreviations and typos", () =>
   expect(searchTagProjects(projects, "music")[0]?.title).toBe("Music");
   expect(searchTagProjects(projects, "mc").map((p) => p.title)).toContain("Music Connect");
   expect(searchTagProjects(projects, "muisc").map((p) => p.title)).toContain("Music");
+});
+
+it("includes spaces only while completing a project name", () => {
+  const projects = ["Slub", "Slub-Code", "Slub Code Tools"].map((title) => ({
+    title,
+    lastUsed: "2026-01-01",
+  }));
+  expect(projectTagQuery("please #Slub Code", true)).toEqual({ query: "Slub Code", length: 10 });
+  expect(projectTagQuery("# Slub Code", true)).toBeNull();
+  expect(projectTagQuery("#Slub Code")).toBeNull();
+  expect(searchMultiwordTagProjects(projects, "Slub ").map(({ title }) => title)).toEqual([
+    "Slub-Code",
+    "Slub Code Tools",
+  ]);
+  expect(searchMultiwordTagProjects(projects, "Slub Code today")).toEqual([]);
 });
 
 it("dispatches edited targets and preserves successful receipts when a route fails", async () => {

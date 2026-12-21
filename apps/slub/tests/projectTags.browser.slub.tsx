@@ -1,4 +1,4 @@
-import { scopeThreadRef } from "@t3tools/client-runtime/environment";
+import { scopeProjectRef, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import { createMemoryHistory } from "@tanstack/react-router";
 import {
   ORCHESTRATION_V2_WS_METHODS,
@@ -14,7 +14,7 @@ import { expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { AppRoot } from "../../web/src/AppRoot";
 import "../../web/src/components/ChatView";
-import { useComposerDraftStore } from "../../web/src/composerDraftStore";
+import { useComposerDraftStore, type DraftId } from "../../web/src/composerDraftStore";
 import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
 import { setAppearanceMode, setTheme } from "../../web/src/hooks/useTheme";
 import appCss from "../../web/src/index.css?inline";
@@ -42,8 +42,8 @@ vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (orig
   return { ...actual, layer: Layer.succeed(actual.ConnectionDriver, fakeDriver) };
 });
 
-async function openComposer(name: string) {
-  const thread = threadWithHistory(`project-tags-${name}`, 1);
+async function openComposer(name: string, messages = 1) {
+  const thread = threadWithHistory(`project-tags-${name}`, messages);
   const environment = installFakeEnvironment(
     name === "share" ? [thread, threadWithHistory("Autocorrect", 1)] : [thread],
     {
@@ -51,6 +51,7 @@ async function openComposer(name: string) {
       extraProjects: [
         { id: ProjectId.make("project-music"), title: "Music Connect" },
         { id: ProjectId.make("project-notes"), title: "Notes" },
+        { id: ProjectId.make("project-slub"), title: "Slub Code" },
       ],
     },
   );
@@ -63,7 +64,7 @@ async function openComposer(name: string) {
   );
   await router.load();
   const app = await render(<AppRoot router={router} />, { router: false });
-  await expect.element(page.getByText(`Answer 0 for ${thread.id}.`)).toBeVisible();
+  await expect.element(page.getByText(`Answer ${messages - 1} for ${thread.id}.`)).toBeVisible();
   const editor = page.getByTestId("composer-editor");
   await userEvent.click(editor);
   return { editor, app, environment, thread, router };
@@ -117,6 +118,120 @@ it("opens the project menu only for # plus a letter, and Escape closes it", asyn
   await userEvent.keyboard("{Escape}");
   await expect.element(page.getByRole("listbox", { name: "Projects" })).not.toBeInTheDocument();
   expect(chips(editor)).toHaveLength(0);
+});
+
+it("keeps the picker open across a project-name space and only replaces the query", async () => {
+  const { editor, app, environment, thread } = await openComposer("multiword");
+  using _environment = environment;
+  await using _app = app;
+  const projects = page.getByRole("listbox", { name: "Projects" });
+  const slub = projects.getByRole("option", { name: "Slub Code" });
+  await userEvent.keyboard("Keep this #Slub ");
+  await expect.element(slub).toBeVisible();
+  await userEvent.keyboard("Code to discuss");
+  await expect.element(projects).not.toBeInTheDocument();
+  expect(chips(editor)).toHaveLength(0);
+  await userEvent.keyboard("{End}" + "{ArrowLeft}".repeat(" to discuss".length));
+  await expect.element(slub).toBeVisible();
+  await userEvent.keyboard("{Tab}");
+  const source = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  const prompt = useComposerDraftStore.getState().getComposerDraft(source)!.prompt;
+  expect(projectTagTokens(prompt).map(({ tag }) => tag.projectId)).toEqual(["project-slub"]);
+  expect(stripProjectTags(prompt)).toBe("Keep this  to discuss");
+  expect(window.getSelection()?.anchorNode?.textContent).toContain(" to discuss");
+});
+
+it("leaves Markdown headings and inline code out of the project picker", async () => {
+  const { editor, app, environment } = await openComposer("markdown-query");
+  using _environment = environment;
+  await using _app = app;
+  const projects = page.getByRole("listbox", { name: "Projects" });
+  await userEvent.keyboard("## Slub Code{Shift>}{Enter}{/Shift}a `use #Slub Code");
+  await expect.element(projects).not.toBeInTheDocument();
+  await userEvent.keyboard("` here");
+  await userEvent.keyboard("{ArrowLeft}".repeat(" here`".length));
+  await expect.element(projects).not.toBeInTheDocument();
+  expect(chips(editor)).toHaveLength(0);
+});
+
+it("grows while writing and compacts for a wheel gesture over scrollable history", async () => {
+  await page.viewport(1280, 900);
+  await using _viewport = { [Symbol.asyncDispose]: () => page.viewport(1280, 900) };
+  const styles = document.createElement("style");
+  styles.textContent = appCss;
+  document.head.append(styles);
+  using _styles = { [Symbol.dispose]: () => styles.remove() };
+  const { editor, app, environment, thread, router } = await openComposer("reading-height", 26);
+  using _environment = environment;
+  await using _app = app;
+  const viewport = document.querySelector<HTMLElement>(".messages-timeline-scroll")!;
+  const edit = editor.element() as HTMLElement;
+  const stack = edit.closest<HTMLElement>("[data-slub-composer-height]")!;
+  const mode = () => stack.dataset.slubComposerHeight;
+  const source = scopeThreadRef(ENVIRONMENT_ID, thread.id);
+  const prompt = () => useComposerDraftStore.getState().getComposerDraft(source)?.prompt;
+  const height = () => edit.getBoundingClientRect().height;
+  const wheel = (target: Element, deltaY: number) =>
+    target.dispatchEvent(new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true }));
+  const longDraft = Array.from({ length: 13 }, (_, index) => `Draft line ${index + 1}.`).join("\n");
+  await userEvent.keyboard(longDraft.replaceAll("\n", "{Shift>}{Enter}{/Shift}"));
+  const draft = prompt();
+  const expanded = height();
+  expect(expanded).toBeGreaterThan(210);
+
+  await userEvent.hover(viewport, { position: { x: 30, y: 30 } });
+  expect(viewport.scrollHeight, getComputedStyle(viewport).overflowY).toBeGreaterThan(
+    viewport.clientHeight,
+  );
+  viewport.scrollTop = (viewport.scrollHeight - viewport.clientHeight) / 2;
+  expect(viewport.scrollTop, getComputedStyle(viewport).overflowY).toBeGreaterThan(0);
+  expect(mode()).toBe("writing");
+  wheel(edit, -100);
+  expect(mode()).toBe("writing");
+  wheel(viewport, -100);
+  await expect.poll(mode).toBe("reading");
+  const lineHeight = parseFloat(getComputedStyle(edit).lineHeight);
+  expect(height()).toBeCloseTo(5 * lineHeight + 8, 0);
+  expect(prompt()).toBe(draft);
+  expect(document.activeElement).toBe(edit);
+
+  await userEvent.hover(editor, { position: { x: 30, y: 20 } });
+  await expect.poll(mode).toBe("writing");
+  expect(height()).toBe(expanded);
+  await userEvent.hover(viewport, { position: { x: 30, y: 30 } });
+  wheel(viewport, 100);
+  await expect.poll(mode).toBe("reading");
+  await userEvent.keyboard(" Done.");
+  await expect.poll(mode).toBe("writing");
+  expect(prompt()).toBe(draft + " Done.");
+  const selection = window.getSelection()!.getRangeAt(0).getBoundingClientRect();
+  expect(selection.bottom).toBeLessThanOrEqual(edit.getBoundingClientRect().bottom + 1);
+
+  await page.viewport(520, 340);
+  expect(stack.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+  expect(stack.getBoundingClientRect().bottom).toBeLessThanOrEqual(340);
+  expect(edit.scrollWidth).toBe(edit.clientWidth);
+
+  const draftId = "composer-height-new-draft" as DraftId;
+  useComposerDraftStore
+    .getState()
+    .setProjectDraftThreadId(
+      scopeProjectRef(ENVIRONMENT_ID, ProjectId.make("project-slub")),
+      draftId,
+      { envMode: "local" },
+    );
+  await page.viewport(1280, 900);
+  await router.navigate({ to: "/draft/$draftId", params: { draftId } });
+  await userEvent.click(editor);
+  await userEvent.keyboard(longDraft.replaceAll("\n", "{Shift>}{Enter}{/Shift}"));
+  const newEdit = editor.element() as HTMLElement;
+  expect(
+    newEdit.closest("[data-slub-composer-height]")?.getAttribute("data-slub-composer-height"),
+  ).toBe("writing");
+  expect(newEdit.getBoundingClientRect().height).toBeGreaterThan(210);
+  expect(
+    newEdit.closest("[data-chat-composer-stack]")!.getBoundingClientRect().top,
+  ).toBeGreaterThan(0);
 });
 
 it.each(["Enter", "Tab"])(

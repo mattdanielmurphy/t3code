@@ -3023,6 +3023,18 @@
       "reason": "Persist timeline anchors and expanded disclosures across restart and web reload",
       "edits": [
         {
+          "before": "  onViewportAttach?: (viewport: TimelineViewport) => () => void;",
+          "after": "  onViewportAttach?: (viewport: TimelineViewport) => () => void;\n  onUserScroll?: (() => void) | undefined;"
+        },
+        {
+          "before": "  onViewportAttach,\n",
+          "after": "  onViewportAttach,\n  onUserScroll,\n"
+        },
+        {
+          "before": "              onScroll={handleScroll}\n",
+          "after": "              onScroll={handleScroll}\n              {...(onUserScroll ? { onUserScroll } : {})}\n"
+        },
+        {
           "before": "  const rows = useStableRows(projectedRows, listIdentityKey);",
           "after": "  const rows = useStableRows(\n    useHandoffTimelineRows(projectedRows, isWorking ? latestRun?.runId : undefined),\n    listIdentityKey,\n  );"
         },
@@ -6295,7 +6307,7 @@
         },
         {
           "before": "import { useTheme } from \"../hooks/useTheme\";",
-          "after": "import { useTheme } from \"../hooks/useTheme\";\nimport { resolveThemeHalf } from \"../themePalette\";\nimport { useMinimalAlphaWorkspace } from \"./alpha/alphaWorkspace\";\nimport { threadIconAtom, useThreadStyle } from \"../../../slub/threadStyle\";"
+          "after": "import { useTheme } from \"../hooks/useTheme\";\nimport { resolveThemeHalf } from \"../themePalette\";\nimport { useMinimalAlphaWorkspace } from \"./alpha/alphaWorkspace\";\nimport { threadIconAtom, useThreadStyle } from \"../../../slub/threadStyle\";\nimport { useComposerReadingHeight } from \"../../../slub/useComposerReadingHeight\";"
         },
         {
           "before": "  const { resolvedTheme } = useTheme();",
@@ -6306,8 +6318,20 @@
           "after": "  const canAutoBalanceEnvironments = hasMultipleEnvironments && !activeProjectIsScratch;\n  const minimalAlpha = useMinimalAlphaWorkspace();\n  const colorProject = !minimalAlpha && !activeProjectIsScratch && resolveThemeHalf(theme, themeHalves, resolvedTheme) === \"slub\"\n    ? activeProject : null;\n  const threadStyle = useThreadStyle(colorProject, resolvedTheme, useAtomValue(threadIconAtom(colorProject)));"
         },
         {
+          "before": "  const composerDraftTargetKey = composerTargetKey(composerDraftTarget);",
+          "after": "  const composerDraftTargetKey = composerTargetKey(composerDraftTarget);\n  const composerReadingHeight = useComposerReadingHeight(composerDraftTargetKey, isServerThread);"
+        },
+        {
           "before": "              {...conversationArea}\n",
           "after": "              {...conversationArea}\n              style={threadStyle}\n"
+        },
+        {
+          "before": "                  onViewportAttach={attachTimelineViewport}\n",
+          "after": "                  onViewportAttach={attachTimelineViewport}\n                  onUserScroll={composerReadingHeight.onTimelineUserScroll}\n"
+        },
+        {
+          "before": "                  data-chat-composer-stack=\"true\"\n",
+          "after": "                  {...composerReadingHeight.composerProps}\n                  data-chat-composer-stack=\"true\"\n"
         },
         {
           "before": "              data-chat-composer-overlay=\"true\"\n",

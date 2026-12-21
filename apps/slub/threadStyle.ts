@@ -1,7 +1,8 @@
-import type { CSSProperties } from "react";
+import { useCallback, useSyncExternalStore, type CSSProperties } from "react";
 import type { EnvironmentProject } from "@t3tools/client-runtime/state/shell";
 import { Atom } from "effect/reactivity";
 import { projectFaviconUrlAtom } from "../web/src/state/assets";
+import { appAtomRegistry, subscribeAtomChanges } from "../web/src/rpc/atomRegistry";
 import { deriveProjectIdentity } from "../web/src/projectIdentity";
 import type { ThemeAppearance } from "@t3tools/shared/themePalettes";
 import { closestSwatch, needsIconSample, threadColors, useProjectColor } from "./projectThread";
@@ -15,6 +16,14 @@ export function threadIconAtom(project: EnvironmentProject | null) {
         faviconPath: project.faviconPath,
       })
     : empty;
+}
+
+export function useThreadIconUrl(project: EnvironmentProject | null) {
+  const atom = threadIconAtom(project);
+  return useSyncExternalStore(
+    useCallback((change) => subscribeAtomChanges(atom, change), [atom]),
+    useCallback(() => appAtomRegistry.get(atom), [atom]),
+  );
 }
 
 async function imageColor(src: string) {
@@ -38,19 +47,27 @@ async function imageColor(src: string) {
   return closestSwatch(average(0), average(1), average(2));
 }
 
-export function useThreadStyle(
+export function useProjectThreadColors(
   project: Pick<EnvironmentProject, "title" | "projectIcon" | "faviconPath"> | null,
   appearance: ThemeAppearance,
   url: string | null,
-): CSSProperties | undefined {
+) {
   const color = useProjectColor(
     project,
     project ? deriveProjectIdentity(project.title).color : null,
     url,
     imageColor,
   );
-  if (!color) return undefined;
-  const c = threadColors(color, appearance);
+  return color ? threadColors(color, appearance) : undefined;
+}
+
+export function useThreadStyle(
+  project: Pick<EnvironmentProject, "title" | "projectIcon" | "faviconPath"> | null,
+  appearance: ThemeAppearance,
+  url: string | null,
+): CSSProperties | undefined {
+  const c = useProjectThreadColors(project, appearance, url);
+  if (!c) return undefined;
   return {
     "--background": c.canvas,
     "--card": c.surfaceRaised,

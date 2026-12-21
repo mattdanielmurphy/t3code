@@ -12,9 +12,10 @@ import type { EnvironmentId, ScopedProjectRef } from "@t3tools/contracts";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
 import { useGT } from "gt-react";
 import { ArrowUpRightIcon, CopyPlusIcon, CornerUpRightIcon, FolderInputIcon } from "lucide-react";
-import { use, useId, useState } from "react";
+import { use, useId, useState, type CSSProperties } from "react";
 import { openCommandPalette } from "../web/src/commandPaletteBus";
 import { collapseShownMarkdownSource } from "../web/src/composer-markdown-source";
+import { inlineMarkdownUnitMarks } from "../web/src/composer-rich-text";
 import { splitOrLiftListItem } from "../web/src/composer-rich-text-doc";
 import { CommandDialog } from "../web/src/components/ui/command";
 import {
@@ -31,15 +32,18 @@ import { rememberParagraphRecipient } from "./useProjectTagSend";
 import { SendTargetPicker } from "./SlubSendTarget";
 import { ProjectFavicon } from "../web/src/components/ProjectFavicon";
 import { useNewThreadHandler } from "../web/src/hooks/useHandleNewThread";
+import { useTheme } from "../web/src/hooks/useTheme";
 import { readProjects, readThreadShells, useProjects } from "../web/src/state/entities";
 import { randomUUID } from "../web/src/lib/utils";
 import { openTagBlockInNewThread, TagBlockSourceContext } from "./tagBlockThread";
 import {
   projectTagQuery,
   projectTagSource,
+  searchMultiwordTagProjects,
   searchTagProjects,
   type ProjectTag,
 } from "./projectTags";
+import { useProjectThreadColors, useThreadIconUrl } from "./threadStyle";
 import "./projectTagBlock.css";
 
 const NODE = "composer-project-tag";
@@ -62,15 +66,33 @@ function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
     (entry) =>
       entry.id === node.attrs.projectId && entry.environmentId === extension.options.environmentId,
   );
+  const panelProject = node.attrs.shareThreadId ? null : (project ?? null);
+  const { resolvedTheme } = useTheme();
+  const colors = useProjectThreadColors(
+    panelProject,
+    resolvedTheme,
+    useThreadIconUrl(panelProject),
+  );
+  const panelColor = colors
+    ? ({ "--slub-project-panel-color": colors.canvas } as CSSProperties)
+    : undefined;
   if (node.attrs.continuation) {
-    return <NodeViewWrapper as="span" data-project-tag-continuation-marker="" aria-hidden="true" />;
+    return (
+      <NodeViewWrapper
+        as="span"
+        data-project-tag-continuation-marker=""
+        style={panelColor}
+        aria-hidden="true"
+      />
+    );
   }
   const name = String(node.attrs.name);
-  const chipClassName =
-    "inline-flex max-w-full items-center gap-1 rounded-md border border-border/80 bg-card px-1.5 py-0.5 text-left text-xs font-medium leading-4";
+  const chipBase =
+    "inline-flex max-w-full items-center rounded-md border border-border/80 bg-card text-left font-medium";
+  const chipClassName = `${chipBase} gap-1.5 px-2 py-1 text-sm leading-5`;
   const label = (
     <>
-      {project ? <ProjectFavicon project={project} className="size-3.5 shrink-0" /> : null}
+      {project ? <ProjectFavicon project={project} className="size-4 shrink-0" /> : null}
       <span className="wrap-anywhere">#{name}</span>
     </>
   );
@@ -87,7 +109,13 @@ function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
       >
         <SharedTooltipTrigger
           label={hint}
-          render={<span className={chipClassName} data-share-thread="" aria-label={hint} />}
+          render={
+            <span
+              className={`${chipBase} gap-1 px-1.5 py-0.5 text-xs leading-4`}
+              data-share-thread=""
+              aria-label={hint}
+            />
+          }
         >
           <CopyPlusIcon className="size-3 shrink-0" aria-hidden="true" />
           <span className="truncate">
@@ -102,6 +130,7 @@ function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
       <NodeViewWrapper
         as="span"
         data-project-tag-marker=""
+        style={panelColor}
         className="inline-flex select-none align-top"
         contentEditable={false}
       >
@@ -199,6 +228,7 @@ function ProjectTagChip({ node, extension, editor, getPos }: NodeViewProps) {
     <NodeViewWrapper
       as="span"
       data-project-tag-marker=""
+      style={panelColor}
       className="inline-flex select-none align-top"
       contentEditable={false}
     >
@@ -359,6 +389,33 @@ function lineTag(view: EditorView) {
   return null;
 }
 
+function activeProjectTagQuery(view: EditorView) {
+  const { $from, empty } = view.state.selection;
+  const { parent, parentOffset } = $from;
+  if (
+    !empty ||
+    parent.type.name !== "paragraph" ||
+    parent.content.content.some((child) => child.type.name === NODE)
+  )
+    return null;
+  const before = parent.textBetween(0, parentOffset, "", "\ufffc");
+  const query = projectTagQuery(before, true);
+  if (!query) return null;
+  const start = parentOffset - query.length;
+  const code = view.state.schema.marks.code;
+  if (code && parent.rangeHasMark(start, parentOffset, code)) return null;
+  // The editor shows literal Markdown inside styled text while its caret is there.
+  if (before.includes("`")) {
+    const source = before + parent.textBetween(parentOffset, parent.content.size, "", "\ufffc");
+    if (
+      inlineMarkdownUnitMarks(source)[start]?.includes("code") ||
+      inlineMarkdownUnitMarks(before + "`")[start]?.includes("code")
+    )
+      return null;
+  }
+  return query;
+}
+
 function continueProjectBlock(tr: Transaction, tag: ProjectTag) {
   const { $from } = tr.selection;
   if ($from.parent.firstChild?.type.name === NODE) return;
@@ -418,7 +475,7 @@ export const ProjectTagExtension = Node.create<{
     };
     const choose = (view: EditorView, project: TagProject) => {
       const { $from } = view.state.selection;
-      const query = projectTagQuery($from.parent.textBetween(0, $from.parentOffset, "", "\ufffc"));
+      const query = activeProjectTagQuery(view);
       if (!query) return;
       const tag = {
         blockId: randomUUID(),
@@ -572,13 +629,8 @@ export const ProjectTagExtension = Node.create<{
         },
         view: () => ({
           update: (view) => {
-            const { $from, empty } = view.state.selection;
-            const query =
-              empty &&
-              $from.parent.type.name === "paragraph" &&
-              !$from.parent.content.content.some((child) => child.type.name === NODE)
-                ? projectTagQuery($from.parent.textBetween(0, $from.parentOffset, "", "\ufffc"))
-                : null;
+            const { $from } = view.state.selection;
+            const query = activeProjectTagQuery(view);
             if (!query || !view.hasFocus()) {
               close();
               activeQuery = "";
@@ -609,7 +661,7 @@ export const ProjectTagExtension = Node.create<{
               for (const thread of threads)
                 if ((recency.get(thread.projectId) ?? "") < thread.updatedAt)
                   recency.set(thread.projectId, thread.updatedAt);
-              projects = searchTagProjects(
+              projects = searchMultiwordTagProjects(
                 [...available.values()].map((p) => ({ ...p, lastUsed: recency.get(p.id) ?? "" })),
                 query.query,
               );
