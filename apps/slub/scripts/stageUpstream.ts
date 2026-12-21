@@ -42,6 +42,30 @@ export function auditedSource(upstream: string) {
     : applyEdits(bytes.toString(), entry);
 }
 
+// The mobile stage contains only these shared modules and the client contracts.
+export function mobileSharedFiles() {
+  const shared = new Set([
+    "autoIntake.ts",
+    "astraDelegationContext.ts",
+    "ambiguityCheck.ts",
+    "classifierModels.ts",
+    "taskDraftBridge.ts",
+    "taskDraftTransport.ts",
+    "taskDraftNotice.ts",
+    "taskDraftLabels.ts",
+    "settlement.ts",
+    "defaults.json",
+    "inlineDictation.ts",
+    "dictationProse.ts",
+    "dictationCorrections.ts",
+    "sharedCorrections.ts",
+    "keyboardRules.ts",
+  ]);
+  return NodeFS.readdirSync(slub).filter(
+    (name) => name.endsWith("Contract.ts") || shared.has(name),
+  );
+}
+
 export function stageUpstream(
   kind: "mobile" | "relay",
   destinationPath = NodePath.join(slub, "tmp", `${kind}-build`),
@@ -213,31 +237,8 @@ private let nameCasing = Dictionary(uniqueKeysWithValues: "${[...nameCasing.valu
       NodePath.join(slub, "node_modules"),
       NodePath.join(destination, "apps/slub/node_modules"),
     );
-    for (const name of NodeFS.readdirSync(slub)) {
-      if (
-        name.endsWith("Contract.ts") ||
-        [
-          "autoIntake.ts",
-          "ambiguityCheck.ts",
-          "classifierModels.ts",
-          "taskDraftBridge.ts",
-          "taskDraftTransport.ts",
-          "taskDraftNotice.ts",
-          "taskDraftLabels.ts",
-          "settlement.ts",
-          "defaults.json",
-          "inlineDictation.ts",
-          "dictationProse.ts",
-          "dictationCorrections.ts",
-          "sharedCorrections.ts",
-          "keyboardRules.ts",
-        ].includes(name)
-      ) {
-        NodeFS.copyFileSync(
-          NodePath.join(slub, name),
-          NodePath.join(destination, "apps/slub", name),
-        );
-      }
+    for (const name of mobileSharedFiles()) {
+      NodeFS.copyFileSync(NodePath.join(slub, name), NodePath.join(destination, "apps/slub", name));
     }
   }
   NodeFS.symlinkSync(NodePath.join(slub, "assets"), NodePath.join(destination, "apps/slub/assets"));

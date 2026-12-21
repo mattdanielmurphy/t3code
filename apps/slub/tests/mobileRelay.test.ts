@@ -2,10 +2,27 @@
 import * as NodeFS from "node:fs";
 import * as NodePath from "node:path";
 import { expect, it } from "vite-plus/test";
-import { auditedSource } from "../scripts/stageUpstream";
+import { parseImports } from "../scripts/features";
+import { auditedSource, mobileSharedFiles } from "../scripts/stageUpstream";
 import { publicEnvironment } from "../scripts/relayEnv";
 import { repo, slub } from "../scripts/paths";
 import manifest from "../overrides.json" with { type: "json" };
+
+it("includes local dependencies of shared Slub modules in the phone bundle", () => {
+  const staged = new Set(mobileSharedFiles());
+  for (const file of staged) {
+    if (!file.endsWith(".ts")) continue;
+    const source = NodeFS.readFileSync(NodePath.join(slub, file), "utf8");
+    for (const { specifier } of parseImports(source)) {
+      if (!specifier.startsWith("./")) continue;
+      const local = specifier.slice(2);
+      expect(
+        staged.has(local) || staged.has(local + ".ts"),
+        `${file} imports ${specifier}, which is missing from the mobile stage`,
+      ).toBe(true);
+    }
+  }
+});
 
 it("audits every mobile and relay override against the upstream blob", () => {
   for (const entry of manifest.overrides.filter((entry) =>
