@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { ContextReading } from "./bottomBarPresence";
 
 declare global {
   interface Window {
@@ -36,16 +37,16 @@ export function useBottomBarPresence() {
   return present;
 }
 
-type ContextReading = { readonly used: number; readonly expected?: number };
-
 export function useBottomBarContext(
   usage: {
+    usedTokens: number;
     usedPercentage: number | null;
     maxTokens?: number | null | undefined;
     autoCompactThreshold?: number | null | undefined;
   } | null,
 ) {
   const [forwarded, setForwarded] = useState(false);
+  const usedTokens = usage?.usedTokens ?? null;
   const used = usage?.usedPercentage ?? null;
   const maximum = usage?.maxTokens ?? 0;
   const compact = usage?.autoCompactThreshold ?? 0;
@@ -55,8 +56,16 @@ export function useBottomBarContext(
     const writeContext = window.slubBottomBar?.context;
     if (!writeContext) return;
     let disposed = false;
-    const reading =
-      used === null ? null : { used, ...(expected === undefined ? {} : { expected }) };
+    const reading: ContextReading | null =
+      usedTokens === null
+        ? null
+        : {
+            usedTokens,
+            ...(used === null ? {} : { used }),
+            ...(expected === undefined ? {} : { expected }),
+            ...(maximum > 0 ? { maxTokens: maximum } : {}),
+            ...(compact > 0 ? { compactTokens: compact } : {}),
+          };
     const publish = async () => {
       try {
         const ok = await writeContext(reading);
@@ -75,7 +84,7 @@ export function useBottomBarContext(
       clearInterval(timer);
       window.removeEventListener("focus", publish);
     };
-  }, [used, expected]);
+  }, [usedTokens, used, expected, maximum, compact]);
 
-  return used !== null && forwarded;
+  return usedTokens !== null && forwarded;
 }

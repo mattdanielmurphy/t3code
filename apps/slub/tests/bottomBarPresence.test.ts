@@ -47,7 +47,7 @@ it("requires a fresh lease from a context-capable bar", async () => {
   }
 });
 
-it("writes only bounded numeric usage and compaction percentages", () => {
+it("writes only bounded usage percentages and exact, safe token counts", () => {
   expect(parseBottomBarContext({ used: 36.6, expected: 90, title: "a private title" })).toEqual({
     used: 37,
     expected: 90,
@@ -55,5 +55,25 @@ it("writes only bounded numeric usage and compaction percentages", () => {
   expect(parseBottomBarContext({ used: -1, expected: 120 })).toEqual({ used: 0, expected: 100 });
   expect(parseBottomBarContext({ used: 40, expected: Infinity })).toEqual({ used: 40 });
   expect(parseBottomBarContext({ used: "37" })).toBeNull();
+  expect(
+    parseBottomBarContext({
+      used: 36.6,
+      expected: 90,
+      usedTokens: 36_623,
+      maxTokens: 100_000,
+      compactTokens: 90_000,
+      title: "a private title",
+    }),
+  ).toEqual({
+    used: 37,
+    expected: 90,
+    usedTokens: 36_623,
+    maxTokens: 100_000,
+    compactTokens: 90_000,
+  });
+  expect(parseBottomBarContext({ usedTokens: 0, maxTokens: 0, compactTokens: 1.5 })).toEqual({
+    usedTokens: 0,
+  });
+  expect(parseBottomBarContext({ usedTokens: Number.MAX_SAFE_INTEGER + 1 })).toBeNull();
   expect(parseBottomBarContext(null)).toBeNull();
 });

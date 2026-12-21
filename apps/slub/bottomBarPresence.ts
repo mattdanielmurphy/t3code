@@ -25,7 +25,13 @@ export async function bottomBarPresent(
 
 export const BOTTOM_BAR_CONTEXT_CHANNEL = "slub:bottom-bar-context";
 
-type ContextReading = { readonly used: number; readonly expected?: number };
+export type ContextReading = {
+  readonly used?: number;
+  readonly expected?: number;
+  readonly usedTokens?: number;
+  readonly maxTokens?: number;
+  readonly compactTokens?: number;
+};
 
 export async function bottomBarAcceptsContext(
   platform?: NodeJS.Platform,
@@ -41,15 +47,29 @@ export async function bottomBarAcceptsContext(
 }
 
 export function parseBottomBarContext(input: unknown): ContextReading | null {
-  if (typeof input !== "object" || input === null || !("used" in input)) return null;
+  if (typeof input !== "object" || input === null) return null;
+  const reading = input as Record<string, unknown>;
   const percent = (value: unknown) =>
     typeof value === "number" && Number.isFinite(value)
       ? Math.round(Math.min(100, Math.max(0, value)))
       : undefined;
-  const used = percent(input.used);
-  if (used === undefined) return null;
-  const expected = "expected" in input ? percent(input.expected) : undefined;
-  return { used, ...(expected !== undefined ? { expected } : {}) };
+  const tokens = (value: unknown, minimum: number) =>
+    typeof value === "number" && Number.isSafeInteger(value) && value >= minimum
+      ? value
+      : undefined;
+  const used = percent(reading.used);
+  const expected = percent(reading.expected);
+  const usedTokens = tokens(reading.usedTokens, 0);
+  const maxTokens = tokens(reading.maxTokens, 1);
+  const compactTokens = tokens(reading.compactTokens, 1);
+  if (used === undefined && usedTokens === undefined) return null;
+  return {
+    ...(used === undefined ? {} : { used }),
+    ...(expected === undefined ? {} : { expected }),
+    ...(usedTokens === undefined ? {} : { usedTokens }),
+    ...(maxTokens === undefined ? {} : { maxTokens }),
+    ...(compactTokens === undefined ? {} : { compactTokens }),
+  };
 }
 
 let contextWrite = Promise.resolve(false);

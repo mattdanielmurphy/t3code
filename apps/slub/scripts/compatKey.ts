@@ -86,6 +86,7 @@ export function webInterfaceKey(repo: string, overrides: readonly Override[]): s
     "apps/server/src/http.ts",
     "apps/server/src/ws.ts",
     "apps/slub/webLane.ts",
+    "apps/slub/bottomBarPresence.ts",
     "apps/slub/*Contract.ts",
   ];
   const boundary = overrides.filter(({ upstream }) =>
