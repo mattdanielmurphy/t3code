@@ -39,19 +39,21 @@ export interface ExhaustedGeminiWindow {
 }
 
 export interface AntigravityLaunchQuotaProbe {
-  readonly readGeminiLaunchQuota: Effect.Effect<ReadonlyArray<ExhaustedGeminiWindow>>;
+  readonly readGeminiLaunchQuota: Effect.Effect<ReadonlyArray<ExhaustedGeminiWindow> | null>;
 }
 
 export function exhaustedGeminiWindows(
   json: string,
   now: number,
-): ReadonlyArray<ExhaustedGeminiWindow> {
+): ReadonlyArray<ExhaustedGeminiWindow> | null {
   const usage = decodeUsage(json);
-  if (Option.isNone(usage)) return [];
+  if (Option.isNone(usage)) return null;
   const buckets = usage.value.command.data.groups
     .flatMap((group) => group.buckets)
     .flatMap((bucket) => Option.toArray(decodeBucket(bucket)));
-  return geminiWindows.flatMap(({ id, window, label }) => {
+  // Only an empty array proves that both windows have capacity.
+  let verified = 0;
+  const exhausted = geminiWindows.flatMap(({ id, window, label }) => {
     const matches = buckets.filter((bucket) => bucket.id === id && bucket.window === window);
     const bucket = matches[0];
     // The CLI reports whole percentages. A small nonzero fraction can display as 0%
@@ -60,16 +62,19 @@ export function exhaustedGeminiWindows(
       matches.length !== 1 ||
       !bucket ||
       bucket.remaining_fraction < 0 ||
-      Math.round(bucket.remaining_fraction * 100) !== 0
+      bucket.remaining_fraction > 1
     )
       return [];
     const time = bucket.reset_time;
     const reset =
       time && /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(time) ? Date.parse(time) : NaN;
     if (Number.isFinite(reset) && reset <= now) return [];
+    verified++;
+    if (Math.round(bucket.remaining_fraction * 100) !== 0) return [];
     const resetsAt = Number.isFinite(reset) ? DateTime.formatIso(DateTime.makeUnsafe(reset)) : null;
     return [{ label, resetsAt }];
   });
+  return exhausted.length || verified === geminiWindows.length ? exhausted : null;
 }
 
 interface AntigravityQuotaCommand {
@@ -87,7 +92,7 @@ export const readAntigravityGeminiQuota = Effect.fn("AntigravityLaunchQuota.read
       Fiber.join,
       (fiber) => Fiber.interrupt(fiber).pipe(Effect.forkDetach, Effect.asVoid),
     );
-    if (!input) return [];
+    if (!input) return null;
     const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
     const child = yield* spawner.spawn(
       ChildProcess.make(input.command, ["usage", "--json"], {
@@ -104,10 +109,10 @@ export const readAntigravityGeminiQuota = Effect.fn("AntigravityLaunchQuota.read
       [collectUint8StreamText({ stream: child.stdout, maxBytes: 64 * 1024 }), child.exitCode],
       { concurrency: "unbounded" },
     );
-    if (Number(code) !== 0 || stdout.truncated || stdout.invalidUtf8) return [];
+    if (Number(code) !== 0 || stdout.truncated || stdout.invalidUtf8) return null;
     return exhaustedGeminiWindows(stdout.text, yield* Clock.currentTimeMillis);
   },
   Effect.scoped,
   Effect.timeout("6 seconds"),
-  Effect.orElseSucceed(() => []),
+  Effect.orElseSucceed(() => null),
 );

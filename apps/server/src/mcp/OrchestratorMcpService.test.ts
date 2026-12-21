@@ -1683,11 +1683,13 @@ describe("OrchestratorMcpService provider resolution", () => {
   } as unknown as OrchestrationV2ThreadProjection;
 
   it.effect.each([
-    ["delegation", false],
-    ["delegation", true],
-    ["batch", false],
-    ["batch", true],
-  ] as const)("checks Gemini quota before %s (accepted retry: %s)", ([operation, accepted]) =>
+    ["delegation", false, false],
+    ["delegation", true, false],
+    ["batch", false, false],
+    ["batch", true, false],
+    ["delegation", false, true],
+    ["batch", false, true],
+  ] as const)("Gemini %s retry=%s unknown=%s", ([operation, accepted, unknown]) =>
     Effect.gen(function* () {
       const otherInstanceId = ProviderInstanceId.make("antigravity-other");
       const driver = ProviderDriverKind.make("antigravity");
@@ -1723,6 +1725,7 @@ describe("OrchestratorMcpService provider resolution", () => {
           (instanceId) =>
             Effect.sync(() => {
               checked.push(instanceId);
+              if (unknown) return null;
               return instanceId === antigravityInstanceId
                 ? [{ label: "five-hour", resetsAt: "2026-12-21T07:34:11.000Z" }]
                 : [];
@@ -1796,7 +1799,10 @@ describe("OrchestratorMcpService provider resolution", () => {
           assert(Result.isFailure(outcome));
           assert.equal(outcome.failure.code, "provider_unavailable");
           assert.include(outcome.failure.message, "five-hour");
-          assert.include(outcome.failure.message, "2026-12-21T07:34:11.000Z");
+          assert.include(
+            outcome.failure.message,
+            unknown ? "Could not verify" : "2026-12-21T07:34:11.000Z",
+          );
           assert.deepEqual(dispatched, []);
           assert.sameMembers(
             checked,

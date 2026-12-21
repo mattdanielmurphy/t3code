@@ -119,7 +119,7 @@ export class ProviderRegistry extends Context.Service<
     /** Fresh quota for the configured local Antigravity instance, when readable. */
     readonly readAntigravityGeminiLaunchQuota: (
       instanceId: ProviderInstanceId,
-    ) => Effect.Effect<ReadonlyArray<ExhaustedGeminiWindow>>;
+    ) => Effect.Effect<ReadonlyArray<ExhaustedGeminiWindow> | null>;
 
     /**
      * Drop T3-owned model caches before an explicit model refresh. Pass the
@@ -1464,7 +1464,7 @@ export const layer = Layer.effect(
           yield* instanceRegistry.getInstance(instanceId);
         return instance?.driverKind === "antigravity" && instance.readGeminiLaunchQuota
           ? yield* instance.readGeminiLaunchQuota
-          : [];
+          : null;
       }),
       invalidateModelCaches,
       refreshModelCatalog: refreshModelCatalog().pipe(

@@ -1863,9 +1863,15 @@ const make = Effect.gen(function* () {
     function* (
       instanceId: ProviderInstanceId,
       commandId: CommandId,
-      windows: ReadonlyArray<ExhaustedGeminiWindow>,
+      windows: ReadonlyArray<ExhaustedGeminiWindow> | null,
     ) {
-      if (windows.length === 0 || (yield* threadManagement.hasReceipt(commandId))) return;
+      if (windows?.length === 0 || (yield* threadManagement.hasReceipt(commandId))) return;
+      if (windows === null) {
+        return yield* failure(
+          "provider_unavailable",
+          `Could not verify both weekly and five-hour Gemini limits for Antigravity account ${instanceId}. No new work was started. Check usage again before retrying.`,
+        );
+      }
       const details = windows.map(({ label, resetsAt }) =>
         resetsAt === null
           ? `The ${label} window has no reported reset time.`
@@ -3460,7 +3466,7 @@ const make = Effect.gen(function* () {
         );
         for (const { commandId, target } of quotaTargets) {
           const { instanceId } = target.modelSelection;
-          yield* assertGeminiLaunchQuota(instanceId, commandId, quotas.get(instanceId) ?? []);
+          yield* assertGeminiLaunchQuota(instanceId, commandId, quotas.get(instanceId) ?? null);
         }
         const created = yield* Effect.forEach(
           prepared,
