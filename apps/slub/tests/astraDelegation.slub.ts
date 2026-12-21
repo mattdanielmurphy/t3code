@@ -40,6 +40,9 @@ it("sends delegation guidance to a Slub Business Astra worker even if the brief 
   expect(guidance?.kind).toBe("application");
   expect(guidance?.value).toContain("project rules or the user authorize delegation");
   expect(guidance?.value).toContain("one Slub Business Sol lead");
+  expect(guidance?.value).toContain("Pass this check to the lead");
+  expect(guidance?.value).toContain("both five-hour and weekly limits");
+  expect(guidance?.value).toContain("exhausted or cannot be verified, skip the launch");
   expect(guidance?.value).toContain("Gemini Neon workers on Antigravity");
   expect(guidance?.value).toContain("Astra reviews, corrects, and verifies the result");
   expect(guidance?.value).toContain("even on Extra High");
