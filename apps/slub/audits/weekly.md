@@ -39,12 +39,34 @@ v0.1.14–16 in that candidate. The v0.1.17 changes are outside it.
   Failures include iPhone sign-in, relay, paste, Markdown and thread cards.
   The build reported 19 errors, including the sidebar and command palette.
   No viable build for isolated smoke. Logs are in candidate `tmp/dec21-*.log`.
-- Repair the v0.1.16 overrides and rerun `--check-merge`. Preserve those
-  resolutions when reconciling the 224 later Slub commits, including mobile
-  inline dictation. The acceptance command requires the latest stable merge
-  and a matching audit. Do not accept v0.1.16 hashes against v0.1.17.
-  Verify the reconciled build, mobile sources and isolated smoke before
-  any live integration, remote pin check or idle update.
+
+### December 21 repair pass
+
+- Resumed v0.1.16 in place. All 38 exact-edit failures cleared. The updated
+  recorder keeps recovery alongside PCM16 and partial text. Private relay
+  code omits the hosted database health job. Added the compact shell policy
+  for settlement history and both Polish catalogs. Updated the iPhone card
+  test to check the draft icon and the configurable thread icon separately.
+- Final check found zero unresolved Git paths and zero missing matches in
+  301 overrides. All 298 earlier hashes and the v0.1.13 pin are unchanged.
+  Slub typecheck, desktop build, branding and isolated Electron smoke passed.
+  The launcher, shortcut labels and alpha window ran with disposable data.
+  See candidate `tmp/dec21-final-*.log`. Nine compact shell tests passed in
+  an isolated source mirror including omitted, empty and populated history.
+- **583 of 593 tests passed.** The other ten stop on changed source hashes
+  before mobile, relay or sign-in behavior can run. The separate source
+  mirror also reported web, mobile and relay type errors. Some missing
+  imports come from files excluded from the mirror. No phone or relay
+  runtime sign-off. The Antigravity service rejected quota verification,
+  so the lead handled repairs locally.
+- **Next check** — preserve both the index and unstaged edits in this locked
+  checkout. Review the 266 changed inputs, especially the 32 marked loud.
+  The acceptance command requires the newest release, while MERGE_HEAD is
+  v0.1.16. Preserve the resolutions when carrying them forward to current
+  Slub and v0.1.17. The newer release touches 235 of the 301 inputs and
+  later Slub commits touch 79. Repeat the overlap audit against that exact
+  pair, review conflicts and replacements, then run the acceptance and
+  verification steps in the weekly procedure. No live integration or install.
 
 ## December 17, 2026 · What changed since v0.1.13
 
