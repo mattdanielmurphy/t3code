@@ -1,6 +1,12 @@
-/* The chip and its text share the full width of the soft panel. */
-.composer-tiptap [data-project-tag-block] {
+/* Match the panel's negative margins inside the editor scrollport. Expand
+   the editor equally so ordinary and tagged text keep their original width. */
+.composer-tiptap:has([data-project-tag-block]) {
   --slub-project-block-pad-x: 0.5625rem;
+  margin-inline: calc(-1 * var(--slub-project-block-pad-x));
+  padding-inline: var(--slub-project-block-pad-x);
+}
+
+.composer-tiptap [data-project-tag-block] {
   --slub-project-block-pad-y: 0.4375rem;
   background-color: color-mix(in srgb, var(--foreground) 5%, transparent);
   padding-inline: var(--slub-project-block-pad-x);

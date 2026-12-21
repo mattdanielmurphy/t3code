@@ -88,6 +88,18 @@ it("aligns project text with the surrounding editor and keeps Markdown live in t
   expect(secondBlock.hasAttribute("data-project-tag-block-start")).toBe(true);
   expect(secondBlock.hasAttribute("data-project-tag-block-end")).toBe(true);
 
+  const viewport = editor.element();
+  function expectPanelsToFit() {
+    expect(viewport.scrollWidth).toBe(viewport.clientWidth);
+    const left = viewport.getBoundingClientRect().left + viewport.clientLeft;
+    for (const block of viewport.querySelectorAll("[data-project-tag-block]")) {
+      const rect = block.getBoundingClientRect();
+      expect(rect.left).toBeGreaterThanOrEqual(left - 0.5);
+      expect(rect.right).toBeLessThanOrEqual(left + viewport.clientWidth + 0.5);
+    }
+  }
+  expectPanelsToFit();
+
   const root = document.documentElement;
   setTheme("slub");
   using _resetMode = { [Symbol.dispose]: () => setAppearanceMode("light") };
@@ -146,5 +158,8 @@ it("aligns project text with the surrounding editor and keeps Markdown live in t
   const items = [...editor.element().querySelectorAll("li")];
   expect(items.at(-1)?.textContent?.trim().toLowerCase()).toBe("outside");
   expect(items.at(-1)?.querySelector("[data-project-tag-block]")).toBeNull();
+  expectPanelsToFit();
   await page.screenshot({ path: "../../slub/tmp/project-block-layout/project-block-markdown.png" });
+  await page.viewport(420, 800);
+  expectPanelsToFit();
 });
