@@ -157,7 +157,7 @@ export class VoiceCall {
   private noise = 0.002;
   private readonly lifetime = new AbortController();
   private readonly queue: Segment[] = [];
-  private readonly parts: string[] = [];
+  private held = "";
   private processing = false;
   private failed = false;
   private pending: CallResponse | null = null;
@@ -177,7 +177,7 @@ export class VoiceCall {
     if (this.speech) return true;
     if (this.drainingSegment?.last && !this.drainingSegment.manual) return true;
     if (this.queue.some((segment) => segment.last && !segment.manual)) return true;
-    return this.drainingSegment === null && !this.queue.length && this.parts.length > 0;
+    return this.drainingSegment === null && !this.queue.length && !!this.held;
   }
 
   private publish(phase: VoicePhase, notice?: string, voiceUnavailable = false) {
@@ -212,7 +212,16 @@ export class VoiceCall {
     this.early = null;
   }
 
-  private showPreview(text = [...this.parts, this.tentative].filter(Boolean).join(" ")) {
+  private thoughtWith(next: string) {
+    const held = this.held;
+    if (!held || !next) return held || next;
+    // Keep genuine sentence boundaries. Remove only the spurious punctuation
+    // the recognizer attached to a held fragment when more speech arrived.
+    const head = looksIncompleteThought(held) ? held.replace(/[.?!]+$/, "") : held;
+    return head + " " + next;
+  }
+
+  private showPreview(text = this.thoughtWith(this.tentative)) {
     this.host.preview?.(text);
   }
 
@@ -239,7 +248,7 @@ export class VoiceCall {
     const prepare = this.host.prepare;
     if (!prepare) return;
     if (NARRATION_STOP_CONTROL.test(words(segmentText))) return;
-    const candidate = [...this.parts, segmentText].filter(Boolean).join(" ");
+    const candidate = this.thoughtWith(segmentText);
     if (!words(candidate) || this.isLocalSpeechControl(candidate)) return;
     const prepareStop = new AbortController();
     const signal = AbortSignal.any([this.lifetime.signal, early.stop.signal, prepareStop.signal]);
@@ -300,7 +309,8 @@ export class VoiceCall {
       segment.early?.prepared?.stop.abort();
       segment.early?.pcm.fill(0);
     }
-    this.queue.length = this.parts.length = 0;
+    this.queue.length = 0;
+    this.held = "";
     this.drainingSegment = null;
     this.interruptedNarration = false;
     this.echo = this.heard = "";
@@ -393,7 +403,7 @@ export class VoiceCall {
       this.publish(this.phase);
       return;
     }
-    if (this.parts.length > 0 && !this.processing && !this.queue.length) {
+    if (!!this.held && !this.processing && !this.queue.length) {
       this.abortPrepare();
       this.queue.push({ pcm: new Uint8Array(0), last: true, manual: true, continued: false });
       this.publish(this.failed ? "Listening" : "Transcribing");
@@ -500,7 +510,7 @@ export class VoiceCall {
         }
         segment.pcm.fill(0);
         this.queue.shift();
-        const hadHeld = this.parts.length > 0;
+        const hadHeld = !!this.held;
         const echo = Boolean(text) && !hadHeld && this.isEcho(text);
         if (segment.last && hadHeld && text && NARRATION_STOP_CONTROL.test(words(text))) {
           prepared?.stop.abort();
@@ -511,7 +521,9 @@ export class VoiceCall {
           if (!this.speech && !this.queue.length) this.publish("Listening");
           continue;
         }
-        if (text && !echo) this.parts.push(text);
+        if (text && !echo) {
+          this.held = this.thoughtWith(text);
+        }
         this.tentative = "";
         if (!segment.last) {
           prepared?.stop.abort();
@@ -534,12 +546,12 @@ export class VoiceCall {
           this.showPreview();
           continue;
         }
-        const thought = this.parts.join(" ");
+        const thought = this.held;
         const spoken = words(thought);
         if (!spoken || echo) {
           prepared?.stop.abort();
           this.drainingSegment = null;
-          this.parts.length = 0;
+          this.held = "";
           this.showPreview();
           if (!this.speech && !this.queue.length) this.publish("Listening");
           continue;
@@ -548,7 +560,7 @@ export class VoiceCall {
           prepared?.stop.abort();
           this.drainingSegment = null;
           this.interruptedNarration = false;
-          this.parts.length = 0;
+          this.held = "";
           this.heard = thought;
           this.echo = "";
           this.showPreview();
@@ -580,7 +592,7 @@ export class VoiceCall {
           prepared?.stop.abort();
         }
         this.drainingSegment = null;
-        this.parts.length = 0;
+        this.held = "";
         this.interruptedNarration = false;
         this.heard = thought;
         this.echo = "";

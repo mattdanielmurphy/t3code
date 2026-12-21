@@ -109,6 +109,9 @@ it("handles common call controls immediately and limits stopping to explicit tas
   expect(quick("Can you hear me?")).toBe("direct");
   expect(quick("Are you still working?")).toBe("direct");
   expect(quick("Use blue and")).toBe("hold");
+  expect(quick("How many days?")).toBe("hold");
+  expect(quick("How many days?", false, true)).toBeUndefined();
+  expect(quick("How many days are there in a week?")).toBeUndefined();
   expect(quick("Use blue and", true, true)).toBeUndefined();
   expect(quick("Stop the task.")).toBe("stop");
   expect(quick("Stop!")).toBe("stop");

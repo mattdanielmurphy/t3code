@@ -26,14 +26,28 @@ export const VoiceDecisionResult = Schema.NullOr(VoiceDecision);
 // high-confidence fragments together before spending a model call on readiness.
 export function looksIncompleteThought(text: string): boolean {
   const phrase = text.trim().toLowerCase().replaceAll("’", "'");
-  if (/([,;:\-–—(\["“]|\.{2,}|…)$/.test(phrase)) return true;
-  if (/[?!]["”')]*$/.test(phrase)) return false;
+  if (/([,;:\-–—(["“]|\.{2,}|…)$/.test(phrase)) return true;
   const clauses = phrase.split(/[.!?]+(?:\s+|$)/).filter(Boolean);
   const tail = clauses.at(-1) ?? "";
   const tokens = tail.match(/[\p{L}\p{N}]+(?:'[\p{L}\p{N}]+)*/gu) ?? [];
   const last = tokens.at(-1) ?? "";
+  // Speech recognition invents terminal punctuation at a breath. A short
+  // question stem without a predicate still needs its continuation.
+  const stem = tokens.join(" ");
   if (
-    /^(and|or|but|because|whether|while|before|after|if|when|unless|until|although|a|an|the|my|your|our|their|of|to|for|from|into|with|about|between|during|um+|uh+|hmm+|say|says|let's)$/.test(
+    (/^how (many|much)( [^ ]+){0,2}$/.test(stem) &&
+      !/\b(is|was|are|were|do|did|does|can|will|would|should|left|more|longer|remain|failed|passed|changed)\b/.test(
+        stem,
+      )) ||
+    /^(can|could|will|would|should|did|do) (i|you|we|they)( please)?$/.test(stem) ||
+    /^(when|if|while|because) (i|you|we|they|someone|somebody|the user)$/.test(stem) ||
+    /\bwhat (i|we) (really )?(want|need|mean|want to do|need to do) is$/.test(stem) ||
+    /\b(and|or|but|because|whether|a|an|the|my|your|our|their|um+|uh+)$/.test(stem)
+  )
+    return true;
+  if (/[?!]["”')]*$/.test(phrase)) return false;
+  if (
+    /^(while|before|after|if|when|unless|until|although|of|to|for|from|into|with|about|between|during|hmm+|say|says|let's)$/.test(
       last,
     )
   )

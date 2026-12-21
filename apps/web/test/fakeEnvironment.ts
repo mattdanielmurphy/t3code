@@ -450,7 +450,7 @@ let holdCommand: (command: OrchestrationV2Command) => boolean = () => false;
 let holdLaunch: (input: OrchestrationV2ThreadLaunchInput) => boolean = () => false;
 let pendingDispatches: Array<{
   readonly command: OrchestrationV2Command;
-  readonly reply: Deferred.Deferred<{ readonly sequence: number }, OrchestrationV2DispatchCommandError>;
+  readonly reply: Deferred.Deferred<never, OrchestrationV2DispatchCommandError>;
 }> = [];
 let pendingLaunches: Array<{
   readonly input: OrchestrationV2ThreadLaunchInput;
@@ -583,10 +583,7 @@ const handlers: Record<string, (input: never) => unknown> = {
       if (acceptCommands && !holdCommand(command)) {
         return applyAcceptedCommand(command);
       }
-      const reply = Deferred.makeUnsafe<
-        { readonly sequence: number },
-        OrchestrationV2DispatchCommandError
-      >();
+      const reply = Deferred.makeUnsafe<never, OrchestrationV2DispatchCommandError>();
       pendingDispatches.push({ command, reply });
       return Deferred.await(reply);
     }),
@@ -792,14 +789,6 @@ export function installFakeEnvironment(
       pendingAssetUrls = [];
     },
   };
-}
-
-/** Answers the oldest unanswered command as accepted, applying its shell update. */
-export async function acceptPendingCommand(): Promise<void> {
-  const pending = pendingDispatches.shift();
-  if (!pending) throw new Error("No pending command");
-  const result = await Effect.runPromise(applyAcceptedCommand(pending.command));
-  await Effect.runPromise(Deferred.succeed(pending.reply, result));
 }
 
 /** Answers the oldest unanswered command with the server's rejection. */

@@ -76,6 +76,12 @@ function setup(overrides: Partial<VoiceHost> = {}) {
 
 it("classifies mid-thought fragments as incomplete and complete turns as ready", () => {
   for (const incomplete of [
+    "How many days?",
+    "How much time.",
+    "Can you?",
+    "What I really want to do is.",
+    "And?",
+    "When somebody?",
     "When somebody",
     "return to the profile selection screen. And",
     "it should maybe make it clear and say,",
@@ -96,6 +102,10 @@ it("classifies mid-thought fragments as incomplete and complete turns as ready",
   }
 
   for (const complete of [
+    "How many days are there in a week?",
+    "How many failed?",
+    "What did you say?",
+    "How much longer?",
     "What changed?",
     "yes",
     "Go on.",
@@ -111,6 +121,17 @@ it("classifies mid-thought fragments as incomplete and complete turns as ready",
   ]) {
     expect(looksIncompleteThought(complete), complete).toBe(false);
   }
+});
+
+it("joins an auto-punctuated question stem to its continuation without taking a turn in between", async () => {
+  const { speakAndPause, transcribe, reply } = setup();
+  transcribe.mockResolvedValueOnce("How many days?").mockResolvedValueOnce("Are there in a week?");
+  speakAndPause();
+  await tick();
+  expect(reply).not.toHaveBeenCalled();
+  speakAndPause();
+  await tick();
+  expect(reply.mock.calls.map(([text]) => text)).toEqual(["How many days Are there in a week?"]);
 });
 
 it("holds mid-thought pauses locally, ignores empty noise while held, and combines with following speech", async () => {
