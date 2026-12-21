@@ -6,7 +6,7 @@ import {
 } from "@t3tools/shared/htmlRender";
 import { useGT } from "gt-react";
 import { MinusIcon, PlusIcon, XIcon } from "lucide-react";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 
 import { useViewportSize } from "~/hooks/useViewportSize";
 import { observeResize } from "~/lib/observeResize";
@@ -17,6 +17,24 @@ import { Button } from "../ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "../ui/dialog";
 
 const CARD_PADDING = 16;
+
+// A responsive graphic with a max-width grows on small screens, then stops.
+// Use the first full-size sample as its layout so zoom enlarges the graphic
+// without also enlarging a desktop page of empty margins.
+function previewLayoutWidth(reference: HtmlRenderReference, available: number) {
+  if (isProportionalArtwork(reference)) return Math.min(available, HTML_RENDER_COLUMN_WIDTH);
+  const samples = reference.heights;
+  if (!samples || samples.length < 4) return available;
+  const height = samples[samples.length - 1]![1];
+  const first = samples.findIndex(([, h]) => h === height);
+  if (
+    first < 1 ||
+    samples.length - first < 3 ||
+    !samples.every(([, h], i) => (i < first ? h < samples[i + 1]![1] : h === height))
+  )
+    return available;
+  return Math.min(available, samples[first]![0]);
+}
 
 export function HtmlRenderDialog(props: {
   readonly src: string;
@@ -37,9 +55,13 @@ export function HtmlRenderDialog(props: {
     });
   };
   const [contentHeight, setContentHeight] = useState<number>();
-  const layoutWidth = isProportionalArtwork(props.htmlRender)
-    ? Math.min(width, HTML_RENDER_COLUMN_WIDTH)
-    : width;
+  const layoutWidth = previewLayoutWidth(props.htmlRender, width);
+  const cardRef = useRef<HTMLDivElement>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- center actual overflow on zoom or resize, leaving manual panning alone between steps
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    if (card) card.scrollLeft = Math.max(0, (layoutWidth * zoom - width) / 2);
+  }, [layoutWidth, zoom, width]);
   const viewport = useViewportSize();
   const cardHeight = Math.max(
     2 * CARD_PADDING + 1,
@@ -67,6 +89,7 @@ export function HtmlRenderDialog(props: {
             <XIcon />
           </Button>
           <div
+            ref={cardRef}
             className="overflow-auto overscroll-contain rounded-lg bg-background shadow-2xl ring-1 ring-border/70"
             style={{ maxHeight: cardHeight, padding: CARD_PADDING }}
           >

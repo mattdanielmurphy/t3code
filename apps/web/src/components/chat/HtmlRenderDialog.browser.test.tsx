@@ -79,7 +79,50 @@ it("scales the same layout at each zoom step and keeps enlarged content reachabl
   }
   checkScale(2);
   expect(card.scrollWidth).toBeGreaterThan(card.clientWidth);
+  const bounds = frame.getBoundingClientRect();
+  expect(bounds.left + bounds.width / 2).toBeCloseTo(640, 0);
+  card.scrollLeft = 0;
   expect(frame.getBoundingClientRect().left).toBeGreaterThanOrEqual(
     card.getBoundingClientRect().left,
   );
+});
+
+it("centers a capped graphic and its controls without scrolling through empty margins", async () => {
+  await page.viewport(1280, 800);
+  await using _screen = await render(
+    <HtmlRenderDialog
+      src="https://environment.test/graphic.html"
+      htmlRender={{
+        attachmentId: "graphic",
+        title: "Adjustable graphic",
+        height: 246,
+        heights: [
+          [320, 228],
+          [375, 246],
+          [430, 246],
+          [520, 246],
+          [640, 246],
+          [728, 246],
+          [860, 246],
+          [1000, 246],
+          [1144, 246],
+        ],
+      }}
+      onClose={() => {}}
+    />,
+  );
+  const { frame, card } = frameAndCard();
+  const check = (zoom: number) => {
+    const bounds = frame.getBoundingClientRect();
+    expect(bounds.left + bounds.width / 2).toBeCloseTo(640, 0);
+    expect(bounds.height).toBeCloseTo(246 * zoom, 0);
+    expect(card.scrollWidth).toBe(card.clientWidth);
+  };
+  check(1);
+  for (const zoom of [1.25, 1.5, 1.75, 2]) {
+    await userEvent.click(page.getByRole("button", { name: "Zoom in" }));
+    check(zoom);
+  }
+  await userEvent.click(page.getByRole("button", { name: "Reset zoom" }));
+  check(1);
 });
