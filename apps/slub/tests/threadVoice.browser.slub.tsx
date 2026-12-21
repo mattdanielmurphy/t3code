@@ -36,13 +36,17 @@ const mock = vi.hoisted(() => ({
   transcribe: vi.fn(),
   cloud: vi.fn(),
   synth: vi.fn(),
+  decide: vi.fn(),
+}));
+vi.mock("../voiceDecisionClient", () => ({
+  decideVoiceTurn: (...args: unknown[]) => mock.decide(...args),
 }));
 vi.mock("../threadVoiceAudio", () => ({ openCallAudio: mock.open }));
 vi.mock("../../web/src/hooks/useSettings", () => ({
   getClientSettings: () => ({}),
   useClientSettingsHydrated: () => true,
 }));
-vi.mock("../../web/src/readAloud", () => ({ stopReadAloud: () => {} }));
+vi.mock("../../web/src/readAloud", () => ({ stopReadAloud: () => {}, suppressReadAloud: () => () => {} }));
 vi.mock("../../web/src/speech/appleSpeech", () => ({ useAppleSpeechLocales: () => ["en-US"] }));
 vi.mock("../../web/src/speech/voiceInputSession", () => ({
   useRetainedVoiceInputSession: (input: { prepared: unknown; onDevice?: boolean }) =>
@@ -124,6 +128,7 @@ beforeEach(() => {
   mock.synth.mockImplementation((_connection, text: string) =>
     Effect.succeed(new TextEncoder().encode(text)),
   );
+  mock.decide.mockResolvedValue({ action: "thread", answer: "" });
   mock.open.mockResolvedValue({ decode: vi.fn(), play: vi.fn() });
   chooseAudioDestination(
     decodeDestination({
@@ -319,6 +324,20 @@ async function clickCall() {
   await button("Voice call in this thread").click();
   return screen;
 }
+
+it("displays an unspoken direct answer without claiming a message was sent", async () => {
+  mock.decide.mockResolvedValueOnce({ action: "direct", answer: "Tomorrow is Tuesday." });
+  mock.synth.mockReturnValue(Effect.fail({ _tag: "VoiceRejected" } as const));
+  await using _screen = await clickCall();
+  await expect.element(page.getByText("Listening")).toBeVisible();
+  const [, frame] = mock.open.mock.calls[0]!;
+  await act(() => {
+    for (let i = 0; i < 6; i++) frame(new Float32Array(800).fill(0.05));
+  });
+  await button("Your Turn").click();
+  await expect.element(page.getByText(/Speechify couldn’t speak. Tomorrow is Tuesday/)).toBeVisible();
+  expect(mock.send).not.toHaveBeenCalled();
+});
 
 it("shows the unavailable Speechify voice and keeps the written reply when synthesis fails", async () => {
   const play = vi.fn();
@@ -576,12 +595,12 @@ it("ends a call if dictation starts or local permission goes away", async () => 
 });
 
 it.each([
-  { text: "What does that mean?", resume: true },
-  { text: "Instead, change the schedule.", resume: false },
-  { text: "Stop reading.", resume: false },
-  { text: "Go on.", resume: true },
-  { text: "", resume: true },
-])("joins work quietly and handles an interruption with '$text'", async ({ text, resume }) => {
+  { text: "What does that mean?", send: true },
+  { text: "Instead, change the schedule.", send: true },
+  { text: "Stop reading.", send: false },
+  { text: "Go on.", send: false },
+  { text: "", send: false },
+])("joins work quietly and handles an interruption with '$text'", async ({ text, send }) => {
   const original = { id: "active", threadId: "chosen", userMessageId: "typed", status: "running" };
   const earlier = {
     type: "assistant_message",
@@ -629,11 +648,8 @@ it.each([
     const samples = new Float32Array(800).fill(level);
     for (let i = 0; i < count; i++) frame(samples);
   }
-  mock.transcribe.mockReturnValue(Effect.succeed({ text: "" }));
   await act(async () => {
     frames(12000, 0);
-    frames(6, 0.05);
-    frames(30, 0);
   });
   await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
   expect(mock.send).not.toHaveBeenCalled();
@@ -649,20 +665,72 @@ it.each([
   await expect.poll(() => played).toEqual(["Next reply."]);
   mock.transcribe.mockReturnValue(Effect.succeed({ text }));
   await act(async () => {
-    frames(5, 0.05);
+    frames(1, 0.05);
     expect(play.mock.calls[0]![1].aborted).toBe(true);
+    frames(4, 0.05);
     frames(30, 0);
   });
   await expect.element(page.getByText("Listening", { exact: true })).toBeVisible();
-  const send = !["", "Stop reading.", "Go on."].includes(text);
   expect(mock.send).toHaveBeenCalledTimes(send ? 1 : 0);
-  expect(played).toEqual([
-    "Next reply.",
-    ...(send ? ["Direct answer."] : []),
-    ...(resume ? ["Next reply.", "Final passage."] : []),
-  ]);
+  expect(played).toEqual(["Next reply.", ...(send ? ["Direct answer."] : [])]);
   expect(mock.synth.mock.calls.filter((args) => args[1] === "Next reply.")).toHaveLength(1);
   await expect.element(page.getByRole("alert")).not.toBeInTheDocument();
   await button("Hang up").click();
   expect(mock.open.mock.calls[0]![0].aborted).toBe(true);
+});
+
+it("keeps Your Turn enabled during auto-pause recognition, prepare classification, and held fragments so manual send bypasses hold", async () => {
+  const pendingTranscribe = Promise.withResolvers<{ text: string }>();
+  const pendingDecision = Promise.withResolvers<{ action: "hold" | "thread"; answer: string }>();
+  mock.transcribe.mockReturnValue(Effect.promise(() => pendingTranscribe.promise));
+  mock.decide
+    .mockReturnValueOnce(pendingDecision.promise)
+    .mockResolvedValueOnce({ action: "thread", answer: "" });
+  mock.send.mockImplementation(async ({ input }) => {
+    mock.get.mockReturnValue({
+      projection: {
+        thread: { id: "chosen" },
+        runs: [
+          {
+            id: "run",
+            threadId: "chosen",
+            userMessageId: input.message.messageId,
+            status: "completed",
+          },
+        ],
+        turnItems: [{ type: "assistant_message", runId: "run", text: "Got it." }],
+      },
+    });
+    return { _tag: "Success" };
+  });
+  await using _screen = await clickCall();
+  await expect.element(page.getByText("Listening")).toBeVisible();
+  const [, frame] = mock.open.mock.calls[0]!;
+  await act(() => {
+    for (let i = 0; i < 6; i++) frame(new Float32Array(800).fill(0.05));
+    for (let i = 0; i < 25; i++) frame(new Float32Array(800));
+  });
+  await expect.element(page.getByText("Transcribing")).toBeVisible();
+  await expect.element(button("Your Turn")).toBeEnabled();
+
+  await act(async () => {
+    pendingTranscribe.resolve({ text: "When somebody" });
+    await pendingTranscribe.promise;
+  });
+  await expect.poll(() => mock.decide.mock.calls.length).toBe(1);
+  await expect.element(page.getByText("Transcribing")).toBeVisible();
+  await expect.element(button("Your Turn")).toBeEnabled();
+
+  await act(async () => {
+    pendingDecision.resolve({ action: "hold", answer: "" });
+    await pendingDecision.promise;
+  });
+  await expect.element(page.getByText("Listening")).toBeVisible();
+  expect(mock.send).not.toHaveBeenCalled();
+  await expect.element(button("Your Turn")).toBeEnabled();
+
+  await button("Your Turn").click();
+  await expect.poll(() => mock.send.mock.calls.length).toBe(1);
+  expect(mock.send.mock.calls[0]![0].input.message.text).toBe("When somebody");
+  await button("Hang up").click();
 });

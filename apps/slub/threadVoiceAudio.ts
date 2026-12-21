@@ -20,8 +20,11 @@ export async function openCallAudio(
   }
   let context: AudioContext | undefined;
   let node: AudioWorkletNode | undefined;
+  let activePlay: AbortController | null = null;
   const release = () => {
     signal.removeEventListener("abort", release);
+    activePlay?.abort();
+    activePlay = null;
     node?.port.close();
     node?.disconnect();
     media.getTracks().forEach((track) => track.stop());
@@ -56,9 +59,23 @@ export async function openCallAudio(
     // oxlint-disable-next-line unicorn/require-post-message-target-origin -- AudioWorklet uses a MessagePort.
     node.port.postMessage("start");
     return {
-      decode: (bytes: Uint8Array) => audio.decodeAudioData(new Uint8Array(bytes).buffer),
-      play: (buffer: AudioBuffer, turn: AbortSignal, started: () => void) =>
-        playCallBuffer(audio, buffer, turn, started),
+      decode: async (bytes: Uint8Array) => {
+        signal.throwIfAborted();
+        const decoded = await audio.decodeAudioData(new Uint8Array(bytes).buffer);
+        signal.throwIfAborted();
+        return decoded;
+      },
+      play: (buffer: AudioBuffer, turn: AbortSignal, started: () => void) => {
+        signal.throwIfAborted();
+        turn.throwIfAborted();
+        activePlay?.abort();
+        const playStop = new AbortController();
+        activePlay = playStop;
+        const combined = AbortSignal.any([signal, turn, playStop.signal]);
+        return playCallBuffer(audio, buffer, combined, started).finally(() => {
+          if (activePlay === playStop) activePlay = null;
+        });
+      },
     };
   } catch (error) {
     if (!signal.aborted) release();
@@ -82,18 +99,27 @@ export function playCallBuffer(
     source.connect(audio.destination);
     const offset = offsets.get(buffer) ?? 0;
     const startedAt = audio.currentTime;
+    let settled = false;
     const cleanup = () => {
       turn.removeEventListener("abort", abort);
       source.onended = null;
       source.disconnect();
     };
     const abort = () => {
+      if (settled) return;
+      settled = true;
       cleanup();
       offsets.set(buffer, Math.min(buffer.duration, offset + audio.currentTime - startedAt));
-      source.stop();
+      try {
+        source.stop();
+      } catch {
+        // Already stopped or never started.
+      }
       reject(turn.reason);
     };
     source.onended = () => {
+      if (settled) return;
+      settled = true;
       cleanup();
       offsets.delete(buffer);
       resolve();
@@ -102,6 +128,8 @@ export function playCallBuffer(
     try {
       source.start(0, offset);
     } catch (cause) {
+      if (settled) return;
+      settled = true;
       cleanup();
       const error = new Error("Unable to play call audio", { cause });
       error.name = "PlayFailed";

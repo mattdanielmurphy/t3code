@@ -21,15 +21,35 @@ export function spokenVoiceReply(markdown: string): string {
   );
 }
 
+// A steer can join the original run instead of getting a new one.
+function runForMessage(
+  projection: Pick<OrchestrationV2ThreadProjection, "runs" | "turnItems">,
+  thread: ScopedThreadRef,
+  messageId: MessageId,
+) {
+  const own = projection.runs.findLast(
+    (entry) => entry.threadId === thread.threadId && entry.userMessageId === messageId,
+  );
+  if (own) return own;
+  const steer = projection.turnItems.findLast(
+    (item) =>
+      item.type === "user_message" &&
+      item.threadId === thread.threadId &&
+      item.messageId === messageId,
+  );
+  return (
+    steer &&
+    projection.runs.find((entry) => entry.threadId === thread.threadId && entry.id === steer.runId)
+  );
+}
+
 export function voiceReply(
   projection: Pick<OrchestrationV2ThreadProjection, "thread" | "runs" | "turnItems">,
   thread: ScopedThreadRef,
   messageId: MessageId,
 ): { phase: ReplyPhase } | { reply: string } | { failed: true } | undefined {
   if (projection.thread.id !== thread.threadId) return;
-  const run = projection.runs.findLast(
-    (entry) => entry.threadId === thread.threadId && entry.userMessageId === messageId,
-  );
+  const run = runForMessage(projection, thread, messageId);
   if (!run) return;
   switch (run.status) {
     case "queued":
@@ -71,9 +91,7 @@ export class VoiceReplyPieces {
     const state = voiceReply(projection, target, id);
     const pieces: string[] = [];
     if (!state || "failed" in state) return { state, pieces };
-    const run = projection.runs.findLast(
-      (entry) => entry.threadId === target.threadId && entry.userMessageId === id,
-    );
+    const run = runForMessage(projection, target, id);
     for (const item of projection.turnItems) {
       if (item.type !== "assistant_message" || item.runId !== run?.id || item.delivery === "async")
         continue;

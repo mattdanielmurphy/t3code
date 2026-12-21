@@ -243,7 +243,7 @@
     {
       "id": "thread-voice",
       "name": "Hands-free calls in a Mac thread",
-      "summary": "Start a voice call beside Dictate on a Mac. Live words appear at the composer caret. Pauses or Your Turn queue the spoken text and preserve the draft. Joining work in progress reads new replies aloud while you listen quietly. A spoken question pauses playback until its answer finishes. Say “stop reading” to skip the rest. Closing the call leaves accepted work running.",
+      "summary": "Start a call beside Dictate on a Mac, including from a blank new thread. Speech stays separate from the draft and takes priority over read-aloud. The call waits for a complete thought, answers simple questions directly and can steer, interrupt, queue or launch independent work. Closing the call leaves accepted work running.",
       "area": "Desktop composer and local speech",
       "files": [
         "CallTranscript.ts",
@@ -251,6 +251,10 @@
         "threadVoice.ts",
         "threadVoiceAudio.ts",
         "threadVoiceReply.ts",
+        "voiceConversation.ts",
+        "voiceDecisionClient.ts",
+        "voiceDecisionContract.ts",
+        "voiceDecisionServer.ts",
         "overrides/pcmWorklet.ts"
       ],
       "upstream": [

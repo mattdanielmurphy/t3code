@@ -33,7 +33,9 @@ import { Spinner } from "~/components/ui/spinner";
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 import { isLoopbackHostname } from "~/environments/primary/target";
 import { getClientSettings, useClientSettingsHydrated } from "~/hooks/useSettings";
-import { isMacPlatform, newMessageId } from "~/lib/utils";
+import { useStableCallback } from "~/hooks/useStableCallback";
+import { isMacPlatform, newMessageId, newThreadId } from "~/lib/utils";
+import { suppressReadAloud } from "~/readAloud";
 import { appAtomRegistry } from "~/rpc/atomRegistry";
 import { runEnvironmentSpeech } from "~/speech/runEnvironmentSpeech";
 import { useVoiceTranscriptionDestination } from "~/speech/useEnvironmentSpeechInput";
@@ -55,7 +57,9 @@ import {
   type VoiceState,
 } from "./threadVoice";
 import { openCallAudio } from "./threadVoiceAudio";
-import { VoiceReplyPieces } from "./threadVoiceReply";
+import { spokenVoiceReply, VoiceReplyPieces } from "./threadVoiceReply";
+import { voiceConversation } from "./voiceConversation";
+import { decideVoiceTurn } from "./voiceDecisionClient";
 
 export type ThreadVoiceTarget = ScopedThreadRef &
   Pick<OrchestrationV2ThreadShell, "title" | "runtimeMode" | "interactionMode">;
@@ -76,7 +80,17 @@ async function* followReply(
   let change = Promise.withResolvers<void>();
   const wake = () => change.resolve();
   const unsubscribe = appAtomRegistry.subscribe(atom, wake);
+  // Acknowledge newly accepted work only if the actual reply isn't ready yet.
+  let waitingForReply = !!phase;
+  let acknowledge = false;
+  const timer = waitingForReply
+    ? setTimeout(() => {
+        acknowledge = true;
+        wake();
+      }, 250)
+    : undefined;
   const abort = () => {
+    clearTimeout(timer);
     unsubscribe();
     wake();
   };
@@ -89,6 +103,7 @@ async function* followReply(
         const { state, pieces } = reader.read(projection, target, id);
         if (state && "failed" in state) throw new Error("Turn failed");
         if (state && "phase" in state) phase?.(state.phase);
+        if (pieces.length) waitingForReply = false;
         for (const piece of pieces) {
           signal.throwIfAborted();
           yield piece;
@@ -96,33 +111,35 @@ async function* followReply(
         if (state && "reply" in state) return;
         if (pieces.length) continue;
       }
+      if (waitingForReply && acknowledge) {
+        waitingForReply = false;
+        yield "Got it.";
+        continue;
+      }
       await change.promise;
     }
   } finally {
+    clearTimeout(timer);
     if (!signal.aborted) unsubscribe();
     signal.removeEventListener("abort", abort);
   }
 }
 
-export function ThreadVoiceButton(
-  props: Target & {
-    panelHost?: RefObject<HTMLDivElement | null>;
-    onOpenChange?: (open: boolean) => void;
-    onTranscript?: (text: string) => void;
-  },
-) {
+type ThreadVoiceButtonProps = Target & {
+  panelHost?: RefObject<HTMLDivElement | null>;
+  onOpenChange?: (open: boolean) => void;
+  onTranscript?: (text: string) => void;
+  isDraft?: boolean;
+  onPromoteDraft?: ((signal: AbortSignal) => Promise<ScopedThreadRef | null>) | undefined;
+};
+
+export function ThreadVoiceButton(props: ThreadVoiceButtonProps) {
   if (!isMacPlatform(navigator.platform)) return null;
   return <MacThreadVoiceButton {...props} />;
 }
 
-function MacThreadVoiceButton(
-  props: Target & {
-    panelHost?: RefObject<HTMLDivElement | null>;
-    onOpenChange?: (open: boolean) => void;
-    onTranscript?: (text: string) => void;
-  },
-) {
-  const { onOpenChange, onTranscript, panelHost } = props;
+function MacThreadVoiceButton(props: ThreadVoiceButtonProps) {
+  const { onOpenChange, onTranscript, panelHost, isDraft, onPromoteDraft } = props;
   const target: Target = props;
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -156,6 +173,9 @@ function MacThreadVoiceButton(
   const canDownload = useEnvironmentScope(primary, AuthSettingsWriteScope);
   const ready = !checking && !!grantId && !!prepared && supported && canCall && !busy;
   const startTurn = useOrchestrationCommand(threadEnvironment.startTurn, { reportFailure: false });
+  const interruptTurn = useOrchestrationCommand(threadEnvironment.interruptTurn, {
+    reportFailure: false,
+  });
   const [status, setStatus] = useState<VoiceState | "Starting" | null>(null);
   const [error, setError] = useState("");
   const [missing, setMissing] = useState<{ modelId: string; model: string; size: number } | null>(
@@ -163,7 +183,17 @@ function MacThreadVoiceButton(
   );
   const [downloading, setDownloading] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
-  const active = useRef<{ call: VoiceCall; stop: AbortController } | null>(null);
+  const [promotedCall, setPromotedCall] = useState<{
+    target: ScopedThreadRef;
+    intent: AbortController;
+  } | null>(null);
+  const active = useRef<{
+    call: VoiceCall;
+    stop: AbortController;
+    releaseReadAloud: () => void;
+    modes: Pick<Target, "runtimeMode" | "interactionMode">;
+  } | null>(null);
+  const promotion = useRef<AbortController | null>(null);
   const activeCall = status !== null;
 
   useLayoutEffect(() => {
@@ -182,8 +212,11 @@ function MacThreadVoiceButton(
   }, [activeCall]);
 
   const end = useCallback(() => {
+    promotion.current?.abort();
+    promotion.current = null;
     active.current?.call.close();
     active.current?.stop.abort();
+    active.current?.releaseReadAloud();
     active.current = null;
   }, []);
 
@@ -191,6 +224,7 @@ function MacThreadVoiceButton(
     (returnFocus = true) => {
       returnFocusRef.current = returnFocus;
       end();
+      setPromotedCall(null);
       setStatus(null);
       setError("");
       setMissing(null);
@@ -210,7 +244,7 @@ function MacThreadVoiceButton(
   useLayoutEffect(() => {
     if (!ready) return;
     const leave = () => {
-      if (!active.current) return;
+      if (!active.current && !promotion.current) return;
       hangUp(false);
     };
     window.addEventListener("pagehide", leave);
@@ -220,7 +254,7 @@ function MacThreadVoiceButton(
       window.removeEventListener("pagehide", leave);
       window.removeEventListener("blur", leave);
       document.removeEventListener("visibilitychange", leave);
-      if (active.current) {
+      if (active.current || promotion.current) {
         returnFocusRef.current = false;
         end();
         setStatus(null);
@@ -229,6 +263,15 @@ function MacThreadVoiceButton(
     };
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- Replacing a connection, grant or session ends the old call even when both are ready.
   }, [end, hangUp, prepared, grantId, ready, session]);
+
+  // The handset stays mounted through promotion, but an active call still belongs to its modes.
+  const { runtimeMode, interactionMode } = target;
+  useLayoutEffect(() => {
+    const modes = active.current?.modes;
+    if (modes && (modes.runtimeMode !== runtimeMode || modes.interactionMode !== interactionMode)) {
+      hangUp(false);
+    }
+  }, [runtimeMode, interactionMode, hangUp]);
 
   async function downloadModel() {
     if (!ready || !prepared || !missing || !canDownload || downloading) return;
@@ -252,8 +295,14 @@ function MacThreadVoiceButton(
     }
   }
 
-  async function start() {
-    if (active.current || !ready || !prepared || !grantId || missing) return;
+  const start = useStableCallback(async (promoted?: ScopedThreadRef) => {
+    if (isDraft || active.current || !ready || !prepared || !grantId || missing) return;
+    if (
+      promoted &&
+      (target.environmentId !== promoted.environmentId || target.threadId !== promoted.threadId)
+    ) {
+      return;
+    }
     const projection = appAtomRegistry.get(
       environmentThreadDetails.threadAtom({
         environmentId: target.environmentId,
@@ -290,16 +339,35 @@ function MacThreadVoiceButton(
       setFeedbackOpen(true);
     };
     let audio: Awaited<ReturnType<typeof openCallAudio>>;
-    type Clip = { text: string; buffer: AudioBuffer };
-    // Preserve both the interrupted clip and the one being prepared ahead of it.
-    const playback = new WeakMap<
-      AsyncIterable<string>,
-      {
-        current: Promise<Clip | null>;
-        upcoming: Promise<Clip | null> | undefined;
-      }
-    >();
+    const directAnswers = new WeakMap<AbortSignal, string>();
+    const conversation = voiceConversation({
+      target,
+      allowed,
+      messageId: newMessageId,
+      threadId: newThreadId,
+      projection: () =>
+        appAtomRegistry.get(
+          environmentThreadDetails.threadAtom({
+            environmentId: target.environmentId,
+            threadId: target.threadId,
+          }),
+        )?.projection,
+      decide: (input, decisionSignal) =>
+        decideVoiceTurn(target.environmentId, input, decisionSignal),
+      stop: async (runId) => {
+        const result = await interruptTurn({
+          environmentId: target.environmentId,
+          input: { threadId: target.threadId, runId },
+        });
+        if (result._tag !== "Success") throw new Error("Could not stop the task");
+      },
+      dispatch: async (input) => {
+        const result = await startTurn({ environmentId: target.environmentId, input });
+        if (result._tag !== "Success") throw new Error("Turn could not start");
+      },
+    });
     const call = new VoiceCall({
+      prepare: conversation.prepare,
       allowed,
       fail,
       update: setStatus,
@@ -323,58 +391,66 @@ function MacThreadVoiceButton(
         return result.text;
       },
       reply: async (text, turn, phase) => {
-        if (!allowed()) throw new Error("Voice permission changed");
-        const messageId = newMessageId();
-        const result = await startTurn({
-          environmentId: target.environmentId,
-          input: {
-            threadId: target.threadId,
-            message: { messageId, role: "user", text, attachments: [] },
-            runtimeMode: target.runtimeMode,
-            interactionMode: target.interactionMode,
-            dispatchMode: "queue",
-          },
-        });
-        if (result._tag === "Failure") throw new Error("Turn could not start");
-        return followReply(target, messageId, turn, phase);
+        const result = await conversation.respond(text, turn);
+        if ("answer" in result) {
+          directAnswers.set(turn, result.answer);
+          return (async function* () {
+            yield spokenVoiceReply(result.answer);
+          })();
+        }
+        return followReply(
+          { ...target, threadId: result.threadId },
+          result.messageId,
+          turn,
+          phase,
+          new VoiceReplyPieces(result.previous),
+        );
       },
       speak: async (pieces, turn, events) => {
         const input = pieces[Symbol.asyncIterator]();
         const prepare = async () => {
+          turn.throwIfAborted();
           const next = await input.next();
+          turn.throwIfAborted();
           if (next.done) return null;
-          events.observation.throwIfAborted();
           if (!allowed()) throw new Error("Voice permission changed");
           try {
             const bytes = await runEnvironmentSpeech(synthesizeSpeech(prepared, next.value), {
-              signal: events.observation,
+              signal: turn,
             });
-            events.observation.throwIfAborted();
-            return { text: next.value, buffer: await audio.decode(bytes) };
+            turn.throwIfAborted();
+            const buffer = await audio.decode(bytes);
+            turn.throwIfAborted();
+            return { text: next.value, buffer };
           } catch {
-            events.observation.throwIfAborted();
+            turn.throwIfAborted();
+            const direct = directAnswers.get(events.observation);
             throw new VoiceUnavailable({
-              message: "Speechify couldn’t speak. The reply is in the thread.",
+              message: direct
+                ? "Speechify couldn’t speak. " + direct
+                : "Speechify couldn’t speak. The reply is in the thread.",
             });
           }
         };
-        const cursor = playback.get(pieces) ?? { current: prepare(), upcoming: undefined };
-        playback.set(pieces, cursor);
+        let upcoming = prepare();
         while (!turn.aborted) {
-          const clip = await cursor.current;
+          const clip = await upcoming;
           turn.throwIfAborted();
           if (!clip) return;
-          cursor.upcoming ??= prepare();
-          void cursor.upcoming.catch(() => undefined);
+          upcoming = prepare();
+          void upcoming.catch(() => undefined);
           if (!allowed()) throw new Error("Voice permission changed");
           await audio.play(clip.buffer, turn, () => events.started(clip.text));
-          cursor.current = cursor.upcoming;
-          cursor.upcoming = undefined;
           events.paused();
         }
       },
     });
-    active.current = { stop, call };
+    active.current = {
+      stop,
+      call,
+      releaseReadAloud: suppressReadAloud(),
+      modes: { runtimeMode, interactionMode },
+    };
     setError("");
     setFeedbackOpen(false);
     setStatus("Starting");
@@ -415,15 +491,51 @@ function MacThreadVoiceButton(
         );
       fail("Could not start. Check local speech, microphone access and echo cancellation.");
     }
-  }
+  });
 
-  function handleLaunchClick() {
-    if (active.current) return;
+  // Routing may resolve before React commits the new thread's modes and controls.
+  useLayoutEffect(() => {
+    if (isDraft || !promotedCall || promotion.current !== promotedCall.intent) return;
+    promotion.current = null;
+    setPromotedCall(null);
+    setStatus(null);
+    void start(promotedCall.target);
+  }, [isDraft, promotedCall, start]);
+
+  async function handleLaunchClick() {
+    if (active.current || promotion.current) return;
     if (!ready || missing) {
       setFeedbackOpen(true);
       return;
     }
-    void start();
+    if (!onPromoteDraft) {
+      await start();
+      return;
+    }
+    const pending = new AbortController();
+    promotion.current = pending;
+    setError("");
+    setFeedbackOpen(false);
+    setStatus("Starting");
+    let promoted: ScopedThreadRef | null;
+    try {
+      promoted = await onPromoteDraft(pending.signal);
+    } catch {
+      if (pending.signal.aborted) return;
+      promotion.current = null;
+      returnFocusRef.current = true;
+      setStatus(null);
+      setError("Couldn’t create the thread. Try starting the call again.");
+      setFeedbackOpen(true);
+      return;
+    }
+    if (pending.signal.aborted) return;
+    if (promoted) {
+      setPromotedCall({ target: promoted, intent: pending });
+      return;
+    }
+    promotion.current = null;
+    setStatus(null);
   }
 
   const state = status && status !== "Starting" ? status : null;
@@ -609,7 +721,7 @@ function MacThreadVoiceButton(
               aria-label="Voice call in this thread"
               aria-expanded={showBlockedOrError || undefined}
               aria-controls={showBlockedOrError ? id : undefined}
-              onClick={handleLaunchClick}
+              onClick={() => void handleLaunchClick()}
             />
           }
         >

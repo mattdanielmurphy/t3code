@@ -229,7 +229,7 @@ Size: medium
 
 ## Voice mode: ship in a week, read ahead, fast talk + slow think (2026-12-12)
 
-From a voice call on Dec 12. Design note only, no code yet. Builds on the hands-free voice turns (commit 2e79ca9ca8) and the "talk model vs build model" idea above.
+From a voice call on Dec 12. Updated Dec 20. Builds on the hands-free voice turns (commit 2e79ca9ca8) and the "talk model vs build model" idea above.
 
 1. **Ship within a week.** Matt: > if this would ever work, it's only going to work if we ship something like now, like in the next week. Being first to win people over matters more than being 10% better. The smallest version is "something that removes all of the friction points", e.g. no dumb responses.
 
@@ -245,7 +245,7 @@ From a voice call on Dec 12. Design note only, no code yet. Builds on the hands-
 
    Matt on Dec 12: > let's say thread A starts and it begins to immediately answer my question just based on its memory or whatever, or a guess. And then thread two also starts at the same time and it does a little bit more research first. If thread two comes back with basically the same conclusion as thread A, it doesn't need to actually say anything, because it's just in agreement.
 
-For implementation, constrain the short agent to choosing a brief acknowledgment from approved phrases. Let the open thread’s agent own the substantive response. The Mac latency fix streams passages from that one agent today. The parallel handoff is a separate behavior to implement and verify.
+Dec 20 correction. On Mac, the conversational agent can answer directly or route a complete request to the current agent or an independent one. The short acknowledgment is reserved for accepted work whose reply is still pending. Read ahead during pauses without taking action. Stop playback when you speak and discard late audio. The interruption marker and attachment coordination below are still ideas.
 
 For the interruption marker, store the position where playback stopped with the message so the user can resume or dismiss that part.
 
@@ -288,7 +288,9 @@ Size: small (1, 3), medium (2)
 
 Update 2026-12-18: on hold. Matt: > maybe the simpler thing is just for you to start deleting and archiving emails like crazy. And whatever's left in my inbox, I will read myself. The mail watcher (ai-os services/mail-watch) now archives everything except what he must read.
 
-## Live call sends mid-thought fragments too aggressively (queued 2026-12-20)
+## Live call sends mid-thought fragments too aggressively (2026-12-20)
+
+The Mac call now checks completeness before it acts. A held thought stays visible for more speech or Your Turn. The hardware microphone and speaker check remains open.
 
 Matt: "By the way, just record this. I'm in a live call, and, clearly, I'm not done my thought, and it's sending it to the agent constantly."
 

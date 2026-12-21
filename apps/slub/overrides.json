@@ -2016,19 +2016,19 @@
         },
         {
           "before": "} from \"../../../apps/slub/questionAnswerCheckContract.ts\";\n",
-          "after": "} from \"../../../apps/slub/questionAnswerCheckContract.ts\";\nimport { AmbiguityCheckInput, AmbiguityCheckResult } from \"../../../apps/slub/ambiguityCheck.ts\";\n"
+          "after": "} from \"../../../apps/slub/questionAnswerCheckContract.ts\";\nimport { VoiceDecisionInput, VoiceDecisionResult } from \"../../../apps/slub/voiceDecisionContract.ts\";\nimport { AmbiguityCheckInput, AmbiguityCheckResult } from \"../../../apps/slub/ambiguityCheck.ts\";\n"
         },
         {
           "before": "  serverSlubQuestionCheck: \"server.slubQuestionCheck\",\n",
-          "after": "  serverSlubQuestionCheck: \"server.slubQuestionCheck\",\n  serverSlubAmbiguityCheck: \"server.slubAmbiguityCheck\",\n"
+          "after": "  serverSlubQuestionCheck: \"server.slubQuestionCheck\",\n  serverSlubVoiceDecision: \"server.slubVoiceDecision\",\n  serverSlubAmbiguityCheck: \"server.slubAmbiguityCheck\",\n"
         },
         {
           "before": "const WsServerSlubQuestionCheckRpc = Rpc.make(",
-          "after": "const WsServerSlubAmbiguityCheckRpc = Rpc.make(WS_METHODS.serverSlubAmbiguityCheck, {\n  payload: AmbiguityCheckInput,\n  success: AmbiguityCheckResult,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubQuestionCheckRpc = Rpc.make("
+          "after": "const WsServerSlubVoiceDecisionRpc = Rpc.make(WS_METHODS.serverSlubVoiceDecision, {\n  payload: VoiceDecisionInput,\n  success: VoiceDecisionResult,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubAmbiguityCheckRpc = Rpc.make(WS_METHODS.serverSlubAmbiguityCheck, {\n  payload: AmbiguityCheckInput,\n  success: AmbiguityCheckResult,\n  error: EnvironmentAuthorizationError,\n});\n\nconst WsServerSlubQuestionCheckRpc = Rpc.make("
         },
         {
           "before": "  WsServerSlubQuestionCheckRpc,\n",
-          "after": "  WsServerSlubQuestionCheckRpc,\n  WsServerSlubAmbiguityCheckRpc,\n"
+          "after": "  WsServerSlubQuestionCheckRpc,\n  WsServerSlubVoiceDecisionRpc,\n  WsServerSlubAmbiguityCheckRpc,\n"
         },
         {
           "before": "import { SecretReference } from \"./secretReference.ts\";",
@@ -2079,7 +2079,7 @@
         },
         {
           "before": "  [WS_METHODS.serverSlubQuestionCheck]: AuthOrchestrationOperateScope,\n",
-          "after": "  [WS_METHODS.serverSlubQuestionCheck]: AuthOrchestrationOperateScope,\n  [WS_METHODS.serverSlubAmbiguityCheck]: AuthOrchestrationOperateScope,\n"
+          "after": "  [WS_METHODS.serverSlubQuestionCheck]: AuthOrchestrationOperateScope,\n  [WS_METHODS.serverSlubVoiceDecision]: AuthOrchestrationOperateScope,\n  [WS_METHODS.serverSlubAmbiguityCheck]: AuthOrchestrationOperateScope,\n"
         },
         {
           "before": "  [WS_METHODS.serverSlubTaskDraftSave]: AuthEnvironmentMaintainScope,\n",
@@ -2122,7 +2122,7 @@
         },
         {
           "before": "  [WS_METHODS.serverSlubQuestionCheck]: \"server\",\n",
-          "after": "  [WS_METHODS.serverSlubQuestionCheck]: \"server\",\n  [WS_METHODS.serverSlubAmbiguityCheck]: \"server\",\n"
+          "after": "  [WS_METHODS.serverSlubQuestionCheck]: \"server\",\n  [WS_METHODS.serverSlubVoiceDecision]: \"server\",\n  [WS_METHODS.serverSlubAmbiguityCheck]: \"server\",\n"
         },
         {
           "before": "  [WS_METHODS.serverSlubTaskDraftSave]: \"server\",\n",
@@ -2209,11 +2209,11 @@
         },
         {
           "before": "import { slubQuestionCheckEffect } from \"../../slub/questionAnswerCheckServer.ts\";\n",
-          "after": "import { slubQuestionCheckEffect } from \"../../slub/questionAnswerCheckServer.ts\";\nimport { slubAmbiguityCheckEffect } from \"../../slub/ambiguityCheckServer.ts\";\n"
+          "after": "import { slubQuestionCheckEffect } from \"../../slub/questionAnswerCheckServer.ts\";\nimport { makeVoiceDecision } from \"../../slub/voiceDecisionServer.ts\";\nimport { slubAmbiguityCheckEffect } from \"../../slub/ambiguityCheckServer.ts\";\n"
         },
         {
           "before": "        [WS_METHODS.serverSlubQuestionCheck]: (input) => slubQuestionCheckEffect(input, serverSettings),\n",
-          "after": "        [WS_METHODS.serverSlubQuestionCheck]: (input) => slubQuestionCheckEffect(input, serverSettings),\n        [WS_METHODS.serverSlubAmbiguityCheck]: (input) => slubAmbiguityCheckEffect(input, serverSettings),\n"
+          "after": "        [WS_METHODS.serverSlubQuestionCheck]: (input) => slubQuestionCheckEffect(input, serverSettings),\n        [WS_METHODS.serverSlubVoiceDecision]: decideVoiceTurn,\n        [WS_METHODS.serverSlubAmbiguityCheck]: (input) => slubAmbiguityCheckEffect(input, serverSettings),\n"
         },
         {
           "before": "[WS_METHODS.serverSlubQuestionCheck]: (input) => slubQuestionCheckEffect(input, serverSettings),",
@@ -2234,6 +2234,10 @@
         {
           "before": "                  Effect.tap((result) =>\n                    result.replayed ? Effect.void : recordClientCommandAnalytics(routed),\n                  ),",
           "after": "                  Effect.tap((result) =>\n                    !result.replayed && command.type === \"message.dispatch\"\n                      ? threadDrafts.consume(currentSession, command.threadId, command.text)\n                      : Effect.void,\n                  ),\n                  Effect.tap((result) =>\n                    result.replayed ? Effect.void : recordClientCommandAnalytics(routed),\n                  ),"
+        },
+        {
+          "before": "      const providerInstances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;",
+          "after": "      const providerInstances = yield* ProviderInstanceRegistry.ProviderInstanceRegistry;\n      const decideVoiceTurn = yield* makeVoiceDecision();"
         }
       ]
     },
@@ -2272,7 +2276,7 @@
         },
         {
           "before": "    slubQuestionCheck: createEnvironmentRpcCommand(runtime, {",
-          "after": "    slubAmbiguityCheck: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-ambiguity-check\",\n      tag: WS_METHODS.serverSlubAmbiguityCheck,\n    }),\n    slubQuestionCheck: createEnvironmentRpcCommand(runtime, {"
+          "after": "    slubVoiceDecision: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-voice-decision\",\n      tag: WS_METHODS.serverSlubVoiceDecision,\n    }),\n    slubAmbiguityCheck: createEnvironmentRpcCommand(runtime, {\n      label: \"environment-data:server:slub-ambiguity-check\",\n      tag: WS_METHODS.serverSlubAmbiguityCheck,\n    }),\n    slubQuestionCheck: createEnvironmentRpcCommand(runtime, {"
         },
         {
           "before": "    slubTaskDraftSave: createEnvironmentRpcCommand(runtime, {",
@@ -3581,7 +3585,7 @@
         },
         {
           "before": "                    {composerControls}\n                  </div>\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n",
-          "after": "                    {composerControls}\n                    {speechInput.available || canShowVoiceCall ? (\n                      <span className={cn(\"ms-1 inline-flex items-center gap-1\", voiceCallOpen ? \"min-w-0 max-w-full flex-wrap justify-end\" : \"shrink-0\")}>\n                        {speechInput.available && !voiceCallOpen ? (\n                          <ComposerMicControl\n                            state={speechInput.state}\n                            shortcutLabel={dictationShortcutLabel}\n                            disabled={dictationDisabled}\n                            onStart={() => void speechInput.start()}\n                          />\n                        ) : null}\n                        {voiceCallTarget && canShowVoiceCall ? (\n                          <ThreadVoiceButton\n                            key={voiceCallKey}\n                            {...voiceCallTarget}\n                            panelHost={voiceCallPanelRef}\n                            onOpenChange={setVoiceCallOpen}\n                            onTranscript={updateVoiceCallTranscript}\n                          />\n                        ) : null}\n                      </span>\n                    ) : null}\n                  </div>\n                  <ComposerFinishSlots\n                    settle={\n                      !props.isHootieConversation &&\n                      routeKind === \"server\" &&\n                      activeThreadId !== null &&\n                      canOperateThread &&\n                      hasMessageToSend &&\n                      !dictationTakesFooter ? (\n                        <SettleWithNoteButton\n                          environmentId={environmentId}\n                          threadId={activeThreadId}\n                          text={prompt}\n                          attachments={[...composerImages, ...composerFiles]}\n                          usesAttachmentUploads={supportsAttachmentUploads}\n                          draftTarget={composerDraftTarget}\n                          onSettled={() => setPrompt(\"\")}\n                        />\n                      ) : null\n                    }\n                    save={\n                      hasMessageToSend &&\n                      !voiceInputActive &&\n                      pendingUserInputs.length === 0 &&\n                      !projectSelectionRequired &&\n                      activePendingProgress === null ? (\n                        <FinishSaveDraftButton\n                          shortcutLabel={shortcutLabelForCommand(keybindings, \"composer.saveDraft\", {\n                            context: { terminalFocus: false, terminalOpen, modelPickerOpen: false },\n                          })}\n                          onSaveDraft={saveDraft}\n                        />\n                      ) : null\n                    }\n                  >\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n"
+          "after": "                    {composerControls}\n                    {speechInput.available || canShowVoiceCall ? (\n                      <span className={cn(\"ms-1 inline-flex items-center gap-1\", voiceCallOpen ? \"min-w-0 max-w-full flex-wrap justify-end\" : \"shrink-0\")}>\n                        {speechInput.available && !voiceCallOpen ? (\n                          <ComposerMicControl\n                            state={speechInput.state}\n                            shortcutLabel={dictationShortcutLabel}\n                            disabled={dictationDisabled}\n                            onStart={() => void speechInput.start()}\n                          />\n                        ) : null}\n                        {voiceCallTarget && canShowVoiceCall ? (\n                          <ThreadVoiceButton\n                            key={voiceCallKey}\n                            {...voiceCallTarget}\n                            isDraft={routeKind === \"draft\"}\n                            onPromoteDraft={routeKind === \"draft\" ? props.onPromoteDraftForVoice : undefined}\n                            panelHost={voiceCallPanelRef}\n                            onOpenChange={setVoiceCallOpen}\n                            onTranscript={updateVoiceCallTranscript}\n                          />\n                        ) : null}\n                      </span>\n                    ) : null}\n                  </div>\n                  <ComposerFinishSlots\n                    settle={\n                      !props.isHootieConversation &&\n                      routeKind === \"server\" &&\n                      activeThreadId !== null &&\n                      canOperateThread &&\n                      hasMessageToSend &&\n                      !dictationTakesFooter ? (\n                        <SettleWithNoteButton\n                          environmentId={environmentId}\n                          threadId={activeThreadId}\n                          text={prompt}\n                          attachments={[...composerImages, ...composerFiles]}\n                          usesAttachmentUploads={supportsAttachmentUploads}\n                          draftTarget={composerDraftTarget}\n                          onSettled={() => setPrompt(\"\")}\n                        />\n                      ) : null\n                    }\n                    save={\n                      hasMessageToSend &&\n                      !voiceInputActive &&\n                      pendingUserInputs.length === 0 &&\n                      !projectSelectionRequired &&\n                      activePendingProgress === null ? (\n                        <FinishSaveDraftButton\n                          shortcutLabel={shortcutLabelForCommand(keybindings, \"composer.saveDraft\", {\n                            context: { terminalFocus: false, terminalOpen, modelPickerOpen: false },\n                          })}\n                          onSaveDraft={saveDraft}\n                        />\n                      ) : null\n                    }\n                  >\n                  <ComposerFooterPrimaryActions\n                    // Stop state belongs to one thread; the composer stays mounted across threads.\n"
         },
         {
           "before": "                          onStart={() => void speechInput.start()}\n                          onStop=",
@@ -3789,11 +3793,11 @@
         },
         {
           "before": "  const dictationDisabled =",
-          "after": "  const voiceCallTarget = props.voiceCallTarget;\n  const voiceCallKey = voiceCallTarget ? JSON.stringify([\n    voiceCallTarget.environmentId,\n    voiceCallTarget.threadId,\n    voiceCallTarget.runtimeMode,\n    voiceCallTarget.interactionMode,\n  ]) : null;\n  const voiceCallPanelRef = useRef<HTMLDivElement>(null);\n  const [openVoiceCallKey, setOpenVoiceCallKey] = useState<string | null>(null);\n  const [voiceCallTranscript, setVoiceCallTranscript] = useState<{ key: string; text: string } | null>(null);\n  const voiceCallOpen = voiceCallKey !== null && voiceCallKey === openVoiceCallKey;\n  const setVoiceCallOpen = useCallback((open: boolean) => {\n    setOpenVoiceCallKey((current) => open ? voiceCallKey : current === voiceCallKey ? null : current);\n  }, [voiceCallKey]);\n  const updateVoiceCallTranscript = useCallback((text: string) => {\n    setVoiceCallTranscript((current) => text && voiceCallKey\n      ? { key: voiceCallKey, text }\n      : current?.key === voiceCallKey ? null : current);\n  }, [voiceCallKey]);\n\n  const dictationDisabled ="
+          "after": "  const voiceCallTarget = props.voiceCallTarget;\n  const voiceCallKey = voiceCallTarget ? JSON.stringify([\n    voiceCallTarget.environmentId,\n    voiceCallTarget.threadId,\n  ]) : null;\n  const voiceCallPanelRef = useRef<HTMLDivElement>(null);\n  const [openVoiceCallKey, setOpenVoiceCallKey] = useState<string | null>(null);\n  const [voiceCallTranscript, setVoiceCallTranscript] = useState<{ key: string; text: string } | null>(null);\n  const voiceCallOpen = voiceCallKey !== null && voiceCallKey === openVoiceCallKey;\n  const { onVoiceCallOpenChange } = props;\n  const setVoiceCallOpen = useCallback((open: boolean) => {\n    onVoiceCallOpenChange?.(open);\n    setOpenVoiceCallKey((current) => open ? voiceCallKey : current === voiceCallKey ? null : current);\n  }, [voiceCallKey, onVoiceCallOpenChange]);\n  const updateVoiceCallTranscript = useCallback((text: string) => {\n    setVoiceCallTranscript((current) => text && voiceCallKey\n      ? { key: voiceCallKey, text }\n      : current?.key === voiceCallKey ? null : current);\n  }, [voiceCallKey]);\n\n  const dictationDisabled ="
         },
         {
           "before": "  // A compact footer gives the dictation capsule",
-          "after": "  const canShowVoiceCall = voiceCallTarget !== undefined && !hiddenThread &&\n    !dictationDisabled && !activePendingProgress && !isEditingQueuedMessage &&\n    (voiceCallOpen || speechInput.state.phase === \"idle\");\n  // A compact footer gives the dictation capsule"
+          "after": "  const canShowVoiceCall = voiceCallTarget !== undefined && !hiddenThread &&\n    (voiceCallOpen || ((routeKind === \"server\" || props.onPromoteDraftForVoice) &&\n      !dictationDisabled && !activePendingProgress && !isEditingQueuedMessage &&\n      speechInput.state.phase === \"idle\"));\n  // A compact footer gives the dictation capsule"
         },
         {
           "before": "    dictationFocus: isLiteralPendingAnswer ? undefined : () => inlineReactions.slice(-3).map((reaction) => reaction.paragraph),\n    disabled: dictationDisabled,",
@@ -6237,7 +6241,7 @@
         },
         {
           "before": "                                isHootieConversation={isHootieConversation}",
-          "after": "                                isHootieConversation={isHootieConversation}\n                                voiceCallTarget={isElectron && !backgroundThread && !rightPanelMaximized && serverThread && canOperateThread ? {\n                                  environmentId: serverThread.environmentId,\n                                  threadId: serverThread.id,\n                                  title: serverThread.title,\n                                  runtimeMode: serverThread.runtimeMode,\n                                  interactionMode: serverThread.interactionMode,\n                                } : undefined}"
+          "after": "                                isHootieConversation={isHootieConversation}\n                                voiceCallTarget={isElectron && !backgroundThread && !rightPanelMaximized && canOperateThread && activeThread && (serverThread || (routeKind === \"draft\" && activeProject)) ? {\n                                  environmentId: activeThread.environmentId,\n                                  threadId: activeThread.id,\n                                  title: activeThread.title,\n                                  runtimeMode: activeThread.runtimeMode,\n                                  interactionMode: activeThread.interactionMode,\n                                } : undefined}"
         }
       ]
     },

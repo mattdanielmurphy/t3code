@@ -259,7 +259,10 @@ import { useNowMinute } from "../hooks/useNowMinute";
 import { usePanelAnimationSettings, usePanelPresence } from "../panelAnimations";
 import { useNewThreadHandler } from "../hooks/useHandleNewThread";
 import { useWorktreeRepositoryChoices } from "../hooks/useWorktreeRepositoryChoices";
-import { useRememberedWorktreeRepositories } from "../worktreeRepositoryChoiceStore";
+import {
+  readWorktreeBaseBranch,
+  useRememberedWorktreeRepositories,
+} from "../worktreeRepositoryChoiceStore";
 import { useOpenPanelPullRequestUrl } from "../hooks/useOpenPanelPullRequestUrl";
 import { isPreviewFocused } from "../lib/previewFocus";
 import { getTerminalFocusOwner } from "../lib/terminalFocus";
@@ -433,6 +436,10 @@ import { useDraftHeroLayoutTransition } from "./chat/useDraftHeroLayoutTransitio
 import { useLocalDispatchState } from "./chat/useLocalDispatchState";
 import { draftFanoutSelectionsAtom, draftSendState } from "./chat/chatViewSend";
 import {
+  draftVoicePromotionController,
+  launchDraftThreadRpcCommand,
+} from "./chat/draftVoicePromotion";
+import {
   isCompactCommandMessage,
   type LocalThreadErrorEntry,
   makeThreadErrorSetter,
@@ -514,6 +521,9 @@ export default function ChatView(props: ChatViewProps) {
       currentRouteThreadKeyRef.current = null;
     };
   }, [routeThreadKey]);
+  const launchDraftThread = useOrchestrationCommand(launchDraftThreadRpcCommand, {
+    reportFailure: false,
+  });
   const updateThreadMetadata = useOrchestrationCommand(threadEnvironment.updateMetadata, {
     reportFailure: false,
   });
@@ -3337,6 +3347,57 @@ export default function ChatView(props: ChatViewProps) {
   };
   const onWorktreeSetupWorkLocallyStable = useStableCallback(onWorktreeSetupWorkLocally);
   const onComposerSendStable = useStableCallback(onSend);
+  const promoteDraftForVoice = (signal: AbortSignal): Promise<ScopedThreadRef | null> => {
+    const capturedRouteThreadKey = routeThreadKey;
+    return draftVoicePromotionController.promote({
+      signal,
+      routeKind,
+      draftId,
+      environmentId,
+      threadId,
+      isCurrentRoute: () => currentRouteThreadKeyRef.current === capturedRouteThreadKey,
+      isServerThread,
+      canOperateThread: readEnvironmentScope(environmentId, AuthOrchestrationOperateScope),
+      clientSettingsHydrated,
+      activeEnvironmentUnavailable,
+      isSendBusy,
+      sendInFlightRef,
+      needsLoadBalancing,
+      hasPendingEnvironmentChange: readPendingEnvironmentChange() !== null,
+      activeProject: activeProject
+        ? {
+            id: activeProject.id,
+            environmentId: activeProject.environmentId,
+            title: activeProject.title,
+          }
+        : null,
+      isGitRepo,
+      tracksGitRepositories: worktreeRepositoryChoices.tracksGitRepositories,
+      isScratchProject: activeProjectIsScratch,
+      plainProjectBaseBranch: activeProject ? readWorktreeBaseBranch(activeProject) : undefined,
+      resolveWorktreeRepositories: (chosen) =>
+        resolveWorktreeRepositorySelection({
+          choices: worktreeRepositoryChoices.choices,
+          chosen: chosen ?? rememberedWorktreeRepositories,
+        }).strategyRepositories,
+      defaultTitle: activeThread?.title || gt("New thread"),
+      runtimeMode,
+      activeThreadModelSelection: activeThread?.modelSelection,
+      activeProjectDefaultModelSelection,
+      readSendContext: () => composerRef.current?.getSendContext(),
+      beginWorktreeSetup,
+      launchThread: launchDraftThread,
+      linkCheckoutPullRequest,
+      navigateToServerThread: (ref) =>
+        navigate({
+          to: "/$environmentId/$threadId",
+          params: buildThreadRouteParams(ref),
+          replace: true,
+        }),
+    });
+  };
+  const [voiceCallOpen, setVoiceCallOpen] = useState(false);
+  const onPromoteDraftForVoiceStable = useStableCallback(promoteDraftForVoice);
   const sendPreviewAnnotation = (
     annotation: PreviewAnnotationPayload,
     image: ComposerImageAttachment | null,
@@ -3894,7 +3955,7 @@ export default function ChatView(props: ChatViewProps) {
                   onIsAtEndChange={onIsAtEndChangeStable}
                   onViewportAttach={attachTimelineViewport}
                   onFooterGrow={onTimelineFooterGrowStable}
-                  hideEmptyPlaceholder={isDraftHeroState || threadDetailLoading}
+                  hideEmptyPlaceholder={isDraftHeroState || threadDetailLoading || voiceCallOpen}
                   emptyPlaceholderInset={composerReservedHeight}
                   topFadeEnabled={!hasTimelineTopBanner}
                   {...(threadHistoryControls === undefined
@@ -4148,6 +4209,10 @@ export default function ChatView(props: ChatViewProps) {
                                 onPageScrollRelease={onComposerPageScrollReleaseStable}
                                 onCompactContext={onComposerCompactContextStable}
                                 onSend={onComposerSendStable}
+                                onVoiceCallOpenChange={setVoiceCallOpen}
+                                onPromoteDraftForVoice={
+                                  routeKind === "draft" ? onPromoteDraftForVoiceStable : undefined
+                                }
                                 captureDetachedSend={captureDetachedSend}
                                 onResume={onComposerResumeStable}
                                 onInterrupt={onInterruptStable}

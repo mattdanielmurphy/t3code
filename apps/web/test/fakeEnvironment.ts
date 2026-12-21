@@ -10,6 +10,7 @@ import {
   MessageId,
   NodeId,
   OrchestrationV2DispatchCommandError,
+  OrchestrationV2ThreadLaunchError,
   ORCHESTRATION_PROTOCOL_VERSION,
   ORCHESTRATION_V2_WS_METHODS,
   ProjectId,
@@ -29,6 +30,8 @@ import {
   type OrchestrationV2ProviderThread,
   type OrchestrationV2Run,
   type OrchestrationV2ShellStreamItem,
+  type OrchestrationV2ThreadLaunchInput,
+  type OrchestrationV2ThreadLaunchResult,
   type OrchestrationV2ThreadProjection,
   type OrchestrationV2ThreadShell,
   type OrchestrationV2ThreadStreamItem,
@@ -237,9 +240,14 @@ export interface FakeThread {
   /** Makes this an older settled thread the shell leaves out; only its family read returns it. */
   readonly olderSettled?: true;
   readonly id: ThreadId;
+  readonly projectId?: OrchestrationV2ThreadShell["projectId"];
   readonly title: string;
   /** Defaults to GPT-5.4 on Codex. */
   readonly modelSelection?: ModelSelection;
+  readonly runtimeMode?: OrchestrationV2ThreadShell["runtimeMode"];
+  readonly interactionMode?: OrchestrationV2ThreadShell["interactionMode"];
+  readonly branch?: OrchestrationV2ThreadShell["branch"];
+  readonly worktreePath?: OrchestrationV2ThreadShell["worktreePath"];
   /** The first is the thread's active provider thread. */
   readonly providerThreads?: ReadonlyArray<OrchestrationV2ProviderThread>;
   readonly issues?: OrchestrationV2ThreadShell["issues"];
@@ -328,14 +336,14 @@ function shellOf(thread: FakeThread): OrchestrationV2ThreadShell {
   const modelSelection = thread.modelSelection ?? MODEL;
   return {
     id: thread.id,
-    projectId: PROJECT_ID,
+    projectId: thread.projectId ?? PROJECT_ID,
     title: thread.title,
     providerInstanceId: modelSelection.instanceId,
     modelSelection,
-    runtimeMode: "full-access",
-    interactionMode: "default",
-    branch: "main",
-    worktreePath: null,
+    runtimeMode: thread.runtimeMode ?? "full-access",
+    interactionMode: thread.interactionMode ?? "default",
+    branch: thread.branch !== undefined ? thread.branch : "main",
+    worktreePath: thread.worktreePath !== undefined ? thread.worktreePath : null,
     activeProviderThreadId: thread.providerThreads?.[0]?.id ?? null,
     ...(thread.issues === undefined ? {} : { issues: thread.issues }),
     ...(thread.pullRequests === undefined ? {} : { pullRequests: thread.pullRequests }),
@@ -435,12 +443,21 @@ let terminalMetadataSubscriber: Queue.Queue<TerminalMetadataStreamEvent> | null 
 let shellSubscriber: Queue.Queue<OrchestrationV2ShellStreamItem> | null = null;
 let threads: ReadonlyArray<FakeThread> = [];
 let dispatched: OrchestrationV2Command[] = [];
+let launched: OrchestrationV2ThreadLaunchInput[] = [];
 let acceptCommands = false;
 let projects: ReadonlyArray<OrchestrationProjectShell> = [project];
 let holdCommand: (command: OrchestrationV2Command) => boolean = () => false;
+let holdLaunch: (input: OrchestrationV2ThreadLaunchInput) => boolean = () => false;
 let pendingDispatches: Array<{
   readonly command: OrchestrationV2Command;
-  readonly reply: Deferred.Deferred<never, OrchestrationV2DispatchCommandError>;
+  readonly reply: Deferred.Deferred<{ readonly sequence: number }, OrchestrationV2DispatchCommandError>;
+}> = [];
+let pendingLaunches: Array<{
+  readonly input: OrchestrationV2ThreadLaunchInput;
+  readonly reply: Deferred.Deferred<
+    OrchestrationV2ThreadLaunchResult,
+    OrchestrationV2ThreadLaunchError
+  >;
 }> = [];
 let pendingAssetUrls: Array<Deferred.Deferred<AssetCreateUrlResult>> = [];
 let sequence = 1;
@@ -459,32 +476,117 @@ const subscribe = <A>(first: ReadonlyArray<A>, register?: (queue: Queue.Queue<A>
     }),
   );
 
+function applyAcceptedCommand(command: OrchestrationV2Command) {
+  if (command.type === "thread.create") {
+    const existing = threads.find((candidate) => candidate.id === command.threadId);
+    const created: FakeThread = existing ?? {
+      id: command.threadId,
+      projectId: command.projectId,
+      title: command.title,
+      modelSelection: command.modelSelection,
+      runtimeMode: command.runtimeMode,
+      interactionMode: command.interactionMode,
+      branch: command.branch,
+      worktreePath: command.worktreePath,
+      runs: [],
+      items: [],
+    };
+    if (!existing) threads = [...threads, created];
+    sequence += 1;
+    if (shellSubscriber === null) return Effect.succeed({ sequence });
+    return Queue.offer(shellSubscriber, {
+      kind: "thread.updated",
+      sequence,
+      location: "active",
+      thread: shellOf(created),
+    }).pipe(Effect.as({ sequence }));
+  }
+  if (command.type !== "thread.fork" || !command.sideChat || shellSubscriber === null) {
+    return Effect.succeed({ sequence: sequence + 1 });
+  }
+  const fork: FakeThread = {
+    id: command.targetThreadId,
+    title: command.title ?? "Side chat",
+    sideChatOf: command.sourceThreadId,
+    runs: [],
+    items: [],
+  };
+  threads = [...threads, fork];
+  sequence += 1;
+  return Queue.offer(shellSubscriber, {
+    kind: "thread.updated",
+    sequence,
+    location: "active",
+    thread: shellOf(fork),
+  }).pipe(Effect.as({ sequence }));
+}
+
+function applyAcceptedLaunch(input: OrchestrationV2ThreadLaunchInput) {
+  const threadId = input.threadId ?? ThreadId.make(`launched-${sequence + 1}`);
+  const existing = threads.find((candidate) => candidate.id === threadId);
+  const branch =
+    input.workspaceStrategy.type === "root" || input.workspaceStrategy.type === "existing_worktree"
+      ? (input.workspaceStrategy.branch ?? null)
+      : input.workspaceStrategy.baseRef;
+  const worktreePath =
+    input.workspaceStrategy.type === "existing_worktree"
+      ? input.workspaceStrategy.worktreePath
+      : null;
+  const created: FakeThread = existing ?? {
+    id: threadId,
+    projectId: input.projectId,
+    title: input.title,
+    modelSelection: input.modelSelection,
+    runtimeMode: input.runtimeMode,
+    interactionMode: input.interactionMode,
+    branch,
+    worktreePath,
+    runs: [],
+    items: [],
+  };
+  if (!existing) threads = [...threads, created];
+  sequence += 1;
+  const result: OrchestrationV2ThreadLaunchResult = {
+    threadId: created.id,
+    projection: projectionOf(created),
+    resumed: existing !== undefined,
+    sequence,
+  };
+  if (shellSubscriber === null) return Effect.succeed(result);
+  return Queue.offer(shellSubscriber, {
+    kind: "thread.updated",
+    sequence,
+    location: "active",
+    thread: shellOf(created),
+  }).pipe(Effect.as(result));
+}
+
 const handlers: Record<string, (input: never) => unknown> = {
+  [ORCHESTRATION_V2_WS_METHODS.launchThread]: (input: OrchestrationV2ThreadLaunchInput) =>
+    Effect.suspend(() => {
+      launched.push(input);
+      if (acceptCommands && !holdLaunch(input)) {
+        return applyAcceptedLaunch(input);
+      }
+      const reply = Deferred.makeUnsafe<
+        OrchestrationV2ThreadLaunchResult,
+        OrchestrationV2ThreadLaunchError
+      >();
+      pendingLaunches.push({ input, reply });
+      return Deferred.await(reply);
+    }),
   // Recorded, and accepted only when the scenario asks, since a pending command holds every
   // later command on its thread. Accepted commands' events never arrive.
   [ORCHESTRATION_V2_WS_METHODS.dispatchCommand]: (command: OrchestrationV2Command) =>
     Effect.suspend(() => {
       dispatched.push(command);
       if (acceptCommands && !holdCommand(command)) {
-        if (command.type !== "thread.fork" || !command.sideChat || shellSubscriber === null)
-          return Effect.succeed({ sequence: sequence + 1 });
-        const fork: FakeThread = {
-          id: command.targetThreadId,
-          title: command.title ?? "Side chat",
-          sideChatOf: command.sourceThreadId,
-          runs: [],
-          items: [],
-        };
-        threads = [...threads, fork];
-        sequence += 1;
-        return Queue.offer(shellSubscriber, {
-          kind: "thread.updated",
-          sequence,
-          location: "active",
-          thread: shellOf(fork),
-        }).pipe(Effect.as({ sequence }));
+        return applyAcceptedCommand(command);
       }
-      const reply = Deferred.makeUnsafe<never, OrchestrationV2DispatchCommandError>();
+      const reply = Deferred.makeUnsafe<
+        { readonly sequence: number },
+        OrchestrationV2DispatchCommandError
+      >();
       pendingDispatches.push({ command, reply });
       return Deferred.await(reply);
     }),
@@ -620,6 +722,8 @@ export function installFakeEnvironment(
     readonly extraProjects?: ReadonlyArray<Pick<OrchestrationProjectShell, "id" | "title">>;
     /** Commands left unanswered even when accepting, until `rejectPendingCommand`. */
     readonly holdCommand?: (command: OrchestrationV2Command) => boolean;
+    /** Launches left unanswered even when accepting, until `acceptPendingLaunch` or `rejectPendingLaunch`. */
+    readonly holdLaunch?: (input: OrchestrationV2ThreadLaunchInput) => boolean;
     readonly providers?: ReadonlyArray<unknown>;
     /** Server settings the environment reports, over its defaults. */
     readonly serverSettings?: Record<string, unknown>;
@@ -643,6 +747,7 @@ export function installFakeEnvironment(
         }),
   };
   dispatched = [];
+  launched = [];
   acceptCommands = options?.acceptCommands === true;
   projects = [
     project,
@@ -653,6 +758,7 @@ export function installFakeEnvironment(
     })),
   ];
   holdCommand = options?.holdCommand ?? (() => false);
+  holdLaunch = options?.holdLaunch ?? (() => false);
   globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
     if (url.origin !== window.location.origin) return realFetch(input, init);
@@ -676,13 +782,24 @@ export function installFakeEnvironment(
       threads = [];
       baseServerConfig = makeServerConfig([CODEX_PROVIDER]);
       dispatched = [];
+      launched = [];
       acceptCommands = false;
       projects = [project];
       holdCommand = () => false;
+      holdLaunch = () => false;
       pendingDispatches = [];
+      pendingLaunches = [];
       pendingAssetUrls = [];
     },
   };
+}
+
+/** Answers the oldest unanswered command as accepted, applying its shell update. */
+export async function acceptPendingCommand(): Promise<void> {
+  const pending = pendingDispatches.shift();
+  if (!pending) throw new Error("No pending command");
+  const result = await Effect.runPromise(applyAcceptedCommand(pending.command));
+  await Effect.runPromise(Deferred.succeed(pending.reply, result));
 }
 
 /** Answers the oldest unanswered command with the server's rejection. */
@@ -716,6 +833,50 @@ export async function answerAssetUrls(): Promise<void> {
   }
 }
 
+/** Answers the oldest unanswered thread launch as accepted, applying its shell update. */
+export async function acceptPendingLaunch(
+  overrides?: { readonly worktreePath?: string | null },
+): Promise<void> {
+  const pending = pendingLaunches.shift();
+  if (!pending) throw new Error("No pending launch");
+  const input: OrchestrationV2ThreadLaunchInput =
+    overrides?.worktreePath !== undefined &&
+    overrides.worktreePath !== null &&
+    pending.input.workspaceStrategy.type === "worktree"
+      ? {
+          ...pending.input,
+          workspaceStrategy: {
+            type: "existing_worktree",
+            worktreePath: overrides.worktreePath,
+            branch: pending.input.workspaceStrategy.baseRef,
+          },
+        }
+      : pending.input;
+  const result = await Effect.runPromise(applyAcceptedLaunch(input));
+  await Effect.runPromise(Deferred.succeed(pending.reply, result));
+}
+
+/** Answers the oldest unanswered thread launch with the server's rejection. */
+export async function rejectPendingLaunch(message: string): Promise<void> {
+  const pending = pendingLaunches.shift();
+  if (!pending) throw new Error("No pending launch");
+  await Effect.runPromise(
+    Deferred.fail(
+      pending.reply,
+      new OrchestrationV2ThreadLaunchError({
+        commandId: pending.input.commandId,
+        projectId: pending.input.projectId,
+        message,
+      }),
+    ),
+  );
+}
+
+/** Thread launch requests the app sent to the environment, oldest first. */
+export function launchedThreads(): ReadonlyArray<OrchestrationV2ThreadLaunchInput> {
+  return launched;
+}
+
 /** Commands the app dispatched to the environment, oldest first. */
 export function dispatchedCommands(): ReadonlyArray<OrchestrationV2Command> {
   return dispatched;
@@ -733,6 +894,29 @@ export function answerRpc(method: string, handler: (input: never) => unknown): D
       else delete handlers[method];
     },
   };
+}
+
+/** Updates a fake thread's shell fields and publishes `thread.updated` on the live shell stream. */
+export async function emitThreadShellUpdate(
+  threadId: ThreadId,
+  patch: Partial<Pick<FakeThread, "title" | "branch" | "worktreePath" | "runtimeMode" | "interactionMode">>,
+): Promise<void> {
+  const index = threads.findIndex((candidate) => candidate.id === threadId);
+  if (index === -1) throw new Error(`No thread fixture for ${threadId}`);
+  const updated: FakeThread = { ...threads[index]!, ...patch };
+  threads = threads.map((candidate, candidateIndex) =>
+    candidateIndex === index ? updated : candidate,
+  );
+  if (shellSubscriber === null) return;
+  sequence += 1;
+  await Effect.runPromise(
+    Queue.offer(shellSubscriber, {
+      kind: "thread.updated",
+      sequence,
+      location: "active",
+      thread: shellOf(updated),
+    }),
+  );
 }
 
 /** Delivers one domain event, such as a run or turn-item update, to the thread's subscription. */

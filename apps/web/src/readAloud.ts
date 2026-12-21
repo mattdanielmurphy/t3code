@@ -23,6 +23,22 @@ let playback: {
   prepared: PreparedConnection;
   next?: Promise<Blob> | undefined;
 } | null = null;
+const suppressions = new Set<symbol>();
+const sentHere = new Map<string, string>();
+
+export function isReadAloudSuppressed() {
+  return suppressions.size > 0;
+}
+
+export function suppressReadAloud(): () => void {
+  const token = Symbol("readAloudSuppression");
+  suppressions.add(token);
+  sentHere.clear();
+  stopReadAloud();
+  return () => {
+    suppressions.delete(token);
+  };
+}
 
 export function stopReadAloud() {
   const previous = playback;
@@ -33,6 +49,7 @@ export function stopReadAloud() {
     previous.audio.removeAttribute("src");
     previous.audio.load();
     for (const url of previous.urls) URL.revokeObjectURL(url);
+    previous.urls.clear();
   }
   useReadAloud.setState({ phase: "idle", messageId: null, error: null, completion: null });
 }
@@ -45,14 +62,13 @@ async function playParagraph(current: NonNullable<typeof playback>) {
   try {
     const blob = await (current.next ?? load(current, current.index));
     current.next = undefined;
-    if (playback !== current) return;
+    if (playback !== current || isReadAloudSuppressed()) return;
     const url = URL.createObjectURL(blob);
     current.urls.add(url);
     current.audio.src = url;
     current.audio.onended = () => {
-      URL.revokeObjectURL(url);
-      current.urls.delete(url);
-      if (playback !== current) return;
+      if (current.urls.delete(url)) URL.revokeObjectURL(url);
+      if (playback !== current || isReadAloudSuppressed()) return;
       current.index++;
       if (current.index >= current.paragraphs.length) stopReadAloud();
       else if (current.firstOnly && current.paragraphs[current.index - 1]!.lastInParagraph) {
@@ -62,7 +78,7 @@ async function playParagraph(current: NonNullable<typeof playback>) {
     };
     current.audio.onerror = () => fail(current);
     await current.audio.play();
-    if (playback !== current) return;
+    if (playback !== current || isReadAloudSuppressed()) return;
     useReadAloud.setState({ phase: "playing" });
     if (current.index + 1 < current.paragraphs.length) {
       current.next = load(current, current.index + 1);
@@ -89,6 +105,7 @@ export function startReadAloud(
   markdown: string,
   firstOnly = false,
 ) {
+  if (isReadAloudSuppressed()) return;
   stopReadAloud();
   const paragraphs = speechChunks(speakableText(markdown));
   if (!paragraphs.length) return;
@@ -111,9 +128,11 @@ export function startAutoReadAloud(
   messageId: string,
   markdown: string,
 ) {
+  if (isReadAloudSuppressed()) return;
   startReadAloud(prepared, messageId, markdown, getClientSettings().readAloudFirstParagraphOnly);
 }
 export function continueReadAloud() {
+  if (isReadAloudSuppressed()) return;
   if (playback && useReadAloud.getState().phase === "paused-after-first-paragraph")
     void playParagraph(playback);
 }
@@ -126,9 +145,9 @@ export function snoozeReadAloud(duration: "hour" | "forever" | "resume") {
       duration === "resume" ? null : duration === "forever" ? 0 : Date.now() + 3_600_000,
   });
 }
-const sentHere = new Map<string, string>();
 export function rememberReadAloudSend(environmentId: string, threadId: string, messageId: string) {
   stopReadAloud();
+  if (isReadAloudSuppressed()) return;
   sentHere.set(messageId, `${environmentId}:${threadId}`);
   if (sentHere.size > 500) sentHere.delete(sentHere.keys().next().value!);
 }
@@ -136,6 +155,7 @@ export function consumeReadAloudSend(environmentId: string, threadId: string, me
   const key = `${environmentId}:${threadId}`;
   const matches = sentHere.get(messageId) === key;
   sentHere.delete(messageId);
+  if (isReadAloudSuppressed()) return false;
   const settings = getClientSettings();
   return (
     matches && settings.readAloudAutomatically && !autoReadPaused(settings.readAloudSnoozedUntil)
@@ -143,5 +163,6 @@ export function consumeReadAloudSend(environmentId: string, threadId: string, me
 }
 
 export function noteReadAloudCompletion(environmentId: string, threadId: string, runId: string) {
+  if (isReadAloudSuppressed()) return;
   useReadAloud.setState({ completion: { environmentId, threadId, runId } });
 }

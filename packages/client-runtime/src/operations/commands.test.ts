@@ -307,6 +307,29 @@ describe("V2 environment commands", () => {
     }).pipe(Effect.provide(layerTestRandom)),
   );
 
+  it.effect("pins a delayed steer or interruption to the original run", () =>
+    Effect.gen(function* () {
+      const commands: OrchestrationV2Command[] = [];
+      const supervisor = yield* makeSupervisor({ commands, projects: [] });
+      for (const mode of ["steer", "restart"] as const) {
+        yield* startThreadTurn({
+          commandId: CommandId.make(`pinned-${mode}`),
+          threadId: v2ThreadId,
+          message: { messageId: MessageId.make(mode), role: "user", text: mode, attachments: [] },
+          runtimeMode: "full-access",
+          interactionMode: "default",
+          dispatchMode: mode,
+          targetRunId: RunId.make("observed"),
+        }).pipe(Effect.provideService(EnvironmentSupervisor.EnvironmentSupervisor, supervisor));
+        expect(commands.at(-1)).toMatchObject({
+          dispatchMode: { type: mode + "_active", targetRunId: "observed" },
+        });
+        expect(commands.at(-1)).not.toHaveProperty("deliveryIntent");
+      }
+      expect(commands).toHaveLength(2);
+    }).pipe(Effect.provide(layerTestRandom)),
+  );
+
   it.effect("uses server-resolved delivery intent without fetching the full projection", () =>
     Effect.gen(function* () {
       const commands: OrchestrationV2Command[] = [];

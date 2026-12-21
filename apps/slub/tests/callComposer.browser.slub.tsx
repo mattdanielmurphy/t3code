@@ -4,7 +4,7 @@ import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
 import type * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
-import { expect, it, vi } from "vite-plus/test";
+import { beforeEach, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
 import { AppRoot } from "../../web/src/AppRoot";
 import "../../web/src/components/ChatView";
@@ -12,6 +12,7 @@ import "../../web/src/index.css";
 import { __setClientSettingsForTests } from "../../web/src/hooks/useSettings";
 import { getRenderedAppearance, setAppearanceMode } from "../../web/src/hooks/useTheme";
 import { getRouter } from "../../web/src/router";
+import { appAtomRegistry } from "../../web/src/rpc/atomRegistry";
 import { chooseAudioDestination } from "../../web/src/speech/voiceConsent";
 import {
   dispatchedCommands,
@@ -24,13 +25,20 @@ import {
 import { act, render, stubGlobal } from "../../web/test/render";
 import { CHATGPT_VOICE_ACTION } from "../chatGptVoiceConfig";
 
+beforeEach(() => appAtomRegistry.reset());
+
 const audio = vi.hoisted(() => ({
   open: vi.fn<(signal: AbortSignal, frame: (pcm: Float32Array) => void) => Promise<unknown>>(),
   transcribe: vi.fn(),
+  decide: vi.fn(async () => ({ action: "thread", answer: "" })),
+  synth: vi.fn((_connection: unknown, text: string) =>
+    Effect.succeed(new TextEncoder().encode(text)),
+  ),
 }));
 const decodeDestination = Schema.decodeUnknownSync(VoiceTranscriptionDestination);
 
 vi.mock("../../web/src/env", () => ({ isElectron: true }));
+vi.mock("../voiceDecisionClient", () => ({ decideVoiceTurn: audio.decide }));
 vi.mock("../threadVoiceAudio", () => ({ openCallAudio: audio.open }));
 vi.mock("../../web/src/browser/HostedBrowserWebview", () => ({
   HostedBrowserWebview: ({ initialUrl }: { initialUrl: string }) => (
@@ -67,6 +75,7 @@ vi.mock("@t3tools/client-runtime/voice-input", async (original) => ({
   ...(await original<typeof import("@t3tools/client-runtime/voice-input")>()),
   getEnvironmentSpeechStatus: () => Effect.succeed({ supported: true, state: "ready" }),
   transcribeEnvironmentPcm: audio.transcribe,
+  synthesizeSpeech: audio.synth,
 }));
 vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (original) => {
   const [actual, { fakeDriver }, Layer] = await Promise.all([
@@ -80,7 +89,11 @@ vi.mock("../../../packages/client-runtime/src/connection/driver.ts", async (orig
 it("shows voice call words at the caret beside Dictate and preserves the typed draft", async () => {
   vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
   vi.spyOn(document, "hasFocus").mockReturnValue(true);
-  audio.open.mockResolvedValue({ decode: vi.fn(), play: vi.fn() });
+  const play = vi.fn();
+  audio.open.mockResolvedValue({
+    decode: (bytes: Uint8Array) => new TextDecoder().decode(bytes),
+    play,
+  });
   audio.transcribe
     .mockReturnValueOnce(Effect.succeed({ text: "spoken" }))
     .mockReturnValue(Effect.succeed({ text: "spoken words" }));
@@ -207,6 +220,36 @@ it("shows voice call words at the caret beside Dictate and preserves the typed d
     await call.click();
     await expect.element(panel.getByText("Listening")).toBeVisible();
     const [nextSignal, nextFrame] = audio.open.mock.calls[1]!;
+    // A pause at the end of a clause must not turn the question into a message.
+    audio.transcribe
+      .mockReturnValueOnce(Effect.succeed({ text: "How many days" }))
+      .mockReturnValueOnce(Effect.succeed({ text: "are in a week?" }));
+    audio.decide
+      .mockResolvedValueOnce({ action: "hold", answer: "" })
+      .mockResolvedValueOnce({ action: "direct", answer: "Seven." });
+    const pause = () =>
+      act(() => {
+        for (let i = 0; i < 6; i++) nextFrame(speech);
+        for (let i = 0; i < 32; i++) nextFrame(silence);
+      });
+    await pause();
+    await vi.waitFor(() => expect(transcript()?.textContent).toContain("How many days"));
+    await expect.element(yourTurn).toBeEnabled();
+    expect(callTurns()).toHaveLength(1);
+    await pause();
+    await vi.waitFor(() =>
+      expect(play).toHaveBeenCalledWith("Seven.", expect.anything(), expect.anything()),
+    );
+    expect(audio.decide).toHaveBeenLastCalledWith(
+      ENVIRONMENT_ID,
+      expect.objectContaining({
+        text: "How many days are in a week?",
+        finished: false,
+      }),
+      expect.any(AbortSignal),
+    );
+    expect(callTurns()).toHaveLength(1);
+    expect(editor.element()).toHaveTextContent("Keep this draft");
     await act(() => {
       for (let i = 0; i < 40; i++) nextFrame(speech);
     });
@@ -246,6 +289,7 @@ it("hides the competing ChatGPT Voice toolbar launcher in simplified Slub deskto
     setClientSettings: async () => {},
     getConnectionCatalog: async () => null,
     getLocalEnvironmentBootstraps: () => [],
+    getLocalEnvironmentBearerToken: async () => null,
     getLocalEnvironmentEnabled: () => true,
     getWindowFullscreenState: () => false,
     onWindowFullscreenStateChange: () => noopUnsubscribe,

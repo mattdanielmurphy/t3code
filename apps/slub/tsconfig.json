@@ -30,6 +30,7 @@
     "qmdSearchMcp.ts",
     "questionAnswerCheckServer.ts",
     "subscriptionClassifier.ts",
+    "voiceDecisionServer.ts",
     "tests/bottomBarAttention.test.ts",
     "tests/clearQuestions.slub.ts",
     "tests/slubDictation.slub.ts",

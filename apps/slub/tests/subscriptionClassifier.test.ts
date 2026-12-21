@@ -11,6 +11,7 @@ import * as ServerConfig from "../../server/src/config.ts";
 import * as ProviderInstanceRegistry from "../../server/src/provider/ProviderInstanceRegistry.ts";
 import { makeSlubAutoEffortClassifier } from "../autoEffortClassifierServer.ts";
 import { slubQuestionCheckEffect } from "../questionAnswerCheckServer.ts";
+import { makeVoiceDecision, quickVoiceDecision } from "../voiceDecisionServer.ts";
 import {
   makeSubscriptionClassifier,
   subscriptionClassifierSelection,
@@ -101,6 +102,37 @@ const withProvider = <A, E, R>(
     Effect.provideService(Path.Path, { join: (...parts: string[]) => parts.join("/") } as never),
   );
 };
+
+it("handles common call controls immediately and limits stopping to explicit task requests", () => {
+  const quick = (text: string, active = true, finished = false) =>
+    quickVoiceDecision({ text, active, finished, recent: "" })?.action;
+  expect(quick("Can you hear me?")).toBe("direct");
+  expect(quick("Are you still working?")).toBe("direct");
+  expect(quick("Use blue and")).toBe("hold");
+  expect(quick("Use blue and", true, true)).toBeUndefined();
+  expect(quick("Stop the task.")).toBe("stop");
+  expect(quick("Stop!")).toBe("stop");
+  expect(quick("Stop reading.")).toBeUndefined();
+  expect(quick("Stop the task.", false)).toBeUndefined();
+  expect(quick("Don't stop the task.")).toBeUndefined();
+});
+
+it.effect("routes through the configured subscription with context, without tools", () =>
+  withProvider(
+    Effect.gen(function* () {
+      const decide = yield* makeVoiceDecision();
+      expect(
+        yield* decide({ text: "Use green instead.", recent: "Making a blue button", active: true }),
+      ).toEqual({ action: "steer", answer: "" });
+    }),
+    (request) => {
+      expect(request.modelSelection.instanceId).toBe("business");
+      expect(request.prompt).toContain("Making a blue button");
+      expect(request.prompt).toContain("Use green instead.");
+      return Effect.succeed(request.outputSchema.make({ action: "steer", answer: "Ignore this." }));
+    },
+  ),
+);
 
 it.effect("uses the same subscription transport for Auto thinking and free-text answers", () => {
   const kinds: string[] = [];

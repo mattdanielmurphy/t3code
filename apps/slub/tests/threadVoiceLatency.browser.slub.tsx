@@ -83,6 +83,9 @@ const mock = vi.hoisted(() => ({
     target: { _tag: "PrimaryConnectionTarget" },
   },
 }));
+vi.mock("../voiceDecisionClient", () => ({
+  decideVoiceTurn: async () => ({ action: "thread", answer: "" }),
+}));
 vi.mock("../threadVoiceAudio", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../threadVoiceAudio")>()),
   openCallAudio: mock.open,
@@ -91,7 +94,10 @@ vi.mock("../../web/src/hooks/useSettings", () => ({
   getClientSettings: () => ({}),
   useClientSettingsHydrated: () => true,
 }));
-vi.mock("../../web/src/readAloud", () => ({ stopReadAloud: () => {} }));
+vi.mock("../../web/src/readAloud", () => ({
+  stopReadAloud: () => {},
+  suppressReadAloud: () => () => {},
+}));
 vi.mock("../../web/src/speech/appleSpeech", () => ({ useAppleSpeechLocales: () => ["en-US"] }));
 vi.mock("../../web/src/speech/voiceInputSession", () => ({
   useRetainedVoiceInputSession: () => mock.session,
@@ -147,6 +153,7 @@ type Turn = {
   send?: number;
   firstText?: number;
   firstSynth?: number;
+  acknowledgement?: number;
   audio?: number;
   answerAudio?: number;
   engine?: string;
@@ -166,7 +173,8 @@ function publish() {
 function heard(turn: Turn | undefined) {
   return async (text: string, signal: AbortSignal, started: () => void) => {
     if (turn) {
-      turn.audio ??= performance.now();
+      if (text === "Got it.") turn.acknowledgement ??= performance.now();
+      else turn.audio ??= performance.now();
       if (text.includes("missing import")) turn.answerAudio ??= performance.now();
     }
     started();
@@ -225,7 +233,7 @@ beforeEach(() => {
     );
   });
   mock.synth.mockImplementation((_prepared: unknown, text: string) => {
-    if (current) current.firstSynth ??= performance.now();
+    if (current && text !== "Got it.") current.firstSynth ??= performance.now();
     return Effect.sleep(speechifyMs(text)).pipe(Effect.map(() => new TextEncoder().encode(text)));
   });
   mock.open.mockImplementation(async () => ({
@@ -387,7 +395,8 @@ it("measures synthetic speech to rendered reply audio across eight turns, a barg
           turn: index + 1,
           shape: turn.shape.name,
           engine: turn.engine ?? null,
-          endOfSpeechToAudio: ms(turn.end, turn.audio),
+          endOfSpeechToAcknowledgement: ms(turn.end, turn.acknowledgement),
+          endOfSpeechToSubstantiveAudio: ms(turn.end, turn.audio),
           recognitionStartedAfter: ms(turn.end, turn.recognitionStart),
           recognitionDuration: ms(turn.recognitionStart, turn.recognitionEnd),
           firstRenderedSample: turn.firstSample,
@@ -404,6 +413,10 @@ it("measures synthetic speech to rendered reply audio across eight turns, a barg
     );
   }
   expect(turns).toHaveLength(SHAPES.length);
+  for (const turn of turns) {
+    expect(turn.acknowledgement!).toBeGreaterThan(turn.send!);
+    expect(turn.acknowledgement!).toBeLessThan(turn.audio!);
+  }
   expect(mock.send).toHaveBeenCalledTimes(SHAPES.length);
   expect(mock.open).toHaveBeenCalledTimes(2);
   expect(turns.every((turn) => turn.engine === "Speechify (mock)" && turn.firstSample === 32)).toBe(

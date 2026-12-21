@@ -450,6 +450,8 @@ export interface ChatComposerProps {
 
   activeThreadId: ThreadId | null;
   activeThread: Thread | undefined;
+  onVoiceCallOpenChange?: (open: boolean) => void;
+  onPromoteDraftForVoice?: ((signal: AbortSignal) => Promise<ScopedThreadRef | null>) | undefined;
   activeThreadRuns: ReadonlyArray<OrchestrationV2Run>;
   promptHistoryEntries: ReadonlyArray<TimelineEntry>;
   forceExpandedOnMobile: boolean;

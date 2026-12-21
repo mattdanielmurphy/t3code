@@ -1,4 +1,6 @@
 import * as Schema from "effect/Schema";
+import { looksIncompleteThought } from "./voiceDecisionContract";
+export { looksIncompleteThought };
 
 // The host owns permission, capture, the conversation and output. Only text crosses the
 // conversation boundary. Cancelling observation must never stop an accepted agent turn.
@@ -20,7 +22,7 @@ export class VoiceUnavailable extends Schema.TaggedError<VoiceUnavailable>()("Vo
 }) {}
 
 export type SpeechEvents = {
-  /** Unlike playback, observation survives a temporary interruption. */
+  /** The same signal that identifies this response in reply(). */
   observation: AbortSignal;
   /** A piece of the reply became audible. */
   started(text: string): void;
@@ -28,11 +30,20 @@ export type SpeechEvents = {
   paused(): void;
 };
 
+export type TurnReadiness = "ready" | "hold" | "unavailable";
+
 export interface VoiceHost {
   allowed(): boolean;
   transcribe(pcm: Uint8Array, signal: AbortSignal): Promise<string>;
   /**
+   * Optional read-ahead readiness check for auto-paused speech. Must have no side effects.
+   * Called for early-pause transcripts (not continuous preview) and awaited before committing
+   * an automatic turn. Returning "hold" retains the transcript so following words combine.
+   */
+  prepare?(text: string, signal: AbortSignal): Promise<TurnReadiness>;
+  /**
    * Starts the turn and settles once it is accepted, even if observation is already cancelled.
+   * The signal aborts on renewed speech (including before dispatch), interruption, or hang-up.
    * The pieces are speakable text in order, yielded as soon as each one is ready.
    */
   reply(
@@ -56,6 +67,11 @@ const EARLY = 8;
 const PAUSE = 25;
 const CHUNK = 30 * 20;
 const PREVIEW_INTERVAL = 2 * 20;
+type Prepared = {
+  text: string;
+  result: Promise<TurnReadiness>;
+  stop: AbortController;
+};
 type Early = {
   pcm: Uint8Array;
   result: Promise<string>;
@@ -63,8 +79,15 @@ type Early = {
   atPause: boolean;
   stale: boolean;
   settled: boolean;
+  prepared?: Prepared;
 };
-type Segment = { pcm: Uint8Array; last: boolean; early?: Early };
+type Segment = {
+  pcm: Uint8Array;
+  last: boolean;
+  manual: boolean;
+  continued: boolean;
+  early?: Early;
+};
 
 class ReplyFailed extends Schema.TaggedError<ReplyFailed>()("ReplyFailed", {
   cause: Schema.Unknown,
@@ -89,46 +112,40 @@ function words(text: string) {
   );
 }
 
+function raceAbort<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {
+  if (signal.aborted) return Promise.reject(signal.reason);
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () => reject(signal.reason);
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      },
+    );
+  });
+}
+
+// Unambiguous narration-only stop controls (never bare "stop", which stays eligible
+// for urgent task stop when slow work is pending).
+const NARRATION_STOP_CONTROL =
+  /^(?:please )?(?:stop reading|stop talking|skip (?:that|the rest)|be quiet|that s enough)(?: please)?$/;
+// Legacy resume phrases consumed only when narration was just interrupted (without replaying stale audio).
+const NARRATION_CONTINUE_CONTROL =
+  /^(?:please )?(?:continue|resume|go on|keep going|carry on|finish what you were saying)(?: please)?$/;
+
 type CallResponse = {
   observation: AbortController;
+  signal: AbortSignal;
   pieces: Promise<AsyncIterable<string>>;
   phase: ReplyPhase | "Listening";
   playback?: AbortController;
+  heard: boolean;
 };
-
-// Only return to a previous answer for an aside or an explicit request to continue.
-// Corrections, a change of task and requests to stop supersede the old narration.
-function interruptionIntent(text: string) {
-  if (
-    /^(?:please )?(?:stop|stop reading|stop talking|skip (?:that|the rest)|be quiet|that s enough)(?: please)?$/.test(
-      text,
-    )
-  )
-    return "stop";
-  if (
-    /^(?:please )?(?:continue|resume|go on|keep going|carry on|finish what you were saying)(?: please)?$/.test(
-      text,
-    )
-  )
-    return "continue";
-  if (
-    /\b(?:stop|skip|instead|never mind|nevermind|forget that|different topic|change (?:the )?subject|don t (?:continue|resume|finish))\b/.test(
-      text,
-    )
-  )
-    return "replace";
-  if (/\b(?:then continue|then resume|then go on|finish what you were saying)\b/.test(text))
-    return "aside";
-  if (
-    /^(?:can|could|would|will) you (?:please )?(?:change|add|remove|delete|make|fix|switch|start|do)\b/.test(
-      text,
-    )
-  )
-    return "replace";
-  const question =
-    /^(?:(?:wait|sorry|hey|ok|okay|but|and|so|quick question|hang on|hold on) )*(?:who|what|when|where|why|how|which|is|are|was|were|do|does|did|can|could|would|will|has|have|explain|clarify|tell me more)\b/;
-  return question.test(text) ? "aside" : "replace";
-}
 
 export class VoiceCall {
   private phase: VoicePhase = "Listening";
@@ -144,21 +161,30 @@ export class VoiceCall {
   private processing = false;
   private failed = false;
   private pending: CallResponse | null = null;
-  private readonly paused: CallResponse[] = [];
+  private interruptedNarration = false;
   private echo = "";
   private echoTail = 0;
   private early: Early | null = null;
+  private activePrepare: AbortController | null = null;
+  private drainingSegment: Segment | null = null;
   private voicedSinceChunk = false;
   private nextPreview = PREVIEW_INTERVAL;
   private tentative = "";
 
   constructor(private readonly host: VoiceHost) {}
 
+  private hasActionableSpeech() {
+    if (this.speech) return true;
+    if (this.drainingSegment?.last && !this.drainingSegment.manual) return true;
+    if (this.queue.some((segment) => segment.last && !segment.manual)) return true;
+    return this.drainingSegment === null && !this.queue.length && this.parts.length > 0;
+  }
+
   private publish(phase: VoicePhase, notice?: string, voiceUnavailable = false) {
     this.phase = phase;
     this.host.update({
       phase,
-      hasSpeech: this.speech,
+      hasSpeech: this.hasActionableSpeech(),
       heard: this.heard,
       retry: this.failed,
       ...(notice ? { notice } : {}),
@@ -173,8 +199,14 @@ export class VoiceCall {
     this.voicedSinceChunk = false;
   }
 
+  private abortPrepare() {
+    this.activePrepare?.abort();
+    this.activePrepare = null;
+  }
+
   private dropEarly() {
     if (!this.early) return;
+    this.early.prepared?.stop.abort();
     this.early.stop.abort();
     this.early.pcm.fill(0);
     this.early = null;
@@ -184,8 +216,46 @@ export class VoiceCall {
     this.host.preview?.(text);
   }
 
+  private isEcho(text: string) {
+    const spoken = words(text);
+    if (!spoken || !this.echo) return false;
+    // Never discard a short interruption just because the agent also said it.
+    return (
+      (spoken.includes(" ") && spoken === this.echo) ||
+      (spoken.split(" ").length >= 4 && (" " + this.echo + " ").includes(" " + spoken + " "))
+    );
+  }
+
+  private isLocalSpeechControl(text: string) {
+    const spoken = words(text);
+    if (!spoken) return false;
+    if (NARRATION_STOP_CONTROL.test(spoken)) return true;
+    return (
+      this.interruptedNarration && (spoken === "stop" || NARRATION_CONTINUE_CONTROL.test(spoken))
+    );
+  }
+
+  private startEarlyPrepare(early: Early, segmentText: string) {
+    const prepare = this.host.prepare;
+    if (!prepare) return;
+    if (NARRATION_STOP_CONTROL.test(words(segmentText))) return;
+    const candidate = [...this.parts, segmentText].filter(Boolean).join(" ");
+    if (!words(candidate) || this.isLocalSpeechControl(candidate)) return;
+    const prepareStop = new AbortController();
+    const signal = AbortSignal.any([this.lifetime.signal, early.stop.signal, prepareStop.signal]);
+    let result: Promise<TurnReadiness>;
+    try {
+      result = Promise.resolve(prepare(candidate, signal));
+    } catch (error) {
+      result = Promise.reject(error);
+    }
+    void result.catch(() => undefined);
+    early.prepared = { text: candidate, result, stop: prepareStop };
+  }
+
   // Preview one segment at a time. A result can only finalize the segment if no
-  // further speech arrived. On a short pause it also saves the final recognition pass.
+  // further speech arrived. On a short pause it also saves the final recognition pass
+  // and optionally reads ahead via host.prepare without side effects.
   private startEarly(atPause: boolean) {
     if (this.processing || this.failed || this.queue.length) return;
     if (this.early && (!this.early.stale || (!atPause && !this.early.settled))) return;
@@ -200,8 +270,12 @@ export class VoiceCall {
       (text) => {
         early.settled = true;
         if (this.early !== early || stop.signal.aborted || !this.host.allowed()) return;
-        this.tentative = text.trim();
+        const trimmed = text.trim();
+        this.tentative = trimmed;
         this.showPreview();
+        if (atPause && !this.processing && !this.queue.length && trimmed && !this.isEcho(trimmed)) {
+          this.startEarlyPrepare(early, trimmed);
+        }
       },
       () => {
         early.settled = true;
@@ -217,16 +291,18 @@ export class VoiceCall {
 
   close() {
     this.lifetime.abort();
-    this.discardPaused();
-    this.pending?.observation.abort();
-    this.pending = null;
+    this.abortPrepare();
+    this.stopReply();
     this.dropEarly();
     this.reset();
     for (const segment of this.queue) {
       segment.pcm.fill(0);
+      segment.early?.prepared?.stop.abort();
       segment.early?.pcm.fill(0);
     }
     this.queue.length = this.parts.length = 0;
+    this.drainingSegment = null;
+    this.interruptedNarration = false;
     this.echo = this.heard = "";
     this.tentative = "";
     this.showPreview();
@@ -234,9 +310,7 @@ export class VoiceCall {
 
   interrupt() {
     if (this.lifetime.signal.aborted || !this.pending) return;
-    const speaking = this.phase === "Speaking";
-    this.pauseReply();
-    if (!speaking) this.discardPaused();
+    this.stopReply();
     this.showPreview();
     this.publish("Listening");
   }
@@ -261,9 +335,22 @@ export class VoiceCall {
       if (this.frames.length > LEAD) this.frames.shift();
       if (!above) this.noise += (level - this.noise) * 0.04;
       this.voiced = above ? this.voiced + 1 : 0;
+      if (above) {
+        // Stop current/queued/in-flight call audio, read-ahead prepare, and pre-dispatch
+        // classification immediately on the first above-threshold frame while retaining
+        // the >= 3-frame VAD threshold to accept a new utterance.
+        const stopped = this.pending !== null;
+        this.stopReply();
+        this.abortPrepare();
+        if (this.drainingSegment?.last && !this.drainingSegment.manual) {
+          this.drainingSegment.continued = true;
+        }
+        if (stopped) {
+          this.showPreview();
+          this.publish("Listening");
+        }
+      }
       if (this.voiced < 3) return;
-      // Barge in before transcription, leaving earlier input and accepted work intact.
-      this.pauseReply();
       this.speech = true;
       this.voicedSinceChunk = true;
       this.showPreview();
@@ -273,32 +360,58 @@ export class VoiceCall {
     this.quiet = above ? 0 : this.quiet + 1;
     if (above) {
       this.voicedSinceChunk = true;
+      if (this.pending) this.stopReply();
       if (this.early?.atPause) this.dropEarly();
       else if (this.early) this.early.stale = true;
     }
-    if (this.quiet >= PAUSE) this.yourTurn();
+    if (this.quiet >= PAUSE) this.enqueue(true, false);
     else if (this.frames.length >= CHUNK || (this.frames.length >= 20 * 20 && this.quiet === 5))
-      this.enqueue(false);
+      this.enqueue(false, false);
     else if (this.quiet === EARLY && this.voicedSinceChunk) this.startEarly(true);
     else if (above && this.host.preview && this.frames.length >= this.nextPreview)
       this.startEarly(false);
   }
 
   yourTurn() {
-    if (this.lifetime.signal.aborted || !this.speech) return;
-    this.enqueue(true);
+    if (this.lifetime.signal.aborted) return;
+    if (this.speech) {
+      this.abortPrepare();
+      this.enqueue(true, true);
+      return;
+    }
+    if (this.drainingSegment && this.drainingSegment.last && !this.drainingSegment.manual) {
+      this.drainingSegment.manual = true;
+      this.abortPrepare();
+      this.publish(this.phase);
+      return;
+    }
+    const lastQueued = this.queue.at(-1);
+    if (lastQueued && lastQueued.last && !lastQueued.manual) {
+      lastQueued.manual = true;
+      lastQueued.early?.prepared?.stop.abort();
+      this.abortPrepare();
+      this.publish(this.phase);
+      return;
+    }
+    if (this.parts.length > 0 && !this.processing && !this.queue.length) {
+      this.abortPrepare();
+      this.queue.push({ pcm: new Uint8Array(0), last: true, manual: true, continued: false });
+      this.publish(this.failed ? "Listening" : "Transcribing");
+      void this.drain();
+    }
   }
 
-  private enqueue(last: boolean) {
+  private enqueue(last: boolean, manual: boolean) {
     // Only trailing silence follows a surviving early pass, so its result stands for this segment.
     const early = this.early?.stale === false ? this.early : null;
     if (!early) this.dropEarly();
+    else if (manual) early.prepared?.stop.abort();
     this.early = null;
     const pcm = this.pcm(this.frames);
     this.frames = [];
     this.voicedSinceChunk = false;
     this.nextPreview = PREVIEW_INTERVAL;
-    this.queue.push({ pcm, last, ...(early ? { early } : {}) });
+    this.queue.push({ pcm, last, manual, continued: false, ...(early ? { early } : {}) });
     if (last) {
       this.reset();
       this.publish(this.failed ? "Listening" : "Transcribing");
@@ -313,6 +426,41 @@ export class VoiceCall {
     void this.drain();
   }
 
+  private async evaluateAutoTurn(
+    thought: string,
+    segment: Segment,
+    prepared: Prepared | undefined,
+  ): Promise<TurnReadiness> {
+    const prepare = this.host.prepare;
+    if (!prepare) return looksIncompleteThought(thought) ? "hold" : "ready";
+    const reuse =
+      prepared && prepared.text === thought && !prepared.stop.signal.aborted ? prepared : null;
+    if (!reuse) prepared?.stop.abort();
+    const stop = reuse ? reuse.stop : new AbortController();
+    const abortSignal = AbortSignal.any([this.lifetime.signal, stop.signal]);
+    this.activePrepare = stop;
+    try {
+      const promise = reuse
+        ? reuse.result
+        : Promise.resolve().then(() => prepare(thought, abortSignal));
+      // Race with abort so late-settling RPCs cannot block manual Your Turn or renewed speech.
+      return await raceAbort(promise, abortSignal);
+    } catch {
+      if (
+        this.lifetime.signal.aborted ||
+        segment.manual ||
+        segment.continued ||
+        this.speech ||
+        stop.signal.aborted
+      ) {
+        return "hold";
+      }
+      return "unavailable";
+    } finally {
+      if (this.activePrepare === stop) this.activePrepare = null;
+    }
+  }
+
   // One recognizer, in capture order. Completed chunks are immediately released.
   // A failure leaves the head and every continuation in RAM until retry or hang-up.
   private async drain() {
@@ -322,7 +470,9 @@ export class VoiceCall {
     try {
       while (this.queue.length) {
         const segment = this.queue[0]!;
+        this.drainingSegment = segment;
         const early = segment.early;
+        const prepared = early?.prepared;
         let text = "";
         try {
           if (early) {
@@ -338,46 +488,106 @@ export class VoiceCall {
           early?.pcm.fill(0);
           delete segment.early;
         }
-        if (signal.aborted) return;
+        if (signal.aborted) {
+          prepared?.stop.abort();
+          return;
+        }
         if (!this.host.allowed()) {
+          prepared?.stop.abort();
           this.close();
           this.host.fail("Voice access changed. The call ended.");
           return;
         }
         segment.pcm.fill(0);
         this.queue.shift();
-        if (text) this.parts.push(text);
+        const hadHeld = this.parts.length > 0;
+        const echo = Boolean(text) && !hadHeld && this.isEcho(text);
+        if (segment.last && hadHeld && text && NARRATION_STOP_CONTROL.test(words(text))) {
+          prepared?.stop.abort();
+          this.drainingSegment = null;
+          this.interruptedNarration = false;
+          this.tentative = "";
+          this.showPreview();
+          if (!this.speech && !this.queue.length) this.publish("Listening");
+          continue;
+        }
+        if (text && !echo) this.parts.push(text);
         this.tentative = "";
         if (!segment.last) {
+          prepared?.stop.abort();
           this.showPreview();
           continue;
         }
-        const thought = this.parts.splice(0).join(" ");
+        // Empty noise after a held fragment keeps the held transcript intact without re-sending.
+        if (!segment.manual && hadHeld && !text) {
+          prepared?.stop.abort();
+          this.drainingSegment = null;
+          this.showPreview();
+          if (!this.speech && !this.queue.length) this.publish("Listening");
+          continue;
+        }
+        // If renewed speech arrived while transcribing an auto-pause segment, retain
+        // the transcript so the continuation combines into one turn.
+        if (!segment.manual && (segment.continued || this.speech)) {
+          prepared?.stop.abort();
+          this.drainingSegment = null;
+          this.showPreview();
+          continue;
+        }
+        const thought = this.parts.join(" ");
         const spoken = words(thought);
-        // Never discard a short interruption just because the agent also said it.
-        const echo =
-          (spoken.includes(" ") && spoken === this.echo) ||
-          (spoken.split(" ").length >= 4 && (" " + this.echo + " ").includes(" " + spoken + " "));
         if (!spoken || echo) {
+          prepared?.stop.abort();
+          this.drainingSegment = null;
+          this.parts.length = 0;
           this.showPreview();
-          if (!this.speech && !this.queue.length) this.resume();
+          if (!this.speech && !this.queue.length) this.publish("Listening");
           continue;
         }
+        if (this.isLocalSpeechControl(thought)) {
+          prepared?.stop.abort();
+          this.drainingSegment = null;
+          this.interruptedNarration = false;
+          this.parts.length = 0;
+          this.heard = thought;
+          this.echo = "";
+          this.showPreview();
+          if (!this.speech && !this.queue.length) this.publish("Listening");
+          continue;
+        }
+        if (!segment.manual) {
+          const readiness = await this.evaluateAutoTurn(thought, segment, prepared);
+          if (signal.aborted) return;
+          if (!this.host.allowed()) {
+            this.close();
+            this.host.fail("Voice access changed. The call ended.");
+            return;
+          }
+          if (!segment.manual && (segment.continued || this.speech || readiness !== "ready")) {
+            this.drainingSegment = null;
+            this.showPreview();
+            if (!this.speech && !this.queue.length) {
+              this.publish(
+                "Listening",
+                readiness === "unavailable"
+                  ? "The voice agent didn’t respond. Nothing was sent. Press Your Turn to retry."
+                  : undefined,
+              );
+            }
+            continue;
+          }
+        } else {
+          prepared?.stop.abort();
+        }
+        this.drainingSegment = null;
+        this.parts.length = 0;
+        this.interruptedNarration = false;
         this.heard = thought;
         this.echo = "";
         const observe = !this.speech && !this.queue.length;
-        if (this.paused.length) {
-          const intent = interruptionIntent(spoken);
-          if (intent === "stop" || intent === "replace") this.discardPaused();
-          if (intent === "continue" || intent === "stop") {
-            this.showPreview();
-            if (observe) this.resume();
-            continue;
-          }
-        }
         if (observe) this.showPreview(thought);
         this.follow(
-          (signal, phase) => this.host.reply(thought, signal, phase),
+          (replySignal, phase) => this.host.reply(thought, replySignal, phase),
           observe,
           "Thinking",
         );
@@ -388,25 +598,18 @@ export class VoiceCall {
         this.publish("Listening");
       }
     } finally {
+      this.drainingSegment = null;
       this.processing = false;
     }
   }
 
-  private pauseReply() {
-    if (!this.pending) return;
-    this.pending.playback?.abort();
-    this.paused.push(this.pending);
+  private stopReply(markInterrupted = true) {
+    const current = this.pending;
+    if (!current) return;
     this.pending = null;
-  }
-
-  private discardPaused() {
-    for (const response of this.paused.splice(0)) response.observation.abort();
-  }
-
-  private resume() {
-    const response = this.paused.pop();
-    if (response) void this.play(response);
-    else this.publish("Listening");
+    if (markInterrupted && current.heard) this.interruptedNarration = true;
+    current.playback?.abort();
+    current.observation.abort();
   }
 
   // An existing turn and one we just sent share the same playback lifecycle.
@@ -420,12 +623,15 @@ export class VoiceCall {
   ) {
     if (this.lifetime.signal.aborted) return;
     const observation = new AbortController();
+    const signal = AbortSignal.any([this.lifetime.signal, observation.signal]);
     const response: CallResponse = {
       observation,
+      signal,
       phase: initialPhase,
+      heard: false,
       pieces: Promise.resolve()
         .then(() =>
-          source(observation.signal, (value) => {
+          source(signal, (value) => {
             response.phase = value;
             if (this.pending === response && this.phase !== "Speaking" && value !== this.phase)
               this.publish(value);
@@ -433,10 +639,18 @@ export class VoiceCall {
         )
         .then(replyPieces),
     };
-    if (observe) void this.play(response);
-    else {
-      observation.abort();
-      void response.pieces.catch(() => undefined);
+    if (observe) {
+      this.stopReply(false);
+      void this.play(response);
+    } else {
+      // Unobserved turns (e.g. a manual Your Turn settling as the next utterance starts)
+      // keep their signal live until dispatch settles, then abort observation without playback.
+      void response.pieces
+        .then(
+          () => undefined,
+          () => undefined,
+        )
+        .finally(() => observation.abort());
     }
   }
 
@@ -450,27 +664,30 @@ export class VoiceCall {
     try {
       const pieces = await response.pieces;
       signal.throwIfAborted();
+      if (this.pending !== response) return;
       this.showPreview();
       await this.host.speak(pieces, signal, {
-        observation: response.observation.signal,
+        observation: response.signal,
         started: (piece) => {
-          if (signal.aborted || !this.host.allowed()) return;
+          if (signal.aborted || this.pending !== response || !this.host.allowed()) return;
           this.echo = words(piece);
+          response.heard = true;
           heard = true;
           this.echoTail = 14;
           this.publish("Speaking");
         },
         paused: () => {
-          if (!signal.aborted) this.publish(response.phase);
+          if (!signal.aborted && this.pending === response) this.publish(response.phase);
         },
       });
       signal.throwIfAborted();
-      this.pending = null;
-      this.resume();
+      if (this.pending === response) {
+        this.pending = null;
+        this.publish("Listening");
+      }
     } catch (error) {
-      if (signal.aborted) return;
+      if (signal.aborted || this.pending !== response) return;
       this.showPreview();
-      this.discardPaused();
       if (isVoiceUnavailable(error)) {
         this.publish("Listening", error.message, true);
       } else {
@@ -483,10 +700,8 @@ export class VoiceCall {
         );
       }
     } finally {
-      if (!playback.signal.aborted) {
-        response.observation.abort();
-        if (this.pending === response) this.pending = null;
-      }
+      response.observation.abort();
+      if (this.pending === response) this.pending = null;
     }
   }
 }

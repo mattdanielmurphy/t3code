@@ -9,6 +9,7 @@ import { environmentThreadDetails } from "../state/threads";
 import { appAtomRegistry } from "../rpc/atomRegistry";
 import {
   consumeReadAloudSend,
+  isReadAloudSuppressed,
   startAutoReadAloud,
   useReadAloud,
   stopReadAloud,
@@ -34,8 +35,14 @@ export function useAutoReadAloud(
   );
   // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- observes turn completion to start external audio only for this client's visible submission
   useEffect(() => {
+    if (!completion) return;
+    if (isReadAloudSuppressed()) {
+      if (useReadAloud.getState().completion !== null) {
+        useReadAloud.setState({ completion: null });
+      }
+      return;
+    }
     if (
-      !completion ||
       completion.environmentId !== environmentId ||
       completion.threadId !== threadId ||
       completion.runId !== run?.runId ||
