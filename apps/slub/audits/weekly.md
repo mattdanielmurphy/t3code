@@ -1,5 +1,51 @@
 # Weekly T3 upgrades
 
+## December 21, 2026 · v0.1.13 → v0.1.17
+
+**First Monday run confirmed. Fetched only for v0.1.17.** The published
+[stable release](https://github.com/pingdotgg/t3code/releases/tag/v0.1.17)
+matches upstream tag `7d83e0cad934e53da313b1e4e410695d9706669d` and descends
+from v0.1.16. Live and origin/slub at `cc6b925e43` contain v0.1.13 and
+neither newer target. The installed Mac stamp matches that commit. The other
+web stamp `8121fe83fb` has a different compatibility key and the same old pin.
+No upgrade merged into slub, no install or distribution, no changed hashes.
+
+The previous owner finished its turn. Resumed the locked worktree
+`tmp/weekly-20261216` with its staged and unstaged work intact. Its pending
+merge remains v0.1.16 at `64fe9a63cd58`. The December 17 list below covers
+v0.1.14–16 in that candidate. The v0.1.17 changes are outside it.
+
+- v0.1.17 lets a model hear a voice note. Keep sending audio an explicit
+  choice separate from Slub's editable dictation, local retries and Groq.
+  Check consent, a draft reset mid-recording, recovery after five minutes,
+  and exactly one insertion after concurrent edits on desktop and phone.
+- Keep Slub pairing and private relay. T3 now remembers the last route per
+  environment. Test reconnect, account switching and offline attachment retries
+  without exposing one account's data to another. Keep hosted analytics and
+  database sizing out of the personal relay.
+- T3 adds terminal links in the thread browser, repository-specific GitHub
+  accounts, broadcast masking, grouped pasted-key review, moving threads
+  without projects to another machine and `/fork`. Keep Slub's existing
+  browser and thread routing. Check which machine and account receive each
+  action, and preserve history and files during moves.
+
+### Verification and next check
+
+- The live preview covers 7,126 commits and 207 Git conflicts, with 74 of
+  84 flagged feature areas at risk of breakage or lost changes. Duplicate
+  review was manual. See `tmp/dec21-v17-audit.md` inside the candidate.
+- Initial v0.1.16 resume had zero unresolved Git paths and 38 of 298
+  failing overrides. Slub typecheck passed. 578 of 593 tests passed.
+  Failures include iPhone sign-in, relay, paste, Markdown and thread cards.
+  The build reported 19 errors, including the sidebar and command palette.
+  No viable build for isolated smoke. Logs are in candidate `tmp/dec21-*.log`.
+- Repair the v0.1.16 overrides and rerun `--check-merge`. Preserve those
+  resolutions when reconciling the 224 later Slub commits, including mobile
+  inline dictation. The acceptance command requires the latest stable merge
+  and a matching audit. Do not accept v0.1.16 hashes against v0.1.17.
+  Verify the reconciled build, mobile sources and isolated smoke before
+  any live integration, remote pin check or idle update.
+
 ## December 17, 2026 · What changed since v0.1.13
 
 **None of the three newer T3 releases is live in Slub.** The Mac's installed
