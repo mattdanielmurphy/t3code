@@ -1,3 +1,4 @@
+import "~/index.css";
 import { scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { AtomCommandResult } from "@t3tools/client-runtime/state/runtime";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
@@ -43,6 +44,7 @@ import {
   useComposerDraftStore,
 } from "../../composerDraftStore";
 import { AppAtomRegistryProvider, appAtomRegistry } from "../../rpc/atomRegistry";
+import { ModelSwitchDialog } from "../../../../slub/ModelSwitchDialog";
 import { useComposerSelection } from "./useComposerSelection";
 
 // Kept alive so a shell set before the hook mounts is still there when it saves a pick.
@@ -83,9 +85,11 @@ function Picker(props: {
   thread: EnvironmentThreadShell;
   runtime: Parameters<typeof useComposerSelection>[0]["activeRuntime"];
   model?: string;
+  warn?: boolean;
   draftTarget?: Parameters<typeof useComposerSelection>[0]["composerDraftTarget"];
 }) {
-  const { onProviderModelSelectStable } = useComposerSelection({
+  const { onProviderModelSelectStable, modelSwitchPrompt } = useComposerSelection({
+    warnBeforeModelSwitch: props.warn === true,
     environmentId,
     composerDraftTarget: props.draftTarget ?? scopeThreadRef(environmentId, props.thread.id),
     draftThread: null,
@@ -105,19 +109,22 @@ function Picker(props: {
     scheduleComposerFocus: () => {},
   });
   return (
-    <button
-      type="button"
-      onClick={() => onProviderModelSelectStable(cursor, props.model ?? stored.model)}
-    >
-      Pick the model
-    </button>
+    <>
+      {modelSwitchPrompt && <ModelSwitchDialog prompt={modelSwitchPrompt} />}
+      <button
+        type="button"
+        onClick={() => onProviderModelSelectStable(cursor, props.model ?? stored.model)}
+      >
+        Pick the model
+      </button>
+    </>
   );
 }
 
 it("keeps a Cursor thread's stored model and options when the user re-picks its unavailable row", async () => {
   setup();
   const thread = cursorThread("thread-cursor");
-  await using _screen = await render(<Picker thread={thread} runtime={null} />);
+  await using _screen = await render(<Picker warn thread={thread} runtime={null} />);
   await page.getByRole("button", { name: "Pick the model" }).click();
 
   await vi.waitFor(() => {
@@ -228,4 +235,43 @@ it("keeps a queued edit's model pick in its own draft", async () => {
   );
   expect(store.getComposerDraft(threadRef)).toBeNull();
   expect(setModelSelection).not.toHaveBeenCalled();
+});
+
+it("asks before changing a started thread, leaving the draft and server untouched on cancel", async () => {
+  const { setModelSelection } = setup();
+  setModelSelection.mockResolvedValue(AsyncResult.success(undefined));
+  const thread = { ...cursorThread("ask-before-switch"), itemCount: 4 };
+  appAtomRegistry.set(shellAtom(thread.id), thread);
+  await using _screen = await render(
+    <AppAtomRegistryProvider>
+      <Picker warn thread={thread} runtime={null} model="auto-smart" />
+    </AppAtomRegistryProvider>,
+  );
+  const pick = page.getByRole("button", { name: "Pick the model" });
+  await pick.click();
+  await expect.element(page.getByText(/On a subscription/)).toBeVisible();
+  await expect.element(page.getByText(/summary or only part/)).toBeVisible();
+  expect(setModelSelection).not.toHaveBeenCalled();
+  await page.getByRole("button", { name: "Keep current model" }).click();
+  expect(
+    useComposerDraftStore.getState().getComposerDraft(scopeThreadRef(environmentId, thread.id))
+      ?.activeProvider,
+  ).toBeFalsy();
+  expect(setModelSelection).not.toHaveBeenCalled();
+  await pick.click();
+  await page.getByRole("button", { name: "Switch model", exact: true }).click();
+  await vi.waitFor(() => expect(setModelSelection).toHaveBeenCalledTimes(1));
+});
+
+it("explains sending history to a different service and clears the request on navigation", async () => {
+  setup();
+  const thread = cursorThread("different-service");
+  const runtime = { providerInstanceId: ProviderInstanceId.make("codex") } as Parameters<
+    typeof useComposerSelection
+  >[0]["activeRuntime"];
+  await using screen = await render(<Picker warn thread={thread} runtime={runtime} />);
+  await page.getByRole("button", { name: "Pick the model" }).click();
+  await expect.element(page.getByText(/sent to the new service/)).toBeVisible();
+  await screen.rerender(<Picker warn thread={cursorThread("another-thread")} runtime={null} />);
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
 });

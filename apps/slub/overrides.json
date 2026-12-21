@@ -4369,6 +4369,14 @@
       "reason": "Thinking defaults in the mobile thread settings sheet",
       "edits": [
         {
+          "before": "import * as Dialog from \"../../components/ui/Dialog\";",
+          "after": "import * as Dialog from \"../../components/ui/Dialog\";\nimport { keepModel, switchDetails, switchModel, switchTitle } from \"../../../../slub/modelSwitchCopy\";"
+        },
+        {
+          "before": "  const pressModel = (option: ModelOption) => {",
+          "after": "  const pressModel = (option: ModelOption) => {\n    if (!props.storedThreadModel || isApplied(option) || isDisplayed(option) || !canCommitPendingModel(option, props.providerGroups)) {\n      acceptModel(option);\n      return;\n    }\n    const changingAccount = option.selection.instanceId !== props.selectedModel?.instanceId;\n    Dialog.confirm({\n      title: switchTitle,\n      message: [\"Switch to \" + option.label + \" (\" + option.providerLabel + \")?\",\n        ...switchDetails(changingAccount).map((part) => part.text)].join(\"\\n\\n\"),\n      cancelText: keepModel,\n      confirmText: switchModel,\n      onConfirm: () => acceptModel(option),\n    });\n  };\n  const acceptModel = (option: ModelOption) => {"
+        },
+        {
           "before": "import { ModelRow, ChoiceRow } from \"./ThreadSettingsRows\";",
           "after": "import { ModelRow, ChoiceRow } from \"./ThreadSettingsRows\";\nimport {\n  AUTO_EFFORT,\n  AUTO_EFFORT_OPTION_ID,\n  effortDefaultLevel,\n  modelEffortChoices,\n  projectDefaultLevel,\n  threadLockLevel,\n  withThreadLock,\n  withThreadUnlock,\n  type EffortLockLayer,\n} from \"../../slub/thinkingEffort\";"
         },
@@ -6107,6 +6115,22 @@
       "blob": "95e86feec2f1f2d6b343def83d5d396655690fa4",
       "reason": "Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft",
       "edits": [
+        {
+          "before": "import { UsageLimitSendDialog }",
+          "after": "import { ModelSwitchDialog } from \"../../../slub/ModelSwitchDialog\";\nimport { UsageLimitSendDialog }"
+        },
+        {
+          "before": "    getModelDisabledReason,",
+          "after": "    modelSwitchPrompt,\n    getModelDisabledReason,"
+        },
+        {
+          "before": "  } = useComposerSelection({",
+          "after": "  } = useComposerSelection({\n    warnBeforeModelSwitch: true,"
+        },
+        {
+          "before": "      {usagePrompt && <UsageLimitSendDialog prompt={usagePrompt} />}",
+          "after": "      {modelSwitchPrompt && <ModelSwitchDialog prompt={modelSwitchPrompt} />}\n      {usagePrompt && <UsageLimitSendDialog prompt={usagePrompt} />}"
+        },
         {
           "before": "  useChatShortcuts({",
           "after": "  useChatShortcuts({\n    stopRunId: canInterruptRunningThread ? interruptibleRunId : null,"

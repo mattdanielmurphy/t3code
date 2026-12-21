@@ -1,7 +1,9 @@
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/shell";
 import type { UnifiedSettings } from "@t3tools/contracts";
 import { useMessages } from "gt-react";
-import type { Dispatch } from "react";
+import { useState, type Dispatch } from "react";
+import { usageProviderName } from "@t3tools/shared/usageLimits";
+import type { ModelSwitchPrompt } from "../../../../slub/ModelSwitchDialog";
 import type { ComposerThreadTarget, DraftSessionState } from "../../composerDraftStore";
 import { useStableCallback } from "../../hooks/useStableCallback";
 import { useApplyThreadModelPick } from "./useApplyThreadModelPick";
@@ -36,6 +38,7 @@ import {
   makeModelDisabledReason,
 } from "../ChatView.logic";
 interface ComposerSelectionInput {
+  readonly warnBeforeModelSwitch?: boolean;
   readonly environmentId: EnvironmentId;
   readonly composerDraftTarget: ComposerThreadTarget;
   readonly draftThread: DraftSessionState | null;
@@ -131,6 +134,11 @@ export function useComposerSelection(input: ComposerSelectionInput) {
     messages,
   );
 
+  const [pendingSwitch, setPendingSwitch] = useState<(ModelSwitchPrompt & { key: string }) | null>(
+    null,
+  );
+  const targetKey = composerTargetKey(composerDraftTarget);
+  if (pendingSwitch && pendingSwitch.key !== targetKey) setPendingSwitch(null);
   const onProviderModelSelect = (
     instanceId: ProviderInstanceId,
     model: string,
@@ -231,13 +239,34 @@ export function useComposerSelection(input: ComposerSelectionInput) {
       if (options?.focusComposer !== false) scheduleComposerFocus();
       return;
     }
-    setComposerDraftModelSelection(composerDraftTarget, nextModelSelection, {
-      explicit: true,
-      replaceOptions: true,
-    });
-    setStickyComposerModelSelection(nextModelSelection);
-    if (!isLocalDraftThread) applyThreadModelPick(composerDraftTarget);
-    if (options?.focusComposer !== false) scheduleComposerFocus();
+    const apply = () => {
+      setPendingSwitch(null);
+      setComposerDraftModelSelection(composerDraftTarget, nextModelSelection, {
+        explicit: true,
+        replaceOptions: true,
+      });
+      setStickyComposerModelSelection(nextModelSelection);
+      if (!isLocalDraftThread) applyThreadModelPick(composerDraftTarget);
+      if (options?.focusComposer !== false) scheduleComposerFocus();
+    };
+    if (input.warnBeforeModelSwitch && !isLocalDraftThread && threadHasStarted(activeThread)) {
+      const label = (id: ProviderInstanceId, slug: string) => {
+        const provider = providerStatuses.find((item) => item.instanceId === id);
+        if (!provider) return slug;
+        const name = provider.models.find((item) => item.slug === slug)?.name ?? slug;
+        return name + " (" + usageProviderName(provider) + ")";
+      };
+      setPendingSwitch({
+        key: targetKey,
+        from: label(shownInstanceId, shownSelection.model),
+        to: label(instanceId, resolvedModel),
+        differentAccount: shownInstanceId !== instanceId,
+        confirm: apply,
+        cancel: () => setPendingSwitch(null),
+      });
+      return;
+    }
+    apply();
   };
   const onProviderModelSelectStable = useStableCallback(onProviderModelSelect);
   const onEnvModeChange = (mode: DraftThreadEnvMode) => {
@@ -284,6 +313,7 @@ export function useComposerSelection(input: ComposerSelectionInput) {
     }
   };
   return {
+    modelSwitchPrompt: pendingSwitch,
     getModelDisabledReason,
     handleRuntimeModeChangeStable,
     onEnvModeChangeStable,

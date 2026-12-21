@@ -30,6 +30,8 @@
   },
   "include": [
     "src",
+    "../slub/ModelSwitchDialog.tsx",
+    "../slub/modelSwitchCopy.ts",
     "vite",
     "vite.config.ts",
     "vercel.ts",

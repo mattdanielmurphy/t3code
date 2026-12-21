@@ -1711,10 +1711,12 @@
     {
       "id": "model-default",
       "name": "Model picker fits its content and sets the default model",
-      "summary": "The composer's model picker (also opened by its keyboard shortcut) is as tall as its tallest provider tab needs, with a 14 rem floor so the effort column has room, up to the old maximum height and never taller than the window; longer lists scroll. Hovering, arrow-key highlighting or keyboard-focusing a model row shows a Set default button; the current default carries a Default tag with a tooltip. The default is the existing server setting defaultModelSelection (Settings → Project defaults, used when a new thread starts), written through the same settings command, so no contract changed. A project-level override still wins for that project. Web and desktop only: the mobile composer has its own model sheet and is unchanged.",
+      "summary": "Switching models in a started thread asks first and explains plan limits, possible charges and missing history. The composer's model picker (also opened by its keyboard shortcut) is as tall as its tallest provider tab needs, with a 14 rem floor so the effort column has room, up to the old maximum height and never taller than the window; longer lists scroll. Hovering, arrow-key highlighting or keyboard-focusing a model row shows a Set default button; the current default carries a Default tag with a tooltip. The default is the existing server setting defaultModelSelection (Settings → Project defaults, used when a new thread starts), written through the same settings command, so no contract changed. A project-level override still wins for that project. The mobile model sheet shows the same warning before a change in an existing thread.",
       "area": "Chat composer model picker",
-      "files": ["DefaultModel.tsx", "ModelPickerHeight.ts"],
+      "files": ["DefaultModel.tsx", "ModelPickerHeight.ts", "ModelSwitchDialog.tsx", "modelSwitchCopy.ts"],
       "upstream": [
+        "apps/mobile/src/features/threads/ThreadSettingsSheet.tsx",
+        "apps/web/src/components/ChatView.tsx",
         "apps/web/src/components/chat/ModelPickerContent.tsx",
         "apps/web/src/components/chat/ModelListRow.tsx",
         "apps/web/src/components/chat/ProviderModelPicker.tsx"

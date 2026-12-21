@@ -57,6 +57,7 @@ export function mobileSharedFiles() {
     "defaults.json",
     "inlineDictation.ts",
     "dictationProse.ts",
+    "modelSwitchCopy.ts",
     "dictationCorrections.ts",
     "sharedCorrections.ts",
     "keyboardRules.ts",
