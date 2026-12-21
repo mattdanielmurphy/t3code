@@ -35,3 +35,17 @@ export function withProjectDisplayTitles<
   titled.set(snapshot.projects, projects);
   return { ...snapshot, projects };
 }
+
+/** A repository group may include checkouts with different custom names. */
+export function sidebarThreadProjectName(
+  project: {
+    readonly title: string;
+    readonly hasCustomTitle?: boolean | undefined;
+    readonly isScratch?: boolean | undefined;
+  },
+  groupName: string,
+): string {
+  return project.hasCustomTitle && !project.isScratch
+    ? projectDisplayName(project.title)
+    : groupName;
+}

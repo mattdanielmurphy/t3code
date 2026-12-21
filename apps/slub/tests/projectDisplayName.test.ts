@@ -2,6 +2,7 @@ import { expect, it } from "vite-plus/test";
 
 import {
   projectDisplayName,
+  sidebarThreadProjectName,
   withProjectDisplayTitle,
   withProjectDisplayTitles,
 } from "../projectDisplayName.ts";
@@ -31,4 +32,14 @@ it("keeps one object per source project and one list per source list", () => {
     withProjectDisplayTitles({ projects })?.projects,
   );
   expect(withProjectDisplayTitles(null)).toBeNull();
+});
+
+it("keeps the thread's custom project name when grouped checkouts disagree", () => {
+  const group = "Mattdanielmurphy/t3code";
+  const project = { title: "Slub Code", hasCustomTitle: true };
+  expect(sidebarThreadProjectName(project, group)).toBe("Slub Code");
+  expect(sidebarThreadProjectName({ title: "t3code" }, group)).toBe(group);
+  expect(sidebarThreadProjectName({ ...project, isScratch: true }, "No project")).toBe(
+    "No project",
+  );
 });

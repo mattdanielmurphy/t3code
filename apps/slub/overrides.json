@@ -1607,6 +1607,14 @@
       "reason": "Sidebar rows leave out a machine or provider that every row shares; the alpha window shows its tag under the header",
       "edits": [
         {
+          "before": "import { attachSidebarTree } from \"../lib/sidebarTree\";",
+          "after": "import { sidebarThreadProjectName } from \"../../../slub/projectDisplayName.ts\";\nimport { attachSidebarTree } from \"../lib/sidebarTree\";"
+        },
+        {
+          "before": "        (project) => [`${project.environmentId}:${project.id}`, group.displayName] as const,",
+          "after": "        (project) => [`${project.environmentId}:${project.id}`, sidebarThreadProjectName(project, group.displayName)] as const,"
+        },
+        {
           "before": "  const environmentLabelById = new Map(\n    environments.map((environment) => [environment.environmentId, environment.label] as const),\n  );",
           "after": "  // This Mac's own threads need no machine name; only other machines are labelled.\n  const primaryEnvironmentId = usePrimaryEnvironmentId();\n  const environmentLabelById = new Map(\n    environments\n      .filter((environment) => environment.environmentId !== primaryEnvironmentId)\n      .map((environment) => [environment.environmentId, environment.label] as const),\n  );"
         },
