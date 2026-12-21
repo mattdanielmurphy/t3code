@@ -21,7 +21,7 @@ import { OrchestratorRuntimeModeAboveCeilingError } from "../../../orchestration
 import { outputRequestProblem } from "../../../orchestration-v2/runOutput.ts";
 import * as ThreadLaunch from "../../../orchestration-v2/ThreadLaunchService.ts";
 import * as ThreadMessageIntake from "../../../orchestration-v2/ThreadMessageIntake.ts";
-import * as Claims from "../../../orchestration-v2/AttachmentClaims.ts";
+import { prepareLaunchAttachments } from "./launchAttachments.ts";
 import * as Project from "../../../project/ProjectService.ts";
 import * as ProjectCloneTracker from "../../../project/ProjectCloneTracker.ts";
 import { mutateProjectWithClone } from "../../../project/ProjectMutation.ts";
@@ -256,11 +256,6 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
             code: "invalid_request",
             message: schemaProblem ?? "outputSchema needs a message that asks for the result.",
           });
-        if (attachments.some((attachment) => !Claims.attachmentIsPendingUpload(attachment)))
-          return yield* new OrchestratorMcpFailure({
-            code: "invalid_request",
-            message: "A new thread accepts only pending attachment uploads.",
-          });
         if (
           input.scratch === true &&
           (input.projectId !== undefined || input.workspaceStrategy !== undefined)
@@ -469,6 +464,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
             )?.supportedRuntimeModes,
           });
         }
+        const prepared = yield* prepareLaunchAttachments(context, attachments, input.message ?? "");
         const result = yield* ThreadMessageIntake.launchThread({
           commandId,
           threadId,
@@ -487,7 +483,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
                   messageId,
                   ...(caller === undefined ? {} : { senderThreadId: caller.id }),
                   text: input.message ?? "",
-                  attachments,
+                  ...prepared,
                   ...(input.outputSchema === undefined ? {} : { outputSchema: input.outputSchema }),
                 },
               }),
@@ -534,7 +530,7 @@ export const layer = McpToolAccess.toLayer(ProjectToolkit, {
           runId: run?.id ?? null,
           status: run?.status ?? null,
         };
-      }),
+      }).pipe(Effect.scoped),
     // The launched thread carries the caller's link, if it has one.
     "stamped",
   ),

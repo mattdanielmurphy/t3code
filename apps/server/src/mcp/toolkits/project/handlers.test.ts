@@ -3,6 +3,10 @@ import * as NodeFSP from "node:fs/promises";
 import * as ProviderRegistry from "../../../provider/ProviderRegistry.ts";
 import { expect, it } from "@effect/vitest";
 import {
+  ChatAttachmentId,
+  ComposerContextId,
+  MessageId,
+  type OrchestrationV2ThreadProjection,
   EnvironmentId,
   GitCommandError,
   ProjectId,
@@ -47,10 +51,22 @@ import * as GitVcsDriver from "../../../vcs/GitVcsDriver.ts";
 import * as VcsProcess from "../../../vcs/VcsProcess.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
 import * as McpToolAccess from "../../McpToolAccess.ts";
+import {
+  createAttachmentId,
+  createPendingAttachmentId,
+  resolveAttachmentPath,
+  parseThreadSegmentFromAttachmentId,
+  toSafeThreadAttachmentSegment,
+} from "../../../attachmentStore.ts";
+import { liveThreadShell, idleThreadProjection } from "../../McpToolAccess.testkit.ts";
 import * as ProjectHandlers from "./handlers.ts";
 import { ProjectToolkit } from "./tools.ts";
 
 const clientLaunchHarness = (input: {
+  readonly source?: {
+    shell: OrchestrationV2ThreadShell;
+    projection: OrchestrationV2ThreadProjection;
+  };
   readonly runtimeModeCeiling: RuntimeMode;
   readonly defaultRuntimeMode?: RuntimeMode;
   readonly newWorktreesStartFromOrigin?: boolean;
@@ -109,19 +125,37 @@ const clientLaunchHarness = (input: {
     Layer.succeed(McpInvocationContext.McpInvocationContext, {
       environmentId: EnvironmentId.make("environment"),
       requestNamespace: "client:session-1",
-      thread: undefined,
-      client: {
-        sessionId: "session-1",
-        label: "Claude Code",
-        access: input.runtimeModeCeiling,
-        hostedAppUrl: input.hostedAppUrl,
-      },
+      thread: input.source
+        ? {
+            threadId: input.source.shell.id,
+            providerSessionId: "test",
+            providerInstanceId: input.source.shell.modelSelection.instanceId,
+          }
+        : undefined,
+      client: input.source
+        ? undefined
+        : {
+            sessionId: "session-1",
+            label: "Claude Code",
+            access: input.runtimeModeCeiling,
+            hostedAppUrl: input.hostedAppUrl,
+          },
       issuedAt: 0,
       capabilities: new Set(["orchestration" as const]),
     }),
     Layer.mock(ThreadManagement.ThreadManagementService)({
+      getProjectThreadRecords: ({ projectId, threadId }) => {
+        if (
+          !input.source ||
+          threadId !== input.source.shell.id ||
+          projectId !== input.source.shell.projectId
+        )
+          return Effect.die("unexpected source read");
+        return Effect.succeed(input.source.projection);
+      },
       // A thread exists once a launch started it.
       getThreadShell: (threadId) => {
+        if (input.source?.shell.id === threadId) return Effect.succeed(input.source.shell);
         const launch = input.launched.find((candidate) => candidate.threadId === threadId);
         return Effect.succeed(
           launch === undefined
@@ -165,6 +199,9 @@ const clientLaunchHarness = (input: {
               title: launch.title,
               modelSelection: launch.modelSelection,
             },
+            messages: [
+              input.launched.find((entry) => entry.commandId === launch.commandId)?.initialMessage,
+            ].filter(Boolean),
             runs: [],
           },
           resumed: false,
@@ -1465,5 +1502,165 @@ it.effect("a project update or create that is refused tells the agent why", () =
       })
       .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
     expect(dropped.at(-1)?.result).toMatchObject({ code: "invalid_request" });
+  }),
+);
+
+it.effect(
+  "a live thread launches with its own same-name images, preserving bindings and replaying once",
+  () =>
+    Effect.gen(function* () {
+      const shell = liveThreadShell(ThreadId.make("source"));
+      const image = (id: string) => ({
+        type: "image" as const,
+        id: ChatAttachmentId.make(id),
+        name: "shot.png",
+        mimeType: "image/png",
+        sizeBytes: 3,
+      });
+      const first = image(createAttachmentId(shell.id)!);
+      const second = image(createAttachmentId(shell.id)!);
+      const pending = image(createPendingAttachmentId());
+      const foreign = image(createAttachmentId("other")!);
+      const missing = image(createAttachmentId(shell.id)!);
+      const message =
+        "Before ![shot](t3-context://v1/image/left) after ![shot](t3-context://v1/image/right)";
+      const source = {
+        shell,
+        projection: {
+          ...idleThreadProjection(shell),
+          messages: [
+            {
+              id: MessageId.make("source-message"),
+              threadId: shell.id,
+              runId: shell.activeRunId,
+              nodeId: null,
+              role: "user" as const,
+              text: message,
+              attachments: [first, second, missing, foreign],
+              streaming: false,
+              context: {
+                version: 1 as const,
+                records: [first, second].map(({ id, name, mimeType, sizeBytes }, i) => ({
+                  version: 1 as const,
+                  kind: "image" as const,
+                  contextId: ComposerContextId.make(i ? "right" : "left"),
+                  label: "shot",
+                  attachmentId: id,
+                  name,
+                  mimeType,
+                  sizeBytes,
+                })),
+              },
+              createdAt: shell.createdAt,
+              updatedAt: shell.updatedAt,
+              createdBy: "user" as const,
+              creationSource: "web" as const,
+            },
+          ],
+        },
+      };
+      const launched: ThreadLaunch.ThreadLaunchInput[] = [];
+      const { dependencies, projectId } = clientLaunchHarness({
+        runtimeModeCeiling: "full-access",
+        launched,
+        source,
+      });
+      yield* Effect.gen(function* () {
+        const { attachmentsDir } = yield* ServerConfig.ServerConfig;
+        const fs = yield* FileSystem.FileSystem;
+        const path = (attachment: typeof first) =>
+          resolveAttachmentPath({ attachmentsDir, attachment })!;
+        yield* fs.makeDirectory(attachmentsDir, { recursive: true });
+        yield* fs.writeFileString(path(first), "one");
+        yield* fs.writeFileString(path(second), "two");
+        yield* fs.writeFileString(path(pending), "new");
+        yield* fs.writeFileString(path(foreign), "bad");
+        const toolkit = yield* ProjectToolkit.pipe(
+          Effect.provide(McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer)),
+        );
+        const run = (attachments: (typeof first)[], text = message) =>
+          toolkit
+            .handle("t3_thread_launch", {
+              projectId,
+              title: "Feedback",
+              message: text,
+              attachments,
+              clientRequestId: "unique",
+            })
+            .pipe(Stream.unwrap, Stream.runCollect);
+        for (const refused of [[foreign], [image(createAttachmentId(shell.id)!)], [first, first]]) {
+          expect((yield* run(refused, "Feedback")).at(-1)?.result).toMatchObject({
+            code: "invalid_request",
+          });
+        }
+        expect((yield* run([first])).at(-1)?.result).toMatchObject({ code: "invalid_request" });
+        expect((yield* run([first, missing], "Feedback")).at(-1)?.result).toMatchObject({
+          code: "orchestration_error",
+        });
+        expect(yield* fs.readDirectory(attachmentsDir)).toHaveLength(4);
+        expect(launched).toHaveLength(0);
+        const send = run([{ ...second, name: "wrong.png", sizeBytes: 1 }, pending, first]);
+        const result = yield* send;
+        expect(result.at(-1)?.result).toMatchObject({ projectId });
+        const launch = launched[0]!;
+        const initial = launch.initialMessage!;
+        expect(initial.text).toBe(message);
+        expect(initial.senderThreadId).toBe(shell.id);
+        const ids = initial.attachments.map((a) => a.id);
+        expect(new Set(ids).size).toBe(3);
+        expect(initial.context?.records).toMatchObject([
+          { contextId: "left", attachmentId: ids[2] },
+          { contextId: "right", attachmentId: ids[0] },
+        ]);
+        for (const [i, a] of initial.attachments.entries()) {
+          expect(parseThreadSegmentFromAttachmentId(a.id)).toBe(
+            toSafeThreadAttachmentSegment(launch.threadId!),
+          );
+          expect(a.name).toBe("shot.png");
+          expect(
+            yield* fs.readFileString(resolveAttachmentPath({ attachmentsDir, attachment: a })!),
+          ).toBe(["two", "new", "one"][i]);
+        }
+        expect(yield* send).toEqual(result);
+        expect(launched[1]?.commandId).toBe(launch.commandId);
+        expect(yield* fs.readDirectory(attachmentsDir)).toHaveLength(7);
+        yield* fs.writeFileString(
+          resolveAttachmentPath({ attachmentsDir, attachment: initial.attachments[2]! })!,
+          "new",
+        );
+        expect(yield* fs.readFileString(path(first))).toBe("one");
+      }).pipe(Effect.provide(dependencies));
+    }),
+);
+
+it.effect("an outside client cannot forward a stored attachment by id", () =>
+  Effect.gen(function* () {
+    const launched: ThreadLaunch.ThreadLaunchInput[] = [];
+    const { dependencies, projectId } = clientLaunchHarness({
+      runtimeModeCeiling: "full-access",
+      launched,
+    });
+    const toolkit = yield* ProjectToolkit.pipe(
+      Effect.provide(
+        McpToolAccess.HandlersLayer.layer(ProjectHandlers.layer).pipe(Layer.provide(dependencies)),
+      ),
+    );
+    const denied = yield* toolkit
+      .handle("t3_thread_launch", {
+        projectId,
+        title: "Feedback",
+        attachments: [
+          {
+            type: "image",
+            id: ChatAttachmentId.make(createAttachmentId("source")!),
+            name: "shot.png",
+            mimeType: "image/png",
+            sizeBytes: 3,
+          },
+        ],
+      })
+      .pipe(Stream.unwrap, Stream.runCollect, Effect.provide(dependencies));
+    expect(denied.at(-1)?.result).toMatchObject({ code: "invalid_request" });
+    expect(launched).toHaveLength(0);
   }),
 );
