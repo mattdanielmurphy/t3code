@@ -1,5 +1,9 @@
 # Slub Code ideas
 
+## 2026-12-21 · Contextual emphasis in Slub Correct
+
+Use an on-device model to read the surrounding sentence as you type. “Get some REST” and “a REST API” need different formatting. A word list alone cannot distinguish them. Keep Undo immediate and leave uncertain text alone.
+
 ## 2026-12-20 · A quieter workspace and one phone button
 
 Matt wants the features he uses within reach. Keep the [enhancements over T3](SLUB_FEATURES.md) current. Hide pull requests and issues from everyday navigation, keep Dictate, and make the handset beside it the only visible way to start a conversation. Retain the separate ChatGPT page through the Mac app menu.
