@@ -1,5 +1,6 @@
 import { collectUint8StreamText } from "@t3tools/provider-core/server/collectStreamText";
 import * as Clock from "effect/Clock";
+import * as DateTime from "effect/DateTime";
 import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Option from "effect/Option";
@@ -66,7 +67,8 @@ export function exhaustedGeminiWindows(
     const reset =
       time && /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:\d{2})$/.test(time) ? Date.parse(time) : NaN;
     if (Number.isFinite(reset) && reset <= now) return [];
-    return [{ label, resetsAt: Number.isFinite(reset) ? new Date(reset).toISOString() : null }];
+    const resetsAt = Number.isFinite(reset) ? DateTime.formatIso(DateTime.makeUnsafe(reset)) : null;
+    return [{ label, resetsAt }];
   });
 }
 

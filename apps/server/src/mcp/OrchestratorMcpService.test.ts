@@ -1736,7 +1736,13 @@ describe("OrchestratorMcpService provider resolution", () => {
         Layer.mock(ThreadManagementService.ThreadManagementService)({
           hasReceipt: () => Effect.succeed(accepted),
           assertProviderInstanceEnabled: () => Effect.void,
-          getThreadShell: () => Effect.succeed(childThread),
+          getThreadShell: (threadId) =>
+            Effect.succeed({
+              ...liveThreadShell(threadId),
+              modelSelection,
+              createdBy: "agent",
+              creationSource: "mcp",
+            }),
           getThreadRecords: (id) =>
             Effect.succeed(
               id === parentThreadId
@@ -1769,7 +1775,7 @@ describe("OrchestratorMcpService provider resolution", () => {
                   mode: "async",
                   target,
                 })
-                .pipe(Effect.result)
+                .pipe(Effect.asVoid, Effect.result)
             : yield* service
                 .createThreads(scope, {
                   clientRequestId: "gemini-batch",
@@ -1781,7 +1787,7 @@ describe("OrchestratorMcpService provider resolution", () => {
                     { title: "Exhausted account", target },
                   ],
                 })
-                .pipe(Effect.result);
+                .pipe(Effect.asVoid, Effect.result);
         if (accepted) {
           assert.isTrue(Result.isSuccess(outcome));
           assert.deepEqual(checked, []);
