@@ -53,22 +53,33 @@ it("fits the frame to the page's height and scrolls only the card", async () => 
   expect(card.scrollHeight).toBeGreaterThan(card.clientHeight);
 });
 
-it("zooms by reflowing the page to the card's width instead of overflowing it", async () => {
+it("scales the same layout at each zoom step and keeps enlarged content reachable", async () => {
   await page.viewport(1280, 800);
   await using _screen = await render(dialog);
   const { frame, card } = frameAndCard();
-  await reportHeight(frame, 300);
-  const contentWidth = frame.getBoundingClientRect().width;
+  await reportHeight(frame, 423);
+  const width = frame.clientWidth;
+  const checkScale = (scale: number) => {
+    expect(frame.clientWidth).toBe(width);
+    expect(frame.getBoundingClientRect().width).toBeCloseTo(width * scale, 0);
+    expect(frame.getBoundingClientRect().height).toBeCloseTo(423 * scale, 0);
+  };
+  expect(width).toBe(1144);
+  checkScale(1);
+  for (const scale of [0.75, 0.5, 0.25]) {
+    await userEvent.click(page.getByRole("button", { name: "Zoom out" }));
+    checkScale(scale);
+    expect(card.scrollWidth).toBe(card.clientWidth);
+    expect(frame.getBoundingClientRect().left + (width * scale) / 2).toBeCloseTo(640, 0);
+  }
+  await userEvent.click(page.getByRole("button", { name: "Reset zoom" }));
+  checkScale(1);
   for (let step = 0; step < 4; step += 1) {
     await userEvent.click(page.getByRole("button", { name: "Zoom in" }));
   }
-  expect(frame.getBoundingClientRect().width).toBeCloseTo(contentWidth, 0);
-  expect(frame.getBoundingClientRect().height).toBe(600);
-  expect(card.scrollWidth).toBe(card.clientWidth);
-  await userEvent.click(page.getByRole("button", { name: "Reset zoom" }));
-  for (let step = 0; step < 2; step += 1) {
-    await userEvent.click(page.getByRole("button", { name: "Zoom out" }));
-  }
-  expect(frame.getBoundingClientRect().width).toBeCloseTo(contentWidth, 0);
-  expect(frame.getBoundingClientRect().height).toBe(150);
+  checkScale(2);
+  expect(card.scrollWidth).toBeGreaterThan(card.clientWidth);
+  expect(frame.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+    card.getBoundingClientRect().left,
+  );
 });

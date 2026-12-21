@@ -11,6 +11,7 @@ import { useRef, useState } from "react";
 import { useViewportSize } from "~/hooks/useViewportSize";
 import { observeResize } from "~/lib/observeResize";
 
+import { HtmlRenderCanvas, isProportionalArtwork } from "./HtmlRenderCanvas";
 import { HtmlRenderDocument } from "../files/BrowserDocumentFrame";
 import { Button } from "../ui/button";
 import { Dialog, DialogPopup, DialogTitle } from "../ui/dialog";
@@ -36,6 +37,9 @@ export function HtmlRenderDialog(props: {
     });
   };
   const [contentHeight, setContentHeight] = useState<number>();
+  const layoutWidth = isProportionalArtwork(props.htmlRender)
+    ? Math.min(width, HTML_RENDER_COLUMN_WIDTH)
+    : width;
   const viewport = useViewportSize();
   const cardHeight = Math.max(
     2 * CARD_PADDING + 1,
@@ -51,7 +55,6 @@ export function HtmlRenderDialog(props: {
         initialFocus={closeButtonRef}
       >
         <DialogTitle className="sr-only">{gt("Expanded {title} preview", { title })}</DialogTitle>
-        {/* 1144px is the widest the server measures a page; pages are written for the reply column and stretch badly beyond it. */}
         <div className="relative w-[min(92vw,1176px)]">
           <Button
             ref={closeButtonRef}
@@ -68,11 +71,10 @@ export function HtmlRenderDialog(props: {
             style={{ maxHeight: cardHeight, padding: CARD_PADDING }}
           >
             <div ref={measureBox}>
-              <div
-                style={{
-                  zoom,
-                  height: htmlRenderFrameHeight(props.htmlRender, width / zoom, contentHeight),
-                }}
+              <HtmlRenderCanvas
+                width={layoutWidth}
+                scale={zoom}
+                height={htmlRenderFrameHeight(props.htmlRender, layoutWidth, contentHeight)}
               >
                 <HtmlRenderDocument
                   src={props.src}
@@ -81,7 +83,7 @@ export function HtmlRenderDialog(props: {
                   className="block size-full"
                   onContentHeight={setContentHeight}
                 />
-              </div>
+              </HtmlRenderCanvas>
             </div>
           </div>
           <div className="mt-2 flex min-w-0 items-center justify-center gap-3 text-xs text-white/80">
@@ -91,7 +93,7 @@ export function HtmlRenderDialog(props: {
                 aria-label={gt("Zoom out")}
                 size="icon-sm"
                 variant="overlay"
-                disabled={zoom === 0.5}
+                disabled={zoom === 0.25}
                 onClick={() => setZoom((value) => value - 0.25)}
               >
                 <MinusIcon />

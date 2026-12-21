@@ -32,6 +32,54 @@ const sizeChanged = (height: number) => ({
 });
 
 describe("HtmlRenderFrame", () => {
+  it("keeps proportional artwork compact without shrinking ordinary pages", async () => {
+    setup();
+    await using screen = await render(
+      <div style={{ width: 900 }}>
+        <HtmlRenderFrame
+          environmentId={EnvironmentId.make("environment")}
+          htmlRender={{
+            attachmentId: "art",
+            title: "Artwork",
+            height: 423,
+            heights: [
+              [320, 190],
+              [375, 222],
+              [430, 253],
+              [520, 304],
+              [640, 373],
+              [728, 423],
+              [860, 499],
+              [1000, 579],
+              [1144, 661],
+            ],
+          }}
+          threadRef={undefined}
+        />
+        <HtmlRenderFrame
+          environmentId={EnvironmentId.make("environment")}
+          htmlRender={{
+            attachmentId: "text",
+            title: "Report",
+            height: 423,
+            heights: [
+              [320, 790],
+              [728, 423],
+              [1144, 350],
+            ],
+          }}
+          threadRef={undefined}
+        />
+      </div>,
+    );
+    const art = screen.getByTitle("Artwork").element().getBoundingClientRect();
+    const report = screen.getByTitle("Report").element().getBoundingClientRect();
+    expect(art.width).toBe(375);
+    expect(art.height).toBe(222);
+    expect(report.width).toBe(900);
+    expect(art.left - report.left).toBe(262.5);
+  });
+
   it("reports leaving full screen when it unmounts while expanded", async () => {
     setup();
     const onFullscreenChange = vi.fn();

@@ -15,6 +15,7 @@ import { useLongLivedAssetUrl } from "~/assets/longLivedAssetUrls";
 import { HtmlRenderDocument } from "../files/BrowserDocumentFrame";
 import { Button } from "../ui/button";
 import { toastManager } from "../ui/toast";
+import { isProportionalArtwork } from "./HtmlRenderCanvas";
 import { HtmlRenderDialog } from "./HtmlRenderDialog";
 import { observeResize } from "~/lib/observeResize";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
@@ -84,7 +85,11 @@ export function HtmlRenderFrame(props: {
   }, [expanded, onFullscreenChange]);
 
   return (
-    <div ref={observeBox} className="group/html-render relative" style={{ height }}>
+    <div
+      ref={observeBox}
+      className="group/html-render relative mx-auto"
+      style={{ height, maxWidth: isProportionalArtwork(props.htmlRender) ? 375 : undefined }}
+    >
       {src !== null ? (
         <>
           <HtmlRenderDocument
