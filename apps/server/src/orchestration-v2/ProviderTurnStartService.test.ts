@@ -1507,6 +1507,7 @@ function layerStartEffectWorker(
         Layer.mock(ThreadManagementService.ThreadManagementService)({}),
         Layer.mock(ProjectionStore.ProjectionStoreV2)({}),
         Layer.mock(ProjectionMaintenance.ProjectionMaintenanceV2)({}),
+        Layer.mock(EventSink.EventSinkV2)({}),
         ServerSettings.layerTest(),
       ),
     ),

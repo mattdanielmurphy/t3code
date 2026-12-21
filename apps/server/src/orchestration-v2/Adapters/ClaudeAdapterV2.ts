@@ -5714,6 +5714,7 @@ interface ActiveClaudeTurnContext {
       readonly messageId: MessageId;
       readonly text: string;
       readonly liveQuery: ClaudeLiveQueryContext;
+      readonly requireImmediateDelivery?: true;
       readonly pdfReservation: Effect.Success<ReturnType<typeof reserveClaudePdfBudget>>;
       readonly appContextOffered: ReadonlyMap<string, string> | undefined;
       readonly appContextBefore: ReadonlyMap<string, string> | undefined;
@@ -10170,7 +10171,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           uuid: string,
           dropped: NonNullable<ReturnType<ActiveClaudeTurnContext["pendingSteers"]["get"]>>,
         ) {
-          if (context.userCancellingSteers.delete(uuid)) {
+          if (context.userCancellingSteers.delete(uuid) || dropped.requireImmediateDelivery) {
             yield* emitSteerStatus(context, dropped.messageId, "cancelled");
           }
           // The follow-up turn sends the same files and notes again.
@@ -10266,12 +10267,12 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
           const droppedSteers = [...input.context.pendingSteers];
           input.context.pendingSteers.clear();
           const currentQuery = yield* Ref.get(queryContext);
-          for (const [, { messageId, liveQuery }] of droppedSteers) {
+          for (const [, { messageId, liveQuery, requireImmediateDelivery }] of droppedSteers) {
             if (input.status !== "interrupted" && liveQuery !== currentQuery) continue;
             yield* emitSteerStatus(
               input.context,
               messageId,
-              input.status === "completed" ? "completed" : "cancelled",
+              input.status === "completed" && !requireImmediateDelivery ? "completed" : "cancelled",
             );
           }
           if (input.context.compaction?.status === "running") {
@@ -15207,6 +15208,7 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               messageId,
               text: turnInput.message.text,
               liveQuery: existing,
+              ...(turnInput.requireImmediateDelivery ? { requireImmediateDelivery: true } : {}),
               pdfReservation,
               appContextOffered,
               appContextBefore,
@@ -15223,11 +15225,12 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
               ),
             ).pipe(
               Effect.onError(() =>
-                currentTurn.pendingSteers.delete(steerUuid)
+                currentTurn.pendingSteers.delete(steerUuid) && !turnInput.requireImmediateDelivery
                   ? emitSteerStatus(currentTurn, messageId, "completed")
                   : Effect.void,
               ),
             );
+            return turnInput.requireImmediateDelivery ? ("awaiting_delivery" as const) : undefined;
           },
           (effect, turnInput) =>
             effect.pipe(

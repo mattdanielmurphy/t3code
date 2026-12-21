@@ -1,4 +1,4 @@
-import { CommandId, type RunId } from "@t3tools/contracts";
+import { CommandId, EventId, type RunId } from "@t3tools/contracts";
 import * as Cause from "effect/Cause";
 import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
@@ -9,6 +9,7 @@ import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Metric from "effect/Metric";
 import * as Option from "effect/Option";
+import * as Result from "effect/Result";
 import * as Schedule from "effect/Schedule";
 import * as Schema from "effect/Schema";
 import * as SqlError from "effect/sql/SqlError";
@@ -22,6 +23,7 @@ import {
 import * as RunFinalizationService from "./RunFinalizationService.ts";
 import * as ResourceCleanupService from "./ResourceCleanupService.ts";
 import * as EffectOutbox from "./EffectOutbox.ts";
+import * as EventSink from "./EventSink.ts";
 import * as ProjectionMaintenance from "./ProjectionMaintenance.ts";
 import * as ProjectionStore from "./ProjectionStore.ts";
 import * as CheckpointRollbackService from "./CheckpointRollbackService.ts";
@@ -102,6 +104,7 @@ export const layerExecutor: Layer.Layer<
   | ThreadTitleRegenerationService.ThreadTitleRegenerationService
   | ThreadManagementService.ThreadManagementService
   | ProjectionStore.ProjectionStoreV2
+  | EventSink.EventSinkV2
   | ProjectionMaintenance.ProjectionMaintenanceV2
   | ServerSettings.ServerSettingsService
 > = Layer.effect(
@@ -118,6 +121,7 @@ export const layerExecutor: Layer.Layer<
       yield* ThreadTitleRegenerationService.ThreadTitleRegenerationService;
     const threads = yield* ThreadManagementService.ThreadManagementService;
     const projectionStore = yield* ProjectionStore.ProjectionStoreV2;
+    const eventSink = yield* EventSink.EventSinkV2;
     const projectionMaintenance = yield* ProjectionMaintenance.ProjectionMaintenanceV2;
     const settings = yield* ServerSettings.ServerSettingsService;
     const startRun = (
@@ -159,6 +163,51 @@ export const layerExecutor: Layer.Layer<
       );
     return OrchestrationEffectExecutorV2.of({
       execute: Effect.fn("OrchestrationEffectExecutorV2.execute")(function (effect, options) {
+        const request = effect.request;
+        if (
+          request.type === "provider-turn.steer" &&
+          request.immediateDeliveryItemId !== undefined
+        ) {
+          const itemId = request.immediateDeliveryItemId;
+          return Effect.gen(function* () {
+            const item = yield* projectionStore.getTurnItem({ threadId: effect.threadId, itemId });
+            if (item?.type !== "user_message" || item.status !== "pending") return;
+            const delivery = yield* providerTurnControl
+              .steer({
+                threadId: effect.threadId,
+                providerSessionId: request.providerSessionId,
+                providerThreadId: request.providerThreadId,
+                providerTurnId: request.providerTurnId,
+                messageId: request.messageId,
+                requireImmediateDelivery: true,
+              })
+              .pipe(Effect.result);
+            if (Result.isSuccess(delivery) && delivery.success === "awaiting_delivery") return;
+            const status = Result.isSuccess(delivery) ? "completed" : "failed";
+            const now = yield* DateTime.now;
+            yield* eventSink.write({
+              events: [
+                {
+                  id: EventId.make(`event:${effect.id}:${status}`),
+                  type: "turn-item.updated",
+                  threadId: effect.threadId,
+                  ...(item.runId === null ? {} : { runId: item.runId }),
+                  occurredAt: now,
+                  payload: { ...item, status, completedAt: now, updatedAt: now },
+                },
+              ],
+            });
+          }).pipe(
+            Effect.mapError(
+              (cause) =>
+                new OrchestrationEffectExecutionError({
+                  effectId: effect.id,
+                  effectType: request.type,
+                  cause,
+                }),
+            ),
+          );
+        }
         const willRetry = options?.willRetry ?? false;
         switch (effect.request.type) {
           case "provider-runtime.continue": {

@@ -4294,10 +4294,48 @@
       ]
     },
     {
+      "upstream": "apps/web/src/components/chat/ThreadTimeline.tsx",
+      "blob": "21c5e97730cabb0d67e66d8af950d133f801bfdd",
+      "reason": "Keep sent-message edit deliveries out of the visible timeline",
+      "edits": [
+        {
+          "before": "import { type ComponentProps, useLayoutEffect } from \"react\";",
+          "after": "import { type ComponentProps, use, useLayoutEffect, useMemo } from \"react\";\nimport { SentMessageEditsContext } from \"../../../../slub/sentMessageEdits\";"
+        },
+        {
+          "before": "  const visibleTurnItems = useTimelineVisibleTurnItems(threadDetailRef);",
+          "after": "  const allTurnItems = useTimelineVisibleTurnItems(threadDetailRef);\n  const hiddenIds = use(SentMessageEditsContext)?.hiddenIds;\n  const visibleTurnItems = useMemo(() =>\n    hiddenIds?.size ? allTurnItems.filter(({ item }) =>\n      item.type !== \"user_message\" || !hiddenIds.has(item.messageId)) : allTurnItems,\n    [allTurnItems, hiddenIds],\n  );"
+        }
+      ]
+    },
+    {
+      "upstream": "apps/web/src/components/chat/QueuedRunsControl.tsx",
+      "blob": "c01fd90e5c22ebc51d76c17d4d5e880c888bb99c",
+      "reason": "Keep sent-message edits out of the regular queue rows and shortcuts",
+      "edits": [
+        {
+          "before": "  readonly editingRunId: RunId | null;",
+          "after": "  readonly hiddenMessageIds?: ReadonlySet<MessageId>;\n  readonly editingRunId: RunId | null;"
+        },
+        {
+          "before": "  const queued = workflow?.queuedRuns ?? [];",
+          "after": "  const queued = (workflow?.queuedRuns ?? []).filter(({ messageId }) => !props.hiddenMessageIds?.has(messageId));"
+        },
+        {
+          "before": "    (message) => message.inputIntent === \"queued_turn\" && !acknowledgedMessageIds.has(message.id),",
+          "after": "    (message) => message.inputIntent === \"queued_turn\" && !acknowledgedMessageIds.has(message.id) && !props.hiddenMessageIds?.has(message.id),"
+        }
+      ]
+    },
+    {
       "upstream": "apps/web/src/components/chat/TimelineUserMessageRow.tsx",
       "blob": "92876af4f901540e8bf9d8b4a62f366f8b6e6c53",
       "reason": "A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small \"auto · level\" label under a message Auto picked the level for; /new folds its brief request into one divider line",
       "edits": [
+        {
+          "before": "        {floatActions ? (\n          <div",
+          "after": "        {sent.status}\n        {floatActions ? (\n          <div"
+        },
         {
           "before": "import { FreshSessionRow, ModelSwitchRow } from \"./V2LifecycleRow\";",
           "after": "import { useSentMessage } from \"../../../../slub/SentMessage\";\nimport { ModelSwitchRow } from \"./V2LifecycleRow\";\nimport { SlubFreshSessionRow } from \"../../../../slub/ChainRotation\";\nimport { AutoEffortLabel } from \"../../../../slub/AutoEffortLabel.tsx\";\nimport { SlubHandoffPromptRow } from \"../../../../slub/HandoffTurn.tsx\";\nimport { isHandoffPrompt } from \"../../../../slub/newThreadContract.ts\";"
@@ -6115,6 +6153,34 @@
       "blob": "95e86feec2f1f2d6b343def83d5d396655690fa4",
       "reason": "Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft",
       "edits": [
+        {
+          "before": "import { ThreadTimeline } from \"./chat/ThreadTimeline\";",
+          "after": "import { ThreadTimeline } from \"./chat/ThreadTimeline\";\nimport { SentMessageEditsContext, useSentMessageEdits, type EditAttempt } from \"../../../slub/sentMessageEdits\";"
+        },
+        {
+          "before": "  AuthOrchestrationOperateScope,\n",
+          "after": "  AuthOrchestrationOperateScope,\n  OrchestrationV2DispatchCommandError,\n"
+        },
+        {
+          "before": "  const sendAppMessageStable = useStableCallback(sendAppMessage);",
+          "after": "  const sendAppMessageStable = useStableCallback(sendAppMessage);\n  const sendMessageEdit = useStableCallback(async (text: string, attempt: EditAttempt) => {\n    if (!isServerThread || activeThreadId === null || !canOperateThread ||\n      serverConfig?.environment.capabilities.immediateMessageDelivery !== true ||\n      activeThreadId === HOOTIE_CONVERSATION_THREAD_ID) return \"rejected\" as const;\n    const targetRunId = activeRuntime?.activeRunId ?? undefined;\n    const result = await startThreadTurn({\n      environmentId,\n      input: {\n        commandId: attempt.commandId,\n        threadId: activeThreadId,\n        message: { messageId: attempt.messageId, role: \"user\", text, attachments: [] },\n        runtimeMode,\n        interactionMode: DEFAULT_INTERACTION_MODE,\n        requireImmediateDelivery: true,\n        ...(targetRunId ? { dispatchMode: \"steer\", targetRunId } : { dispatchMode: \"auto\" }),\n      },\n    });\n    if (result._tag === \"Success\") return \"accepted\" as const;\n    return Schema.is(OrchestrationV2DispatchCommandError)(squashAtomCommandFailure(result))\n      ? \"rejected\" as const : \"unconfirmed\" as const;\n  });\n  const sentMessageEdits = useSentMessageEdits(\n    routeThreadDetailRef,\n    serverVisibleTurnItems,\n    serverProjection?.turnItems,\n    serverProjection?.runs,\n    serverProjection?.messages,\n    serverProjection?.providerTurns,\n    sendMessageEdit,\n  );"
+        },
+        {
+          "before": "          optimisticMessages={optimisticUserMessages}\n          editingRunId=",
+          "after": "          optimisticMessages={optimisticUserMessages}\n          hiddenMessageIds={sentMessageEdits.hiddenIds}\n          editingRunId="
+        },
+        {
+          "before": "  const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).length : 0;",
+          "after": "  const queuedRunCount = serverProjection ? getUserQueuedThreadRuns(serverProjection).filter((run) => !sentMessageEdits.hiddenIds.has(run.userMessageId)).length : 0;"
+        },
+        {
+          "before": "              <WorkspaceMutationIdContext value={workspaceMutationId}>\n                <ThreadTimeline",
+          "after": "              <WorkspaceMutationIdContext value={workspaceMutationId}>\n                <SentMessageEditsContext value={sentMessageEdits}>\n                <ThreadTimeline"
+        },
+        {
+          "before": "              </WorkspaceMutationIdContext>",
+          "after": "                </SentMessageEditsContext>\n              </WorkspaceMutationIdContext>"
+        },
         {
           "before": "import { UsageLimitSendDialog }",
           "after": "import { ModelSwitchDialog } from \"../../../slub/ModelSwitchDialog\";\nimport { UsageLimitSendDialog }"

@@ -610,6 +610,7 @@ export function layerWithRegistry<Error>(
         layerThreadManagementProvided,
         layerStores,
         ProjectionMaintenance.layer.pipe(Layer.provide(layerDatabase)),
+        layerEventSinkProvided,
       ),
     ),
   );

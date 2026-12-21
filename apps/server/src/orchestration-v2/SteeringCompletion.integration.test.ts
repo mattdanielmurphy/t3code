@@ -7,6 +7,7 @@ import {
   CommandId,
   EnvironmentId,
   MessageId,
+  type OrchestrationV2ThreadProjection,
   EventId,
   NodeId,
   ProjectId,
@@ -33,6 +34,7 @@ import * as Effect from "effect/Effect";
 import * as Fiber from "effect/Fiber";
 import * as Layer from "effect/Layer";
 import * as Queue from "effect/Queue";
+import * as Result from "effect/Result";
 import * as Stream from "effect/Stream";
 import { CodexProviderCapabilitiesV2 } from "./Adapters/CodexAdapterV2.ts";
 import { DispatchModeLimit } from "./DispatchModeLimit.ts";
@@ -525,7 +527,8 @@ const nextTurnSelectionHarness = Effect.fn("nextTurnSelectionHarness")(function*
   nativeGoals?: boolean,
   onSteer: (
     turn: ProviderAdapter.ProviderAdapterV2SteerInput,
-  ) => Effect.Effect<void, ProviderAdapter.ProviderAdapterV2Error> = () => Effect.void,
+  ) => Effect.Effect<void | "awaiting_delivery", ProviderAdapter.ProviderAdapterV2Error> = () =>
+    Effect.void,
   extraAdapters: ReadonlyArray<ProviderAdapter.ProviderAdapterV2["Service"]> = [],
 ) {
   const driver = ProviderDriverKind.make(nativeGoals === undefined ? "codex" : "opencode");
@@ -1873,6 +1876,114 @@ it.effect("queues a delegated completion wake whose steer the provider declined"
       assert.equal(started[1]?.message.messageId, messageId, "the parent was never woken");
     }).pipe(Effect.provide(layer));
   }),
+);
+
+it.effect.each(["accepted", "declined", "unsupported", "awaiting"] as const)(
+  "settles an immediate edit when steering is %s without a queued or replacement run",
+  (outcome) =>
+    Effect.gen(function* () {
+      const { events, started, steered, interrupted, layer, startFirstTurn } =
+        yield* nextTurnSelectionHarness(
+          `immediate-edit-${outcome}`,
+          true,
+          outcome !== "unsupported",
+          Effect.void,
+          true,
+          undefined,
+          (turn) =>
+            outcome === "declined"
+              ? Effect.fail(
+                  new ProviderAdapter.ProviderAdapterSteerDeclinedError({
+                    driver,
+                    providerThreadId: turn.providerThread.id,
+                    providerTurnId: turn.providerTurnId,
+                  }),
+                )
+              : Effect.succeed(outcome === "awaiting" ? ("awaiting_delivery" as const) : undefined),
+        );
+      yield* Effect.gen(function* () {
+        const orchestrator = yield* Orchestrator.OrchestratorV2;
+        const worker = yield* EffectWorker.OrchestrationEffectWorkerV2;
+        const threadId = yield* startFirstTurn;
+        const messageId = MessageId.make("message:immediate-edit");
+        const dispatched = yield* orchestrator
+          .dispatch({
+            type: "message.dispatch",
+            commandId: CommandId.make("command:immediate-edit"),
+            threadId,
+            messageId,
+            text: "Replace Tuesday with Wednesday.",
+            attachments: [],
+            dispatchMode: { type: "steer_active", targetRunId: started[0]!.runId },
+            requireImmediateDelivery: true,
+            createdBy: "user",
+            creationSource: "web",
+          })
+          .pipe(Effect.result);
+        assert.equal(Result.isFailure(dispatched), outcome === "unsupported");
+        const editStatus = (projection: OrchestrationV2ThreadProjection) =>
+          projection.turnItems.find(
+            (item) => item.type === "user_message" && item.messageId === messageId,
+          )?.status;
+        assert.equal(
+          editStatus(yield* orchestrator.getThreadProjection(threadId)),
+          outcome === "unsupported" ? undefined : "pending",
+        );
+        yield* worker.drain();
+        const projection = yield* orchestrator.getThreadProjection(threadId);
+        assert.equal(
+          editStatus(projection),
+          outcome === "unsupported"
+            ? undefined
+            : outcome === "declined"
+              ? "failed"
+              : outcome === "awaiting"
+                ? "pending"
+                : "completed",
+        );
+        assert.equal(steered.length, outcome === "unsupported" ? 0 : 1);
+        assert.deepEqual(interrupted, []);
+        assert.equal(started.length, 1);
+        assert.equal(projection.runs.length, 1);
+        if (outcome === "awaiting") {
+          const first = started[0]!;
+          const turn = projection.providerTurns[0]!;
+          const settled = yield* orchestrator.streamDomainEvents.pipe(
+            Stream.filter(
+              (event) =>
+                event.type === "run.updated" &&
+                event.payload.id === first.runId &&
+                event.payload.status === "completed",
+            ),
+            Stream.take(1),
+            Stream.runDrain,
+            Effect.forkScoped,
+          );
+          yield* Queue.offer(events, {
+            type: "provider_turn.updated",
+            driver,
+            providerTurn: { ...turn, status: "completed", completedAt: yield* DateTime.now },
+          });
+          yield* Queue.offer(events, {
+            type: "turn.terminal",
+            driver,
+            providerThreadId: turn.providerThreadId,
+            providerTurnId: turn.id,
+            runOrdinal: first.runOrdinal,
+            status: "completed",
+            failure: null,
+            threadDisposition: "reusable",
+          });
+          yield* Fiber.join(settled);
+          yield* worker.drain();
+          yield* orchestrator.recoverDelegatedTasks;
+          yield* orchestrator.resumeQueuedRuns;
+          const after = yield* orchestrator.getThreadProjection(threadId);
+          assert.equal(after.runs.length, 1);
+          assert.equal(editStatus(after), "cancelled");
+        }
+      }).pipe(Effect.provide(layer));
+    }),
 );
 
 // regression: #26695 cancelling a Copilot prompt to steer it kills its background agents

@@ -6,7 +6,7 @@ edit it by hand. `bun run test` fails when this file is stale or when an overrid
 overlay file belongs to no feature. The weekly upstream audit (`bun run audit`) checks
 each entry for duplicates and conflicts.
 
-Pinned to T3 v0.1.13: 84 features covering 323 upstream overrides.
+Pinned to T3 v0.1.13: 84 features covering 325 upstream overrides.
 
 ## Automatic quote and bracket pairs
 
@@ -161,7 +161,7 @@ An action below the latest finished reply (completed, stopped or failed) settles
 - **ID:** `settle-after-reply`
 - **Overlaps upstream:** Web and desktop conversation
 - **Upstream overrides:**
-  - `apps/web/src/components/ChatView.tsx`: 40 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
+  - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
 - **Keywords the audit matches:** settle after reply, conversation footer
 
 ## Visible agent installation
@@ -238,7 +238,7 @@ Start a call beside Dictate on a Mac, including from a blank new thread. Speech 
 - **Overlaps upstream:** Desktop composer and local speech
 - **Slub files:** `CallTranscript.ts`, `ThreadVoiceButton.tsx`, `threadVoice.ts`, `threadVoiceAudio.ts`, `threadVoiceReply.ts`, `voiceConversation.ts`, `voiceDecisionClient.ts`, `voiceDecisionContract.ts`, `voiceDecisionServer.ts`, `overrides/pcmWorklet.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/ChatView.tsx`: 40 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
+  - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 62 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, keep editor text clear of attachment and wording controls, and keep Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in; a footer too full for one row puts the model, level and mic on a row above Send.
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 31 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
   - `apps/web/src/speech/pcmWorklet.ts`: replaced by `overrides/pcmWorklet.ts`. Bounded background transcription without a five-minute capture stop.
@@ -581,7 +581,7 @@ Shows the app as "Slub Code" with its own macOS app ID and the green Slub icon (
   - `apps/web/src/components/chat/TimelineToolActivityIcon.tsx`: 2 exact edits. Show the standard tool icon in built-in tool rows.
   - `apps/web/src/components/chat/V2LifecycleRow.tsx`: 2 exact edits. Use the same chat icon in both created-thread layouts.
   - `packages/shared/src/themePalettes.ts`: 2 exact edits. Neutral Slub theme for the shell and projectless conversations.
-  - `apps/web/src/components/ChatView.tsx`: 40 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
+  - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
   - `apps/mobile/src/features/threads/ThreadDetailScreen.tsx`: 18 exact edits. Allow an agent to clear obsolete reply-form questions on its own thread.
   - `apps/mobile/src/features/settings/appearance/AppearancePreferencesProvider.tsx`: 1 exact edit. Scope native and Uniwind project colors to the conversation only.
   - `apps/mobile/src/lib/mobileThemeVariables.ts`: 1 exact edit. Use the Slub overlay for the default palette even when generated upstream defaults are present.
@@ -970,7 +970,7 @@ Send stays anchored as the editor grows upward. Settle extends to the left, and 
 - **Overlaps upstream:** Web composer footer, Send button and editor
 - **Slub files:** `ComposerFinishPill.tsx`, `ComposerAttachmentRail.tsx`, `composerSurfaceFocus.ts`, `overrides/composerLayout.css`
 - **Upstream overrides:**
-  - `apps/web/src/components/ChatView.tsx`: 40 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
+  - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 62 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, keep editor text clear of attachment and wording controls, and keep Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in; a footer too full for one row puts the model, level and mic on a row above Send.
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 16 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot. A full footer wraps: Compact joins the model row above Send..
   - `apps/web/src/components/ComposerPromptEditorTiptap.tsx`: 31 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer; Composer finish pill: Settle and Save as draft grow out of an elongated Send, the mic joins the model chips, a one-line empty editor, attachments beside the text when wide.
@@ -996,7 +996,7 @@ Hold Escape for half a second to request a stop. Stop confirmations explain the 
   - `apps/web/src/components/chat/ComposerPrimaryActions.tsx`: 16 exact edits. Use the message-action theme for Stop and anchor Send next to a fixed Save slot. A full footer wraps: Compact joins the model row above Send..
   - `apps/web/src/components/chat/ComposerFooterControls.tsx`: 1 exact edit. Require explicit confirmation before stopping a thread.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 62 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, keep editor text clear of attachment and wording controls, and keep Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in; a footer too full for one row puts the model, level and mic on a row above Send.
-  - `apps/web/src/components/ChatView.tsx`: 40 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
+  - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
   - `apps/web/src/components/chat/useThreadLifecycle.tsx`: 7 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread.
   - `apps/web/src/components/chat/ThreadRelationshipsControl.tsx`: 3 exact edits. Require explicit confirmation before stopping a thread.
   - `apps/web/src/components/chat/ComposerPrimaryActions.browser.test.tsx`: 2 exact edits. Exercise the Stop button's pending states after confirming the interrupt.
@@ -1073,7 +1073,7 @@ A thread idle for over an hour whose agent session holds over 40k tokens of cont
   - `apps/server/src/ws.ts`: 26 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/server.ts`: 11 exact edits. Keeps each thread's rolling summary up to date when a turn settles; links each long thread to an Asana card; lists threads that wait on the user or hold an unseen reply for the Mac Bottom Bar.
   - `packages/client-runtime/src/state/server.ts`: 9 exact edits. Slub's settings-defaults commands on the environment server atoms.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 10 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 11 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/web/src/components/settings/SettingsPanels.tsx`: 6 exact edits. Thread summaries switch in Settings; the Manual level locks for the thread switch..
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 19 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard); use native streaming Markdown only for the unfinished fragment and show compact previews without formatting markers.
   - `apps/web/src/i18n/translations/de.json`: 7 exact edits. Four long-dictation backlog warnings; Settlements copy; chain-rotation fresh-session copy; thinking-effort strings; durable voice recording recovery.
@@ -1169,7 +1169,7 @@ Claude and Codex support Auto and fixed effort levels. The web composer offers a
   - `apps/web/src/components/chat/useComposerSend.ts`: 26 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message; project-tags: open a tagged block in a new thread from its chip; the new draft sends the rest of the original message as context once.
   - `apps/web/src/components/chat/ComposerControlsBar.tsx`: 7 exact edits. thinking-effort: lock + Auto preview beside the model/effort picker; Claude and Codex effort picks stay a draft (one prompt) instead of writing to the thread; revealKey tells the model icon the user arrived on another thread; model and effort share one neutral chip (same surface as the Settle pill) with two hit areas.
   - `apps/web/src/composerDraftStore.ts`: 6 exact edits. thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 10 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 11 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/mobile/src/features/threads/ThreadSettingsSheet.tsx`: 12 exact edits. Thinking defaults in the mobile thread settings sheet.
   - `apps/mobile/src/features/threads/ThreadFeed.tsx`: 19 exact edits. The mobile divider names a session started from a thread summary; thinking-effort: "auto · level" divider for a message Auto picked the level for; any scroll of the thread dismisses the keyboard (on-drag; interactive only closed it when your finger reached the keyboard); use native streaming Markdown only for the unfinished fragment and show compact previews without formatting markers.
   - `apps/mobile/src/i18n/translations/de.json`: 4 exact edits. chain-rotation divider label; thinking-effort strings.
@@ -1412,7 +1412,7 @@ Stable region IDs and accessible labels identify the composer, question cards, m
 - **Upstream overrides:**
   - `apps/web/src/components/chat/ComposerQuestions.tsx`: 16 exact edits. Stable semantic hooks for accessibility and the feedback picker; confirm that the message answers the questions when the check holds it; answer fields type like the thread composer (predictions, typing fixes, dictation, pasted pictures) and grow with the text; answer fields open the composer's @ file and $ skill menus; the answer fields drawn in the thread get the same extras.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 62 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, keep editor text clear of attachment and wording controls, and keep Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in; a footer too full for one row puts the model, level and mic on a row above Send.
-  - `apps/web/src/components/ChatView.tsx`: 40 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
+  - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
   - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
   - `apps/web/src/components/sidebar/SidebarFolderDrop.tsx`: 1 exact edit. Stable semantic hooks for accessibility and the feedback picker.
   - `apps/web/src/components/preview/PreviewPanelShell.tsx`: 3 exact edits. Stable semantic hooks for accessibility and the feedback picker.
@@ -1504,7 +1504,7 @@ On Mac and web, type (# and choose an existing thread to share just that paragra
   - `apps/web/src/composer-rich-text-doc.ts`: 14 exact edits. project-tags: serialize structured routing chips and extend tagged lines in the composer.
   - `apps/web/src/components/chat/useComposerSend.ts`: 26 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message; project-tags: open a tagged block in a new thread from its chip; the new draft sends the rest of the original message as context once.
   - `apps/web/src/components/chat/ChatComposer.tsx`: 62 exact edits. Settlements: settle a thread with a note and outcome, shown as rows at the end of the thread; Composer layout: move attachment previews to a side rail, keep editor text clear of attachment and wording controls, and keep Save beside Send. Question answer fields share the thread's prediction wording and send pasted pictures with the reply, and get the thread's @ file and $ skill menus; project-tags: open a tagged block in a new thread from its chip; the chip reads the draft and model of the composer it sits in; a footer too full for one row puts the model, level and mic on a row above Send.
-  - `apps/web/src/components/ChatView.tsx`: 40 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
+  - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
   - `apps/web/src/index.css`: 11 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
   - `apps/mobile/src/features/threads/use-composer-command-menu.ts`: 8 exact edits. iPhone project tags reuse the composer command picker and native editing.
   - `apps/mobile/src/features/threads/ComposerCommandPopover.tsx`: 10 exact edits. iPhone project tags reuse the composer command picker and native editing.
@@ -1563,7 +1563,7 @@ Hover over inline code in a chat sentence or focus its controls to reveal Run an
 - **Slub files:** `InlineCode.tsx`, `snippetCommand.ts`, `ChatCommandResult.tsx`, `chatCommandOutput.ts`
 - **Upstream overrides:**
   - `apps/web/src/components/ChatMarkdown.tsx`: 11 exact edits. Inline code copy and runnable commands; preserve code selections and project tag triggers.
-  - `apps/web/src/components/ChatView.tsx`: 40 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
+  - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
   - `apps/web/src/components/ThreadTerminalDrawer.tsx`: 2 exact edits. Show and return results of terminal runs started from chat.
   - `apps/web/src/components/chat/MarkdownCodeBlock.tsx`: 5 exact edits. Run explicitly fenced Python and JavaScript in the existing user-invoked terminal surface..
   - `apps/web/src/components/chat/useChatTerminalActions.ts`: 8 exact edits. Show and return results of terminal runs started from chat.
@@ -1602,7 +1602,7 @@ The floating selection toolbar puts Comment first, adds Side agent, which opens 
 - **Upstream overrides:**
   - `apps/web/src/components/chat/AssistantSelectionToolbar.tsx`: 29 exact edits. Selection toolbar destinations reuse side chats and project sending; the toolbar matches the paragraph toolbar (opaque popover, same Comment icon), no glass.
   - `apps/web/src/components/chat/MessagesTimeline.tsx`: 6 exact edits. Persist timeline anchors and expanded disclosures across restart and web reload.
-  - `apps/web/src/components/ChatView.tsx`: 40 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
+  - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
   - `apps/web/src/commandPaletteBus.ts`: 2 exact edits. Selection toolbar destinations reuse side chats and project sending.
   - `apps/web/src/components/CommandPalette.logic.ts`: 7 exact edits. Selection toolbar destinations reuse side chats and project sending; exact project searches list that project’s threads newest first.
   - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
@@ -1715,7 +1715,7 @@ The Chrome sidebar and Slub Code share unsent composer text for the same owner, 
 - **Overlaps upstream:** Existing-thread composer, authenticated draft storage and send lifecycle
 - **Slub files:** `threadDraftContract.ts`, `threadDraftServer.ts`, `threadDraftReplica.ts`, `threadDraftPersistence.ts`, `useThreadDraftSync.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/ChatView.tsx`: 40 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
+  - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
   - `apps/web/src/composerDraftStore.ts`: 6 exact edits. thinking-effort: a manual effort pick is for one prompt, so it is never remembered as the sticky default for new threads.
   - `apps/server/src/ws.ts`: 26 exact edits. Slub's settings-defaults methods are served by the Slub overlay.
   - `apps/server/src/auth/RpcAuthorization.ts`: 2 exact edits. Server-synced new-task drafts.
@@ -1760,7 +1760,7 @@ Type /new (or /new <focus>) in a thread's composer: a toast shows progress. With
   - `apps/server/src/orchestration-v2/runtimeLayer.ts`: 11 exact edits. Move a thread to another project (Slub thread move) and guess a draft's project; optional elapsed check-ins and deadlines for delegated work.
   - `apps/server/src/mcp/toolkits/thread/tools.ts`: 9 exact edits. Settlements: carry the settle note and outcome through the server.
   - `apps/server/src/mcp/toolkits/thread/handlers.ts`: 6 exact edits. Settlements: carry the settle note and outcome through the server.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 10 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 11 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 4 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
 - **Upstream code it imports:**
   - `apps/server/src/orchestration-v2/ThreadManagementService.ts`
@@ -1900,7 +1900,7 @@ Switching models in a started thread asks first and explains plan limits, possib
 - **Slub files:** `DefaultModel.tsx`, `ModelPickerHeight.ts`, `ModelSwitchDialog.tsx`, `modelSwitchCopy.ts`
 - **Upstream overrides:**
   - `apps/mobile/src/features/threads/ThreadSettingsSheet.tsx`: 12 exact edits. Thinking defaults in the mobile thread settings sheet.
-  - `apps/web/src/components/ChatView.tsx`: 40 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
+  - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
   - `apps/web/src/components/chat/ModelPickerContent.tsx`: 5 exact edits. model-default: the docked picker fits its tallest tab, and rows can set and show the default model.
   - `apps/web/src/components/chat/ModelListRow.tsx`: 9 exact edits. model-default: a Default tag on the model new threads start with and a Set default button on the other rows; restore Slub model family artwork in all picker lists and display account labels beside it.
   - `apps/web/src/components/chat/ProviderModelPicker.tsx`: 7 exact edits. thinking-effort: hide the empty options column when the thinking chip owns all levels; the composer's model icon slides open to its full name (hud-kit reveal); the docked picker is as tall as its content up to the old maximum, then scrolls.
@@ -2021,7 +2021,7 @@ First run explains what needs an account and which threads are imported. Search 
   - `apps/web/src/components/chat/DraftHeroHeadline.tsx`: 2 exact edits. Keep the empty draft in sync with the actual Send choice instead of labeling Auto as No project..
   - `apps/web/src/components/CommandPalette.tsx`: 9 exact edits. Selection toolbar destinations reuse side chats and project sending. Let desktop users open Dot from the palette. Taller, steady-size palette on desktop.
   - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 4 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 10 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 11 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/web/src/index.css`: 11 exact edits. Include the inline code copy overlay in Tailwind utility generation; Composer finish pill: its Slub file and the classes its override edits add; the model chip, the set-default button and the fitted picker height. Include the Hootie thread in Tailwind’s source scan. Scan the question answer field and its @/$ menu and the taller question card; Scan the carried-context banner.
   - `apps/web/src/components/settings/settingsSearch.ts`: 2 exact edits. Settings search finds the Slub toolbar icon picker..
   - `apps/server/src/project/AgentSessionScanner.ts`: 9 exact edits. Classify each skipped local history file without sending a path or message to the client..
@@ -2058,7 +2058,7 @@ A message sent to an idle thread waits about a second and a half before its turn
 - **Slub files:** `typingHold.ts`, `typingHoldComposer.ts`, `TypingHoldBanner.tsx`
 - **Upstream overrides:**
   - `apps/web/src/components/chat/useComposerSend.ts`: 26 exact edits. thinking-effort: a manual effort pick applies to the next prompt only; after the send the draft pick is released; typing hold: a new turn waits while you keep typing and folds follow-ups into one message; project-tags: open a tagged block in a new thread from its chip; the new draft sends the rest of the original message as context once.
-  - `apps/web/src/components/ChatView.tsx`: 40 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
+  - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/ComposerBannerStack.tsx`: `ComposerBannerStackItem`
   - `apps/web/src/components/ui/button.tsx`: `Button`
@@ -2095,22 +2095,29 @@ Connector results, Copy thread and copied thread chips hand out https://open.slu
   - `packages/shared/src/threadLinks.ts`: 5 exact edits. Thread links Slub hands out (connector results, Copy thread) open through open.slub.cc, which Dot and the desktop app open in place; app.t3.codes links still parse as thread chips..
 - **Keywords the audit matches:** thread link, open.slub.cc, app.t3.codes, Dot, connector link, Copy thread
 
-## Edit or comment on sent messages without losing replies
+## Edit a sent message in place
 
-Save a correction on this device, restore the original, send a quoted correction or comment, or take revised text into a new thread draft. Rewind remains a separate action.
+Save updates the original bubble on this device and sends the changed passages with sentence context. An active reply receives the edit through steering. The bubble shows pending, delivered, or a retry for edits that could not be sent immediately. Existing replies and attachments stay in place, and comments still send as quoted follow-ups.
 
 - **ID:** `sent-message-edits`
 - **Overlaps upstream:** User message actions
-- **Slub files:** `SentMessage.tsx`
+- **Slub files:** `SentMessage.tsx`, `sentMessageEdits.ts`, `sentMessageEditText.ts`
 - **Upstream overrides:**
-  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 10 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
+  - `apps/web/src/components/ChatView.tsx`: 47 exact edits. Stable semantic hook for the chat header; widen the new-thread composer and anchor it at its bottom edge; typing hold banner with Send now; project-tags: open a tagged block in a new thread from its chip; the rest of the original message shows as a folded banner above the new draft.
+  - `apps/web/src/components/chat/QueuedRunsControl.tsx`: 3 exact edits. Keep sent-message edits out of the regular queue rows and shortcuts.
+  - `apps/web/src/components/chat/ThreadTimeline.tsx`: 2 exact edits. Keep sent-message edit deliveries out of the visible timeline.
+  - `apps/web/src/components/chat/TimelineUserMessageRow.tsx`: 11 exact edits. A session started from a thread summary says so, and opens the summary with Undo; thinking-effort: small "auto · level" label under a message Auto picked the level for; /new folds its brief request into one divider line.
   - `apps/web/src/components/chat/TimelineAssistantRows.tsx`: 4 exact edits. /new: the handoff brief folds into one line while it streams and once it is done.
+- **Also touches:** `apps/server/src/orchestration-v2/Orchestrator.ts`, `apps/server/src/orchestration-v2/EffectWorker.ts`, `packages/contracts/src/orchestrationV2.ts` (outside overrides.json)
 - **Upstream code it imports:**
   - `apps/web/src/components/chat/timelineRowContext.ts`: `TimelineRowCtx`
   - `apps/web/src/components/ui/button.tsx`: `Button`
   - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogPopup`, `DialogPanel`, `DialogHeader`, `DialogTitle`, `DialogDescription`, `DialogFooter`
   - `apps/web/src/hooks/useHandleNewThread.ts`: `useNewThreadHandler`
+  - `apps/web/src/lib/utils.ts`: `newMessageId`, `randomUUID`
   - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`
+  - `packages/client-runtime/src/state/models.ts`: `ThreadStructureTurnItem`, `ThreadStructureVisibleTurnItem`
+  - `packages/contracts/src/index.ts`: `CommandId`, `MessageId`, `OrchestrationV2ConversationMessage`, `OrchestrationV2ProviderTurn`, `OrchestrationV2Run`, `RunId`, `ScopedThreadRef`
   - `packages/shared/src/composerContextReferences.ts`: `collectComposerContextReferences`, `replaceComposerContextReferences`
 - **Keywords the audit matches:** sent message, edit message, comment on message
 

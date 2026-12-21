@@ -1,6 +1,15 @@
 import { createMemoryHistory } from "@tanstack/react-router";
 import type { Editor } from "@tiptap/core";
 import { DEFAULT_CLIENT_SETTINGS } from "@t3tools/contracts/settings";
+import {
+  MessageId,
+  NodeId,
+  ProviderThreadId,
+  ProviderTurnId,
+  RunAttemptId,
+  RunId,
+  TurnItemId,
+} from "@t3tools/contracts";
 import type * as Context from "effect/Context";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
 import { page, userEvent } from "vite-plus/test/browser";
@@ -19,7 +28,9 @@ import { getRouter } from "../../web/src/router";
 import {
   ENVIRONMENT_ID,
   dispatchedCommands,
+  emitThreadEvent,
   installFakeEnvironment,
+  rejectPendingCommand,
   threadWithHistory,
   type FakeDriver,
 } from "../../web/test/fakeEnvironment";
@@ -46,25 +57,33 @@ afterEach(() => {
   setTypingHoldTimingsForTests();
 });
 
-async function openIdleThread(name: string, assistant?: string) {
+async function openIdleThread(
+  name: string,
+  assistant?: string,
+  editFixture?: {
+    readonly original?: string;
+    readonly update?: (
+      thread: ReturnType<typeof threadWithHistory>,
+    ) => ReturnType<typeof threadWithHistory>;
+    readonly holdCommand?: NonNullable<Parameters<typeof installFakeEnvironment>[1]>["holdCommand"];
+  },
+) {
   const thread = threadWithHistory(name, 1);
   const other = threadWithHistory(name + "-other", 1);
-  const environment = installFakeEnvironment(
-    [
-      {
-        ...thread,
-        items: thread.items.map((item) =>
-          item.type === "user_message"
-            ? { ...item, text: "Move the rehearsal to Friday afternoon." }
-            : assistant && item.type === "assistant_message"
-              ? { ...item, text: assistant }
-              : item,
-        ),
-      },
-      other,
-    ],
-    { acceptCommands: true },
-  );
+  const fixture = {
+    ...thread,
+    items: thread.items.map((item) =>
+      item.type === "user_message"
+        ? { ...item, text: editFixture?.original ?? "Move the rehearsal to Friday afternoon." }
+        : assistant && item.type === "assistant_message"
+          ? { ...item, text: assistant }
+          : item,
+    ),
+  };
+  const environment = installFakeEnvironment([editFixture?.update?.(fixture) ?? fixture, other], {
+    acceptCommands: true,
+    ...(editFixture?.holdCommand ? { holdCommand: editFixture.holdCommand } : {}),
+  });
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
@@ -75,7 +94,7 @@ async function openIdleThread(name: string, assistant?: string) {
   await router.load();
   await page.viewport(1080, 720);
   const app = await render(<AppRoot router={router} />, { router: false });
-  return { app, environment, router, other };
+  return { app, environment, router, other, thread: fixture };
 }
 
 const sentMessages = () =>
@@ -802,46 +821,262 @@ it("keeps the Mac's capitals on Backspace without learning a rejection", async (
   }
 });
 
-it.each(["Save on this device", "Send edit", "Send comment", "New thread"])(
-  "sent messages preserve history via %s",
-  async (action) => {
+it.each(["Send comment", "New thread"])("sent messages preserve history via %s", async (action) => {
+  const { app, environment } = await openIdleThread(
+    "sent-" + action.replaceAll(" ", "-"),
+    "Keep this answer.",
+  );
+  await using _app = app;
+  using _environment = environment;
+  const comment = action === "Send comment";
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await button(comment ? "Comment on message" : "Edit message").click();
+  const field = page.getByTestId("sent-message-editor");
+  await field.click();
+  await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}Try Monday.");
+  await button(action).click();
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+  if (action === "New thread") {
+    await expect.element(editor).toHaveTextContent("Try Monday.");
+    expect(sentMessages()).toHaveLength(0);
+    return;
+  }
+  await expect.element(page.getByText("Keep this answer.")).toBeInTheDocument();
+  await expect
+    .poll(() => sentMessages()[0]?.text)
+    .toBe("> Move the rehearsal to Friday afternoon.\n\nTry Monday.");
+});
+
+const sentEditButton = (name: string) => page.getByRole("button", { name, exact: true });
+
+async function saveSentEdit(replacement: string) {
+  await sentEditButton("Edit message").click();
+  await page.getByTestId("sent-message-editor").click();
+  await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}" + replacement);
+  await sentEditButton("Save").click();
+  await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
+}
+
+it("saves a sent edit in place and hides its pending and delivered steering rows", async () => {
+  const { app, environment, thread } = await openIdleThread("sent-in-place", "Keep this answer.", {
+    original:
+      "Keep the recording private. Call Sam first. Move Friday to noon. Leave a note. Thank everyone.",
+    update: (thread) => ({
+      ...thread,
+      runs: thread.runs.map((run) => ({ ...run, status: "running", completedAt: null })),
+      items: thread.items.map((item) =>
+        item.type === "user_message"
+          ? {
+              ...item,
+              attachments: [
+                {
+                  type: "file",
+                  id: "rehearsal-notes",
+                  name: "rehearsal.txt",
+                  mimeType: "text/plain",
+                  sizeBytes: 12,
+                },
+              ],
+            }
+          : item,
+      ),
+    }),
+  });
+  await using _app = app;
+  using _environment = environment;
+  const original = thread.items.find((item) => item.type === "user_message")!;
+  if (original.type !== "user_message") throw new Error("Expected the fixture prompt");
+  await saveSentEdit(original.text.replace("Friday", "Monday"));
+  await expect.element(page.getByText("Edit pending", { exact: true })).toBeVisible();
+  await expect.element(page.getByText("Keep this answer.", { exact: true })).toBeVisible();
+  await expect
+    .poll(() => document.querySelector("[data-user-message-bubble]")?.textContent)
+    .toContain("Move Monday to noon.");
+  await expect.poll(() => sentMessages().length).toBe(1);
+  const command = sentMessages()[0]!;
+  expect(command.requireImmediateDelivery).toBe(true);
+  expect(command.attachments).toEqual([]);
+  expect(command.dispatchMode).toEqual({ type: "steer_active", targetRunId: thread.runs[0]!.id });
+  expect(command.text).toContain('Replace: "Friday"\nWith: "Monday"');
+  expect(command.text).toContain("Call Sam first.");
+  expect(command.text).toContain("Leave a note.");
+  expect(command.text).not.toContain("Keep the recording private.");
+  const correction = {
+    ...original,
+    id: TurnItemId.make("sent-in-place-transport"),
+    messageId: command.messageId,
+    ordinal: original.ordinal + 2,
+    inputIntent: "steer" as const,
+    text: command.text,
+  };
+  await emitThreadEvent(thread.id, {
+    type: "turn-item.updated",
+    payload: { ...correction, status: "pending", completedAt: null },
+  });
+  await expect.element(page.getByText("Edit pending", { exact: true })).toBeVisible();
+  await emitThreadEvent(thread.id, {
+    type: "turn-item.updated",
+    payload: { ...correction, status: "completed" },
+  });
+  await expect.element(page.getByText("Edit delivered", { exact: true })).toBeVisible();
+  expect(document.querySelectorAll("[data-user-message-bubble]")).toHaveLength(1);
+  await expect.element(sentEditButton("Send now")).not.toBeInTheDocument();
+  await expect.element(page.getByText("rehearsal.txt", { exact: true })).toBeVisible();
+  await saveSentEdit(original.text.replace("Friday", "Tuesday"));
+  await expect.poll(() => sentMessages().length).toBe(2);
+  expect(sentMessages()[1]!.text).toContain('Replace: "Monday"\nWith: "Tuesday"');
+  expect(sentMessages()[1]!.attachments).toEqual([]);
+  expect(document.querySelectorAll("[data-user-message-bubble]")).toHaveLength(1);
+});
+
+it("keeps an idle sent edit pending until its provider turn begins", async () => {
+  const { app, environment, thread } = await openIdleThread("sent-edit-idle");
+  await using _app = app;
+  using _environment = environment;
+  await saveSentEdit("Move the rehearsal to Monday afternoon.");
+  await expect.poll(() => sentMessages().length).toBe(1);
+  const correction = sentMessages()[0]!;
+  expect(correction.requireImmediateDelivery).toBe(true);
+  expect(correction.deliveryIntent).toBe("auto");
+  expect(correction.dispatchMode).toEqual({ type: "start_immediately" });
+
+  const earlierRun = thread.runs[0]!;
+  const run = {
+    ...earlierRun,
+    id: RunId.make("sent-edit-idle-run"),
+    userMessageId: correction.messageId,
+    providerThreadId: ProviderThreadId.make("sent-edit-idle-thread"),
+    rootNodeId: NodeId.make("sent-edit-idle-root"),
+    activeAttemptId: RunAttemptId.make("sent-edit-idle-attempt"),
+    ordinal: earlierRun.ordinal + 1,
+    completedAt: null,
+  };
+  await emitThreadEvent(thread.id, {
+    type: "run.created",
+    payload: { ...run, status: "starting", startedAt: null },
+  });
+  await expect.element(page.getByText("Edit pending", { exact: true })).toBeVisible();
+  await emitThreadEvent(thread.id, {
+    type: "provider-turn.updated",
+    payload: {
+      id: ProviderTurnId.make("sent-edit-idle-turn"),
+      providerThreadId: run.providerThreadId,
+      nodeId: run.rootNodeId,
+      runAttemptId: run.activeAttemptId,
+      nativeTurnRef: null,
+      status: "running",
+      ordinal: 1,
+      startedAt: run.requestedAt,
+      completedAt: null,
+    },
+  });
+  await expect.element(page.getByText("Edit delivered", { exact: true })).toBeVisible();
+  expect(document.querySelectorAll("[data-user-message-bubble]")).toHaveLength(1);
+});
+
+it("keeps a rejected edit and retries it from the original bubble", async () => {
+  const { app, environment, thread, router, other } = await openIdleThread(
+    "sent-retry",
+    undefined,
+    {
+      holdCommand: (command) => command.type === "message.dispatch",
+    },
+  );
+  await using _app = app;
+  using _environment = environment;
+  await saveSentEdit("Move the rehearsal to Thursday afternoon.");
+  await expect.poll(() => sentMessages().length).toBe(1);
+  await rejectPendingCommand("The edit could not be sent immediately.");
+  await expect.element(sentEditButton("Retry edit")).toBeVisible();
+  await router.navigate({
+    to: "/$environmentId/$threadId",
+    params: { environmentId: ENVIRONMENT_ID, threadId: other.id },
+  });
+  await router.navigate({
+    to: "/$environmentId/$threadId",
+    params: { environmentId: ENVIRONMENT_ID, threadId: thread.id },
+  });
+  await expect
+    .element(page.getByText("Move the rehearsal to Thursday afternoon.", { exact: true }))
+    .toBeVisible();
+  await sentEditButton("Retry edit").click();
+  await expect.poll(() => sentMessages().length).toBe(2);
+  expect(sentMessages()[1]!.text).toBe(sentMessages()[0]!.text);
+  expect(sentMessages()[1]!.commandId).not.toBe(sentMessages()[0]!.commandId);
+  expect(sentMessages()[1]!.requireImmediateDelivery).toBe(true);
+  await expect.element(page.getByText("Edit pending", { exact: true })).toBeVisible();
+});
+
+it.each(["turn item", "conversation message"] as const)(
+  "folds a uniquely matched legacy correction from a %s into its original bubble",
+  async (representation) => {
     const { app, environment } = await openIdleThread(
-      "sent-" + action.replaceAll(" ", "-"),
+      `sent-legacy-${representation}`,
       "Keep this answer.",
+      {
+        update: (thread) => {
+          const original = thread.items.find((item) => item.type === "user_message")!;
+          const run = thread.runs[0]!;
+          const correctionId = MessageId.make("sent-legacy-correction");
+          const queued = {
+            ...run,
+            id: RunId.make("sent-legacy-run"),
+            userMessageId: correctionId,
+            ordinal: run.ordinal + 1,
+            status: "queued" as const,
+            startedAt: null,
+            completedAt: null,
+          };
+          const text = "> " + original.text + "\n\nCorrection to my earlier message:\nTry Monday.";
+          if (representation === "conversation message") {
+            return {
+              ...thread,
+              runs: [...thread.runs, queued],
+              messages: [
+                {
+                  id: correctionId,
+                  threadId: thread.id,
+                  runId: queued.id,
+                  nodeId: null,
+                  role: "user",
+                  text,
+                  attachments: [],
+                  streaming: false,
+                  createdBy: "user",
+                  creationSource: "web",
+                  createdAt: original.updatedAt,
+                  updatedAt: original.updatedAt,
+                },
+              ],
+            };
+          }
+          return {
+            ...thread,
+            runs: [...thread.runs, queued],
+            items: [
+              ...thread.items,
+              {
+                ...original,
+                id: TurnItemId.make(correctionId),
+                runId: queued.id,
+                messageId: correctionId,
+                ordinal: original.ordinal + 2,
+                inputIntent: "queued_turn",
+                status: "pending",
+                text,
+              },
+            ],
+          };
+        },
+      },
     );
     await using _app = app;
     using _environment = environment;
-    const comment = action === "Send comment";
-    const button = (name: string) => page.getByRole("button", { name, exact: true });
-    await button(comment ? "Comment on message" : "Edit message").click();
-    const field = page.getByTestId("sent-message-editor");
-    await field.click();
-    await userEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}Try Monday.");
-    await button(action).click();
-    await expect.element(page.getByRole("dialog")).not.toBeInTheDocument();
-    if (action === "New thread") {
-      await expect.element(editor).toHaveTextContent("Try Monday.");
-      expect(sentMessages()).toHaveLength(0);
-      return;
-    }
-    await expect.element(page.getByText("Keep this answer.")).toBeInTheDocument();
-    if (action === "Save on this device") {
-      await expect.element(page.getByText("Try Monday.")).toBeInTheDocument();
-      await button("Edit message").click();
-      await button("Restore original").click();
-      await expect
-        .element(page.getByText("Move the rehearsal to Friday afternoon."))
-        .toBeInTheDocument();
-      expect(sentMessages()).toHaveLength(0);
-    } else {
-      await expect
-        .poll(() => sentMessages()[0]?.text)
-        .toBe(
-          "> Move the rehearsal to Friday afternoon.\n\n" +
-            (comment ? "" : "Correction to my earlier message:\n") +
-            "Try Monday.",
-        );
-    }
+    await expect.element(page.getByText("Try Monday.", { exact: true })).toBeVisible();
+    await expect.element(page.getByText("Earlier edit queued", { exact: true })).toBeVisible();
+    await expect.element(sentEditButton("Send now")).not.toBeInTheDocument();
+    expect(document.querySelectorAll("[data-user-message-bubble]")).toHaveLength(1);
+    expect(sentMessages()).toHaveLength(0);
   },
 );
 

@@ -3,8 +3,15 @@ import {
   replaceComposerContextReferences,
 } from "@t3tools/shared/composerContextReferences";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { use, useRef, useState } from "react";
-import { MessageSquarePlusIcon, PencilIcon } from "lucide-react";
+import { CommandId } from "@t3tools/contracts";
+import { use, useEffect, useRef, useState } from "react";
+import {
+  AlertCircleIcon,
+  CheckIcon,
+  Clock3Icon,
+  MessageSquarePlusIcon,
+  PencilIcon,
+} from "lucide-react";
 import { TimelineRowCtx } from "../web/src/components/chat/timelineRowContext";
 import { Button } from "../web/src/components/ui/button";
 import {
@@ -16,8 +23,11 @@ import {
   DialogDescription,
   DialogFooter,
 } from "../web/src/components/ui/dialog";
+import { newMessageId, randomUUID } from "../web/src/lib/utils";
 import { useNewThreadHandler } from "../web/src/hooks/useHandleNewThread";
 import { SlubTextArea, type SlubTextAreaHandle } from "./TextArea";
+import { SentMessageEditsContext, sendingEdits, type SavedEdit } from "./sentMessageEdits";
+import { sentMessageEditText } from "./sentMessageEditText";
 
 const readable = (text: string) => replaceComposerContextReferences(text, (ref) => ref.label);
 const references = (text: string) =>
@@ -33,23 +43,151 @@ function readEdit(key: string) {
 
 export function useSentMessage(id: string, original: string, own: boolean) {
   const ctx = use(TimelineRowCtx);
+  const edits = use(SentMessageEditsContext);
   const thread = ctx.threadRef;
   const key = JSON.stringify(["slub-message-edit", thread?.environmentId, thread?.threadId, id]);
-  const [edit, setEdit] = useState(() => ({ key, text: own && thread ? readEdit(key) : null }));
-  const text = (edit.key === key ? edit.text : readEdit(key)) ?? original;
+  const saved = own && edits ? edits.edits[id] : undefined;
+  const legacy = own ? edits?.legacy.get(id) : undefined;
+  const text =
+    own && thread ? (saved?.text ?? legacy?.text ?? readEdit(key) ?? original) : original;
+  const delivery = saved
+    ? saved.attempt.phase === "local"
+      ? null
+      : edits?.status(saved.attempt.messageId)
+    : legacy
+      ? edits?.status(legacy.messageId)
+      : null;
+  const persistedPhase = saved?.attempt.phase;
+  const phase =
+    delivery ??
+    (saved && persistedPhase === "sending" && !sendingEdits.has(saved.attempt.commandId)
+      ? "unconfirmed"
+      : persistedPhase);
+  const persist = edits?.save;
+  // Remember the terminal acknowledgement when this message pages out of thread history.
+  useEffect(() => {
+    if (
+      !saved ||
+      !persist ||
+      (delivery !== "delivered" && delivery !== "failed") ||
+      saved.attempt.phase === delivery
+    )
+      return;
+    try {
+      persist(id, { ...saved, attempt: { ...saved.attempt, phase: delivery } });
+    } catch {
+      // Keep showing the server's status if local storage becomes unavailable.
+    }
+  }, [delivery, id, persist, saved]);
+  const pending = phase === "queued" || phase === "sending" || phase === "accepted";
+  const retryable = phase === "failed" || phase === "rejected" || phase === "unconfirmed";
+  const canSend = own && thread && edits && ctx.canOperateThread;
+  const transmit = (edit: SavedEdit) => {
+    if (!edits || sendingEdits.has(edit.attempt.commandId)) return;
+    const attempt = { ...edit.attempt, phase: "sending" as const };
+    sendingEdits.add(attempt.commandId);
+    try {
+      edits.save(id, { ...edit, attempt });
+    } catch (error) {
+      sendingEdits.delete(attempt.commandId);
+      throw error;
+    }
+    void edits
+      .send(sentMessageEditText(readable(edit.base), readable(edit.text)), attempt)
+      .catch(() => "unconfirmed" as const)
+      .then((result) => {
+        sendingEdits.delete(attempt.commandId);
+        edits.finish(id, attempt, result);
+      });
+  };
+  const nextAttempt = () => ({
+    messageId: newMessageId(),
+    commandId: CommandId.make(randomUUID()),
+    phase: "sending" as const,
+  });
   const save = (value: string) => {
     if (JSON.stringify(references(value)) !== JSON.stringify(references(original))) {
       throw new Error("Keep the original attachment references in place to save this edit.");
     }
-    if (value === original) localStorage.removeItem(key);
-    else localStorage.setItem(key, value);
-    setEdit({ key, text: value });
+    if (value === text) return;
+    const base = phase === "delivered" ? text : (saved?.base ?? original);
+    const edit = {
+      text: value,
+      base,
+      previousIds: saved ? [...saved.previousIds, saved.attempt.messageId] : [],
+      attempt: nextAttempt(),
+    };
+    if (readable(base) === readable(value)) {
+      edits?.save(id, { ...edit, attempt: { ...edit.attempt, phase: "local" } });
+      return;
+    }
+    transmit(edit);
   };
+  const retry = () => {
+    if (!canSend || !retryable || (!saved && !legacy)) return;
+    try {
+      if (saved && phase === "unconfirmed") transmit(saved);
+      else
+        transmit({
+          text,
+          base: saved?.base ?? original,
+          previousIds: saved ? [...saved.previousIds, saved.attempt.messageId] : [],
+          attempt: nextAttempt(),
+        });
+    } catch {
+      // The existing edit remains available for another retry.
+    }
+  };
+  const status =
+    phase === "delivered"
+      ? "Edit delivered"
+      : phase === "queued"
+        ? "Earlier edit queued"
+        : phase === "unconfirmed"
+          ? "Edit delivery unconfirmed"
+          : retryable
+            ? "Edit not delivered"
+            : pending
+              ? "Edit pending"
+              : text !== original
+                ? "Edited on this device"
+                : null;
   return {
-    text: own && thread ? text : original,
+    text,
+    status: status ? (
+      <div className="mt-1 flex flex-wrap items-center justify-end gap-1 text-xs text-muted-foreground">
+        <span
+          role="status"
+          className="inline-flex items-center gap-1"
+          data-sent-edit-status={phase}
+        >
+          {pending ? (
+            <Clock3Icon className="size-3" />
+          ) : retryable ? (
+            <AlertCircleIcon className="size-3" />
+          ) : (
+            <CheckIcon className="size-3" />
+          )}
+          {status}
+        </span>
+        {retryable && canSend ? (
+          <Button size="xs" variant="ghost" onClick={retry}>
+            Retry edit
+          </Button>
+        ) : null}
+      </div>
+    ) : null,
     actions:
       own && thread && original.trim() ? (
-        <SentActions key={key} owner={key} original={original} text={text} save={save} />
+        <SentActions
+          key={key}
+          owner={key}
+          original={original}
+          text={text}
+          {...(canSend ? { save } : {})}
+          userMessage
+          editDisabled={pending || phase === "unconfirmed"}
+        />
       ) : null,
   };
 }
@@ -60,11 +198,15 @@ export function SentActions({
   original,
   text,
   save,
+  editDisabled,
+  userMessage,
 }: {
   owner: string;
   original: string;
   text: string;
   save?: (value: string) => void;
+  editDisabled?: boolean;
+  userMessage?: boolean;
 }) {
   const ctx = use(TimelineRowCtx);
   const newThread = useNewThreadHandler();
@@ -93,11 +235,9 @@ export function SentActions({
           prompt: readable(final),
         });
         if (!draft) throw new Error("Couldn’t open a new thread.");
-      } else if (action === "send" && send) {
-        const quote = readable(comment ? text : original).replace(/^/gm, "> ");
-        await send(
-          quote + "\n\n" + (comment ? "" : "Correction to my earlier message:\n") + readable(final),
-        );
+      } else if (action === "send" && send && comment) {
+        const quote = readable(text).replace(/^/gm, "> ");
+        await send(quote + "\n\n" + readable(final));
       } else if (action === "save" || action === "restore") {
         save?.(action === "restore" ? original : final);
       } else return;
@@ -120,6 +260,7 @@ export function SentActions({
           variant="ghost"
           aria-label="Edit message"
           title="Edit message"
+          disabled={editDisabled}
           onClick={() => open("edit")}
         >
           <PencilIcon className="size-3" />
@@ -130,7 +271,7 @@ export function SentActions({
         <Button
           size="xs"
           variant="ghost"
-          aria-label={save ? "Comment on message" : "Comment on reply"}
+          aria-label={userMessage ? "Comment on message" : "Comment on reply"}
           title="Comment on message"
           onClick={() => open("comment")}
         >
@@ -150,7 +291,7 @@ export function SentActions({
               <DialogDescription>
                 {comment
                   ? "Your comment will quote this message in the current thread."
-                  : "Save changes only your copy on this device. Send edit quotes the original and keeps all replies. New thread opens a text draft."}
+                  : "Save updates this message and sends the changes to the thread. All replies stay in place."}
               </DialogDescription>
             </DialogHeader>
             <DialogPanel>
@@ -206,18 +347,15 @@ export function SentActions({
               {!comment && (
                 <Button
                   variant="outline"
-                  disabled={busy || !value.trim()}
+                  disabled={busy || !value.trim() || value === text}
                   onClick={() => submit("save")}
                 >
-                  Save on this device
+                  Save
                 </Button>
               )}
-              {send && (
-                <Button
-                  disabled={busy || !value.trim() || (!comment && value === original)}
-                  onClick={() => submit("send")}
-                >
-                  {comment ? "Send comment" : "Send edit"}
+              {send && comment && (
+                <Button disabled={busy || !value.trim()} onClick={() => submit("send")}>
+                  Send comment
                 </Button>
               )}
             </DialogFooter>

@@ -1884,13 +1884,21 @@
     },
     {
       "id": "sent-message-edits",
-      "name": "Edit or comment on sent messages without losing replies",
-      "summary": "Save a correction on this device, restore the original, send a quoted correction or comment, or take revised text into a new thread draft. Rewind remains a separate action.",
+      "name": "Edit a sent message in place",
+      "summary": "Save updates the original bubble on this device and sends the changed passages with sentence context. An active reply receives the edit through steering. The bubble shows pending, delivered, or a retry for edits that could not be sent immediately. Existing replies and attachments stay in place, and comments still send as quoted follow-ups.",
       "area": "User message actions",
-      "files": ["SentMessage.tsx"],
+      "files": ["SentMessage.tsx", "sentMessageEdits.ts", "sentMessageEditText.ts"],
       "upstream": [
+        "apps/web/src/components/ChatView.tsx",
+        "apps/web/src/components/chat/QueuedRunsControl.tsx",
+        "apps/web/src/components/chat/ThreadTimeline.tsx",
         "apps/web/src/components/chat/TimelineUserMessageRow.tsx",
         "apps/web/src/components/chat/TimelineAssistantRows.tsx"
+      ],
+      "alsoTouches": [
+        "apps/server/src/orchestration-v2/Orchestrator.ts",
+        "apps/server/src/orchestration-v2/EffectWorker.ts",
+        "packages/contracts/src/orchestrationV2.ts"
       ],
       "keywords": ["sent message", "edit message", "comment on message"]
     },
