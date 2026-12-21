@@ -261,7 +261,7 @@ it("includes short words inside a typed phrase, gives capitalized names their ca
   await expect
     .poll(() => sentMessages()[0]?.text)
     .toBe(
-      "For *words* it is *that* easy. A word *or a sentence* *fragment* in UI UX HUD API NASA AI US HDMI. Ask *Matt* if *Opus* can *try*",
+      "For *words* it is *that* easy. A word **or a sentence fragment** in UI UX HUD API NASA AI US HDMI. Ask *Matt* if *Opus* can *try*",
     );
 });
 
@@ -944,3 +944,108 @@ it.each(["failure", "editing"])(
     expect(sentMessages()).toHaveLength(0);
   },
 );
+
+it("groups consecutive directly typed emphasized words into one bold span with prose casing", async () => {
+  const { app, environment } = await openIdleThread("bold-emphasis-runs");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  await userEvent.keyboard(
+    "REALLY GOOD. I FUCKING HATE YOU! I GOT it, and I REALLY LOVE OPUS. WHAT A GREAT DAY?! Is it REALLY GOOD? REALLY GOOD? AN EXAMPLE in `REALLY GOOD` and REALLY API GOOD.{Enter}",
+  );
+  await expect
+    .poll(() => sentMessages()[0]?.text)
+    .toBe(
+      "**Really good**. I **fucking hate you!** I *got* it, and I **really love Opus**. **What a great day?!** Is it **really good**? **Really good?** *An example* in `REALLY GOOD` and *really* API *good*.",
+    );
+});
+
+it("handles Backspace, Undo, typo fixes, dot-revert, manual formatting and paste around grouped bold", async () => {
+  const { app, environment } = await openIdleThread("bold-emphasis-guards");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  const tiptap = (editor.element() as HTMLElement & { editor: Editor }).editor;
+  const draft = () => serializeEditorDoc(tiptap.state.doc).value;
+
+  // Immediate Backspace after 2nd word restores previous italic + unformatted latest word.
+  await userEvent.keyboard("I FUCKING HATE ");
+  expect(draft()).toBe("I **fucking hate** ");
+  await userEvent.keyboard("{Backspace}");
+  expect(draft()).toBe("I *fucking* HATE");
+  await userEvent.keyboard(" ");
+  expect(draft()).toBe("I *fucking* HATE ");
+
+  // Backspace typo fix inside 2nd word still merges; compounded punctuation + Backspace restores 2-word bold + latest word.
+  await userEvent.keyboard("REALLY GOOX{Backspace}D NOW?!{Backspace}");
+  expect(draft()).toBe("I *fucking* HATE **really good** NOW");
+  await userEvent.keyboard(" ");
+
+  // Undo reverts only the bold promotion step.
+  await userEvent.keyboard("VERY NICE ");
+  expect(draft()).toBe("I *fucking* HATE **really good** NOW **very nice** ");
+  await userEvent.keyboard("{Meta>}z{/Meta}");
+  expect(draft()).toBe("I *fucking* HATE **really good** NOW *very* NICE");
+  await userEvent.keyboard(" ");
+
+  // Dot-revert after a consecutive word restores the prior emphasis span and keeps the filename literal.
+  await userEvent.keyboard("REALLY WORD.txt ");
+  expect(draft()).toBe("I *fucking* HATE **really good** NOW *very* NICE *really* WORD.txt ");
+
+  // Arrow movement breaks an emphasis run.
+  await userEvent.keyboard("REALLY {ArrowLeft}{ArrowRight}GOOD ");
+  expect(draft()).toBe(
+    "I *fucking* HATE **really good** NOW *very* NICE *really* WORD.txt *really* *good* ",
+  );
+
+  // Manual italic and manual bold are never absorbed into a bold run.
+  await userEvent.keyboard("*manual* GOOD **bolded** GOOD ");
+  expect(draft()).toBe(
+    "I *fucking* HATE **really good** NOW *very* NICE *really* WORD.txt *really* *good* *manual* *good* **bolded** *good* ",
+  );
+
+  // Pasted capitals are never absorbed into a bold run.
+  const data = new DataTransfer();
+  data.setData("text/plain", "REALLY ");
+  editor
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  await userEvent.keyboard("GOOD{Enter}");
+  await expect
+    .poll(() => sentMessages()[0]?.text)
+    .toBe(
+      "I *fucking* HATE **really good** NOW *very* NICE *really* WORD.txt *really* *good* *manual* *good* **bolded** *good* REALLY *good*",
+    );
+});
+
+it("emphasizes I GOT after selection replacement, before a hard break, and at submit while keeping quotes literal", async () => {
+  const { app, environment } = await openIdleThread("got-editing-regression");
+  await using _app = app;
+  using _environment = environment;
+  await userEvent.click(editor);
+  const tiptap = (editor.element() as HTMLElement & { editor: Editor }).editor;
+  const draft = () => serializeEditorDoc(tiptap.state.doc).value;
+
+  // Replacing a selected word directly with GOT emphasizes it at submit/punctuation.
+  await userEvent.keyboard("I had it.");
+  tiptap.commands.setTextSelection({ from: 3, to: 6 });
+  await userEvent.keyboard("GOT,");
+  expect(draft()).toBe("I *got*, it.");
+
+  // Typing GOT directly before a hard break finishes cleanly.
+  await userEvent.keyboard("{End}{Shift>}{Enter}{/Shift}next");
+  const breakPos =
+    tiptap.state.doc.textBetween(1, tiptap.state.doc.content.size, "\n").indexOf("\n") + 1;
+  tiptap.commands.setTextSelection(breakPos);
+  await userEvent.keyboard(" I GOT ");
+  expect(draft()).toBe("I *got*, it. I *got* \nnext");
+
+  // Unquoted trailing I GOT finishes on submit; quoted capitals stay literal.
+  tiptap.commands.setTextSelection(tiptap.state.doc.content.size - 1);
+  await userEvent.keyboard(' "I GOT" and I GOT{Enter}');
+  await expect
+    .poll(() => sentMessages()[0]?.text)
+    .toBe('I *got*, it. I *got* \nnext "I GOT" and I *got*');
+});

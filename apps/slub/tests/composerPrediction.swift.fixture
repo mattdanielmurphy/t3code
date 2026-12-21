@@ -120,13 +120,13 @@ do {
   for key in "For WORDS it is THAT easy. A word OR A SENTENCE FRAGMENT in UI UX HUD API NASA AI US HDMI. Ask MATT if OPUS can TRY" {
     editor.insertText(String(key))
   }
-  let expected = "For *words* it is *that* easy. A word *or a sentence* *fragment* in UI UX HUD API NASA AI US HDMI. Ask *Matt* if *Opus* can *try*"
+  let expected = "For *words* it is *that* easy. A word **or a sentence fragment** in UI UX HUD API NASA AI US HDMI. Ask *Matt* if *Opus* can *try*"
   check(view.readState()["value"] as? String == expected, "Wrong phrase on send: \(view.text)")
   check(editor.selectedRange.location == expected.utf16.count, "Caret drifted after phrase")
-  let lead = (expected as NSString).range(of: "or a sentence")
+  let lead = (expected as NSString).range(of: "or a sentence fragment")
   for i in lead.location..<NSMaxRange(lead) {
     let face = editor.textStorage.attribute(.font, at: i, effectiveRange: nil) as? UIFont
-    check(face?.fontDescriptor.symbolicTraits.contains(.traitItalic) == true, "Unstyled connector")
+    check(face?.fontDescriptor.symbolicTraits.contains(.traitBold) == true, "Unstyled connector")
   }
   editor.insertText(" OR A ")
   for key in "WORD.txt OR A FILE.png" { editor.insertText(String(key)) }
@@ -338,4 +338,188 @@ do {
   check(view.text.hasSuffix("a note imo"), "Failed to restore shortcut")
   for key in " imo " { editor.insertText(String(key)) }
   check(view.text.hasSuffix("a note imo imo "), "Ignored shortcut override")
+}
+
+do {
+  // Consecutive directly typed emphasized words become ONE bold span with prose casing;
+  // ordinary leading I stays plain and single emphasized words stay italic.
+  for (draft, expected) in [
+    ("I FUCKING HATE YOU", "I **fucking hate you**"),
+    ("i FUCKING HATE YOU", "I **fucking hate you**"),
+    ("I FUCKING HATE YOU ", "I **fucking hate you** "),
+    ("I FUCKING HATE YOU!", "I **fucking hate you!**"),
+    ("I FUCKING HATE YOU?!", "I **fucking hate you?!**"),
+    ("I FUCKING HATE YOU.", "I **fucking hate you**."),
+    ("I FUCKING HATE YOU,", "I **fucking hate you**,"),
+    ("Is it REALLY GOOD?", "Is it **really good**?"),
+    ("Is it REALLY GOOD?!", "Is it **really good?!**"),
+    ("REALLY GOOD", "**Really good**"),
+    ("REALLY GOOD?", "**Really good?**"),
+    ("Wait. REALLY GOOD!", "Wait. **Really good!**"),
+    ("I GOT it", "I *got* it"),
+    ("I GOT it.", "I *got* it."),
+    ("I GOT", "I *got*"),
+    ("I GOT.", "I *got*."),
+    ("I GOT!", "I *got!*"),
+    ("I GOT?", "I *got*?"),
+    ("I GOT,", "I *got*,"),
+    ("GOT it", "*Got* it"),
+    ("ASK MATT NOW", "**Ask Matt now**"),
+    ("IPHONE REALLY WORKS", "**iPhone really works**"),
+    ("NO I'M DONE", "**No I'm done**"),
+    ("NOT A CHANCE", "**Not a chance**"),
+    ("FIX IT!", "**Fix it!**"),
+    ("I NEED IT", "I **need it**"),
+    ("TELL ME NOW", "**Tell me now**"),
+    ("OR A SENTENCE in prose", "*Or a sentence* in prose"),
+    ("OR A SENTENCE FRAGMENT", "**Or a sentence fragment**"),
+    ("I FUCKING API HATE", "I *fucking* API *hate*"),
+    ("THE US", "*The* US"),
+    ("I REALLY `GOOD`", "I *really* `GOOD`"),
+    ("I FUCKING *HATE*", "I *fucking* *HATE*"),
+    ("REALLY GOOD.txt", "*Really* GOOD.txt"),
+    ("REALLY GOOD\nGREAT", "**Really good**\n*Great*"),
+    ("REALLY, GOOD", "*Really*, *good*"),
+    ("NO I REALLY MEAN", "*No* I **really mean**"),
+    ("NO i REALLY MEAN", "*No* I **really mean**"),
+  ] {
+    let view = makeEditor("")
+    let editor = view.editor as! SlubPairingTextView
+    editor.resetProse(true)
+    for key in draft { editor.insertText(String(key)) }
+    let value = view.readState()["value"] as? String
+    check(value == expected, "Grouped emphasis: \(draft) -> \(value ?? "nil") (expected \(expected))")
+  }
+
+  // Verify visual bold styling on merged span and italic styling on single word + short lead.
+  do {
+    let view = makeEditor("")
+    let editor = view.editor as! SlubPairingTextView
+    editor.resetProse(true)
+    for key in "REALLY GOOD and OR A TEST and I GOT it" { editor.insertText(String(key)) }
+    let expected = "**Really good** and *or a test* and I *got* it"
+    check(view.readState()["value"] as? String == expected, "Mixed bold/italic draft: \(view.text)")
+    let boldSpan = (expected as NSString).range(of: "Really good")
+    for i in boldSpan.location..<NSMaxRange(boldSpan) {
+      let face = editor.textStorage.attribute(.font, at: i, effectiveRange: nil) as? UIFont
+      check(face?.fontDescriptor.symbolicTraits.contains(.traitBold) == true, "Expected bold trait on grouped span")
+    }
+    let leadSpan = (expected as NSString).range(of: "or a test")
+    for i in leadSpan.location..<NSMaxRange(leadSpan) {
+      let face = editor.textStorage.attribute(.font, at: i, effectiveRange: nil) as? UIFont
+      check(face?.fontDescriptor.symbolicTraits.contains(.traitItalic) == true, "Expected italic trait on single short-lead span")
+      check(face?.fontDescriptor.symbolicTraits.contains(.traitBold) != true, "Single short-lead span should not be bold")
+    }
+    let gotSpan = (expected as NSString).range(of: "got")
+    let gotFace = editor.textStorage.attribute(.font, at: gotSpan.location, effectiveRange: nil) as? UIFont
+    check(gotFace?.fontDescriptor.symbolicTraits.contains(.traitItalic) == true, "Expected italic trait on single GOT")
+    check(gotFace?.fontDescriptor.symbolicTraits.contains(.traitBold) != true, "Single GOT should not be bold")
+  }
+
+  // Backspace within a word preserves the run. Backspace after a correction undoes its last step.
+  do {
+    let view = makeEditor("")
+    let editor = view.editor as! SlubPairingTextView
+    editor.resetProse(true)
+    for key in "I FUCKING HTAE" { editor.insertText(String(key)) }
+    for _ in 0..<3 { editor.deleteBackward() }
+    for key in "ATE YOU " { editor.insertText(String(key)) }
+    check(view.text == "I **fucking hate you** ", "Typo fix in second word lost bold merge: \(view.text)")
+    editor.deleteBackward()
+    check(view.text == "I **fucking hate** YOU", "Backspace did not restore the last word: \(view.text)")
+    editor.insertText(" ")
+    check(view.text == "I **fucking hate** YOU ", "Space reapplied undone bold span: \(view.text)")
+    for key in "REALLY BAD?!" { editor.insertText(String(key)) }
+    check(view.text == "I **fucking hate** YOU **really bad?!**", "Later bold emphasis suppressed: \(view.text)")
+    editor.deleteBackward()
+    check(view.text == "I **fucking hate** YOU *really* BAD", "Backspace did not undo emphatic bold span: \(view.text)")
+    editor.deleteBackward()
+    check(view.text == "I **fucking hate** YOU *really* BA", "Second Backspace did not delete last letter: \(view.text)")
+  }
+
+  // Unquoted GOT after Backspace typo fix, mid-draft insertion + submit, and replacing a selected word.
+  do {
+    let view = makeEditor("")
+    let editor = view.editor as! SlubPairingTextView
+    editor.resetProse(true)
+    for key in "I GTO" { editor.insertText(String(key)) }
+    editor.deleteBackward()
+    editor.deleteBackward()
+    for key in "OT it" { editor.insertText(String(key)) }
+    check(view.text == "I *got* it", "Backspace-corrected GOT missed: \(view.text)")
+
+    let mid = makeEditor("I  it")
+    let midEditor = mid.editor as! SlubPairingTextView
+    midEditor.resetProse(true)
+    midEditor.selectedRange = NSRange(location: 2, length: 0)
+    for key in "GOT" { midEditor.insertText(String(key)) }
+    check(mid.readState()["value"] as? String == "I *got* it", "Mid-draft GOT missed on submit: \(mid.text)")
+
+    let replaced = makeEditor("I had it")
+    let repEditor = replaced.editor as! SlubPairingTextView
+    repEditor.resetProse(true)
+    repEditor.selectedRange = NSRange(location: 2, length: 3)
+    for key in "GOT" { repEditor.insertText(String(key)) }
+    check(replaced.readState()["value"] as? String == "I *got* it", "Selection-replaced GOT missed on submit: \(replaced.text)")
+
+    let repBold = makeEditor("I had it")
+    let repBoldEditor = repBold.editor as! SlubPairingTextView
+    repBoldEditor.resetProse(true)
+    repBoldEditor.selectedRange = NSRange(location: 2, length: 3)
+    for key in "REALLY GOT" { repBoldEditor.insertText(String(key)) }
+    check(repBold.readState()["value"] as? String == "I **really got** it", "Selection-replaced grouped bold missed: \(repBold.text)")
+  }
+
+  // Protect manual formatting, pasted/existing spans, caret jumps and undo from merging.
+  do {
+    let manual = makeEditor("")
+    let manEditor = manual.editor as! SlubPairingTextView
+    manEditor.resetProse(true)
+    for key in "*manual* HATE and **bold** GOOD " { manEditor.insertText(String(key)) }
+    check(manual.text == "*manual* *hate* and **bold** *good* ", "Merged into manual formatting: \(manual.text)")
+
+    let existing = makeEditor("I *fucking* ")
+    let exEditor = existing.editor as! SlubPairingTextView
+    exEditor.resetProse(true)
+    exEditor.selectedRange = NSRange(location: existing.text.utf16.count, length: 0)
+    for key in "HATE " { exEditor.insertText(String(key)) }
+    check(existing.text == "I *fucking* *hate* ", "Merged into existing italic span: \(existing.text)")
+
+    let pasted = makeEditor("")
+    let pasteEditor = pasted.editor as! SlubPairingTextView
+    pasteEditor.resetProse(true)
+    for key in "I FUCKING " { pasteEditor.insertText(String(key)) }
+    pasteEditor.insertText("HATE")
+    pasteEditor.insertText(" ")
+    check(pasted.text == "I *fucking* HATE ", "Styled or merged pasted word: \(pasted.text)")
+
+    let jumped = makeEditor("")
+    let jumpEditor = jumped.editor as! SlubPairingTextView
+    jumpEditor.resetProse(true)
+    for key in "I FUCKING " { jumpEditor.insertText(String(key)) }
+    let end = jumpEditor.selectedRange.location
+    jumpEditor.selectedRange = NSRange(location: end - 1, length: 0)
+    jumpEditor.selectedRange = NSRange(location: end, length: 0)
+    for key in "HATE " { jumpEditor.insertText(String(key)) }
+    check(jumped.text == "I *fucking* *hate* ", "Merged across caret movement: \(jumped.text)")
+
+    let undone = makeEditor("")
+    let undoEditor = undone.editor as! SlubPairingTextView
+    undoEditor.resetProse(true)
+    for key in "I FUCKING " { undoEditor.insertText(String(key)) }
+    undoEditor.undoManager?.undo()
+    undoEditor.selectedRange = NSRange(location: undone.text.utf16.count, length: 0)
+    for key in "HATE " { undoEditor.insertText(String(key)) }
+    check(!undone.text.contains("**"), "Merged after Undo: \(undone.text)")
+
+    let backspacedPast = makeEditor("")
+    let bpEditor = backspacedPast.editor as! SlubPairingTextView
+    bpEditor.resetProse(true)
+    for key in "I FUCKING H" { bpEditor.insertText(String(key)) }
+    bpEditor.deleteBackward()
+    bpEditor.deleteBackward()
+    for key in " HATE " { bpEditor.insertText(String(key)) }
+    check(backspacedPast.text == "I *fucking* *hate* ", "Merged after backspacing into prior span: \(backspacedPast.text)")
+  }
+  print("Composer grouped bold, unquoted GOT and protection checks passed")
 }

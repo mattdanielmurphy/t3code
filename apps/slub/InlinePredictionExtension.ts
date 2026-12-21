@@ -147,15 +147,34 @@ export function predictionExtension(
       const declinedWords = new Set<string>();
       const reviewed = new Map<number, string>();
       let spelling: { word: string; result?: string; pending: Promise<string> } | undefined;
+      type EmphasisPrevious = {
+        text: string;
+        bold: boolean;
+      };
+      type EmphasisInfo = {
+        text: string;
+        standalone: boolean;
+        bold: boolean;
+        previous?: EmphasisPrevious;
+      };
+      type EmphasisRun = {
+        start: number;
+        end: number;
+        nextStart: number;
+        text: string;
+        standalone: boolean;
+        count: number;
+      };
       type Correction = {
         start: number;
         original: string;
         word: string;
         boundary: string;
         local?: "phrase" | "word";
-        emphasis?: { text: string; standalone: boolean };
+        emphasis?: EmphasisInfo;
       };
       let revert: Correction | undefined;
+      let emphasisRun: EmphasisRun | undefined;
       let fixes: Fix[] = [];
       // The document the fixes' positions belong to. Another draft's state drops them.
       let tracked: unknown;
@@ -226,20 +245,88 @@ export function predictionExtension(
         });
       }
 
+      function matchesEmphasisRun(state: EditorView["state"], run: EmphasisRun) {
+        if (run.start < 1 || run.nextStart > state.doc.content.size || run.end >= run.nextStart)
+          return false;
+        if (state.doc.textBetween(run.end, run.nextStart, "\n", "\n") !== " ") return false;
+        let plainSpace = true;
+        state.doc.nodesBetween(run.end, run.nextStart, (node) => {
+          if (node.isInline && (!node.isText || node.marks.length > 0)) plainSpace = false;
+        });
+        if (!plainSpace) return false;
+        const markType = run.count >= 2 ? state.schema.marks.bold : state.schema.marks.italic;
+        if (!markType) {
+          const delim = run.count >= 2 ? "**" : "*";
+          return state.doc.textBetween(run.start, run.end, "\n", "\n") === delim + run.text + delim;
+        }
+        if (state.doc.textBetween(run.start, run.end, "\n", "\n") !== run.text) return false;
+        let styled = true;
+        state.doc.nodesBetween(run.start, run.end, (node) => {
+          if (
+            node.isInline &&
+            (!node.isText || node.marks.length !== 1 || !markType.isInSet(node.marks))
+          )
+            styled = false;
+        });
+        return styled;
+      }
+
+      function restoreEmphasisNodes(
+        state: EditorView["state"],
+        correction: Correction,
+        suffix = "",
+      ) {
+        const previous = correction.emphasis?.previous;
+        const plain = correction.original + suffix;
+        if (!previous) return [state.schema.text(plain)];
+        const markType = previous.bold ? state.schema.marks.bold : state.schema.marks.italic;
+        if (!markType) {
+          const delim = previous.bold ? "**" : "*";
+          return [state.schema.text(delim + previous.text + delim + " " + plain)];
+        }
+        return [
+          state.schema.text(previous.text, [markType.create()]),
+          state.schema.text(" " + plain),
+        ];
+      }
+
       // Only extend the emphasis we just created. A second mark can turn
       // a sentence question ("today?") into an emphatic reaction ("what?!").
-      function emphasize(view: EditorView, correction: Correction, boundary: string) {
+      function emphasize(
+        view: EditorView,
+        correction: Correction,
+        boundary: string,
+        count?: number,
+      ) {
         const { start, emphasis } = correction;
         if (!emphasis) return false;
         const inside = /^[!?]+$/.test(boundary) && (boundary !== "?" || emphasis.standalone);
         const text = emphasis.text + (inside ? boundary : "");
         const { state } = view;
-        const italic = state.schema.marks.italic;
-        const replacement = (italic ? text : "*" + text + "*") + (inside ? "" : boundary);
-        const tr = closeHistory(state.tr).insertText(replacement, start, state.selection.from);
-        if (italic) tr.addMark(start, start + text.length, italic.create()).setStoredMarks([]);
+        const markType = emphasis.bold ? state.schema.marks.bold : state.schema.marks.italic;
+        const delim = emphasis.bold ? "**" : "*";
+        const styled = markType ? text : delim + text + delim;
+        const nodes = markType
+          ? [
+              state.schema.text(text, [markType.create()]),
+              ...(!inside && boundary ? [state.schema.text(boundary)] : []),
+            ]
+          : [state.schema.text(styled + (inside ? "" : boundary))];
+        const tr = closeHistory(state.tr)
+          .replaceWith(start, state.selection.from, nodes)
+          .setStoredMarks([]);
         view.dispatch(tr.scrollIntoView());
         revert = { ...correction, boundary };
+        if (boundary === " " && count !== undefined) {
+          emphasisRun = {
+            start,
+            end: start + styled.length,
+            nextStart: tr.selection.from,
+            text: emphasis.text,
+            standalone: emphasis.standalone,
+            count,
+          };
+        }
         return true;
       }
 
@@ -248,11 +335,12 @@ export function predictionExtension(
         const { empty, from, $from } = state.selection;
         if (!empty || !view.editable || view.composing || !sameThread()) return false;
         if (revert?.emphasis) {
-          const { original, start } = revert;
+          const { start } = revert;
+          const nodes = restoreEmphasisNodes(state, revert);
           typedEnd = -1;
           view.dispatch(
             closeHistory(state.tr)
-              .replaceWith(start, from, state.schema.text(original))
+              .replaceWith(start, from, nodes)
               .setStoredMarks([])
               .scrollIntoView(),
           );
@@ -307,6 +395,7 @@ export function predictionExtension(
           $from.parent.type.name !== "paragraph" ||
           !sameThread() ||
           ($from.parentOffset !== $from.parent.content.size &&
+            $from.nodeAfter?.type.name !== "hardBreak" &&
             !/^[\s.,!?;:…—–)\]}”"]/.test($from.nodeAfter?.text ?? "") &&
             !(boundary === " " && /^[a-z]/i.test($from.nodeAfter?.text ?? ""))) ||
           $from.marks().length > 0 ||
@@ -451,19 +540,35 @@ export function predictionExtension(
         }
         typedEnd = -1;
         if (edit?.emphasis) {
+          const editStart = from - edit.length - period.length;
+          const continuation =
+            emphasisRun &&
+            editStart === emphasisRun.nextStart &&
+            matchesEmphasisRun(state, emphasisRun)
+              ? emphasisRun
+              : undefined;
+          const text = continuation ? continuation.text + " " + edit.text : edit.text;
+          const count = continuation ? continuation.count + 1 : 1;
           return emphasize(
             view,
             {
-              start: from - edit.length - period.length,
+              start: continuation ? continuation.start : editStart,
               original: source.slice(-edit.length) + period,
               word: source.slice(-edit.length).toLowerCase(),
               boundary,
               emphasis: {
-                text: edit.text,
-                standalone: sentenceStart(source.slice(0, -word.length)),
+                text,
+                standalone: continuation
+                  ? continuation.standalone
+                  : sentenceStart(source.slice(0, -edit.length)),
+                bold: count >= 2,
+                ...(continuation
+                  ? { previous: { text: continuation.text, bold: continuation.count >= 2 } }
+                  : {}),
               },
             },
             period + boundary,
+            count,
           );
         }
         const tr = closeHistory(state.tr).insertText(
@@ -529,8 +634,19 @@ export function predictionExtension(
               ) {
                 typedEnd = -1;
                 typedChange = undefined;
-              } else if (tr.docChanged) {
-                typedChange = undefined;
+                emphasisRun = undefined;
+              } else {
+                if (tr.docChanged) {
+                  typedChange = undefined;
+                  if (
+                    emphasisRun &&
+                    step instanceof ReplaceStep &&
+                    step.from < emphasisRun.nextStart
+                  ) {
+                    emphasisRun = undefined;
+                  }
+                }
+                if (tr.getMeta("blur")) emphasisRun = undefined;
               }
               if (!completions) return DecorationSet.empty;
               const generated = tr.getMeta(key);
@@ -674,13 +790,13 @@ export function predictionExtension(
                   event.preventDefault();
                   return true;
                 }
-                const direct =
+                const insert =
                   event.inputType === "insertText" &&
                   !event.isComposing &&
                   !view.composing &&
                   event.cancelable &&
-                  !event.defaultPrevented &&
-                  view.state.selection.empty;
+                  !event.defaultPrevented;
+                const direct = insert && view.state.selection.empty;
                 if (
                   direct &&
                   ch &&
@@ -702,12 +818,13 @@ export function predictionExtension(
                   /^[a-z0-9_-]$/i.test(ch)
                 ) {
                   event.preventDefault();
+                  const nodes = revert.emphasis
+                    ? restoreEmphasisNodes(view.state, revert, "." + ch)
+                    : [view.state.schema.text(revert.original + "." + ch)];
                   view.dispatch(
-                    view.state.tr.insertText(
-                      revert.original + "." + ch,
-                      revert.start,
-                      view.state.selection.from,
-                    ),
+                    view.state.tr
+                      .replaceWith(revert.start, view.state.selection.from, nodes)
+                      .setStoredMarks([]),
                   );
                   return true;
                 }
@@ -716,7 +833,20 @@ export function predictionExtension(
                   return true;
                 }
                 // A period on an unchanged word can still be followed by Send.
-                const at = view.state.selection.from;
+                const { from: at, to, empty } = view.state.selection;
+                if (!empty) {
+                  emphasisRun = undefined;
+                  if (insert && ch && /^[a-z]$/i.test(ch)) {
+                    typedStart = at;
+                    typedThread = scope();
+                    typedEnd = at + 1;
+                    typedChange = { from: at, to, text: ch };
+                  } else {
+                    typedEnd = -1;
+                    typedChange = undefined;
+                  }
+                  return false;
+                }
                 if (at !== typedEnd || !sameThread()) {
                   typedStart = at;
                   typedThread = scope();
@@ -734,6 +864,7 @@ export function predictionExtension(
                   typedEnd = -1;
                   typedChange = undefined;
                   revert = undefined;
+                  emphasisRun = undefined;
                 }
                 if (
                   event.key === "Backspace" &&
@@ -782,6 +913,7 @@ export function predictionExtension(
                 requests?.cancel();
                 typedEnd = -1;
                 typedChange = undefined;
+                emphasisRun = undefined;
                 if (key.getState(view.state)?.find().length)
                   view.dispatch(view.state.tr.setMeta(key, true));
                 return false;
