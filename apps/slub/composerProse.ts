@@ -90,7 +90,7 @@ export function proseWord(line: string) {
   const word = match?.[1];
   if (
     !word ||
-    /^\s*(?:[/#>$@]|(?:git|bun|cd|echo|curl|sudo|const|var|func|import|export|def|return|pip|ls|mkdir|ssh|python|python3|docker|node|xcodebuild)(?:\s|$))/.test(
+    /^\s*(?:[/#>@]|\$(?![0-9]|\.[0-9])|(?:git|bun|cd|echo|curl|sudo|const|var|func|import|export|def|return|pip|ls|mkdir|ssh|python|python3|docker|node|xcodebuild)(?:\s|$))/.test(
       line,
     ) ||
     insideCode(line)

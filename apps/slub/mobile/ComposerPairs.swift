@@ -16,7 +16,7 @@ class SlubPairingTextView: UITextView {
   }
 
   private static let word = try! NSRegularExpression(pattern: #"(?:^|[\s("“\[])([A-Za-z]+(?:['’][A-Za-z]+)?)$"#)
-  private static let technical = try! NSRegularExpression(pattern: #"^\s*(?:[/#>$@]|(?:git|bun|cd|echo|curl|sudo|const|var|func|import|export|def|return|pip|ls|mkdir|ssh|python|python3|docker|node|xcodebuild)(?:\s|$))"#)
+  private static let technical = try! NSRegularExpression(pattern: #"^\s*(?:[/#>@]|\$(?![0-9]|\.[0-9])|(?:git|bun|cd|echo|curl|sudo|const|var|func|import|export|def|return|pip|ls|mkdir|ssh|python|python3|docker|node|xcodebuild)(?:\s|$))"#)
   private static let sentence = try! NSRegularExpression(pattern: #"(?:^|[.!?]["'’”)*]*)[\s("“]*$"#)
   private var proseEnabled = false
   private let hintLine = CAShapeLayer()

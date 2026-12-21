@@ -55,6 +55,15 @@ it("uses the preceding phrase to distinguish short words from initials", () => {
   expect(proseEdit("part OF", undefined, 1)).toBeNull();
 });
 
+it("allows prose after a price but preserves shell prompts and variables", () => {
+  for (const price of ["$73 CAD!", "$1,234.56", "$.99"]) {
+    expect(proseEdit(`${price} there's GOT`)).toEqual({ length: 3, text: "got", emphasis: true });
+  }
+  for (const command of ["$ echo GOT", "  $HOME/bin/test GOT", "$(echo GOT", "${HOME} GOT"]) {
+    expect(proseEdit(command)).toBeNull();
+  }
+});
+
 it("emphasizes MAX and MAXIMUM in prose without rewriting literal or partial input", () => {
   expect(proseEdit("to the MAX")).toEqual({ length: 3, text: "max", emphasis: true });
   expect(proseEdit("its MAXIMUM")).toEqual({ length: 7, text: "maximum", emphasis: true });
