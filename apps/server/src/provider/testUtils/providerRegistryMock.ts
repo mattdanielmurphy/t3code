@@ -17,6 +17,7 @@ const makeProviderRegistryMock = (
   refreshAfterUpdate: () => Effect.succeed(providers),
   refreshWorkspaceSnapshot: () => Effect.succeed(providers),
   runtimeModeLimits: () => Effect.succeed([]),
+  readAntigravityGeminiLaunchQuota: () => Effect.succeed([]),
   invalidateModelCaches: () => Effect.void,
   refreshModelCatalog: Effect.void,
   getProviderMaintenanceCapabilitiesForInstance: (_instanceId, provider) =>

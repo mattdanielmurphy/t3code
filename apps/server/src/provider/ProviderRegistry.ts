@@ -55,6 +55,10 @@ import {
   latestProviderVersionCacheKeys,
 } from "@t3tools/provider-core/server/maintenanceResolver";
 import type { ProviderSnapshotSource } from "./builtInProviderCatalog.ts";
+import type {
+  AntigravityLaunchQuotaProbe,
+  ExhaustedGeminiWindow,
+} from "./AntigravityLaunchQuota.ts";
 
 export type ProviderMaintenanceActionKind = "update";
 
@@ -111,6 +115,11 @@ export class ProviderRegistry extends Context.Service<
       readonly instanceId: ProviderInstanceId;
       readonly scanCwd: string;
     }) => Effect.Effect<ReadonlyArray<ProviderRuntimeModeLimit>>;
+
+    /** Fresh quota for the configured local Antigravity instance, when readable. */
+    readonly readAntigravityGeminiLaunchQuota: (
+      instanceId: ProviderInstanceId,
+    ) => Effect.Effect<ReadonlyArray<ExhaustedGeminiWindow>>;
 
     /**
      * Drop T3-owned model caches before an explicit model refresh. Pass the
@@ -1448,6 +1457,15 @@ export const layer = Layer.effect(
         refreshWorkspaceSnapshot(input).pipe(Effect.catchCause(recoverRefreshFailure)),
       refreshAfterUpdate,
       runtimeModeLimits,
+      readAntigravityGeminiLaunchQuota: Effect.fn(
+        "ProviderRegistry.readAntigravityGeminiLaunchQuota",
+      )(function* (instanceId: ProviderInstanceId) {
+        const instance: (ProviderInstance & Partial<AntigravityLaunchQuotaProbe>) | undefined =
+          yield* instanceRegistry.getInstance(instanceId);
+        return instance?.driverKind === "antigravity" && instance.readGeminiLaunchQuota
+          ? yield* instance.readGeminiLaunchQuota
+          : [];
+      }),
       invalidateModelCaches,
       refreshModelCatalog: refreshModelCatalog().pipe(
         Effect.catchCause(recoverRefreshFailure),

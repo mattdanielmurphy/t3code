@@ -36,9 +36,14 @@ import {
 } from "../../textGeneration/AntigravityTextGeneration.ts";
 import { makeAntigravityAuth, type AntigravityAuth } from "../AntigravityAuth.ts";
 import * as AntigravityInstallation from "../AntigravityInstallation.ts";
+import {
+  type AntigravityLaunchQuotaProbe,
+  readAntigravityGeminiQuota,
+} from "../AntigravityLaunchQuota.ts";
 import { brokenRuntimeError } from "../providerCompatibility.ts";
 import * as AntigravityUsage from "./AntigravityUsage.ts";
 import {
+  antigravityAccountEnvironment,
   antigravityAuthConfigIssue,
   antigravityAuthLabel,
   antigravityAuthUsesBrowser,
@@ -221,6 +226,28 @@ export const AntigravityDriver: ProviderDriver<
       currentCatalog.pipe(
         Effect.map((catalog) => stampIdentity(ModelCatalog.applyModelCatalog(draft, catalog))),
       );
+
+    const readGeminiLaunchQuota: AntigravityLaunchQuotaProbe["readGeminiLaunchQuota"] =
+      readAntigravityGeminiQuota(
+        Effect.gen(function* () {
+          if (auth.authMethod !== "oauth-personal" || authConfigIssue !== null) return;
+          // Current CLI and ACP OAuth share the provider's home sign-in. A legacy
+          // private token can select another account, which 'usage' cannot address.
+          if (
+            (yield* fileSystem.exists(
+              path.join(profileDirectory, "antigravity-acp", "acp_token.json"),
+            )) ||
+            (yield* fileSystem.exists(path.join(profileDirectory, "jetski-standalone-oauth-token")))
+          )
+            return;
+          const executable = yield* installation.resolve(settings.binaryPath, processEnvironment);
+          return {
+            command: executable.executablePath,
+            cwd: profileDirectory,
+            environment: antigravityAccountEnvironment(profileDirectory, processEnvironment, auth),
+          };
+        }),
+      ).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner));
 
     const prepareSpawn = Effect.fn("AntigravityDriver.prepareSpawn")(function* (
       cwd: string,
@@ -728,6 +755,7 @@ export const AntigravityDriver: ProviderDriver<
       textGeneration,
       auth: authFlow.controller,
       refreshModels,
-    } satisfies ProviderInstance;
+      readGeminiLaunchQuota,
+    } satisfies ProviderInstance & AntigravityLaunchQuotaProbe;
   }),
 };

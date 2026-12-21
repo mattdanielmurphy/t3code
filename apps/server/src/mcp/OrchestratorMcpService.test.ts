@@ -1610,10 +1610,15 @@ describe("OrchestratorMcpService provider resolution", () => {
     skills: [],
   });
 
-  const providerRegistryLayer = (providers: ReadonlyArray<ServerProvider>) =>
+  const providerRegistryLayer = (
+    providers: ReadonlyArray<ServerProvider>,
+    readAntigravityGeminiLaunchQuota: ProviderRegistry.ProviderRegistry["Service"]["readAntigravityGeminiLaunchQuota"] = () =>
+      Effect.succeed([]),
+  ) =>
     Layer.mock(ProviderRegistry.ProviderRegistry)({
       getProviders: Effect.succeed(providers),
       refreshInstance: () => Effect.succeed(providers),
+      readAntigravityGeminiLaunchQuota,
     });
 
   const adapterRegistryLayer = (instanceIds: ReadonlyArray<ProviderInstanceId>) =>
@@ -1676,6 +1681,127 @@ describe("OrchestratorMcpService provider resolution", () => {
     runtimeRequests: [],
     turnItems: [],
   } as unknown as OrchestrationV2ThreadProjection;
+
+  it.effect.each([
+    ["delegation", false],
+    ["delegation", true],
+    ["batch", false],
+    ["batch", true],
+  ] as const)("checks Gemini quota before %s (accepted retry: %s)", ([operation, accepted]) =>
+    Effect.gen(function* () {
+      const otherInstanceId = ProviderInstanceId.make("antigravity-other");
+      const driver = ProviderDriverKind.make("antigravity");
+      const model = "gemini-4-neon";
+      const modelSelection = { instanceId: antigravityInstanceId, model };
+      const task = {
+        id: taskId,
+        threadId: parentThreadId,
+        origin: "app_owned",
+        childThreadId,
+        providerInstanceId: antigravityInstanceId,
+        model,
+        status: "running",
+        result: null,
+      };
+      const checked: ProviderInstanceId[] = [];
+      const dispatched: OrchestrationV2ServerCommand[] = [];
+      const childThread = {
+        ...childProjection.thread,
+        modelSelection,
+        createdBy: "agent",
+        creationSource: "mcp",
+      } as const;
+      // ThreadLaunchService and the Git driver are empty mocks. A rejected worktree
+      // launch must return before invoking either or dispatching a child command.
+      const deps = Layer.mergeAll(
+        NodeCrypto.layer,
+        ServerSettings.layerTest(),
+        providerRegistryLayer(
+          [antigravityInstanceId, otherInstanceId].map((instanceId) =>
+            providerSnapshot({ instanceId, driver, model }),
+          ),
+          (instanceId) =>
+            Effect.sync(() => {
+              checked.push(instanceId);
+              return instanceId === antigravityInstanceId
+                ? [{ label: "five-hour", resetsAt: "2026-12-21T07:34:11.000Z" }]
+                : [];
+            }),
+        ),
+        adapterRegistryLayer([antigravityInstanceId, otherInstanceId]),
+        Layer.mock(ProjectService.ProjectService)({ getById: () => Effect.succeedNone }),
+        Layer.mock(ScheduledTaskService.ScheduledTaskService)({}),
+        Layer.mock(RemoteDelegation.RemoteDelegation)({}),
+        Layer.mock(SecretRequests.SecretRequests)({}),
+        Layer.mock(ThreadManagementService.ThreadManagementService)({
+          hasReceipt: () => Effect.succeed(accepted),
+          assertProviderInstanceEnabled: () => Effect.void,
+          getThreadShell: () => Effect.succeed(childThread),
+          getThreadRecords: (id) =>
+            Effect.succeed(
+              id === parentThreadId
+                ? parentProjection([task])
+                : { ...childProjection, thread: childThread },
+            ),
+          dispatch: (command) =>
+            Effect.sync(() => {
+              dispatched.push(command);
+              return {
+                sequence: 1,
+                storedEvents:
+                  command.type === "delegated_task.request"
+                    ? [{ event: { type: "subagent.updated", payload: task } }]
+                    : [],
+              } as never;
+            }),
+        }),
+      );
+      yield* Effect.gen(function* () {
+        const service = yield* OrchestratorMcpService.OrchestratorMcpService;
+        const target = yield* decodeTarget({ providerInstanceId: antigravityInstanceId, model });
+        const outcome =
+          operation === "delegation"
+            ? yield* service
+                .delegateTask(scope, {
+                  clientRequestId: "gemini-delegation",
+                  task: "Review.",
+                  isolation: "worktree",
+                  mode: "async",
+                  target,
+                })
+                .pipe(Effect.result)
+            : yield* service
+                .createThreads(scope, {
+                  clientRequestId: "gemini-batch",
+                  threads: [
+                    {
+                      title: "Other account",
+                      target: yield* decodeTarget({ providerInstanceId: otherInstanceId, model }),
+                    },
+                    { title: "Exhausted account", target },
+                  ],
+                })
+                .pipe(Effect.result);
+        if (accepted) {
+          assert.isTrue(Result.isSuccess(outcome));
+          assert.deepEqual(checked, []);
+          assert.isTrue(dispatched.length > 0);
+        } else {
+          assert(Result.isFailure(outcome));
+          assert.equal(outcome.failure.code, "provider_unavailable");
+          assert.include(outcome.failure.message, "five-hour");
+          assert.include(outcome.failure.message, "2026-12-21T07:34:11.000Z");
+          assert.deepEqual(dispatched, []);
+          assert.sameMembers(
+            checked,
+            operation === "batch"
+              ? [otherInstanceId, antigravityInstanceId]
+              : [antigravityInstanceId],
+          );
+        }
+      }).pipe(Effect.provide(layerOrchestratorService.pipe(Layer.provide(deps))));
+    }),
+  );
 
   it.effect.each([
     "parent completion",

@@ -37,6 +37,7 @@ import {
   type OrchestratorMcpUpdateScheduledTaskInput,
   type OrchestratorMcpListScheduledTasksInput,
   type ProjectId,
+  type ProviderInstanceId,
   type OrchestratorMcpThreadDetail,
   type OrchestratorMcpThreadInterruptInput,
   type OrchestratorMcpThreadInterruptResult,
@@ -120,6 +121,7 @@ import { isSnoozed } from "../orchestration-v2/ThreadSettlementService.ts";
 import { userFacingDispatchErrorMessage } from "../orchestration-v2/UserFacingErrors.ts";
 import * as ProjectService from "../project/ProjectService.ts";
 import * as ProviderRegistry from "../provider/ProviderRegistry.ts";
+import type { ExhaustedGeminiWindow } from "../provider/AntigravityLaunchQuota.ts";
 import * as ScheduledTaskService from "../scheduledTasks/ScheduledTaskService.ts";
 import * as ServerSettings from "../serverSettings.ts";
 import {
@@ -170,6 +172,7 @@ const THREAD_READ_RESULT_MAX_BYTES = 30_000;
 interface ResolvedTarget {
   readonly modelSelection: ModelSelection;
   readonly supportedRuntimeModes: ReadonlyArray<RuntimeMode> | undefined;
+  readonly usesAntigravityGeminiQuota: boolean;
 }
 
 type TerminalTaskStatus = Extract<
@@ -1848,8 +1851,32 @@ const make = Effect.gen(function* () {
     return {
       modelSelection: { instanceId, model, ...(options === undefined ? {} : { options }) },
       supportedRuntimeModes: provider.supportedRuntimeModes,
+      usesAntigravityGeminiQuota:
+        provider.driver === "antigravity" && /^gemini(?:-|$)/i.test(advertised?.slug ?? model),
     };
   });
+
+  const readGeminiLaunchQuota = (instanceId: ProviderInstanceId) =>
+    providerRegistry.readAntigravityGeminiLaunchQuota(instanceId);
+
+  const assertGeminiLaunchQuota = Effect.fn("OrchestratorMcpService.assertGeminiLaunchQuota")(
+    function* (
+      instanceId: ProviderInstanceId,
+      commandId: CommandId,
+      windows: ReadonlyArray<ExhaustedGeminiWindow>,
+    ) {
+      if (windows.length === 0 || (yield* threadManagement.hasReceipt(commandId))) return;
+      const details = windows.map(({ label, resetsAt }) =>
+        resetsAt === null
+          ? `The ${label} window has no reported reset time.`
+          : `The ${label} window resets at ${resetsAt}.`,
+      );
+      return yield* failure(
+        "provider_unavailable",
+        `Antigravity Gemini quota is exhausted for provider instance ${instanceId}. ${details.join(" ")}`,
+      );
+    },
+  );
 
   const requestKey = (clientRequestId: string | undefined): Effect.Effect<string> =>
     clientRequestId === undefined ? random.uuidV4() : Effect.succeed(clientRequestId);
@@ -2989,6 +3016,14 @@ const make = Effect.gen(function* () {
         parent.thread.interactionMode,
         input.interactionMode,
       );
+      if (!isRetryOfAcceptedDelegation && target.usesAntigravityGeminiQuota) {
+        const { instanceId } = target.modelSelection;
+        yield* assertGeminiLaunchQuota(
+          instanceId,
+          commandId,
+          yield* readGeminiLaunchQuota(instanceId),
+        );
+      }
       let workspaceStrategy: OrchestrationV2ThreadLaunchWorkspaceStrategy | undefined;
       if (
         input.isolation === "worktree" &&
@@ -3348,7 +3383,7 @@ const make = Effect.gen(function* () {
         const providers = yield* loadProviders;
         const cwd = yield* parentWorkspaceCwd(parent);
         const key = yield* requestKey(input.clientRequestId);
-        const created = yield* Effect.forEach(
+        const prepared = yield* Effect.forEach(
           input.threads,
           (request, index) =>
             Effect.gen(function* () {
@@ -3393,6 +3428,44 @@ const make = Effect.gen(function* () {
                 request.interactionMode,
               );
               yield* assertTargetEnabledForProject(parent, commandId, target);
+              return {
+                request,
+                commandId,
+                threadId,
+                target,
+                runtimeMode,
+                interactionMode,
+                isRetryOfAcceptedCreation,
+              };
+            }),
+          { concurrency: 1 },
+        );
+        // Preflight every new target before the batch creates any thread.
+        const quotaTargets = prepared.filter(
+          ({ target, isRetryOfAcceptedCreation }) =>
+            !isRetryOfAcceptedCreation && target.usesAntigravityGeminiQuota,
+        );
+        const quotaInstances = new Set(
+          quotaTargets.map(({ target }) => target.modelSelection.instanceId),
+        );
+        const quotas = new Map(
+          yield* Effect.forEach(
+            quotaInstances,
+            (instanceId) =>
+              readGeminiLaunchQuota(instanceId).pipe(
+                Effect.map((windows) => [instanceId, windows] as const),
+              ),
+            { concurrency: 4 },
+          ),
+        );
+        for (const { commandId, target } of quotaTargets) {
+          const { instanceId } = target.modelSelection;
+          yield* assertGeminiLaunchQuota(instanceId, commandId, quotas.get(instanceId) ?? []);
+        }
+        const created = yield* Effect.forEach(
+          prepared,
+          ({ request, commandId, threadId, target, runtimeMode, interactionMode }, index) =>
+            Effect.gen(function* () {
               const title = threadTitle({
                 parentTitle: parent.thread.title,
                 prompt: request.prompt,
