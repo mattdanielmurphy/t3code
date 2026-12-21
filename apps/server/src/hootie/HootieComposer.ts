@@ -26,10 +26,10 @@ export function routeHootieComposer(
       : Result.fail("Hootie isn't on for this thread.");
   }
   if (!dedicated) return Result.succeed(command);
-  if (
   if (command.requireImmediateDelivery) {
     return Result.fail("Edits cannot be delivered immediately in the Hootie conversation.");
   }
+  if (
     command.attachments.length > 0 ||
     (command.context?.records.length ?? 0) > 0 ||
     command.context?.guest !== undefined ||

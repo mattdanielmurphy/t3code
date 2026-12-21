@@ -376,6 +376,9 @@ it.effect("keeps normal sends in a private FIFO across a database reopen", () =>
       const engine = yield* Orchestrator.OrchestratorV2;
       expect(Result.isFailure(routeHootieComposer(message("limited"), settings, false))).toBe(true);
       expect(
+        routeHootieComposer({ ...message("edit"), requireImmediateDelivery: true }, settings, true),
+      ).toEqual(Result.fail("Edits cannot be delivered immediately in the Hootie conversation."));
+      expect(
         Result.getOrThrow(
           routeHootieComposer({ ...message("outside"), threadId: pilotThread }, settings, true),
         ).type,
