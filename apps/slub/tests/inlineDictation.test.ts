@@ -128,7 +128,7 @@ it("keeps punctuation and corrections when partial words, a rollback and a final
   expect(first).toEqual(draft("send from London, to Paris"));
   const shorter = live.update(first, "send form London");
   const final = live.update(shorter, "Send form London. To Paris!");
-  expect(final).toEqual(draft("Send from London, To Paris!"));
+  expect(final).toEqual(draft("Send from London, to Paris!"));
   expect(live.update(final, "Send form London. To Paris!")).toEqual(final);
 });
 
@@ -179,4 +179,19 @@ it("keeps prefix and suffix outside learning and abstains after a machine-only r
   expect(live.correction()).toBeNull();
   live.update(draft("changed word tail", 12), "world again");
   expect(live.correction()).toEqual({ before: "world again", after: "word again" });
+});
+
+it.each([
+  ["We need ", "We need. More time.", "We need more time."],
+  ["We need", "We need. More time.", "We need more time."],
+  ["We need to", "We need Continue this.", "We need to continue this."],
+  ["We need,", "We need. Then go.", "We need, then go."],
+  ["We need!", "We need. Then go.", "We need! Then go."],
+  ["We need", "We need. Matt here.", "We need Matt here."],
+])("uses the edited ending %s for later speech", (manual, transcript, expected) => {
+  const live = new InlineDictation(draft(""));
+  live.update(draft(""), "We need.");
+  const preview = live.update(draft(manual), transcript);
+  expect(preview).toEqual(draft(expected));
+  expect(live.update(preview, transcript + " Done.")).toEqual(draft(expected + " Done."));
 });

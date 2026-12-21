@@ -1,5 +1,5 @@
 import { diffArrays, diffChars } from "diff";
-import { formatInlineSpeech } from "./dictationProse";
+import { continuedSpeech, formatInlineSpeech } from "./dictationProse";
 
 type Range = { readonly start: number; readonly end: number };
 type Draft = { readonly text: string; readonly selection: Range };
@@ -48,11 +48,19 @@ function changes(before: string[], after: string[], foldCase = false) {
   return edits;
 }
 
-function replay(base: string[], edits: Edit[], next: string) {
+function replay(base: string[], edits: Edit[], next: string, left: string, english: boolean) {
   const incoming = tokens(next);
   // Align only the original passage plus room for recognition revisions. A long
   // continuation must not exhaust the diff budget or move earlier edits.
-  const updates = changes(base, incoming.slice(0, base.length + 64), true);
+  // A later preview may move the old final period to the end of the new
+  // sentence. Anchor the user's replacement to the preceding words instead.
+  const last = edits.at(-1);
+  const replacesStop =
+    last?.end === base.length &&
+    last.start === base.length - 1 &&
+    /^[.!?]$/.test(base.at(-1) ?? "");
+  const alignment = replacesStop ? base.slice(0, -1) : base;
+  const updates = changes(alignment, incoming.slice(0, base.length + 64), true);
   function locate(point: number, right: boolean) {
     let offset = 0;
     for (const change of updates) {
@@ -71,8 +79,11 @@ function replay(base: string[], edits: Edit[], next: string) {
   let result = "";
   let cursor = 0;
   for (const edit of edits) {
-    const start = locate(edit.start, edit.start !== edit.end);
-    const end = Math.max(start, locate(edit.end, false));
+    const atStop = replacesStop && edit === last;
+    const start = locate(edit.start, !atStop && edit.start !== edit.end);
+    const end = atStop
+      ? start + Number(/^[.!?]$/.test(incoming[start] ?? ""))
+      : Math.max(start, locate(edit.end, false));
     result += incoming.slice(cursor, start).join("");
     let added = edit.text;
     if (/^\s/u.test(added) && /\s$/u.test(result)) added = added.trimStart();
@@ -81,7 +92,19 @@ function replay(base: string[], edits: Edit[], next: string) {
     if (/[.,;:!?]$/u.test(added) && /^[.,;:!?]$/u.test(incoming[cursor] ?? "")) cursor++;
     if ((!result || /\s$/u.test(result)) && /^\s+$/u.test(incoming[cursor] ?? "")) cursor++;
   }
-  return result + incoming.slice(cursor).join("");
+  const tail = incoming.slice(cursor).join("");
+  // Only recase machine speech following the manual edit. Never reformat
+  // typed text or apply the recognizer's sentence boundary over the edit.
+  if (
+    english &&
+    last?.end === base.length &&
+    (/^[ \t]+[A-Z]/.test(tail) || (/[ \t]$/.test(result) && /^[A-Z]/.test(tail)))
+  ) {
+    const word = tail.trimStart();
+    const prefix = left + result;
+    return result + tail.slice(0, tail.length - word.length) + continuedSpeech(prefix, word);
+  }
+  return result + tail;
 }
 
 // Keep both ends of a selection attached to the same text across disjoint revisions.
@@ -198,7 +221,9 @@ export class InlineDictation {
         right = " " + right;
     }
     this.machine = next;
-    const spoken = this.edits.length ? replay(this.base, this.edits, next) : next;
+    const spoken = this.edits.length
+      ? replay(this.base, this.edits, next, left, this.english)
+      : next;
     this.span = { start: left.length, end: left.length + spoken.length };
     this.text = left + spoken + right;
     const selection = draft.selection;

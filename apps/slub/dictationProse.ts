@@ -70,11 +70,20 @@ function scan(text: string, clean?: (part: string, first: boolean, last: boolean
   return { text: result + (clean && !closing ? clean(rest, cursor === 0, true) : rest), closing };
 }
 
+export function continuedSpeech(left: string, speech: string) {
+  if (scan(left).closing || /\w\(|=>|[ \t]=[ \t]|::|[{}]/.test(speech)) return speech;
+  return continuesSentence(left) ? lowerInitial(speech) : speech;
+}
+
+function continuesSentence(left: string) {
+  const prior = left.trimEnd().replace(/['"”’)\]}`]+$/u, "");
+  return !/[\r\n][ \t]*$/.test(left) && /[\p{L}\p{N},;:-]$/u.test(prior);
+}
+
 export function formatInlineSpeech(left: string, transcript: string, right: string) {
   const literal = scan(left).closing;
   if (literal) return { text: transcript, literal };
-  const prior = left.trimEnd().replace(/['"”’)\]}`]+$/u, "");
-  const continuation = !/[\r\n][ \t]*$/.test(left) && /[\p{L}\p{N},;:-]$/u.test(prior);
+  const continuation = continuesSentence(left);
   const { text } = scan(transcript, (part, first, last) => {
     if (/\w\(|=>|[ \t]=[ \t]|::|[{}]/.test(part)) return part;
     if (first) {
