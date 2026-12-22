@@ -713,6 +713,31 @@ describe("local self updater", () => {
     expect(NodeFS.existsSync(leftover)).toBe(true);
   });
 
+  it("deletes build stages untouched for days in the checkout and worktrees, keeping fresh ones", () => {
+    const f = fixture("different");
+    const old = new Date(Date.now() - 5 * 86_400_000);
+    const stage = (base: string) => {
+      const file = NodePath.join(base, "apps/slub/tmp/simulator-build/DerivedData/x");
+      write(file, "");
+      for (let p = file; p !== base; p = NodePath.dirname(p)) NodeFS.utimesSync(p, old, old);
+      return NodePath.dirname(NodePath.dirname(file));
+    };
+    const checkoutStage = stage(NodePath.join(f.dir, "checkout"));
+    const worktreeStage = stage(NodePath.join(f.data, "worktrees/t3code/t3-1"));
+    const fresh = NodePath.join(f.data, "worktrees/t3code/t3-2/apps/slub/tmp/mobile-build/x");
+    write(fresh, "");
+    const notes = NodePath.join(f.dir, "checkout/apps/slub/tmp/notes.md");
+    write(notes, "");
+    NodeFS.utimesSync(notes, old, old);
+    f.tick();
+    expect(NodeFS.existsSync(checkoutStage)).toBe(false);
+    expect(NodeFS.existsSync(worktreeStage)).toBe(false);
+    expect(NodeFS.existsSync(fresh)).toBe(true);
+    expect(NodeFS.existsSync(notes)).toBe(true);
+    const log = NodeFS.readFileSync(NodePath.join(f.data, "self-update.log"), "utf8");
+    expect(log).toContain("Disk guard: deleting stale build stage");
+  });
+
   it("says when macOS hides the Trash from the updater instead of reporting it clean", () => {
     const f = fixture("different");
     const trash = NodePath.join(f.home, ".Trash");

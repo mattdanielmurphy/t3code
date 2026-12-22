@@ -277,6 +277,33 @@ settle() {
 # the updater's own rebuildable stages if its output passes the cap, and logs the total. It also
 # names build output that still reaches the Trash (from an older checkout, say), but never touches it.
 DISK_CAP_MB=${SLUB_DISK_CAP_MB:-4096}
+DISK_LOW_GB=${SLUB_DISK_LOW_GB:-25}
+STAGE_DAYS=${SLUB_STAGE_DAYS:-2}
+# Phone, simulator and smoke stages in the main checkout and in thread worktrees sat outside the
+# cap and reached 50 GB (2026-12-22). Each is rebuilt on demand, so one untouched for days goes.
+sweep_stale_stages() {
+  local dir kb=0
+  local names='(simulator-build|mobile-build|device-build|metro|apple-speech-stage|smoke-home-<->)'
+  local -a stages
+  stages=( "$REPO"/apps/slub/tmp/${~names}(N/) "$SLUB_HOME"/worktrees/*/*/apps/slub/tmp/${~names}(N/) )
+  for dir in $stages; do
+    [[ "$running" == *"$dir/"* ]] && continue
+    [[ -z "$(find "$dir" -mtime -"$STAGE_DAYS" -print -quit 2>/dev/null)" ]] || continue
+    kb=$(( kb + $(du -sk "$dir" 2>/dev/null | cut -f1) ))
+    echo "Disk guard: deleting stale build stage ${dir#$HOME/}"
+    rm -rf -- "$dir"
+  done
+  # Xcode build caches for checkouts that no longer exist (deleted worktrees and stages).
+  for dir in "$HOME"/Library/Developer/Xcode/DerivedData/*(N/); do
+    local workspace
+    workspace=$(/usr/libexec/PlistBuddy -c 'Print :WorkspacePath' "$dir/info.plist" 2>/dev/null) || continue
+    [[ -n "$workspace" && ! -e "$workspace" ]] || continue
+    kb=$(( kb + $(du -sk "$dir" 2>/dev/null | cut -f1) ))
+    echo "Disk guard: deleting Xcode cache for missing ${workspace#$HOME/}"
+    rm -rf -- "$dir"
+  done
+  (( kb == 0 )) || echo "Disk guard: stale stages and caches freed $(( kb / 1024 )) MB"
+}
 disk_guard() {
   local keep="" restoring="" running dir mb
   local -a newest leftovers
@@ -305,6 +332,10 @@ disk_guard() {
   fi
   echo "Disk guard: updater output is $mb MB (release, dist, tmp, rollback; cap $DISK_CAP_MB MB)"
   (( mb <= DISK_CAP_MB )) || echo "Disk guard: WARNING still over the cap; look in $TREE/apps/slub and $SLUB_HOME/rollback"
+  sweep_stale_stages
+  local free_gb
+  free_gb=$(df -k "$HOME" 2>/dev/null | awk 'NR==2 {print int($4/1048576)}')
+  (( ${free_gb:-999} >= DISK_LOW_GB )) || echo "Disk guard: WARNING only $free_gb GB free on this Mac"
   local trash="${SLUB_HOME:h}/.Trash" # trash-guard: read-only
   # Without Full Disk Access (launchd's usual case) macOS hides the Trash's contents; say so.
   if [[ -d "$trash" ]] && ! ls "$trash" >/dev/null 2>&1; then
