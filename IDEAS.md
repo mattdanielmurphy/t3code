@@ -299,3 +299,8 @@ Observed in thread `4d709da3-b118-4583-90a0-3a563ffae8d8` (screenshot: `/Users/m
 Honest take: high-friction bug—the silence timeout is firing too early without checking whether the sentence is actually finished. Fix by extending the pause window when the transcript ends on a dangling word/clause (conjunctions, prepositions, trailing commas like "And", "before", "say,") or pairing VAD with a lightweight semantic end-of-turn detector.
 
 Size: small
+
+## 2026-12-22 · Slub Design v1 leftovers (branch t3/slub-design-mode)
+
+**Queued (Claude):** before merging the Code / Design switch: (1) check Design mode in dark mode; (2) check it in the packaged Mac app with the Slub overlay applied; (3) run `vp run i18n:generate` in apps/web for the new labels ("Switch thread between Code and Design", "Thread view", "No designs in this thread yet", "Back to Code"); (4) run the pre-commit hook, which the commit skipped.
+**Take:** small and mechanical, about 30 minutes. Do (1) and (2) before merge, because the board only uses theme tokens but hasn't been looked at in either. The base already has many missing translation keys, so (3) belongs in a shared catalog pass.
