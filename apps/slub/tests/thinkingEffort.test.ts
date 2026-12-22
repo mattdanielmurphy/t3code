@@ -1,4 +1,4 @@
-import { expect, it } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 import {
   AUTO_EFFORT,
   AUTO_EFFORT_MARKER,
@@ -12,6 +12,8 @@ import {
   scoreAutoEffort,
   threadSelectionAfterSend,
   withEffortMode,
+  AUTO_EFFORT_OPTION_ID,
+  escalateForDiagnostics,
 } from "../thinkingEffort.ts";
 
 const claude = (effort?: string, extra: Array<{ id: string; value: string | boolean }> = []) => ({
@@ -314,12 +316,13 @@ it("reads old thread locks and preserves an explicit Auto default under a one-sh
 });
 
 it.each([
-  ["gpt-6.2-sol", "low", "medium", undefined, "high"],
-  ["gpt-6.2-sol", "normal", "low", undefined, "high"],
-  ["gpt-6.1-sol", "normal", "low", undefined, "high"],
-  ["gpt-6.2-sol", undefined, undefined, undefined, "high"],
-  ["gpt-6.2-sol", "high", "low", undefined, "xhigh"],
-  ["gpt-6.2-sol", "top", "max", undefined, "xhigh"],
+  ["gpt-6.2-sol", "low", "medium", undefined, "medium"],
+  ["gpt-6.2-sol", "low", "low", undefined, "medium"],
+  ["gpt-6.2-sol", "normal", "low", undefined, "medium"],
+  ["gpt-6.1-sol", "normal", "medium", undefined, "medium"],
+  ["gpt-6.2-sol", undefined, "medium", undefined, "medium"],
+  ["gpt-6.2-sol", "high", "low", undefined, "high"],
+  ["gpt-6.2-sol", "top", "high", undefined, "xhigh"],
   ["gpt-6.2-sol", "low", "medium", "medium", "medium"],
   ["gpt-6.2-sol", "normal", "low", "low", "low"],
   ["gpt-6.1-terra", "normal", "medium", undefined, "medium"],
@@ -652,4 +655,53 @@ it("leaves levels above the user's effort cap out of the menu and clamps a store
   expect(choices.available).toEqual(["low", "medium", "high", "xhigh"]);
   expect(clampLevel("max", choices.available)).toBe("xhigh");
   expect(clampLevel(AUTO_EFFORT, choices.available)).toBe(AUTO_EFFORT);
+});
+
+// Offline fixtures (no model calls): the safety net that replaced the blanket Sol floor.
+const FAMILIES = [
+  ["claudeAgent", "claude-opus-5-5", "effort"],
+  ["codex", "gpt-6.2-sol", "reasoningEffort"],
+  ["codex", "gpt-6.3-astra", "reasoningEffort"],
+] as const;
+
+describe.each(FAMILIES)("Auto safety net on %s %s", (driver, model) => {
+  const run = (text: string, tier: "low" | "normal" | "high" | "top") => {
+    const sent = {
+      instanceId: driver,
+      model,
+      options: [{ id: AUTO_EFFORT_OPTION_ID[driver]!, value: AUTO_EFFORT }],
+    };
+    const result = resolveSendSelection({
+      driver,
+      sent,
+      thread: sent,
+      text,
+      tier,
+      choices: { available: ["low", "medium", "high", "xhigh"], defaultLevel: "medium" },
+    });
+    return effortOptionValue(result.selection, driver);
+  };
+  it("keeps simple prompts cheap, never xhigh", () => {
+    expect(["low", "medium"]).toContain(run("rename the tab to Overview", "normal"));
+    expect(run("thanks", "low")).not.toBe("xhigh");
+  });
+  it("lifts a real-system investigation to at least high, even if rated low or normal", () => {
+    for (const tier of ["low", "normal"] as const) {
+      expect(["high", "xhigh"]).toContain(run("why is my Mac using so much memory?", tier));
+    }
+    expect(run("figure out which process is eating RAM", "normal")).toBe("high");
+  });
+  it("makes a repeated real-system failure top (xhigh)", () => {
+    expect(
+      run("my Mac keeps freezing and the logs show a memory leak, find out why", "normal"),
+    ).toBe("xhigh");
+  });
+  it("sends an explicit deep request to xhigh", () => {
+    expect(run("think hard about this migration", "top")).toBe("xhigh");
+  });
+});
+
+it("leaves ordinary debugging and non-system prompts to the classifier tier", () => {
+  expect(escalateForDiagnostics("normal", "why is the button blue?")).toBe("normal");
+  expect(escalateForDiagnostics("high", "debug the parser test")).toBe("high");
 });

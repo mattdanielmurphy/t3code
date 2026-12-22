@@ -190,6 +190,30 @@ export function modelEffortChoicesFor(
 }
 
 /**
+ * The safety net under the classifier: a real-system investigation (the machine, its memory,
+ * processes, logs) is never rated below high, and one that is also a repeated or multi-symptom
+ * failure is top. It replaces the old blanket Sol floor: simple prompts stay cheap, a serious
+ * diagnostic cannot be under-thought on any model. xhigh is otherwise only for top or a manual pick.
+ */
+const SYSTEM_TARGET =
+  /\b(memory|ram|swap|cpu|disk|processes?|kernel|launchd|daemons?|crash(?:es|ed|ing)?|freez(?:e|es|ing)|hangs?|leaks?|logs?|activity monitor|my (?:mac|machine|computer|laptop|server|vps)|this (?:mac|machine|computer))\b/i;
+const DIAGNOSTIC_INTENT =
+  /\b(why|what(?:'s| is| are)? (?:using|eating|causing|hogging|going on|wrong)|investigat\w*|diagnos\w*|figure out|find out|root cause|keeps? (?:happening|crashing|freezing|growing)|spik\w+|slow(?:ing|er)?|ballooning|out of)\b/i;
+const REPEATED_FAILURE = /\b(again|still|keeps?|every time|repeatedly|third time|multiple)\b/i;
+
+export function escalateForDiagnostics(tier: AutoEffortTier, text: string): AutoEffortTier {
+  if (tier === "top") return tier;
+  const body = text.trim();
+  if (!SYSTEM_TARGET.test(body) || !DIAGNOSTIC_INTENT.test(body)) return tier;
+  const multi =
+    STACK_TRACE.test(body) ||
+    (body.match(LIST_ITEM) ?? []).length >= 3 ||
+    REPEATED_FAILURE.test(body);
+  if (multi) return "top";
+  return tier === "high" ? tier : "high";
+}
+
+/**
  * The level Auto picks for this prompt, or null for a driver without Auto. `tier` is the
  * classifier's pick; without one, the text rules pick (never low). Normal is the model's own
  * default level, and no tier lands below it unless it is the low tier. `available` (the model's
@@ -205,7 +229,7 @@ export function resolveAutoEffort(input: {
   const ladder = AUTO_EFFORT_LEVELS[input.driver];
   const fallback = AUTO_EFFORT_NORMAL_FALLBACK[input.driver];
   if (!ladder || fallback === undefined) return null;
-  const tier = input.tier ?? scoreAutoEffort(input).tier;
+  const tier = escalateForDiagnostics(input.tier ?? scoreAutoEffort(input).tier, input.text);
   const normal =
     input.defaultLevel !== undefined && rankOf(input.defaultLevel) !== null
       ? input.defaultLevel
@@ -497,13 +521,9 @@ export const clampLevel = (level: string, available: ReadonlyArray<string> | und
   );
 };
 
-// Sol uses at least high in Auto when the model offers it.
-const SOL_AUTO_EFFORT: Readonly<Record<AutoEffortTier, string>> = {
-  low: "high",
-  normal: "high",
-  high: "xhigh",
-  top: "xhigh",
-};
+// Sol follows the normal ladder (its catalog default for normal, high for high, xhigh for top).
+// Only its low tier is lifted to medium, because Sol at low skims.
+const SOL_MODEL = /^gpt-[\d.]+-sol(?:-|$)/iu;
 
 /**
  * Resolves a send. `selection` is what the run uses; `threadSelection` is what the thread keeps.
@@ -542,8 +562,11 @@ export function resolveSendSelection<S extends SelectionLike>(input: {
   });
   const turnSelection = sideChatAutoModel({ ...input, sent: bare, auto: true });
   const level =
-    picked !== null && driver === "codex" && /^gpt-[\d.]+-sol(?:-|$)/iu.test(turnSelection.model)
-      ? clampLevel(SOL_AUTO_EFFORT[picked.tier], input.choices?.available)
+    picked !== null &&
+    driver === "codex" &&
+    SOL_MODEL.test(turnSelection.model) &&
+    picked.level === "low"
+      ? clampLevel("medium", input.choices?.available)
       : picked?.level;
   const reason =
     turnSelection.model === sent.model
