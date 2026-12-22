@@ -46,6 +46,7 @@ interface MarkdownFileLinkProps {
   onOpen?: (() => Promise<AtomCommandResult<unknown, unknown>>) | undefined;
   onOpenInPanel: (panelPath: string, line: number | undefined) => void;
   resolveDragPath: () => Promise<string>;
+  chromeWorkspaceRoot?: () => string | null;
   resolveChromePath: () => Promise<string>;
   resolveCopyPaths: () => Promise<ReturnType<typeof markdownFileCopyPaths>>;
   openInEditorMenuLabel: string;
@@ -78,6 +79,7 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
   onReveal,
   revealLabel,
   resolveCopyPaths,
+  chromeWorkspaceRoot,
   resolveChromePath,
   resolveDragPath,
 }: MarkdownFileLinkProps) {
@@ -366,6 +368,27 @@ export const MarkdownFileLink = memo(function MarkdownFileLink({
           handleOpenInEditor();
           return;
         }
+        if (
+          threadRef &&
+          panelPath &&
+          /\.html?$/i.test(iconPath) &&
+          event.button === 0 &&
+          event.isTrusted &&
+          event.detail > 0 &&
+          !event.metaKey &&
+          !event.ctrlKey &&
+          !event.shiftKey &&
+          !event.altKey
+        ) {
+          void chrome.openPrimary({
+            threadRef,
+            workspaceRoot: chromeWorkspaceRoot?.() ?? null,
+            panelPath,
+            resolvePath: resolveChromePath,
+            source: event.currentTarget,
+          });
+          return;
+        }
         if (useBrowserPrimaryAction) {
           handleOpenInBrowser();
           return;
@@ -446,6 +469,7 @@ function areMarkdownFileLinkPropsEqual(
     previous.onReveal === next.onReveal &&
     previous.resolveCopyPaths === next.resolveCopyPaths &&
     previous.resolveDragPath === next.resolveDragPath &&
+    previous.chromeWorkspaceRoot === next.chromeWorkspaceRoot &&
     previous.resolveChromePath === next.resolveChromePath &&
     previous.revealLabel === next.revealLabel
   );

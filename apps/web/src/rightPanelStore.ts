@@ -69,6 +69,7 @@ export type RightPanelSurface =
       relativePath: string;
       revealLine: number | null;
       revealRequestId: number;
+      renderHtml?: true;
       attachment?: ChatFileAttachment;
       /** Deepest workspace path retained for navigating back down after moving up. */
       folderTrail?: string;
@@ -156,6 +157,7 @@ export interface ThreadRightPanelState {
   surfaces: RightPanelSurface[];
   dismissedDeviceSurfaceIds?: string[];
   maximized?: true;
+  autoMaximizedFile?: string;
   proactiveDiffTurnId?: RunId;
 }
 
@@ -198,7 +200,7 @@ interface RightPanelStoreState {
   openDevice: (ref: ScopedThreadRef, target: DeviceTabTarget, automatic?: boolean) => void;
   renameDevice: (ref: ScopedThreadRef, surfaceId: string, title: string) => void;
   openBrowser: (ref: ScopedThreadRef, tabId: string | null) => void;
-  openFile: (ref: ScopedThreadRef, relativePath: string, line?: number) => void;
+  openFile: (ref: ScopedThreadRef, relativePath: string, line?: number, mode?: "html") => void;
   /** Moves in place; "" opens the root explorer. folderTrail keeps the return path; keepSource opens beside the source. */
   navigateFolder: (
     ref: ScopedThreadRef,
@@ -432,7 +434,15 @@ const updateThreadStateMap = (
   updater: (current: ThreadRightPanelState) => ThreadRightPanelState,
 ): Record<string, ThreadRightPanelState> => {
   const current = byThreadKey[threadKey] ?? EMPTY_THREAD_STATE;
-  const next = updater(current);
+  let next = updater(current);
+  if (
+    current.autoMaximizedFile &&
+    next.autoMaximizedFile === current.autoMaximizedFile &&
+    (!next.isOpen || next.activeSurfaceId !== current.autoMaximizedFile || !next.maximized)
+  ) {
+    const { maximized: _maximized, autoMaximizedFile: _file, ...rest } = next;
+    next = rest;
+  }
   if (
     !next.isOpen &&
     next.activeSurfaceId === null &&
@@ -749,6 +759,11 @@ export function migratePersistedRightPanelState(persistedState: unknown): {
                           ),
                       }
                     : {}),
+                  ...(validThreadState?.autoMaximizedFile === activeSurfaceId &&
+                  activeSurfaceId?.startsWith("file:") &&
+                  validThreadState.maximized
+                    ? { autoMaximizedFile: activeSurfaceId }
+                    : {}),
                   ...(validThreadState?.maximized === true ? { maximized: true as const } : {}),
                 },
               ];
@@ -1003,7 +1018,7 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
             ),
           }));
         }),
-      openFile: (ref, requestedPath, line) =>
+      openFile: (ref, requestedPath, line, mode) =>
         set((state) =>
           userAction(state, scopedThreadKey(ref), (current) => {
             if (requestedPath === ".") {
@@ -1026,8 +1041,12 @@ export const useRightPanelStore = create<RightPanelStoreState>()(
               normalizeRevealLine(line),
               (existing?.revealRequestId ?? 0) + 1,
             );
+            if (mode === "html" && surface.kind === "file") surface.renderHtml = true;
             return {
               ...current,
+              ...(mode === "html" && (!current.maximized || current.autoMaximizedFile)
+                ? { maximized: true as const, autoMaximizedFile: surface.id }
+                : {}),
               isOpen: true,
               activeSurfaceId: surface.id,
               surfaces: existing

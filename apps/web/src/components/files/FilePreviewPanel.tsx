@@ -162,6 +162,7 @@ interface FilePreviewPanelProps {
   availableEditors: ReadonlyArray<EditorId>;
   openInShortcutEnabled: boolean;
   revealLine: number | null;
+  renderHtml?: boolean;
   revealRequestId: number;
   onOpenFile: (relativePath: string) => void;
   onNavigateFolder: (relativePath: string, folderTrail: string, keepSource: boolean) => void;
@@ -1273,6 +1274,7 @@ export default function FilePreviewPanel({
   openInShortcutEnabled,
   revealLine,
   revealRequestId,
+  renderHtml,
   onOpenFile,
   onNavigateFolder,
   folderTrail,
@@ -1389,7 +1391,12 @@ export default function FilePreviewPanel({
   const markdownRenderable = isMarkdown && (file.data?.byteLength ?? 0) <= FULL_TEXT_MAX_BYTES;
   const renderMarkdown = markdownRenderable && renderMarkdownPreferred && revealHandled;
   const renderMermaid = isMermaid && renderMermaidPreferred && revealHandled;
-  const renderBrowserFile = isPdf || (isHtml && renderBrowserFilePreferred && revealHandled);
+  const [sourceRequest, setSourceRequest] = useState<number | null>(null);
+  const renderBrowserFile =
+    isPdf ||
+    (isHtml &&
+      (renderBrowserFilePreferred || (renderHtml === true && sourceRequest !== revealRequestId)) &&
+      revealHandled);
   const renderTable = tableDelimiter !== null && renderTablePreferred && revealHandled;
   const renderedMode = isMermaid
     ? ("mermaid" as const)
@@ -1651,6 +1658,7 @@ export default function FilePreviewPanel({
               pressed={rendered}
               onPress={() => {
                 const pressed = !rendered;
+                if (isHtml) setSourceRequest(pressed ? null : revealRequestId);
                 setRenderedPreferred(pressed);
                 setHandledReveal(
                   pressed && relativePath !== null
@@ -1937,6 +1945,8 @@ export default function FilePreviewPanel({
               }}
             >
               <FileBrowserPanel
+                threadRef={threadRef}
+                workspaceSelected={projectId != null}
                 key={`${environmentId}:${hostFolderPath ?? cwd}`}
                 environmentId={environmentId}
                 cwd={hostFolderPath ?? cwd}

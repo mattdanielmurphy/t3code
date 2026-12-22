@@ -80,8 +80,10 @@ vi.mock(import("../state/server"), async (original) => {
 });
 vi.mock(import("../state/entities"), async (original) => ({
   ...(await original()),
-  readThreadShell: (() => ({ pullRequests: state.pullRequests })) as never,
-  useProjects: (() => [{ id: projectId, environmentId: threadRef.environmentId }]) as never,
+  readThreadShell: (() => ({ projectId, pullRequests: state.pullRequests })) as never,
+  useProjects: (() => [
+    { id: projectId, workspaceRoot: "/work", environmentId: threadRef.environmentId },
+  ]) as never,
 }));
 vi.mock(import("../remoteOpen"), async (original) => ({
   ...(await original()),
@@ -243,6 +245,51 @@ it("does not launch an editor after revocation during a native context menu", as
     choose("open");
   });
   expect(state.openEditor).not.toHaveBeenCalled();
+});
+
+it("opens HTML once in local Chrome and falls back to a maximized sandbox", async () => {
+  using stack = setup();
+  using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
+  const openHtmlInChrome = vi.fn().mockResolvedValueOnce(true).mockResolvedValue(false);
+  vi.stubGlobal("desktopBridge", { openHtmlInChrome, supportsWorkspaceHtmlInChrome: true });
+  stack.defer(() => vi.unstubAllGlobals());
+  appAtomRegistry.set(hostEnvironmentIdAtom, threadRef.environmentId);
+  stack.defer(() => appAtomRegistry.set(hostEnvironmentIdAtom, null));
+  await using screen = await renderMarkdown("[Report](/work/reports/draft.HTML)");
+  const click = () => userEvent.click(screen.anchor());
+  await click();
+  expect(openHtmlInChrome).toHaveBeenCalledExactlyOnceWith({
+    environmentId: threadRef.environmentId,
+    path: "/work/reports/draft.HTML",
+    workspaceRoot: "/work",
+  });
+  expect(state.openFile).not.toHaveBeenCalled();
+  await click();
+  expect(state.openFile).toHaveBeenCalledExactlyOnceWith(
+    threadRef,
+    "reports/draft.HTML",
+    undefined,
+    "html",
+  );
+  await setAllowed(false);
+  await click();
+  await setAllowed(true);
+  await act(async () => appAtomRegistry.set(hostEnvironmentIdAtom, "another-host"));
+  await click();
+  expect(openHtmlInChrome).toHaveBeenCalledTimes(2);
+  expect(state.openFile).toHaveBeenCalledTimes(3);
+  await act(async () => appAtomRegistry.set(hostEnvironmentIdAtom, threadRef.environmentId));
+  screen.anchor().focus();
+  await userEvent.keyboard("{Enter}");
+  expect(openHtmlInChrome).toHaveBeenCalledTimes(2);
+  expect(state.openFile).toHaveBeenLastCalledWith(threadRef, "reports/draft.HTML", undefined);
+  const pending = Promise.withResolvers<boolean>();
+  openHtmlInChrome.mockReturnValueOnce(pending.promise);
+  await click();
+  expect(openHtmlInChrome).toHaveBeenCalledTimes(3);
+  useRightPanelStore.getState().markUserAction(threadRef);
+  await act(async () => pending.resolve(false));
+  expect(state.openFile).toHaveBeenCalledTimes(4);
 });
 
 it("offers Chrome beside the integrated browser and resolves the HTML link without its line", async () => {

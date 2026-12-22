@@ -10,7 +10,11 @@ import { getHostEnvironmentId } from "./localEnvironment.ts";
 
 export const openHtmlInChrome = makeIpcMethod({
   channel: IpcChannels.OPEN_HTML_IN_CHROME_CHANNEL,
-  payload: Schema.Struct({ environmentId: Schema.String, path: Schema.String }),
+  payload: Schema.Struct({
+    environmentId: Schema.String,
+    path: Schema.String,
+    workspaceRoot: Schema.optional(Schema.String),
+  }),
   result: Schema.Boolean,
   handler: Effect.fn("desktop.ipc.openHtmlInChrome")(function* (input) {
     const { platform, path, homeDirectory } = yield* DesktopEnvironment.DesktopEnvironment;
@@ -32,6 +36,23 @@ export const openHtmlInChrome = makeIpcMethod({
     const fs = yield* FileSystem.FileSystem;
     const file = yield* fs.realPath(absolutePath).pipe(Effect.orElseSucceed(() => null));
     if (file === null || !isHtml(file)) return false;
+    // Plain clicks are scoped to the selected checkout. Compare both spellings so
+    // neither an outside link into the checkout nor a symlink out can launch.
+    if (input.workspaceRoot !== undefined) {
+      const root = input.workspaceRoot;
+      const safe = (value: string) =>
+        /^\/[^/]/.test(value) &&
+        !/[\\?#\x00-\x1f\x7f]/.test(value) &&
+        !value.split("/").some((part) => part === ".." || part === ".");
+      if (
+        !safe(root) ||
+        !safe(input.path) ||
+        !absolutePath.startsWith(root.replace(/\/+$/, "") + "/")
+      )
+        return false;
+      const realRoot = yield* fs.realPath(root).pipe(Effect.orElseSucceed(() => null));
+      if (!realRoot || realRoot === "/" || !file.startsWith(realRoot + "/")) return false;
+    }
     const stat = yield* fs.stat(file).pipe(Effect.orElseSucceed(() => null));
     if (stat?.type !== "File") return false;
 

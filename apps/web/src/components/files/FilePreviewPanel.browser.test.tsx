@@ -180,7 +180,7 @@ import { splitMarkdown } from "@t3tools/shared/markdownChunks";
 const environmentId = EnvironmentId.make("markdown-preview-test");
 const threadRef = { environmentId, threadId: ThreadId.make("thread") };
 function setup() {
-  const keys = ["t3code.fileExplorerOpen", "t3code.renderMarkdown"];
+  const keys = ["t3code.fileExplorerOpen", "t3code.renderMarkdown", "t3code.renderBrowserFile"];
   const previous = keys.map((key) => localStorage.getItem(key));
   localStorage.setItem(keys[0]!, "false");
   localStorage.setItem(keys[1]!, "true");
@@ -222,6 +222,7 @@ function filePreview(
   relativePath: string,
   workspaceMutationId: string | null = null,
   reveal: { line: number; requestId: number } | null = null,
+  renderHtml = false,
 ) {
   return (
     <FilePreviewPanel
@@ -234,6 +235,7 @@ function filePreview(
       keybindings={[]}
       availableEditors={[]}
       openInShortcutEnabled={false}
+      renderHtml={renderHtml}
       revealLine={reveal?.line ?? null}
       revealRequestId={reveal?.requestId ?? 0}
       onOpenFile={vi.fn()}
@@ -745,6 +747,28 @@ describe("workspace document previews", () => {
 });
 
 describe("open file in preview browser", () => {
+  it("renders a primary HTML request in the sandbox without changing the source preference", async () => {
+    using _settings = setup();
+    localStorage.setItem("t3code.renderBrowserFile", "false");
+    state.file = {
+      relativePath: "docs/page.html",
+      contents: "<p>Test</p>",
+      byteLength: 11,
+      truncated: false,
+    };
+    state.assetUrl = {
+      _tag: "Success",
+      url: "/assets/docs/page.html",
+      expiresAt: Number.MAX_SAFE_INTEGER,
+      waiting: false,
+    };
+    await using screen = await render(filePreview("docs/page.html", null, null, true));
+    const frame = screen.container.querySelector("iframe")!;
+    expect(frame.getAttribute("src")).toContain("/assets/docs/page.html");
+    expect(frame.hasAttribute("sandbox")).toBe(true);
+    expect(frame.sandbox.contains("allow-same-origin")).toBe(false);
+    expect(localStorage.getItem("t3code.renderBrowserFile")).toBe("false");
+  });
   it("mints a fresh asset URL on every click so the browser cannot reuse cached bytes", async () => {
     using _settings = setup();
     state.file = {

@@ -41,6 +41,22 @@ async function reloadRightPanelStore() {
 }
 
 describe("rightPanelStore", () => {
+  it("enlarges the HTML viewer only for the selected file and restores the preceding tab", () => {
+    const store = useRightPanelStore.getState();
+    const panel = () =>
+      selectThreadRightPanelState(useRightPanelStore.getState().byThreadKey, refA);
+    store.openFile(refA, "note.md");
+    store.openFile(refA, "index.html", undefined, "html");
+    expect(panel().maximized).toBe(true);
+    expect(panel().surfaces.at(-1)).toMatchObject({ renderHtml: true, revealLine: null });
+    store.closeSurface(refA, "file:index.html");
+    expect(panel().activeSurfaceId).toBe("file:note.md");
+    expect(panel().maximized).toBeUndefined();
+    store.setMaximized(refA, true);
+    store.openFile(refA, "index.html", undefined, "html");
+    store.closeSurface(refA, "file:index.html");
+    expect(panel().maximized).toBe(true);
+  });
   it("opens a hosted side chat's panel actions in its parent's panel until unhosted", () => {
     const store = useRightPanelStore.getState();
     const unhost = hostRightPanel(refB, refA);

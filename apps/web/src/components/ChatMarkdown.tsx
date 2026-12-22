@@ -945,6 +945,14 @@ function useChatMarkdownState(
     }
     return findAgentDirectoryMatch(workspaceRelativePath, agentRoots, searchRoot);
   };
+  const selectedWorkspace = () => {
+    if (!threadRef || !cwd || !canUseShellActions) return null;
+    const shell = readThreadShell(threadRef);
+    const project = projects.find(
+      (p) => p.environmentId === environmentId && p.id === shell?.projectId,
+    );
+    return project && (shell?.worktreePath ?? project.workspaceRoot) === cwd ? cwd : null;
+  };
   const openFileInPanel = (fileLinkMeta: MarkdownFileLinkMeta, panelPath: string) => {
     if (!threadRef) return;
     // The panel reads relative paths from the thread's folder. A pull request body's `cwd` is the
@@ -1057,6 +1065,7 @@ function useChatMarkdownState(
         resolveDragPath={async () =>
           resolvePathLinkTarget((await resolveHostPath()).absolutePath, cwd ?? "")
         }
+        chromeWorkspaceRoot={selectedWorkspace}
         resolveChromePath={async () => (await resolveHostPath()).absolutePath}
         resolveCopyPaths={async () =>
           markdownFileCopyPaths(fileLinkMeta, await resolveHostPath(), cwd)

@@ -6,7 +6,12 @@ import type {
   ContextMenuItem as TreeContextMenuItem,
   ContextMenuOpenContext as TreeContextMenuOpenContext,
 } from "@pierre/trees";
-import type { ContextMenuSource, EnvironmentId, ProjectEntry } from "@t3tools/contracts";
+import type {
+  ContextMenuSource,
+  EnvironmentId,
+  ProjectEntry,
+  ScopedThreadRef,
+} from "@t3tools/contracts";
 import { FileTree, useFileTree, useFileTreeSearch, useFileTreeSelector } from "@pierre/trees/react";
 import { settlePromise } from "@t3tools/client-runtime/state/runtime";
 import { serializeComposerFileLink } from "@t3tools/shared/composerTrigger";
@@ -53,6 +58,8 @@ import { type PreviewAction, subscribePreviewAction } from "../preview/previewAc
 import { SharedTooltipTrigger } from "~/components/ui/shared-tooltip";
 
 interface FileBrowserPanelProps {
+  threadRef?: ScopedThreadRef;
+  workspaceSelected?: boolean;
   environmentId: EnvironmentId;
   cwd: string;
   projectName: string;
@@ -169,6 +176,8 @@ function buildTreeEntries(
 const MAX_FOLDERS_OPENED_WITH_PARENT = 16;
 
 export default function FileBrowserPanel({
+  threadRef,
+  workspaceSelected,
   environmentId,
   cwd,
   projectName,
@@ -741,6 +750,29 @@ export default function FileBrowserPanel({
               dragMention.isDragInProgress()
             ) {
               return;
+            }
+            // Intercept only pointer activation, before Pierre changes selection.
+            // Keyboard navigation, reveals and drag selection must never launch apps.
+            if (threadRef && event.isTrusted && event.detail > 0) {
+              const row = event.nativeEvent
+                .composedPath()
+                .find(
+                  (node): node is HTMLElement =>
+                    node instanceof HTMLElement && node.hasAttribute("data-item-path"),
+                );
+              const file = row?.getAttribute("data-item-path");
+              if (file && /\.html?$/i.test(file) && entryKindsRef.current.get(file) === "file") {
+                event.preventDefault();
+                event.stopPropagation();
+                void chrome.openPrimary({
+                  threadRef,
+                  workspaceRoot: workspaceSelected && !hostFolder ? cwd : null,
+                  panelPath: panelPath(file),
+                  resolvePath: () => joinHostPath(cwd, file),
+                  source: event.currentTarget,
+                });
+                return;
+              }
             }
             // Pierre emits no change for its sole selected row; read before the click to avoid double opens.
             const selected = model.getSelectedPaths();

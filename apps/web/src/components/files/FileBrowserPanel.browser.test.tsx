@@ -1,4 +1,4 @@
-import { EnvironmentId, type ProjectEntry } from "@t3tools/contracts";
+import { ThreadId, EnvironmentId, type ProjectEntry } from "@t3tools/contracts";
 import { describe, expect, it, vi } from "vite-plus/test";
 import { commands, page, userEvent } from "vite-plus/test/browser";
 
@@ -7,6 +7,7 @@ import { RightPanelSheet } from "~/components/RightPanelSheet";
 import { dismissContextMenu } from "~/contextMenuFallback";
 import { isMacPlatform } from "~/lib/utils";
 import { AppAtomRegistryProvider, appAtomRegistry } from "~/rpc/atomRegistry";
+import { useRightPanelStore } from "~/rightPanelStore";
 import { hostEnvironmentIdAtom } from "~/state/primaryEnvironment";
 import { act, render } from "../../../test/render";
 import FileBrowserPanel from "./FileBrowserPanel";
@@ -114,7 +115,12 @@ describe("FileBrowserPanel", () => {
     using _platform = vi.spyOn(navigator, "platform", "get").mockReturnValue("MacIntel");
     const showContextMenu = vi.fn().mockResolvedValueOnce("open-in-chrome").mockResolvedValue(null);
     const openHtmlInChrome = vi.fn().mockResolvedValue(true);
-    vi.stubGlobal("desktopBridge", { showContextMenu, openHtmlInChrome });
+    const onOpenFile = vi.fn();
+    vi.stubGlobal("desktopBridge", {
+      showContextMenu,
+      openHtmlInChrome,
+      supportsWorkspaceHtmlInChrome: true,
+    });
     stack.defer(() => vi.unstubAllGlobals());
     appAtomRegistry.set(hostEnvironmentIdAtom, environmentId);
     stack.defer(() => appAtomRegistry.set(hostEnvironmentIdAtom, null));
@@ -126,10 +132,13 @@ describe("FileBrowserPanel", () => {
           projectName="repo"
           selectedPath={null}
           selectedPathRevealId={0}
-          onOpenFile={() => {}}
+          threadRef={{ environmentId, threadId: ThreadId.make("files") }}
+          workspaceSelected
+          onOpenFile={onOpenFile}
           workspaceMutationId={null}
         />
       </AppAtomRegistryProvider>,
+      { container: sizedContainer() },
     );
 
     async function openRowMenu(path: string) {
@@ -148,6 +157,26 @@ describe("FileBrowserPanel", () => {
       environmentId,
       path: "/repo/report with spaces.htm",
     });
+    const report = findTreeRow("report with spaces.htm")!;
+    await userEvent.click(report);
+    expect(openHtmlInChrome).toHaveBeenCalledTimes(2);
+    expect(openHtmlInChrome).toHaveBeenLastCalledWith({
+      environmentId,
+      path: "/repo/report with spaces.htm",
+      workspaceRoot: "/repo",
+    });
+    expect(onOpenFile).not.toHaveBeenCalled();
+    using fallback = vi
+      .spyOn(useRightPanelStore.getState(), "openFile")
+      .mockImplementation(() => {});
+    openHtmlInChrome.mockRejectedValueOnce(new Error("Chrome unavailable"));
+    await userEvent.click(report);
+    expect(fallback).toHaveBeenCalledExactlyOnceWith(
+      { environmentId, threadId: ThreadId.make("files") },
+      "report with spaces.htm",
+      undefined,
+      "html",
+    );
     expect(await openRowMenu("directory.html/")).not.toContainEqual(chromeItem);
     expect(await openRowMenu("notes.md")).not.toContainEqual(chromeItem);
     await act(async () => appAtomRegistry.set(hostEnvironmentIdAtom, "another-host"));
