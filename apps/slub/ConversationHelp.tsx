@@ -1,6 +1,10 @@
 import { appAtomRegistry } from "../web/src/rpc/atomRegistry";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
-import { PROVIDER_SEND_TURN_MAX_INPUT_CHARS } from "@t3tools/contracts";
+import {
+  EnvironmentId,
+  PRIMARY_LOCAL_ENVIRONMENT_ID,
+  PROVIDER_SEND_TURN_MAX_INPUT_CHARS,
+} from "@t3tools/contracts";
 import { T, useGT, Var } from "gt-react";
 import {
   AudioLinesIcon,
@@ -35,7 +39,6 @@ import {
 } from "../web/src/components/ui/dialog";
 import { Input } from "../web/src/components/ui/input";
 import { Kbd } from "../web/src/components/ui/kbd";
-import { Textarea } from "../web/src/components/ui/textarea";
 import { useComposerDraftStore, type DraftId } from "../web/src/composerDraftStore";
 import { useNewThreadHandler } from "../web/src/hooks/useHandleNewThread";
 import { useMediaQuery } from "../web/src/hooks/useMediaQuery";
@@ -43,6 +46,7 @@ import { useScratchProject } from "../web/src/hooks/useScratchProject";
 import { shortcutLabelForCommand } from "../web/src/keybindings";
 import { usePrimaryEnvironmentId } from "../web/src/state/environments";
 import { primaryServerKeybindingsAtom } from "../web/src/state/server";
+import { SlubTextArea, useTextAreaSubmit } from "./TextArea";
 import { handoffDraft, readClaudeChats, type ClaudeChat } from "./claudeHandoff";
 import { chooseProjectForDraft, useDraftSendTarget } from "./draftSendTarget";
 
@@ -295,9 +299,10 @@ function ContinueClaude({ onClose }: { onClose: () => void }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const fileInput = useRef<HTMLInputElement>(null);
-  const tooBig =
-    text.length > PROVIDER_SEND_TURN_MAX_INPUT_CHARS ||
-    handoffDraft(text).length > PROVIDER_SEND_TURN_MAX_INPUT_CHARS;
+  const exceedsLimit = (value: string) =>
+    value.length > PROVIDER_SEND_TURN_MAX_INPUT_CHARS ||
+    handoffDraft(value).length > PROVIDER_SEND_TURN_MAX_INPUT_CHARS;
+  const tooBig = exceedsLimit(text);
   const read = async (file: File) => {
     setError("");
     setBusy(true);
@@ -321,14 +326,14 @@ function ContinueClaude({ onClose }: { onClose: () => void }) {
       setBusy(false);
     }
   };
-  const start = async () => {
-    if (!environmentId || busy || !text.trim() || tooBig) return;
+  const { handleRef, submit: start } = useTextAreaSubmit(async (final) => {
+    if (!environmentId || busy || !final.trim() || exceedsLimit(final)) return;
     setBusy(true);
     setError("");
     try {
       const project = await openScratchProject(environmentId);
       if (!project) throw new Error();
-      const prompt = handoffDraft(text);
+      const prompt = handoffDraft(final);
       const draft = await newThread(scopeProjectRef(project.environmentId, project.id), { prompt });
       if (
         !draft ||
@@ -346,7 +351,7 @@ function ContinueClaude({ onClose }: { onClose: () => void }) {
     } finally {
       setBusy(false);
     }
-  };
+  });
   const term = query.trim().toLowerCase();
   const matches = chats.filter(
     (chat) =>
@@ -424,14 +429,24 @@ function ContinueClaude({ onClose }: { onClose: () => void }) {
               </div>
             </>
           ) : null}
-          <Textarea
-            rows={5}
-            aria-label={gt("Chat text or summary")}
+          <SlubTextArea
+            variant="comment"
+            editorTestId="chat-handoff"
+            ariaLabel={gt("Chat text or summary")}
             placeholder={gt("Paste a summary or chat text")}
+            environmentId={
+              environmentId ?? primary ?? EnvironmentId.make(PRIMARY_LOCAL_ENVIRONMENT_ID)
+            }
+            ownerKey="chat-handoff"
+            defaultMode="plain"
+            enter="newline"
+            onCancel={onClose}
+            handleRef={handleRef}
             value={text}
+            invalid={tooBig}
             disabled={busy}
-            onChange={(event) => {
-              setText(event.target.value);
+            onChange={(next) => {
+              setText(next);
               setError("");
             }}
           />
@@ -455,10 +470,7 @@ function ContinueClaude({ onClose }: { onClose: () => void }) {
         <DialogClose render={<Button variant="outline" disabled={busy} />}>
           <T>Cancel</T>
         </DialogClose>
-        <Button
-          disabled={busy || !environmentId || !text.trim() || tooBig}
-          onClick={() => void start()}
-        >
+        <Button disabled={busy || !environmentId || !text.trim() || tooBig} onClick={start}>
           <T>Review in new draft</T>
         </Button>
       </DialogFooter>

@@ -41,7 +41,6 @@ import {
 } from "../web/src/components/ui/select";
 import { SharedTooltipTrigger } from "../web/src/components/ui/shared-tooltip";
 import { Spinner } from "../web/src/components/ui/spinner";
-import { Textarea } from "../web/src/components/ui/textarea";
 import { openCommandPalette } from "../web/src/commandPaletteBus";
 import { useScratchProject } from "../web/src/hooks/useScratchProject";
 import { useProject, useQuietThreadShell } from "../web/src/state/entities";
@@ -51,6 +50,7 @@ import { ProviderModelPicker } from "../web/src/components/chat/ProviderModelPic
 import { TraitsPicker } from "../web/src/components/chat/TraitsPicker";
 import type { SideChatMessage } from "../web/src/components/chat/useSideChat";
 import { toastManager } from "../web/src/components/ui/toast";
+import { SlubTextArea, useTextAreaSubmit } from "./TextArea";
 import { SendTargetPicker } from "./SlubSendTarget";
 import { useProjectTagSend } from "./useProjectTagSend";
 import { modelEffortChoicesFor, resolveSendSelection, scoreAutoEffort } from "./thinkingEffort";
@@ -321,15 +321,15 @@ function SelectionAgentPicker(props: {
     { id: "new", label: gt("Fresh thread · Selection only"), icon: PlusIcon },
   ] as const;
 
-  const launch = () => {
+  const { handleRef, submit: launch } = useTextAreaSubmit((final) => {
     if (props.busy || !selectionAvailable) return;
     void props.onLaunch({
-      text: `${serializeAssistantCitation(props.citation)}\n\n${instruction.trim() || gt("Help me with this selection.")}`,
+      text: `${serializeAssistantCitation(props.citation)}\n\n${final.trim() || gt("Help me with this selection.")}`,
       attachments: [],
       titleSeed: props.citation.text.trim().slice(0, 120),
       launch: { destination, modelSelection: selection },
     });
-  };
+  });
 
   return (
     <Dialog
@@ -346,17 +346,22 @@ function SelectionAgentPicker(props: {
           <blockquote className="line-clamp-3 break-words text-sm text-muted-foreground">
             {props.citation.text}
           </blockquote>
-          <Textarea
-            aria-label={gt("Instructions for the side agent")}
+          <SlubTextArea
+            variant="comment"
+            editorTestId="side-agent-instructions"
+            ariaLabel={gt("Instructions for the side agent")}
             placeholder={gt("What should the agent do with this selection?")}
+            environmentId={thread.environmentId}
+            projectId={thread.projectId}
+            ownerKey={JSON.stringify(["side-agent", thread.environmentId, thread.id])}
+            predictionHistory={() => ""}
             value={instruction}
             disabled={props.busy}
-            onChange={(event) => setInstruction(event.currentTarget.value)}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-              event.preventDefault();
-              launch();
-            }}
+            onChange={setInstruction}
+            handleRef={handleRef}
+            enter="submit"
+            onSubmit={launch}
+            onCancel={props.onClose}
           />
           <p className="text-muted-foreground text-xs">
             {gt("Enter starts the agent · Shift+Enter adds a line")}

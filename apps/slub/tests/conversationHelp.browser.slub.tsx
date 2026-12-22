@@ -123,12 +123,18 @@ it("finds an exported chat in search, opens a reviewable draft and keeps other d
   await expect.element(page.getByText("Another", { exact: true })).not.toBeInTheDocument();
   await userEvent.click(page.getByRole("button", { name: "Drums" }));
   const summary = page.getByRole("textbox", { name: "Chat text or summary" });
-  await expect.element(summary).toHaveValue("You: One two three");
-  await userEvent.fill(summary, "Reviewed summary");
+  await expect.element(summary).toHaveTextContent("You: One two three");
+  await userEvent.click(summary);
+  await userEvent.keyboard("{End}{Enter}Reviewed summary -> literal{Meta>}{Enter}{/Meta}End");
+  await expect.element(summary).toBeVisible();
+  expect(launches).toHaveLength(0);
   await userEvent.click(page.getByRole("button", { name: "Review in new draft" }));
   await vi.waitFor(() => expect(router.state.location.pathname).toMatch(/^\/draft\//));
   const draftId = router.state.location.pathname.split("/").at(-1) as DraftId;
   await vi.waitFor(() => expect(editor.element().textContent).toContain("Reviewed summary"));
+  expect(useComposerDraftStore.getState().getComposerDraft(draftId)?.prompt).toContain(
+    "> You: One two three\n> Reviewed summary -> literal\n> End",
+  );
   expect(readDraftSendTarget(draftId).kind).toBe("none");
   expect(launches).toHaveLength(0);
   expect(

@@ -5,9 +5,9 @@ import { type ReactNode, useState } from "react";
 import { useAssetUrls } from "../web/src/assets/assetUrls";
 import { Button, InlineButton } from "../web/src/components/ui/button";
 import { Popover, PopoverPopup, PopoverTrigger } from "../web/src/components/ui/popover";
-import { Textarea } from "../web/src/components/ui/textarea";
 import { Toggle, ToggleGroup } from "../web/src/components/ui/toggle-group";
 import { formatRelativeTimeLabel } from "../web/src/timestampFormat";
+import { SlubTextArea, useTextAreaSubmit } from "./TextArea";
 import {
   SETTLEMENT_OUTCOMES,
   splitSettlements,
@@ -125,6 +125,8 @@ function SettlementRow(props: {
 }
 
 function SettlementEditor(props: {
+  readonly environmentId: EnvironmentId;
+  readonly threadId: ThreadId;
   readonly initial: ThreadSettlement | undefined;
   readonly onSave: (input: {
     readonly note: string;
@@ -139,15 +141,19 @@ function SettlementEditor(props: {
   const [note, setNote] = useState(props.initial?.note ?? "");
   const [saving, setSaving] = useState(false);
   const attachments = props.initial?.attachments;
-  const empty = note.trim() === "" && outcome === undefined && (attachments?.length ?? 0) === 0;
+  const isEmpty = (text: string) =>
+    text.trim() === "" && outcome === undefined && (attachments?.length ?? 0) === 0;
+  const { handleRef, submit } = useTextAreaSubmit((final) => {
+    if (isEmpty(final) || saving) return;
+    setSaving(true);
+    void props.onSave({ note: final, attachments, outcome }).finally(() => setSaving(false));
+  });
   return (
     <form
       className="flex w-full flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
-        if (empty || saving) return;
-        setSaving(true);
-        void props.onSave({ note, attachments, outcome }).finally(() => setSaving(false));
+        submit();
       }}
     >
       <ToggleGroup
@@ -165,25 +171,28 @@ function SettlementEditor(props: {
           </Toggle>
         ))}
       </ToggleGroup>
-      <Textarea
+      <SlubTextArea
         autoFocus
-        aria-label={gt("Note")}
+        variant="comment"
+        editorTestId="settlement-note"
+        ariaLabel={gt("Note")}
         placeholder={gt("Add a short note (optional)")}
-        rows={3}
+        environmentId={props.environmentId}
+        ownerKey={JSON.stringify(["settlement", props.environmentId, props.threadId])}
+        predictionHistory={() => ""}
         value={note}
-        onChange={(event) => setNote(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-            event.preventDefault();
-            event.currentTarget.form?.requestSubmit();
-          }
-        }}
+        disabled={saving}
+        onChange={setNote}
+        handleRef={handleRef}
+        enter="modifier"
+        onSubmit={submit}
+        onCancel={props.onCancel}
       />
       <div className="flex justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={props.onCancel}>
           {gt("Cancel")}
         </Button>
-        <Button type="submit" size="sm" disabled={empty || saving}>
+        <Button type="submit" size="sm" disabled={isEmpty(note) || saving}>
           {saving ? gt("Saving...") : gt("Save")}
         </Button>
       </div>
@@ -205,6 +214,8 @@ export function SettlementEditorButton(props: {
       <PopoverTrigger render={<InlineButton />}>{props.label}</PopoverTrigger>
       <PopoverPopup width="md" align="start">
         <SettlementEditor
+          environmentId={props.environmentId}
+          threadId={props.threadId}
           initial={props.initial}
           onCancel={() => setOpen(false)}
           onSave={async (input) => {

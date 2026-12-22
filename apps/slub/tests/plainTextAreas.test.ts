@@ -28,10 +28,6 @@ const PLAIN_ON_PURPOSE: Record<string, string> = {
 
 /** Writing fields still waiting for the move; see apps/slub/TEXT_AREA_PLAN.md. Only ever shrink this. */
 const NOT_MIGRATED_YET: Record<string, string> = {
-  "apps/slub/SelectionSendTarget.tsx": "side agent instructions (plan item 1)",
-  "apps/slub/SettlementLines.tsx": "settlement note (plan item 1)",
-  "apps/slub/ConversationHelp.tsx": "help question (plan item 1)",
-  "apps/slub/SlubFeedback.tsx": "feedback text (plan item 1)",
   "apps/web/src/components/issue/IssueCommentComposer.tsx": "issue comment (plan item 3)",
   "apps/web/src/components/pullRequest/PullRequestMarkdownTextarea.tsx":
     "pull request text (plan item 3)",

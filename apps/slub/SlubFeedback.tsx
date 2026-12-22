@@ -1,3 +1,4 @@
+import { EnvironmentId, PRIMARY_LOCAL_ENVIRONMENT_ID } from "@t3tools/contracts";
 import { useParams } from "@tanstack/react-router";
 import { ChevronDownIcon, ImagePlusIcon, MessageSquarePlusIcon, XIcon } from "lucide-react";
 import {
@@ -5,7 +6,6 @@ import {
   useState,
   type ClipboardEvent as ReactClipboardEvent,
   type DragEvent as ReactDragEvent,
-  type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
 } from "react";
 import { APP_VERSION } from "../web/src/branding";
@@ -25,7 +25,6 @@ import {
 } from "../web/src/components/ui/menu";
 import { Popover, PopoverPopup, PopoverTrigger } from "../web/src/components/ui/popover";
 import { SharedTooltipTrigger } from "../web/src/components/ui/shared-tooltip";
-import { Textarea } from "../web/src/components/ui/textarea";
 import { toastManager } from "../web/src/components/ui/toast";
 import { Toggle } from "../web/src/components/ui/toggle";
 import { contextMenuSourceOf } from "../web/src/contextMenuSource";
@@ -38,6 +37,7 @@ import {
 import { readLocalApi } from "../web/src/localApi";
 import { readPrimaryEnvironmentId } from "../web/src/state/environments";
 import { resolveThreadRouteTarget } from "../web/src/threadRoutes";
+import { SlubTextArea, useTextAreaSubmit } from "./TextArea";
 import { openAsanaSetup } from "./AsanaBoard";
 import type { SlubFeedbackImage } from "./asanaContract.ts";
 import { asanaCall } from "./asanaStore.ts";
@@ -272,9 +272,10 @@ export function SlubFeedbackButton() {
     setImage(null);
   };
 
-  const send = async () => {
+  const { handleRef, submit: send } = useTextAreaSubmit(async (final) => {
     const environmentId = readPrimaryEnvironmentId();
-    if (environmentId === null || text.trim() === "" || sending) return;
+    if (environmentId === null || target.status !== "ready" || final.trim() === "" || sending)
+      return;
     setSending(true);
     setError(null);
     const threadId =
@@ -283,7 +284,7 @@ export function SlubFeedbackButton() {
         : undefined;
     const outcome = await asanaCall(environmentId, {
       action: "feedback",
-      text,
+      text: final,
       context: `Slub Code ${APP_VERSION} · ${isElectron ? "desktop" : "web"} · ${window.innerWidth}×${window.innerHeight}`,
       ...(threadId === undefined ? {} : { threadId }),
       ...(image === null
@@ -313,20 +314,13 @@ export function SlubFeedbackButton() {
             },
           }),
     });
-  };
+  });
 
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-    if (event.key === "Enter" && !event.shiftKey) {
-      event.preventDefault();
-      void send();
-    }
-  };
-
-  const onPaste = (event: ReactClipboardEvent<HTMLTextAreaElement>) => {
+  const onPaste = (event: ReactClipboardEvent) => {
     const file = firstImageFile(event.clipboardData?.items);
     if (file === null) return;
     event.preventDefault();
+    event.stopPropagation();
     void attach(file);
   };
 
@@ -335,6 +329,7 @@ export function SlubFeedbackButton() {
     const file = firstImageFile(event.dataTransfer?.items);
     if (file === null) return;
     event.preventDefault();
+    event.stopPropagation();
     void attach(file);
   };
 
@@ -370,7 +365,8 @@ export function SlubFeedbackButton() {
             setDragging(true);
           }}
           onDragLeave={() => setDragging(false)}
-          onDrop={onDrop}
+          onDropCapture={onDrop}
+          onPasteCapture={onPaste}
         >
           <div className="flex items-baseline justify-between gap-2">
             <p className="font-medium text-sm">Feedback</p>
@@ -391,17 +387,25 @@ export function SlubFeedbackButton() {
               </Button>
             </div>
           ) : null}
-          <Textarea
+          <SlubTextArea
             autoFocus
-            rows={3}
-            aria-label="Feedback"
+            variant="comment"
+            editorTestId="slub-feedback"
+            ariaLabel="Feedback"
             placeholder="An idea, a bug, anything. Paste or drop a screenshot too."
-            className={dragging ? "border-ring ring-[3px] ring-ring/24" : undefined}
+            environmentId={
+              readPrimaryEnvironmentId() ?? EnvironmentId.make(PRIMARY_LOCAL_ENVIRONMENT_ID)
+            }
+            ownerKey="slub-feedback"
+            predictionHistory={() => ""}
+            className={dragging ? "rounded-lg ring-[3px] ring-ring/24" : undefined}
             value={text}
             disabled={sending}
-            onChange={(event) => setText(event.target.value)}
-            onKeyDown={onKeyDown}
-            onPaste={onPaste}
+            onChange={setText}
+            handleRef={handleRef}
+            enter="submit"
+            onSubmit={send}
+            onCancel={() => setOpen(false)}
           />
           {image === null ? null : (
             <div className="relative self-start">
@@ -452,7 +456,7 @@ export function SlubFeedbackButton() {
               </span>
               <Button
                 size="xs"
-                onClick={() => void send()}
+                onClick={send}
                 disabled={sending || text.trim() === "" || target.status !== "ready"}
               >
                 {sending ? "Sending…" : "Send"}

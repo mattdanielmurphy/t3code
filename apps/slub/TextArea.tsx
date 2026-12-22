@@ -4,6 +4,7 @@ import {
   use,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useRef,
   useState,
   useSyncExternalStore,
@@ -55,6 +56,12 @@ export type SlubTextAreaHandle = {
   dictationBlocksSubmission: () => boolean;
 };
 
+/** Let buttons and keyboard shortcuts submit the same updated draft, even during dictation. */
+export function useTextAreaSubmit(onSubmit: (text: string) => void) {
+  const handleRef = useRef<SlubTextAreaHandle>(null);
+  return { handleRef, submit: () => handleRef.current?.submitAfterDictation(onSubmit) };
+}
+
 export type SlubTextAreaDictation = {
   preparing: boolean;
   blocksSubmission: boolean;
@@ -71,6 +78,7 @@ export function SlubTextArea({
   ariaLabel,
   placeholder,
   disabled,
+  autoFocus = false,
   environmentId,
   projectId,
   ownerKey,
@@ -101,6 +109,7 @@ export function SlubTextArea({
   ariaLabel: string;
   placeholder: string;
   disabled: boolean;
+  autoFocus?: boolean;
   environmentId: EnvironmentId;
   projectId?: ProjectId | null | undefined;
   /** Names this field's dictation session; stable for the life of the text. */
@@ -118,8 +127,8 @@ export function SlubTextArea({
    * thread's composer when the field sits in the thread.
    */
   onSubmit?: ((modifier: boolean) => void) | undefined;
-  /** "send-setting": Enter follows the send shortcut setting. "submit": Enter always submits. */
-  enter?: "send-setting" | "submit";
+  /** Use "modifier" for Cmd/Ctrl+Enter only, "newline" for fields with an explicit action. */
+  enter?: "send-setting" | "submit" | "modifier" | "newline";
   /** Escape, once dictation and menus have had theirs. */
   onCancel?: (() => void) | undefined;
   /** The thread's files, skills and provider commands for the @, $ and / menus. */
@@ -143,11 +152,17 @@ export function SlubTextArea({
   const gt = useGT();
   const ownEditorRef = useRef<ComposerPromptEditorHandle | null>(null);
   const editorRef = outerEditorRef ?? ownEditorRef;
+  useLayoutEffect(() => {
+    if (autoFocus) editorRef.current?.focusAtEnd();
+  }, [autoFocus, editorRef]);
   const shellRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState<HTMLDivElement | null>(null);
   const [focused, setFocused] = useState(false);
   const [cursor, setCursor] = useState(value.length);
   const [mode, setMode] = useState<TextAreaMode>(defaultMode);
+  // Imported transcripts start as literal text. Switching a draft with existing chips to
+  // plain mode must still leave those chips intact.
+  const literalText = defaultMode === "plain" && mode !== "prose";
   const richTextEnabled = useClientSettings((settings) => settings.composerRichTextEnabled);
   const sendShortcut = useClientSettings((settings) => settings.sendShortcut);
   const softwareKeyboardOpen = useSoftwareKeyboardOpen();
@@ -181,7 +196,9 @@ export function SlubTextArea({
       if (editorRef.current?.applyDictation?.(text, selection)) return;
       change(text);
       requestAnimationFrame(() =>
-        editorRef.current?.focusAt(collapseExpandedComposerCursor(text, selection.end)),
+        editorRef.current?.focusAt(
+          collapseExpandedComposerCursor(text, selection.end, literalText),
+        ),
       );
     },
   });
@@ -214,7 +231,11 @@ export function SlubTextArea({
       const current = editorRef.current?.readSnapshot().value ?? value;
       const next = replaceTextRange(current, rangeStart, rangeEnd, replacement);
       if (maxLength !== undefined && next.text.length > maxLength) return null;
-      const nextCursor = collapseExpandedComposerCursor(next.text, caret ?? next.cursor);
+      const nextCursor = collapseExpandedComposerCursor(
+        next.text,
+        caret ?? next.cursor,
+        literalText,
+      );
       setCursor(nextCursor);
       change(next.text);
       requestAnimationFrame(() => editorRef.current?.focusAt(nextCursor));
@@ -280,6 +301,7 @@ export function SlubTextArea({
         suggestionListId={menu.editorProps.suggestionListId}
         activeSuggestionId={menu.editorProps.activeSuggestionId}
         ariaLabel={ariaLabel}
+        literalText={literalText}
         richTextEnabled={richTextEnabled && mode === "prose"}
         value={value}
         cursor={cursor}
@@ -309,6 +331,7 @@ export function SlubTextArea({
           }
           if (key !== "Enter" || event.repeat || event.shiftKey || event.altKey) return false;
           const modifier = event.metaKey || event.ctrlKey;
+          if (enter === "newline" || (enter === "modifier" && !modifier)) return false;
           // Same rule as the thread composer: a touch keyboard's Enter, or Enter when the send
           // setting asks for a modifier, starts a new line.
           if (

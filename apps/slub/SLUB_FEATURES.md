@@ -926,7 +926,6 @@ A settled thread can carry a Settlement: a short note and an outcome (Worked, Di
   - `apps/web/src/components/ui/kbd.tsx`: `Kbd`
   - `apps/web/src/components/ui/popover.tsx`: `Popover`, `PopoverPopup`, `PopoverTrigger`
   - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
-  - `apps/web/src/components/ui/textarea.tsx`: `Textarea`
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`, `stackedThreadToast`
   - `apps/web/src/components/ui/toggle-group.tsx`: `Toggle`, `ToggleGroup`
   - `apps/web/src/components/ui/tooltip.tsx`: `Tooltip`, `TooltipPopup`, `TooltipTrigger`
@@ -1292,7 +1291,6 @@ A Feedback button in the window's top-right toolbar opens a small box: type an i
   - `apps/web/src/components/ui/menu.tsx`: `Menu`, `MenuCheckboxItem`, `MenuGroup`, `MenuGroupLabel`, `MenuItem`, `MenuPopup`, `MenuSeparator`, `MenuTrigger`
   - `apps/web/src/components/ui/popover.tsx`: `Popover`, `PopoverPopup`, `PopoverTrigger`
   - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
-  - `apps/web/src/components/ui/textarea.tsx`: `Textarea`
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
   - `apps/web/src/components/ui/toggle.tsx`: `Toggle`
   - `apps/web/src/contextMenuSource.ts`: `contextMenuSourceOf`
@@ -1301,6 +1299,7 @@ A Feedback button in the window's top-right toolbar opens a small box: type an i
   - `apps/web/src/localApi.ts`: `readLocalApi`
   - `apps/web/src/state/environments.ts`: `readPrimaryEnvironmentId`
   - `apps/web/src/threadRoutes.ts`: `resolveThreadRouteTarget`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`, `PRIMARY_LOCAL_ENVIRONMENT_ID`
 - **Keywords the audit matches:** toolbar, feedback, PanelLayoutControls, threadPanel
 
 ## Move a thread to another project
@@ -1627,7 +1626,6 @@ The floating selection toolbar puts Comment first, adds Side agent, which opens 
   - `apps/web/src/components/ui/select.tsx`: `Select`, `SelectItem`, `SelectPopup`, `SelectTrigger`, `SelectValue`
   - `apps/web/src/components/ui/shared-tooltip.tsx`: `SharedTooltipTrigger`
   - `apps/web/src/components/ui/spinner.tsx`: `Spinner`
-  - `apps/web/src/components/ui/textarea.tsx`: `Textarea`
   - `apps/web/src/components/ui/toast.tsx`: `toastManager`
   - `apps/web/src/hooks/useScratchProject.ts`: `useScratchProject`
   - `apps/web/src/providerInstances.ts`: `providerInstanceEntriesFor`
@@ -2049,7 +2047,6 @@ First run explains what needs an account and which threads are imported. Search 
   - `apps/web/src/components/ui/dialog.tsx`: `Dialog`, `DialogClose`, `DialogDescription`, `DialogFooter`, `DialogHeader`, `DialogPanel`, `DialogPopup`, `DialogTitle`
   - `apps/web/src/components/ui/input.tsx`: `Input`
   - `apps/web/src/components/ui/kbd.tsx`: `Kbd`
-  - `apps/web/src/components/ui/textarea.tsx`: `Textarea`
   - `apps/web/src/composerDraftStore.ts`: `useComposerDraftStore`, `DraftId`
   - `apps/web/src/hooks/useHandleNewThread.ts`: `useNewThreadHandler`
   - `apps/web/src/hooks/useMediaQuery.ts`: `useMediaQuery`
@@ -2059,7 +2056,7 @@ First run explains what needs an account and which threads are imported. Search 
   - `apps/web/src/state/environments.ts`: `usePrimaryEnvironmentId`
   - `apps/web/src/state/server.ts`: `primaryServerKeybindingsAtom`
   - `packages/client-runtime/src/environment/index.ts`: `scopeProjectRef`
-  - `packages/contracts/src/index.ts`: `PROVIDER_SEND_TURN_MAX_INPUT_CHARS`
+  - `packages/contracts/src/index.ts`: `EnvironmentId`, `PRIMARY_LOCAL_ENVIRONMENT_ID`, `PROVIDER_SEND_TURN_MAX_INPUT_CHARS`
   - `packages/shared/src/composerContextReferences.ts`: `replaceComposerContextReferences`
 - **Keywords the audit matches:** onboarding, Claude.ai, chat history, handoff, first run
 

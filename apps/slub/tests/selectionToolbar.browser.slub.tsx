@@ -12,11 +12,16 @@ const mocks = vi.hoisted(() => ({
   palette: vi.fn(),
 }));
 vi.mock("../useProjectTagSend", () => ({ useProjectTagSend: () => mocks.dispatch }));
-vi.mock("../../web/src/commandPaletteBus", () => ({ openCommandPalette: mocks.palette }));
+vi.mock("../../web/src/commandPaletteBus", async (original) => ({
+  ...(await original<object>()),
+  openCommandPalette: mocks.palette,
+}));
 vi.mock("../../web/src/state/entities", () => ({
   useProjects: () => [],
   useProject: () => null,
   useQuietThreadShell: () => ({
+    environmentId: "selection",
+    id: "parent",
     title: "Original thread",
     projectId: "source",
     modelSelection: { instanceId: "claude", model: "test-model" },
@@ -68,12 +73,6 @@ vi.mock("../../web/src/sidebarProjectGrouping", () => ({
     })),
 }));
 vi.mock("../../web/src/components/ProjectFavicon", () => ({ ProjectFavicon: () => <span /> }));
-vi.mock("../../web/src/rpc/atomRegistry", () => ({ appAtomRegistry: { get: () => [] } }));
-vi.mock("../../web/src/state/server", () => ({
-  primaryServerKeybindingsAtom: {},
-  serverEnvironment: {},
-}));
-
 const threadRef = {
   environmentId: EnvironmentId.make("selection"),
   threadId: ThreadId.make("parent"),
@@ -145,7 +144,10 @@ it("opens the side agent dialog and starts the agent with Enter", async () => {
   const instructions = page.getByRole("textbox", { name: "Instructions for the side agent" });
   await expect.element(instructions).toBeVisible();
   expect(side).not.toHaveBeenCalled();
-  await userEvent.fill(instructions, "Make it fuzzy");
+  await expect.element(instructions).toHaveAttribute("contenteditable", "true");
+  await userEvent.click(instructions);
+  await userEvent.keyboard("Make it fuzzy{Shift>}{Enter}{/Shift}Check A -> B");
+  expect(side).not.toHaveBeenCalled();
   await userEvent.keyboard("{Enter}");
   await vi.waitFor(() => expect(side).toHaveBeenCalledOnce());
   const message = side.mock.calls[0]?.[0] as unknown as {
@@ -157,7 +159,7 @@ it("opens the side agent dialog and starts the agent with Enter", async () => {
     messageId: "answer",
     text: "Please improve the search",
   });
-  expect(message.text).toMatch(/\n\nMake it fuzzy$/u);
+  expect(message.text).toMatch(/\n\nMake it fuzzy\nCheck A → B$/u);
   expect(message.launch.destination).toBe("side-chat");
   expect(message.launch.modelSelection).toMatchObject({
     instanceId: "claude",

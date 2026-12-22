@@ -66,15 +66,37 @@ it("shows Feedback, hides thread details by default, and files a card on Enter",
   const box = page.getByRole("textbox", { name: "Feedback" });
   await expect.element(box).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Send" })).toBeDisabled();
-  await userEvent.type(box, "Toolbar idea");
+  await expect.element(box).toHaveFocus();
+  await userEvent.keyboard("Toolbar idea{Shift>}{Enter}{/Shift}Before -> after");
+  await userEvent.keyboard("{Escape}");
+  await expect.element(box).not.toBeInTheDocument();
+  await userEvent.click(page.getByRole("button", { name: "Send feedback" }));
+  await expect.element(box).toHaveFocus();
+  expect((box.element() as HTMLElement).innerText).toMatch(/^Toolbar idea\n+Before → after$/u);
+  const clipboardData = new DataTransfer();
+  const png = await new Promise<Blob>((resolve) =>
+    document.createElement("canvas").toBlob((blob) => resolve(blob!)),
+  );
+  clipboardData.items.add(new File([png], "toolbar.png", { type: "image/png" }));
+  box
+    .element()
+    .dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
+  await expect.element(page.getByAltText("Screenshot to attach")).toBeVisible();
   await expect.element(page.getByRole("button", { name: "Send" })).toBeEnabled();
   await userEvent.keyboard("{Enter}");
 
   await vi.waitFor(() =>
     expect(mocks.asanaCall).toHaveBeenCalledWith(
       "feedback-test",
-      expect.objectContaining({ action: "feedback", text: "Toolbar idea" }),
+      expect.objectContaining({
+        action: "feedback",
+        text: "Toolbar idea\nBefore → after",
+        image: expect.objectContaining({ name: "toolbar.png" }),
+      }),
     ),
   );
+  expect(
+    mocks.asanaCall.mock.calls.filter(([, input]) => input.action === "feedback"),
+  ).toHaveLength(1);
   await expect.element(page.getByRole("textbox", { name: "Feedback" })).not.toBeInTheDocument();
 });
