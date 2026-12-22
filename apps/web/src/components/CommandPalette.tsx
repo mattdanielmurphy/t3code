@@ -87,6 +87,7 @@ import {
   UserPlusIcon,
   WorkflowIcon,
 } from "lucide-react";
+import { useThreadModeStore } from "../threadModeStore";
 import { openThreadFind } from "./chat/threadFindStore";
 import { dispatchPreviewAction } from "./preview/previewActionBus";
 import { previewBridge } from "./preview/previewBridge";
@@ -1454,6 +1455,20 @@ function OpenCommandPaletteDialog(props: {
       shortcutCommand: "chat.find",
       run: async () => {
         openThreadFind(activeThreadKey);
+      },
+    });
+  }
+
+  if (activeThreadKey !== null) {
+    actionItems.push({
+      kind: "action",
+      value: "toggle-thread-design",
+      title: gt("Switch thread between Code and Design"),
+      searchTerms: ["design", "code", "mode", "view", "pick", "studio"],
+      icon: <PaletteIcon className={ITEM_ICON_CLASS} />,
+      shortcutCommand: "chat.toggleDesign",
+      run: async () => {
+        useThreadModeStore.getState().toggle(activeThreadKey);
       },
     });
   }

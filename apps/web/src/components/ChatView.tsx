@@ -340,6 +340,8 @@ import { ProviderSubagentBar } from "./chat/ProviderSubagentBar";
 import { getTriggerDisplayModelName } from "./chat/providerIconUtils";
 import { resolveScrollToEndClearance } from "./composerFooterLayout";
 import { ChatHeader } from "./chat/ChatHeader";
+import { DesignBoard } from "./chat/DesignBoard";
+import { useThreadMode, useThreadModeStore, type ThreadMode } from "../threadModeStore";
 import { useSideChat } from "./chat/useSideChat";
 import { sideThreadComposer, sideThreadKindOf } from "@t3tools/client-runtime/side-thread";
 import { useOpenSurfaceInMainView } from "../hooks/useOpenSurfaceInMainView";
@@ -1131,6 +1133,8 @@ export default function ChatView(props: ChatViewProps) {
   })();
   const activeThreadRef = useActiveThreadRef(activeThread);
   const activeThreadKey = activeThreadRef ? scopedThreadKey(activeThreadRef) : null;
+  // Design is another view of this same thread: the composer, its draft and the run stay put.
+  const designMode = useThreadMode(activeThreadKey) === "design" && isServerThread && !embedded;
   const activeEnvironmentServerBrowser = useEnvironmentSupportsServerBrowser(
     activeThreadRef?.environmentId ?? null,
   );
@@ -3042,6 +3046,19 @@ export default function ChatView(props: ChatViewProps) {
     }
   });
 
+  const setThreadModeStable = useStableCallback((mode: ThreadMode) => {
+    if (activeThreadKey === null) return;
+    // The view being hidden can hold focus (a timeline row, a design card); hand it to the composer.
+    const focused = document.activeElement;
+    const hidesFocus =
+      focused instanceof Element &&
+      focused.closest(
+        mode === "design" ? '[data-chat-conversation="true"]' : '[data-design-board="true"]',
+      ) !== null;
+    useThreadModeStore.getState().setMode(activeThreadKey, mode);
+    if (hidesFocus) scheduleComposerFocusStable();
+  });
+
   useChatShortcuts({
     enabled: activeThreadId !== null && !backgroundThread,
     embedded,
@@ -3070,6 +3087,10 @@ export default function ChatView(props: ChatViewProps) {
         if (!isServerThread || serverConfig?.threadFind !== true || activeThreadKey === null)
           return false;
         openThreadFind(activeThreadKey);
+      },
+      "chat.toggleDesign": ({ event }) => {
+        if (!isServerThread || embedded || activeThreadKey === null) return false;
+        if (!event.repeat) setThreadModeStable(designMode ? "code" : "design");
       },
       "composer.cycleHost": ({ event }) => {
         if (!canChangeEnvironment) return false;
@@ -3806,6 +3827,14 @@ export default function ChatView(props: ChatViewProps) {
                 ? { onOpenProjectSettings: handleOpenDraftProjectSettingsStable }
                 : {})}
               {...(threadFindEnabled ? { onFindInThread: openThreadFindStable } : {})}
+              {...(isServerThread && !embedded
+                ? {
+                    threadMode: {
+                      mode: designMode ? "design" : "code",
+                      onModeChange: setThreadModeStable,
+                    },
+                  }
+                : {})}
             />
           </header>
         )}
@@ -3851,7 +3880,14 @@ export default function ChatView(props: ChatViewProps) {
             />
             <div
               {...conversationArea}
-              className="relative flex min-h-0 flex-1 flex-col bg-background"
+              data-chat-conversation="true"
+              // Hidden, not unmounted, so Code comes back at the same scroll with nothing reloaded.
+              inert={designMode}
+              aria-hidden={designMode || undefined}
+              className={cn(
+                "relative flex min-h-0 flex-1 flex-col bg-background",
+                designMode && "invisible",
+              )}
             >
               <WorkspaceMutationIdContext value={workspaceMutationId}>
                 <ThreadTimeline
@@ -3964,7 +4000,7 @@ export default function ChatView(props: ChatViewProps) {
                 />
               </WorkspaceMutationIdContext>
 
-              {showScrollToBottom && !isThreadFindActive && (
+              {showScrollToBottom && !isThreadFindActive && !designMode && (
                 <ScrollToEndButton
                   bottom={scrollToEndClearance + 4}
                   summary={scrollToEndSummary}
@@ -3972,6 +4008,19 @@ export default function ChatView(props: ChatViewProps) {
                 />
               )}
             </div>
+
+            {designMode && activeThreadRef && activeThreadKey ? (
+              <DesignBoard
+                entries={timelineEntries}
+                environmentId={activeThread.environmentId}
+                threadRef={activeThreadRef}
+                canOperateThread={canOperateThread}
+                replyKey={activeThreadKey}
+                projectId={activeThreadShell?.projectId ?? null}
+                bottomInset={composerReservedHeight}
+                onShowCode={() => setThreadModeStable("code")}
+              />
+            ) : null}
 
             {activeProviderInstanceId !== null && !embedded ? (
               <div className="pointer-events-none absolute right-2 bottom-[env(safe-area-inset-bottom)] z-30 flex h-4 items-center justify-end sm:h-5">

@@ -47,6 +47,8 @@ import { GuestShareIndicator } from "./GuestShareControls";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { AlphaTaskStatus } from "../alpha/AlphaTasks";
 import { useMinimalAlphaWorkspace } from "../alpha/alphaWorkspace";
+import type { ThreadMode } from "../../threadModeStore";
+import { ThreadModeSwitch } from "./ThreadModeSwitch";
 
 interface ChatHeaderProps {
   activeThreadEnvironmentId: EnvironmentId;
@@ -61,6 +63,8 @@ interface ChatHeaderProps {
   onNewThreadInProject: () => void;
   onOpenProjectSettings?: (() => void) | undefined;
   onFindInThread?: ((threadRef: ScopedThreadRef) => void) | undefined;
+  /** Code / Design for this thread; the switch shows only when this is set. */
+  threadMode?: { mode: ThreadMode; onModeChange: (mode: ThreadMode) => void } | undefined;
 }
 
 function resolveRenameCommit(input: {
@@ -86,6 +90,7 @@ export const ChatHeader = memo(function ChatHeader({
   onNewThreadInProject,
   onOpenProjectSettings,
   onFindInThread,
+  threadMode,
 }: ChatHeaderProps) {
   const gt = useGT();
   const minimalAlpha = useMinimalAlphaWorkspace();
@@ -413,6 +418,9 @@ export const ChatHeader = memo(function ChatHeader({
         </WorkspaceBreadcrumbItem>
       </WorkspaceBreadcrumb>
       {minimalAlpha && isServerThread ? <AlphaTaskStatus threadRef={activeThreadRef} /> : null}
+      {isServerThread && threadMode ? (
+        <ThreadModeSwitch mode={threadMode.mode} onModeChange={threadMode.onModeChange} />
+      ) : null}
       {isServerThread ? <GuestShareIndicator threadRef={activeThreadRef} /> : null}
     </div>
   );
