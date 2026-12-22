@@ -21,6 +21,7 @@ import {
   composerRequiresModifier,
   replaceTextRange,
 } from "~/composer-logic";
+import type { ComposerDraftContextRecords } from "~/components/composerContextPresentation";
 import { useClientSettings } from "~/hooks/useSettings";
 import { FileMetadataThreadContext } from "~/hooks/FileMetadataThreadProvider";
 import { useSoftwareKeyboardOpen } from "~/hooks/useSoftwareKeyboardOpen";
@@ -74,9 +75,11 @@ export function SlubTextArea({
   projectId,
   ownerKey,
   dictationFocus,
-  maxLength,
+  maxLength: limit,
+  lengthOverhead,
   predictionHistory,
   onPasteImages,
+  contextRecords = noContext,
   onSubmit,
   enter = "send-setting",
   onCancel,
@@ -104,8 +107,11 @@ export function SlubTextArea({
   ownerKey: string;
   dictationFocus?: (() => readonly string[]) | undefined;
   maxLength?: number | undefined;
+  /** Serialized editor metadata that does not count toward the field's text limit. */
+  lengthOverhead?: ((text: string) => number) | undefined;
   /** The thread's recent wording. Without it the field offers no predictions or prose fixes. */
   predictionHistory?: (() => string) | undefined;
+  contextRecords?: ComposerDraftContextRecords | undefined;
   onPasteImages?: ((files: File[]) => void) | undefined;
   /**
    * Enter (or ⌘/Ctrl+Enter, `modifier` true). Defaults to submitting the surrounding form, or the
@@ -145,9 +151,13 @@ export function SlubTextArea({
   const richTextEnabled = useClientSettings((settings) => settings.composerRichTextEnabled);
   const sendShortcut = useClientSettings((settings) => settings.sendShortcut);
   const softwareKeyboardOpen = useSoftwareKeyboardOpen();
+  const maxLength = limit === undefined ? undefined : limit + (lengthOverhead?.(value) ?? 0);
   const atLimit = maxLength !== undefined && value.length >= maxLength;
-  const change = (text: string) =>
-    onChange(maxLength !== undefined && text.length > maxLength ? text.slice(0, maxLength) : text);
+  const change = (text: string) => {
+    if (limit === undefined || text.length <= limit) return onChange(text);
+    const end = limit + (lengthOverhead?.(text) ?? 0);
+    onChange(text.slice(0, end));
+  };
 
   const thread = use(FileMetadataThreadContext);
   const speech = useEnvironmentSpeechInput({
@@ -273,7 +283,7 @@ export function SlubTextArea({
         richTextEnabled={richTextEnabled && mode === "prose"}
         value={value}
         cursor={cursor}
-        contextRecords={noContext}
+        contextRecords={contextRecords}
         skills={menus?.skills ?? noSkills}
         disabled={frozen}
         placeholder={placeholder}
@@ -360,8 +370,7 @@ export function SlubTextArea({
       )}
       {atLimit ? (
         <p role="status" className="w-full text-xs text-destructive">
-          {limitMessage ??
-            gt("Answers can contain up to {count} characters.", { count: maxLength })}
+          {limitMessage ?? gt("Answers can contain up to {count} characters.", { count: limit })}
         </p>
       ) : null}
     </div>

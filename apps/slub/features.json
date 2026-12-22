@@ -1339,7 +1339,7 @@
     {
       "id": "question-answer-composer",
       "name": "Question answers type like the composer",
-      "summary": "The free-text answer under each agent question uses the thread composer's editor. It offers the same inline predictions and typing fixes, pairs quotes, keeps dictation, opens the same @ file and $ skill menus, plus a / menu of the thread provider's own commands that only writes the command's name (it never runs, since an answer is only text; the composer's own commands like /model and /clear are left out), and grows from one line to about ten before scrolling. Enter sends the reply like the composer and Shift+Enter adds a line. A picture pasted into an answer joins the reply as an attachment, because an answer holds only text. On iPhone the answer uses the composer's native editor the same way: predictions (tap to accept, Tab on a hardware keyboard), pairing, typing fixes, italics and Markdown, with Slub dictation beside it. It grows to four lines, like the composer, then scrolls, and holds its height while predictions come and go as you type; a touch keyboard's Return adds a line and a hardware Return sends the answers. Send lands a pending autocorrection in an answer first, as it does in the composer. A focused answer scrolls clear of the keyboard and the scroll-to-end button, and the \"send again to skip\" note scrolls into view above the keyboard.",
+      "summary": "The free-text answer under each agent question uses the thread composer's editor. It offers the same inline predictions and typing fixes, pairs quotes, keeps dictation, opens the same @ file and $ skill menus, plus a / menu of the thread provider's own commands that only writes the command's name (it never runs, since an answer is only text; the composer's own commands like /model and /clear are left out), and grows from one line to about ten before scrolling. Enter sends the reply like the composer and Shift+Enter adds a line. On Mac and web a pasted Picture pill stays at the caret in that answer. The file goes with the reply once, and the answer keeps its original text. On iPhone the answer uses the composer's native editor the same way: predictions (tap to accept, Tab on a hardware keyboard), pairing, typing fixes, italics and Markdown, with Slub dictation beside it. It grows to four lines, like the composer, then scrolls, and holds its height while predictions come and go as you type; a touch keyboard's Return adds a line and a hardware Return sends the answers. Send lands a pending autocorrection in an answer first, as it does in the composer. A focused answer scrolls clear of the keyboard and the scroll-to-end button, and the \"send again to skip\" note scrolls into view above the keyboard.",
       "area": "Desktop, web and iPhone question cards",
       "files": [
         "ComposerAnswerField.tsx",
@@ -1348,6 +1348,7 @@
         "mobile/answerField.ts"
       ],
       "alsoTouches": [
+        "apps/web/src/components/composerAttachmentInsertion.ts",
         "apps/slub/tests/questionAnswerField.browser.slub.tsx",
         "apps/slub/tests/mobileAnswerField.slub.ts"
       ],

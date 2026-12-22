@@ -45,7 +45,10 @@ export function captureComposerAttachmentInsertion(editor: Editor) {
     editor.off("transaction", track);
   };
   return {
-    insert: (references: ReadonlyArray<ComposerContextReference>): boolean => {
+    insert: (
+      references: ReadonlyArray<ComposerContextReference>,
+      spacing: "auto" | "exact" = "auto",
+    ): boolean => {
       dispose();
       if (lost || editor.isDestroyed || references.length === 0) return false;
       const nodeType = editor.schema.nodes["composer-context-reference"];
@@ -68,14 +71,21 @@ export function captureComposerAttachmentInsertion(editor: Editor) {
       );
       const acceptsReference =
         editor.state.doc.resolve(from).parent.type.contentMatch.matchType(nodeType) !== null;
+      // In an answer the pill is removed from the submitted prose. Never add or consume
+      // whitespace around it, or expose an internal reference as text in a code block.
+      if (spacing === "exact" && !acceptsReference) return false;
       const content = acceptsReference
-        ? references.flatMap((reference) => [
-            nodeType.create({ ...reference, source: formatInlineContextReference(reference) }),
-            editor.schema.text(" "),
-          ])
+        ? references.flatMap((reference) => {
+            const node = nodeType.create({
+              ...reference,
+              source: formatInlineContextReference(reference),
+            });
+            return spacing === "exact" ? [node] : [node, editor.schema.text(" ")];
+          })
         : [editor.schema.text(edit.text)];
-      if (acceptsReference && edit.text.startsWith(" ")) content.unshift(editor.schema.text(" "));
-      const replaceEnd = flatToPm(map, markdownToFlat(map, edit.end));
+      if (spacing === "auto" && acceptsReference && edit.text.startsWith(" "))
+        content.unshift(editor.schema.text(" "));
+      const replaceEnd = spacing === "exact" ? to : flatToPm(map, markdownToFlat(map, edit.end));
       const tr = editor.state.tr.replaceWith(from, replaceEnd, content);
       editor.view.dispatch(
         markAsClipboardEdit(tr, "paste").setMeta(INSERTION_ORDER_META, {

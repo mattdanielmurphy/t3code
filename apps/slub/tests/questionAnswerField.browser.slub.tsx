@@ -82,7 +82,11 @@ beforeEach(() => appAtomRegistry.reset());
 /** Opens a thread whose shell carries an open question, like composerQuestionSend does. */
 async function openThreadWithQuestion(
   name: string,
-  options?: { readonly providers?: ReadonlyArray<unknown>; readonly reply?: string },
+  options?: {
+    readonly providers?: ReadonlyArray<unknown>;
+    readonly reply?: string;
+    readonly questions?: ThreadQuestion[];
+  },
 ) {
   const base = threadWithHistory(name, 1);
   const thread = {
@@ -114,7 +118,7 @@ async function openThreadWithQuestion(
     branch: "main",
     worktreePath: null,
     activeProviderThreadId: null,
-    openQuestions: [QUESTION],
+    openQuestions: options?.questions ?? [QUESTION],
     lineage: { rootThreadId: thread.id, parentThreadId: null, relationshipToParent: null },
     forkedFrom: null,
     createdBy: "user",
@@ -375,40 +379,103 @@ it("keeps typing fixes without inline completions in the answer", async () => {
   });
 });
 
-it("sends a picture pasted into the answer with the reply", async () => {
-  using _uploads = acceptUploads();
-  await using _app = await openThreadWithQuestion("answer-paste");
-  await userEvent.click(answer);
-  await userEvent.keyboard("Here is the screen");
+async function pastePicture(target: Element, name: string) {
   const data = new DataTransfer();
-  data.items.add(await pngFile("tv.png"));
-  answer
-    .element()
-    .dispatchEvent(
-      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
-    );
+  data.items.add(await pngFile(name));
+  target.dispatchEvent(
+    new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+  );
+}
+
+it("pastes a Picture at the second answer's caret and sends it once with the answers", async () => {
+  using _uploads = acceptUploads();
+  await using _app = await openThreadWithQuestion("answer-paste", {
+    questions: [QUESTION, { id: "wrong", text: "Still wrong" }],
+  });
+  const other = page.getByRole("textbox", { name: "Other answer for: Still wrong" });
   const composer = page.getByTestId("composer-editor");
-  await expect
-    .element(composer.getByRole("button", { name: /Image attachment, tv.png, / }), {
-      timeout: 6000,
-    })
-    .toBeVisible();
-  const questions = page.getByRole("group", { name: QUESTION.text });
-  await expect.element(questions.getByRole("button", { name: "Preview tv.png" })).toBeVisible();
-  await expect.element(answer).toHaveFocus();
-  expect(answerText()).toBe("Here is the screen");
+  await userEvent.click(composer);
+  await userEvent.keyboard("Main draft");
   await userEvent.click(answer);
+  await userEvent.keyboard("First answer");
+  await userEvent.click(other);
+  await userEvent.keyboard("The text{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}");
+  await pastePicture(other.element(), "tv.png");
+  const picture = { name: /Image attachment, tv.png, / };
+  await expect.element(other.getByRole("button", picture), { timeout: 6000 }).toBeVisible();
+  await expect.element(other).toHaveFocus();
+  await userEvent.keyboard("new ");
+  expect(other.element().textContent).toBe("The Picturenew text");
+  expect(answerText()).toBe("First answer");
+  expect(composer.element().textContent).toBe("Main draft");
+  expect(page.getByRole("button", picture).elements()).toHaveLength(1);
+  await page.screenshot({ path: "../../slub/tmp/answer-picture.png" });
   await userEvent.keyboard("{Enter}");
   await vi.waitFor(
     () => {
       expect(sentMessages()).toHaveLength(1);
       expect(sentMessages()[0]).toMatchObject({
-        context: { questionAnswers: [{ questionId: "typed", text: "Here is the screen" }] },
+        text: "Main draft",
+        context: {
+          questionAnswers: [
+            { questionId: "typed", text: "First answer" },
+            { questionId: "wrong", text: "The new text" },
+          ],
+        },
       });
       expect(sentMessages()[0]?.attachments).toHaveLength(1);
     },
     { timeout: 8000 },
   );
+});
+
+it("removing an answer picture leaves neither a pill nor an outgoing attachment", async () => {
+  using _uploads = acceptUploads();
+  await using _app = await openThreadWithQuestion("answer-remove");
+  await userEvent.click(answer);
+  await userEvent.keyboard("Keep this");
+  await pastePicture(answer.element(), "removed.png");
+  const pill = answer.getByRole("button", { name: /Image attachment, removed.png, / });
+  await expect.element(pill).toBeVisible();
+  await userEvent.keyboard("{Backspace}");
+  await expect.element(pill).not.toBeInTheDocument();
+  await expect
+    .element(card.getByRole("button", { name: "Preview removed.png" }))
+    .not.toBeInTheDocument();
+  expect(answerText()).toBe("Keep this");
+  await userEvent.keyboard("{Enter}");
+  await vi.waitFor(
+    () => {
+      expect(sentMessages()).toHaveLength(1);
+      expect(sentMessages()[0]?.attachments ?? []).toHaveLength(0);
+      expect(sentMessages()[0]).toMatchObject({
+        context: { questionAnswers: [{ text: "Keep this" }] },
+      });
+    },
+    { timeout: 8000 },
+  );
+});
+
+it("keeps all 4000 answer characters when a picture is pasted and removed from its preview", async () => {
+  using _uploads = acceptUploads();
+  await using _app = await openThreadWithQuestion("answer-picture-limit");
+  await userEvent.click(answer);
+  const text = "The " + "a".repeat(3996);
+  const data = new DataTransfer();
+  data.setData("text/plain", text);
+  answer
+    .element()
+    .dispatchEvent(
+      new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }),
+    );
+  await userEvent.keyboard("{ArrowLeft}");
+  await pastePicture(answer.element(), "limit.png");
+  await expect
+    .element(answer.getByRole("button", { name: /Image attachment, limit.png, / }))
+    .toBeVisible();
+  expect(answerText()).toBe(text.slice(0, -1) + "Picturea");
+  await userEvent.click(card.getByRole("button", { name: "Remove limit.png" }));
+  await vi.waitFor(() => expect(answerText()).toBe(text));
 });
 
 // The upload queue outlives each render, so answer every upload request.

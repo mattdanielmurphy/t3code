@@ -50,11 +50,11 @@
       "edits": [
         {
           "before": "      readonly skipImageInlineChip?: boolean;",
-          "after": "      readonly skipImageInlineChip?: boolean;\n      readonly onIds?: ((ids: string[]) => void) | undefined;"
+          "after": "      readonly skipImageInlineChip?: boolean;\n      readonly answerInsertion?: ComposerAttachmentInsertion;"
         },
         {
-          "before": "    addPreparingComposerImages(attachmentTargetKey, preparingImages);",
-          "after": "    addPreparingComposerImages(attachmentTargetKey, preparingImages);\n    options?.onIds?.(preparingImages.map((image) => image.id));"
+          "before": "    const storedImages = nextImages.filter((image) => storedImageIds.has(image.id));",
+          "after": "    const storedImages = nextImages.filter((image) => storedImageIds.has(image.id));\n    const answerInsertion = options?.answerInsertion;\n    if (answerInsertion && !movedThread && storedImages.length > 0) {\n      // Only accepted images get pills. Never fall back to a different editor.\n      insertedAny = joinPreparedImagesToDraft(() =>\n        answerInsertion.insert(storedImages.map(imageContextReference), \"exact\"),\n      );\n      if (!insertedAny) {\n        for (const image of storedImages) removeComposerImageFromDraft(image.id);\n      }\n    }"
         },
         {
           "before": "      (options?.selection !== undefined ||",
@@ -3776,8 +3776,20 @@
           "after": "                    predictionHistory={\n                      composerMenuOpen || activePendingProgress || isComposerApprovalState || speechInput.freezesEditor\n                        ? undefined\n                        : () => freshSessionArmed ? \"\" : predictionHistory(promptHistoryEntries)\n                    }\n                    suggestionListId={composerSuggestionListId}"
         },
         {
+          "before": "import { collectComposerContextReferences } from \"@t3tools/shared/composerContextReferences\";",
+          "after": "import { collectComposerContextReferences } from \"@t3tools/shared/composerContextReferences\";\nimport { answerWithoutPictures } from \"../../../../slub/ComposerAnswerField\";"
+        },
+        {
+          "before": "          return answer && questionHasAnswer(answer) ? [answer] : [];",
+          "after": "          // The editor's picture references are local. Send the original prose and draft files.\n          return answer && questionHasAnswer(answer) ? [answerWithoutPictures(answer)] : [];"
+        },
+        {
+          "before": "    removeComposerDraftImage(attachmentDraftTarget, imageId);",
+          "after": "    removeComposerDraftImage(attachmentDraftTarget, imageId);\n    for (const answer of Object.values(useInlineReplyStore.getState().drafts[composerDraftTargetKey]?.answers ?? {})) {\n      const next = answerWithoutPictures(answer, imageId);\n      if (next !== answer) changeQuestionAnswer(next);\n    }"
+        },
+        {
           "before": "            onAnsweredInMessage={\n              composerSendState.hasSendableContent",
-          "after": "            predictionHistory={() =>\n              freshSessionArmed ? \"\" : predictionHistory(promptHistoryEntries)\n            }\n            // An answer carries only text, so a picture pasted there joins the reply below it.\n            answerMedia={{ images: composerImages, open: openDraftImage, remove: removeComposerImage }}\n            onPasteImages={(files, onIds) => {\n              const end = promptRef.current.length;\n              void addComposerAttachments(files, { selection: { start: end, end }, onIds });\n            }}\n            // The answer field offers the composer's @ file, $ skill and / command menus for this thread.\n            answerMenus={{\n              cwd: gitCwd,\n              provider: selectedProvider,\n              skills: selectedProviderSkills,\n              slashCommands: selectedProviderSlashCommands,\n            }}\n            onAnsweredInMessage={\n              composerSendState.hasSendableContent"
+          "after": "            predictionHistory={() =>\n              freshSessionArmed ? \"\" : predictionHistory(promptHistoryEntries)\n            }\n            answerMedia={{ images: composerImages, open: openDraftImage, remove: removeComposerImage }}\n            onPasteImages={(files, answerInsertion) => {\n              void addComposerAttachments(files, { skipImageInlineChip: true, answerInsertion })\n                .finally(answerInsertion.dispose);\n            }}\n            // The answer field offers the composer's @ file, $ skill and / command menus for this thread.\n            answerMenus={{\n              cwd: gitCwd,\n              provider: selectedProvider,\n              skills: selectedProviderSkills,\n              slashCommands: selectedProviderSlashCommands,\n            }}\n            onAnsweredInMessage={\n              composerSendState.hasSendableContent"
         },
         {
           "before": "import { AmbiguityReview } from \"../../../../slub/AmbiguityReview\";",
@@ -6065,7 +6077,7 @@
         },
         {
           "before": "import { ComposerBanner } from \"./ComposerBanner\";",
-          "after": "import { ComposerBanner } from \"./ComposerBanner\";\nimport {\n  ComposerAnswerField,\n  type ComposerAnswerFieldHandle,\n  type PasteAnswerImages,\n  type AnswerMedia,\n} from \"../../../../slub/ComposerAnswerField\";\nimport type { ComposerAnswerMenuSource } from \"../../../../slub/ComposerAnswerMenu\";"
+          "after": "import { ComposerBanner } from \"./ComposerBanner\";\nimport {\n  ComposerAnswerField,\n  type ComposerAnswerFieldHandle,\n  removeAnswerPictures,\n  type PasteAnswerImages,\n  type AnswerMedia,\n} from \"../../../../slub/ComposerAnswerField\";\nimport type { ComposerAnswerMenuSource } from \"../../../../slub/ComposerAnswerMenu\";"
         },
         {
           "before": "  onAnsweredInMessage,\n}: {",
@@ -6094,6 +6106,10 @@
         {
           "before": "  onChange: (answer: ThreadQuestionAnswer) => void;\n}) {\n  const gt = useGT();\n  const inputRef = useRef<HTMLInputElement | null>(null);\n  const speech = useTextFieldSpeech({\n    environmentId,\n    projectId,\n    ownerKey: JSON.stringify([\"thread-question\", environmentId, question.id]),\n    text: answer.text,\n    textareaRef: inputRef,\n    onTextChange: (text) => onChange({ ...answer, text, skipped: false }),\n    disabled,\n  });\n",
           "after": "  onChange: (answer: ThreadQuestionAnswer) => void;\n  predictionHistory?: (() => string) | undefined;\n  onPasteImages?: PasteAnswerImages | undefined;\n  answerMedia?: AnswerMedia | undefined;\n  answerMenus?: ComposerAnswerMenuSource | undefined;\n}) {\n  const gt = useGT();\n  // The answer field owns its dictation; Skip still stops it through this handle.\n  const answerField = useRef<ComposerAnswerFieldHandle | null>(null);\n  const speech = { cancel: () => answerField.current?.cancelDictation() };\n"
+        },
+        {
+          "before": "              speech.cancel();\n              onChange({",
+          "after": "              speech.cancel();\n              removeAnswerPictures(answer.text, \"\", answerMedia);\n              onChange({"
         },
         {
           "before": "      <div className=\"flex flex-wrap items-center gap-1.5\">\n        <Input\n          ref={inputRef}\n          className=\"min-w-40 flex-1\"\n          maxLength={4000}\n          value={answer.text}\n          readOnly={speech.freezesEditor}\n          placeholder={gt(\"Other answer\")}\n          aria-label={gt(\"Other answer for: {question}\", { question: question.text })}\n          onChange={(event) => onChange({ ...answer, text: event.target.value, skipped: false })}\n          // Keep typing out of the composer's key handling, but let bound app shortcuts through.\n          onKeyDown={(event) => {\n            if (!hasCommandForKeyDown(event.nativeEvent)) event.stopPropagation();\n          }}\n        />\n        <TextFieldSpeechControls speech={speech} disabled={disabled} />\n      </div>",
