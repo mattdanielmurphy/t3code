@@ -13103,5 +13103,15 @@
   "27d76249d09eb69f": "Review guide ready",
   "faa3bb26abb39c93": "Review guide failed",
   "b7df38b7d8792d78": "Open guide",
-  "9e91e9a77b664e4e": "Could not start a review guide"
+  "9e91e9a77b664e4e": "Could not start a review guide",
+  "6c3aa6e9a4fce8c2": "Switch thread between Code and Design",
+  "9ec94cbc8f81d9c3": "No designs in this thread yet",
+  "ff4cb9d071aab7a1": "Design rounds and previews from this thread show up here.",
+  "b800f3a3b9867e23": "Back to Code",
+  "661fdcaf4682590e": "Design canvas",
+  "42b926e0785607db": "Thread view",
+  "7810d54298dc35ed": "Design",
+  "f1a1d5bbe0c78854": "Code",
+  "d617eab55e035d7c": "Design",
+  "8d021f1afe73a41c": "Chat: Switch Code / Design"
 }

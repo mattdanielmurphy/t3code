@@ -13101,5 +13101,15 @@
   "27d76249d09eb69f": "Granskningsguiden är klar",
   "faa3bb26abb39c93": "Granskningsguiden misslyckades",
   "b7df38b7d8792d78": "Öppna guiden",
-  "9e91e9a77b664e4e": "Kunde inte starta en granskningsguide"
+  "9e91e9a77b664e4e": "Kunde inte starta en granskningsguide",
+  "6c3aa6e9a4fce8c2": "Växla tråden mellan Kod och Design",
+  "9ec94cbc8f81d9c3": "Inga designer i den här tråden än",
+  "ff4cb9d071aab7a1": "Designrundor och förhandsvisningar från den här tråden visas här.",
+  "b800f3a3b9867e23": "Tillbaka till Kod",
+  "661fdcaf4682590e": "Designduk",
+  "42b926e0785607db": "Trådvy",
+  "7810d54298dc35ed": "Design",
+  "f1a1d5bbe0c78854": "Kod",
+  "d617eab55e035d7c": "Design",
+  "8d021f1afe73a41c": "Chatt: Växla Kod / Design"
 }

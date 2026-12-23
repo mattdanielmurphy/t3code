@@ -13089,5 +13089,15 @@
   "27d76249d09eb69f": "Guía de revisión lista",
   "faa3bb26abb39c93": "Falló la guía de revisión",
   "b7df38b7d8792d78": "Abrir guía",
-  "9e91e9a77b664e4e": "No se pudo iniciar una guía de revisión"
+  "9e91e9a77b664e4e": "No se pudo iniciar una guía de revisión",
+  "6c3aa6e9a4fce8c2": "Cambiar el hilo entre Código y Diseño",
+  "9ec94cbc8f81d9c3": "Todavía no hay diseños en este hilo",
+  "ff4cb9d071aab7a1": "Las rondas de diseño y las vistas previas de este hilo aparecen aquí.",
+  "b800f3a3b9867e23": "Volver a Código",
+  "661fdcaf4682590e": "Lienzo de diseño",
+  "42b926e0785607db": "Vista del hilo",
+  "7810d54298dc35ed": "Diseño",
+  "f1a1d5bbe0c78854": "Código",
+  "d617eab55e035d7c": "Diseño",
+  "8d021f1afe73a41c": "Chat: Cambiar Código / Diseño"
 }
