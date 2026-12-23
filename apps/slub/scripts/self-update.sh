@@ -64,6 +64,16 @@ except (OSError,ValueError): pass' "$1"
 }
 # True when commit $1 is already part of the build made from commit $2.
 contains() { [[ -n "$2" ]] && git -C "$REPO" merge-base --is-ancestor "$1" "$2" 2>/dev/null; }
+# Whether build $2 has everything in commit $1 that reaches the app. Markdown never does (package.ts
+# ignores it too), so a docs-only commit must not throw away a finished package or start a rebuild
+# (2026-12-22: a queued idea discarded a signed update that was waiting for agents to finish).
+carries() {
+  contains "$1" "$2" && return 0
+  [[ -n "$2" ]] || return 1
+  local changed
+  changed=$(git -C "$REPO" diff --name-only --no-renames "$2...$1" 2>/dev/null) || return 1
+  [[ -n "$changed" ]] && ! print -r -- "$changed" | grep -qvE '\.md"?$'
+}
 
 # A renderer alone cannot satisfy an outstanding native release. An old link
 # left behind by a different app is not evidence that this client is served.
@@ -229,6 +239,17 @@ switch_over() {
     && mv "$script.next" "$script" || script="$REPO/apps/slub/scripts/switch-over.sh"
   zsh "$script" "$@"
 }
+# A private build can start being served after the waiting package was made. Installing that package
+# would drop it, so the package must be rebuilt combined with it (2026-12-23: a voice build).
+misses_served() {
+  local served built package
+  package=$(cat "$WORK/pending-package" 2>/dev/null) || return 1
+  served=$(web_only_commit)
+  built=$(stamp_commit "$package/Contents/Resources/app/apps/server/dist/client/slub-web.json")
+  [[ -n "$served" && -n "$built" ]] || return 1
+  git -C "$REPO" cat-file -e "$served^{commit}" 2>/dev/null || return 1
+  ! contains "$served" "$built"
+}
 finish_pending() {
   local package backup old_start
   package=$(<"$WORK/pending-package")
@@ -348,14 +369,19 @@ fi
 for round in {1..3}; do
   COMMIT=$(head_commit)
   INSTALLED_COMMIT=$(stamp_commit "$APP/Contents/Resources/app/apps/server/dist/client/slub-web.json")
+  if [[ -s "$WORK/pending-commit" && "$(<"$WORK/pending-commit")" != "$COMMIT" ]] &&
+    carries "$COMMIT" "$(<"$WORK/pending-commit")"; then
+    put pending-commit "$COMMIT" # Only documents changed: the finished package is still the latest.
+  fi
   if [[ "$ACTION" == install-if-idle ]] && {
     [[ ! -s "$WORK/pending-commit" ]] || [[ "$(<"$WORK/pending-commit")" != "$COMMIT" ]] ||
-      contains "$COMMIT" "$INSTALLED_COMMIT"
+      carries "$COMMIT" "$INSTALLED_COMMIT" || misses_served
   }; then exit 0; fi
   if [[ -f "$WORK/pending-commit" ]]; then
     PENDING=$(<"$WORK/pending-commit")
-    if contains "$PENDING" "$INSTALLED_COMMIT" || [[ "$PENDING" != "$COMMIT" ]]; then
-      # Already installed (never downgrade) or superseded by a newer slub commit.
+    if contains "$PENDING" "$INSTALLED_COMMIT" || [[ "$PENDING" != "$COMMIT" ]] || misses_served; then
+      # Already installed (never downgrade), superseded by a newer slub commit, or missing a
+      # build that has been served since.
       # Withdraw the restart offer before discarding the package. The new
       # branch tip may take a minute to settle before the build starts.
       write_status building "Preparing the latest Slub Code update"
@@ -366,7 +392,7 @@ for round in {1..3}; do
     fi
   fi
   SHIPPED_COMMIT=$(web_only_commit)
-  if contains "$COMMIT" "$INSTALLED_COMMIT" || contains "$COMMIT" "$SHIPPED_COMMIT"; then
+  if carries "$COMMIT" "$INSTALLED_COMMIT" || carries "$COMMIT" "$SHIPPED_COMMIT"; then
     put last-commit "$COMMIT"
     up_to_date
     exit 0
@@ -436,7 +462,7 @@ for round in {1..3}; do
     bun run build
     # Publish the already-built client if this server can speak its protocol.
     # Its own key stays distinct so the native package still builds and waits.
-    if [[ -n "$INSTALLED" && "$(head_commit)" == "$COMMIT" ]]; then
+    if [[ -n "$INSTALLED" ]] && carries "$(head_commit)" "$COMMIT"; then
       bun run ship-web --from-build --home "$SLUB_HOME" --app "$APP"
     fi
     bun run package
@@ -447,7 +473,7 @@ for round in {1..3}; do
   cd "$REPO"
   disk_guard || echo "Disk guard failed"
   # slub moved while building: build the newer commit instead (the last round settles for this one).
-  if [[ "$(head_commit)" != "$COMMIT" ]] && (( round < 3 )); then continue; fi
+  if ! carries "$(head_commit)" "$COMMIT" && (( round < 3 )); then continue; fi
   if [[ -f "$WORK/pending-commit" ]]; then finish_pending; else discard install-when-ready; fi
   exit 0
 done

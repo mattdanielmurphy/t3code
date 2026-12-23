@@ -235,6 +235,39 @@ describe("local self updater", () => {
     expect(f.log()).toBe(before);
   });
 
+  it("rebuilds a waiting package that lacks a private build served since", () => {
+    const f = fixture("different");
+    f.command("git", ["checkout", "-qb", "private/served"]);
+    const served = commitFile(f, "served-change");
+    f.command("git", ["checkout", "-q", "slub"]);
+    const next = commitFile(f, "slub-change");
+    f.tick();
+    const packaged = NodeFS.readFileSync(
+      NodePath.join(f.data, "self-update/pending-package"),
+      "utf8",
+    ).trim();
+    write(
+      NodePath.join(packaged, "Contents/Resources/app/apps/server/dist/client/slub-web.json"),
+      JSON.stringify({ key: "same", commit: next }),
+    );
+    const web = NodePath.join(f.data, "web");
+    write(NodePath.join(web, "0/index.html"), "client");
+    write(
+      NodePath.join(web, "0/slub-web.json"),
+      JSON.stringify({ key: "different", commit: served }),
+    );
+    NodeFS.symlinkSync("0", NodePath.join(web, "current"));
+    f.idle();
+    f.tick("--install-if-idle");
+    expect(NodeFS.readFileSync(NodePath.join(f.app, "version"), "utf8").trim()).toBe("old");
+    expect(f.log().match(/bun run package/g)).toHaveLength(1);
+    f.tick();
+    expect(f.log().match(/bun run package/g)).toHaveLength(2);
+    for (const parent of [served, next]) {
+      f.command("git", ["merge-base", "--is-ancestor", parent, "refs/slub-updater/served"]);
+    }
+  });
+
   it("waits with a visible status when slub conflicts with the served build", () => {
     const f = fixture("same");
     f.command("git", ["checkout", "-qb", "private/served"]);
@@ -276,6 +309,31 @@ describe("local self updater", () => {
       NodeFS.readFileSync(NodePath.join(f.data, "self-update/pending-commit"), "utf8").trim(),
     ).toBe(next);
     expect(f.log().match(/bun run build/g)).toHaveLength(2);
+  });
+
+  it("keeps a finished package when only documents changed, then rebuilds for code", () => {
+    const f = fixture("different");
+    f.tick();
+    const pending = () =>
+      NodeFS.readFileSync(NodePath.join(f.data, "self-update/pending-commit"), "utf8").trim();
+    const docs = commitFile(f, "IDEAS.md");
+    f.tick();
+    expect(f.log().match(/bun run build/g)).toHaveLength(1);
+    expect(f.status().state).toBe("waiting");
+    expect(pending()).toBe(docs);
+    const code = commitFile(f, "code.ts");
+    f.tick();
+    expect(f.log().match(/bun run build/g)).toHaveLength(2);
+    expect(pending()).toBe(code);
+  });
+
+  it("does not rebuild an installed app for a docs-only commit", () => {
+    const f = fixture("different");
+    installedStamp(f, { key: "different", commit: f.sha });
+    commitFile(f, "NOTES.md");
+    f.tick();
+    expect(f.log()).not.toContain("bun run");
+    expect(f.status().message).toBe("Slub Code is up to date");
   });
 
   it.each([false, true])(
