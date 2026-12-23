@@ -32,7 +32,7 @@ LABEL="gui/$(id -u)/cc.slub.self-update"
 write_status() {
   python3 -c 'import json,os,sys,time
 f,st,m,pending,reason=sys.argv[1:]; p=f+".next"
-since=int(os.stat(pending).st_mtime if st=="waiting" else time.time())
+since=int(os.stat(pending).st_mtime if st=="waiting" and os.path.exists(pending) else time.time())
 with open(p,"w") as out: json.dump(dict(name="Slub Code",id="ca.mattmurphy.slub",state=st,message=m,since=since,reason=reason),out)
 os.replace(p,f)' "$STATUS" "$1" "$2" "$WORK/pending-commit" "${3:-}"
 }
@@ -86,7 +86,7 @@ if [[ "$ACTION" == check ]]; then
   if [[ -s "$WORK/pending-commit" && -s "$WORK/pending-package" &&
         "$(<"$WORK/pending-commit")" == "$commit" ]] && ! contains "$commit" "$installed"; then
     package=$(<"$WORK/pending-package")
-    if [[ "$(stamp_commit "$package/Contents/Resources/app/apps/server/dist/client/slub-web.json")" == "$commit" ]]; then
+    if contains "$commit" "$(stamp_commit "$package/Contents/Resources/app/apps/server/dist/client/slub-web.json")"; then
       print ready
       exit 0
     fi
@@ -179,6 +179,28 @@ safe_to_swap() {
   front=$(osascript -e 'tell application "System Events" to get bundle identifier of first application process whose frontmost is true') || return 1
   [[ -n "$front" && "$front" != ca.mattmurphy.slub ]]
 }
+# Quit Completely stops the app and its server, so no agent is running and nothing is in use.
+# The update is then installed without reopening Slub Code (Matt, 2026-12-22: install while the app
+# is closed, on quit, or idle in the background; never interrupt an app he's using).
+app_closed() {
+  [[ -s "$SLUB_HOME/menu-bar-quit" ]] || return 1
+  local pid
+  pgrep -f -- "$APP/Contents/MacOS/" >/dev/null 2>&1 && return 1
+  pid=$(read_field "$SLUB_HOME/userdata/server-runtime.json" pid 2>/dev/null || true)
+  [[ "$pid" == <-> ]] && kill -0 "$pid" 2>/dev/null && return 1
+  return 0
+}
+install_closed() {
+  local package=$1 result=0
+  write_status updating "Installing Slub Code while it is closed"
+  switch_over --detached --background --closed --home "$SLUB_HOME" --app "$APP" --package "$package" || result=$?
+  if (( result == 75 )); then WAIT_REASON=foreground; mark_waiting; return 0; fi
+  (( result == 0 )) || return 1
+  put last-commit "$COMMIT"
+  mv "$WORK/pending-commit" "$WORK/handled-commit"
+  discard pending-package install-when-ready
+  write_status updated "Slub Code updated while closed. It opens the new version next time."
+}
 mark_waiting() {
   local message
   case "$WAIT_REASON" in
@@ -213,6 +235,7 @@ finish_pending() {
   [[ -d "$package" ]] || { echo "Pending package is missing: $package"; return 1; }
   # A receipt means a previous tick stopped during a swap. Recover before doing anything else.
   if [[ ! -s "$WORK/previous-app" ]]; then
+    if app_closed; then install_closed "$package"; return; fi
     if ! safe_to_swap; then mark_waiting; return 0; fi
     notify "Installing the ready Slub Code update"
     OLD_START=$(read_field "$SLUB_HOME/userdata/server-runtime.json" startedAt 2>/dev/null || true)
@@ -363,6 +386,35 @@ for round in {1..3}; do
   [[ "$(git -C "$TREE" rev-parse --show-toplevel)" == "$TREE" ]] || { echo "Not the updater worktree"; exit 1; }
   [[ "$(git -C "$TREE" rev-parse --path-format=absolute --git-common-dir)" == "$(git -C "$REPO" rev-parse --path-format=absolute --git-common-dir)" ]] || { echo "Worktree belongs to another repo"; exit 1; }
   git -C "$TREE" checkout --detach "$COMMIT"
+  # What the owner is using now can come from a branch slub doesn't have yet: a renderer shipped
+  # straight to the web lane from a private build, or an app built from an earlier combination.
+  # Shipping slub alone would silently take those changes away, so build slub merged with them.
+  # The merge stays on a private ref, never on slub or GitHub; a conflict waits with a visible
+  # status instead of dropping either side.
+  local_served=()
+  for served in "$SHIPPED_COMMIT" "$INSTALLED_COMMIT"; do
+    [[ "$served" =~ ^[0-9a-f]{7,40}$ ]] || continue
+    git -C "$REPO" cat-file -e "$served^{commit}" 2>/dev/null || continue
+    contains "$served" "$(git -C "$TREE" rev-parse HEAD)" && continue
+    (( ${local_served[(Ie)$served]} )) || local_served+=("$served")
+  done
+  for served in "${local_served[@]}"; do
+    if [[ -s "$WORK/served-merge-conflict" && "$(<"$WORK/served-merge-conflict")" == "$COMMIT $served" ]]; then
+      write_status waiting "Slub Code update waits: the build you're using has changes that conflict with slub. Merge them into slub." served
+      exit 0
+    fi
+    if ! GIT_AUTHOR_NAME="Slub updater" GIT_AUTHOR_EMAIL="updater@slub.invalid" \
+         GIT_COMMITTER_NAME="Slub updater" GIT_COMMITTER_EMAIL="updater@slub.invalid" \
+         git -C "$TREE" merge --no-edit --no-ff -q -m "Combine slub ${COMMIT:0:10} with the served build ${served:0:10}" "$served"; then
+      git -C "$TREE" merge --abort 2>/dev/null || git -C "$TREE" reset -q --hard "$COMMIT"
+      put served-merge-conflict "$COMMIT $served"
+      echo "$(date): slub $COMMIT conflicts with the served build $served; waiting for them to be merged"
+      write_status waiting "Slub Code update waits: the build you're using has changes that conflict with slub. Merge them into slub." served
+      exit 0
+    fi
+    echo "$(date): building slub $COMMIT combined with the served build $served"
+  done
+  (( ${#local_served} == 0 )) || git -C "$REPO" update-ref refs/slub-updater/served "$(git -C "$TREE" rev-parse HEAD)"
   # Gitignored build settings live only in the owner's checkout; link, never copy or read.
   if [[ -e "$REPO/apps/slub/relay/.env" ]]; then
     mkdir -p "$TREE/apps/slub/relay"

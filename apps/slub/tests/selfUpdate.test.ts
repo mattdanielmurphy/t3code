@@ -183,14 +183,80 @@ const commitFile = (f: ReturnType<typeof fixture>, name: string) => {
 };
 
 describe("local self updater", () => {
-  it("does not reopen a fully quit Mac host for an automatic update", () => {
+  it("installs into a fully quit Mac host without reopening it", () => {
     const f = fixture("different");
-    f.idle();
-    write(NodePath.join(f.dir, "idle"), "900000000000");
+    // Rows left "running" by a quit server are stale: nothing of Slub Code is running.
     write(NodePath.join(f.data, "menu-bar-quit"), "123");
     f.tick();
-    expect(f.status().state).toBe("waiting");
+    expect(f.status().state).toBe("updated");
+    expect(f.status().message).toContain("while closed");
+    expect(NodeFS.readFileSync(NodePath.join(f.app, "version"), "utf8").trim()).toBe("new");
     expect(f.log()).not.toContain("open ");
+    expect(f.log()).not.toContain("quit ");
+    expect(NodeFS.existsSync(NodePath.join(f.data, "self-update/pending-commit"))).toBe(false);
+  });
+
+  it("keeps waiting when a quit host's server is still answering", () => {
+    const f = fixture("different");
+    write(NodePath.join(f.data, "menu-bar-quit"), "123");
+    write(
+      NodePath.join(f.data, "userdata/server-runtime.json"),
+      JSON.stringify({ pid: process.pid, port: 1, startedAt: "old" }),
+    );
+    f.tick();
+    expect(f.status().state).toBe("waiting");
+    expect(NodeFS.readFileSync(NodePath.join(f.app, "version"), "utf8").trim()).toBe("old");
+    expect(f.log()).not.toContain("open ");
+  });
+
+  it("ships slub combined with a private build already serving, never dropping it", () => {
+    const f = fixture("same");
+    f.command("git", ["checkout", "-qb", "private/served"]);
+    const served = commitFile(f, "served-change");
+    f.command("git", ["checkout", "-q", "slub"]);
+    const web = NodePath.join(f.data, "web");
+    write(NodePath.join(web, "0/index.html"), "client");
+    write(NodePath.join(web, "0/slub-web.json"), JSON.stringify({ key: "same", commit: served }));
+    NodeFS.symlinkSync("0", NodePath.join(web, "current"));
+    const next = commitFile(f, "slub-change");
+    f.tick();
+    const shipped = JSON.parse(
+      NodeFS.readFileSync(NodePath.join(web, "current/slub-web.json"), "utf8"),
+    ).commit;
+    for (const parent of [served, next]) {
+      f.command("git", ["merge-base", "--is-ancestor", parent, shipped]);
+    }
+    expect(f.command("git", ["rev-parse", "refs/slub-updater/served"])).toBe(shipped);
+    expect(f.command("git", ["rev-parse", "slub"])).toBe(next);
+    expect(f.status().state).toBe("updated");
+    // The next tick sees slub inside the served build and does nothing.
+    const before = f.log();
+    f.tick();
+    expect(f.log()).toBe(before);
+  });
+
+  it("waits with a visible status when slub conflicts with the served build", () => {
+    const f = fixture("same");
+    f.command("git", ["checkout", "-qb", "private/served"]);
+    write(NodePath.join(f.repo, "shared.txt"), "private");
+    f.command("git", ["add", "shared.txt"]);
+    f.command("git", ["commit", "-qm", "private"]);
+    const served = f.command("git", ["rev-parse", "HEAD"]);
+    f.command("git", ["checkout", "-q", "slub"]);
+    const web = NodePath.join(f.data, "web");
+    write(NodePath.join(web, "0/index.html"), "client");
+    write(NodePath.join(web, "0/slub-web.json"), JSON.stringify({ key: "same", commit: served }));
+    NodeFS.symlinkSync("0", NodePath.join(web, "current"));
+    write(NodePath.join(f.repo, "shared.txt"), "slub");
+    f.command("git", ["add", "shared.txt"]);
+    f.command("git", ["commit", "-qm", "slub"]);
+    f.tick();
+    expect(f.status()).toMatchObject({ state: "waiting", reason: "served" });
+    expect(f.log()).not.toContain("ship-web");
+    expect(NodeFS.readlinkSync(NodePath.join(web, "current"))).toBe("0");
+    const before = f.log();
+    f.tick();
+    expect(f.log()).toBe(before);
   });
 
   it("supersedes a pending package when slub advances", () => {

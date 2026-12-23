@@ -16,6 +16,9 @@ if [[ "${1:-}" != --detached ]]; then
 fi
 shift
 BACKGROUND=false
+# --closed: Slub Code is fully quit (Quit Completely). Replace the app but leave it closed, so the
+# next manual launch opens the new version; nothing is running, so no agent is interrupted.
+CLOSED=false
 SLUB_HOME="$HOME/.slub"
 APP="/Applications/Slub Code.app"
 NEW_APP=""
@@ -23,6 +26,7 @@ PREVIOUS_FILE=""
 while (( $# )); do
   case "$1" in
     --background) BACKGROUND=true; shift ;;
+    --closed) CLOSED=true; shift ;;
     --home|--app|--package|--previous-file)
       (( $# >= 2 )) || exit 2
       case "$1" in
@@ -128,7 +132,11 @@ fi
 print -r -- "$NOW" >> "$HISTORY"
 tail -n 20 "$HISTORY" > "$HISTORY.next" && mv "$HISTORY.next" "$HISTORY"
 
-if [[ "$APP" == "/Applications/Slub Code.app" && -n "$BUNDLE_ID" ]]; then
+if $CLOSED && { [[ -n "$APP_PID" ]] || { [[ "$SERVER_PID" == <-> ]] && kill -0 "$SERVER_PID" 2>/dev/null; }; }; then
+  echo "Slub Code is running again; not installing it as a closed app."
+  exit 75
+fi
+if ! $CLOSED && [[ "$APP" == "/Applications/Slub Code.app" && -n "$BUNDLE_ID" ]]; then
   osascript - "$BUNDLE_ID" <<'EOF' || echo "Could not ask Slub Code to quit; stopping it directly."
 on run argv
   if application id (item 1 of argv) is running then tell application id (item 1 of argv) to quit
@@ -175,6 +183,10 @@ for old in "$ROLLBACK"/*(N); do
   [[ "$old" == "${BACKUP:-}" || "$old" == "$NEW_APP" || "$RUNNING" == *"$old/"* ]] && continue
   rm -rf -- "$old"
 done
+if $CLOSED; then
+  echo "Slub Code is installed and stays closed until you open it."
+  exit 0
+fi
 OPEN_ARGS=()
 $BACKGROUND && OPEN_ARGS+=(-g -j)
 [[ "$SLUB_HOME" == "$HOME/.slub" ]] || OPEN_ARGS+=(--env "T3CODE_HOME=$SLUB_HOME")
