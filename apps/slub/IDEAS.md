@@ -1,5 +1,13 @@
 # Slub Code ideas
 
+## Finish the T3 Code upgrade to v0.1.17 (queued 2026-12-22)
+
+From the Dec 22 backlog sweep, not a quote: the v0.1.16 merge is committed on the local branch `upgrade/weekly-20261216` (`24c299d92a`), not pushed or installed. First clear its 10 source-hash test failures, then check iPhone paste and Markdown, relay pairing and phone sign-in. Port v0.1.17 after that.
+
+Honest take: needed, and it gets harder every week it waits. v0.1.17 alone has 75 conflicts plus 54 broken overrides, so do it as its own job. Landing v0.1.16 first is the safer half.
+
+Size: big
+
 ## 2026-12-21 · Contextual emphasis in Slub Correct
 
 Use an on-device model to read the surrounding sentence as you type. “Get some REST” and “a REST API” need different formatting. A word list alone cannot distinguish them. Keep Undo immediate and leave uncertain text alone.
