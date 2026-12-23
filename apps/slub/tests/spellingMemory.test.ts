@@ -31,6 +31,24 @@ it("never changes a word again once it has been put back, across restarts", () =
   expect(spellingMemory(file, tech).list()).toEqual({ kept: ["slubby"], learned: [] });
 });
 
+it("picks up words another program adds to the file, and keeps them when it writes", () => {
+  const file = NodePath.join(folder(), "spelling.json");
+  const memory = spellingMemory(file, tech);
+  memory.putBack("slubby");
+  const theirs = JSON.parse(NodeFS.readFileSync(file, "utf8"));
+  theirs.kept.wurd = 1;
+  NodeFS.writeFileSync(`${file}.new`, JSON.stringify(theirs));
+  NodeFS.renameSync(`${file}.new`, file);
+  expect(memory.leaves("wurd")).toBe(true);
+  memory.putBack("thingy");
+  expect(spellingMemory(file, tech).list().kept).toEqual(["slubby", "thingy", "wurd"]);
+  // Damage or loss mid-session forgets nothing already known.
+  NodeFS.writeFileSync(file, "{broken");
+  expect(memory.leaves("wurd")).toBe(true);
+  NodeFS.rmSync(file);
+  expect(memory.leaves("wurd")).toBe(true);
+});
+
 it("teaches the Mac a word on its third deliberate use, once", () => {
   const file = NodePath.join(folder(), "spelling.json");
   const memory = spellingMemory(file, tech);

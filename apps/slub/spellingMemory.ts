@@ -21,13 +21,25 @@ export type SpellingMemory = ReturnType<typeof spellingMemory>;
  * What one profile has taught Slub about spelling. Putting a word back after a fix means Slub
  * never changes it again. A word left alone (put back, or a known tech word) is taught to the Mac
  * after `USES_TO_LEARN` deliberate uses, so its red underline goes away everywhere. The file lives
- * in the profile's home; a missing or damaged one means nothing has been learned.
+ * in the profile's home; a missing or damaged one means nothing has been learned. A keyboard helper
+ * may add words to the same file, so a change on disk is picked up at the next word.
  */
 export function spellingMemory(file: string, tech: ReadonlySet<string>) {
   let stored: Stored | undefined;
+  let seen = "";
+  function version() {
+    try {
+      const { ino, mtimeMs, size } = NodeFS.statSync(file);
+      return `${ino}:${mtimeMs}:${size}`;
+    } catch {
+      return "";
+    }
+  }
   function read(): Stored {
-    if (stored) return stored;
-    stored = { kept: {}, learned: [], declined: [] };
+    const now = version();
+    if (stored && (now === "" || now === seen)) return stored;
+    seen = now;
+    const next: Stored = { kept: {}, learned: [], declined: [] };
     try {
       const raw: unknown = JSON.parse(NodeFS.readFileSync(file, "utf8"));
       if (raw && typeof raw === "object") {
@@ -35,25 +47,27 @@ export function spellingMemory(file: string, tech: ReadonlySet<string>) {
         if (kept && typeof kept === "object")
           for (const [word, uses] of Object.entries(kept))
             if (WORD.test(word) && typeof uses === "number" && uses > 0)
-              stored.kept[word] = Math.floor(uses);
+              next.kept[word] = Math.floor(uses);
         const words = (list: unknown) =>
           Array.isArray(list)
             ? list.filter((word) => typeof word === "string" && WORD.test(word))
             : [];
-        stored.learned = words(learned);
-        stored.declined = words(declined);
+        next.learned = words(learned);
+        next.declined = words(declined);
       }
+      stored = next;
     } catch {
-      // No file yet, or one that cannot be read: start from nothing and never crash typing.
+      // No file yet, or one that cannot be read: keep what is known and never crash typing.
     }
-    return stored;
+    return (stored ??= next);
   }
-  function write() {
+  function write(memory: Stored) {
     try {
       NodeFS.mkdirSync(NodePath.dirname(file), { recursive: true });
       const temporary = `${file}.${process.pid}.tmp`;
-      NodeFS.writeFileSync(temporary, JSON.stringify(read(), null, 2) + "\n");
+      NodeFS.writeFileSync(temporary, JSON.stringify(memory, null, 2) + "\n");
       NodeFS.renameSync(temporary, file);
+      seen = version();
     } catch {
       // A read-only home loses what was learned this session, nothing more.
     }
@@ -76,7 +90,7 @@ export function spellingMemory(file: string, tech: ReadonlySet<string>) {
         return;
       if (word in memory.kept) return;
       memory.kept[word] = 1;
-      write();
+      write(memory);
     },
     /**
      * The person finished typing `word`. Returns true the one time this makes it a learned word:
@@ -93,7 +107,7 @@ export function spellingMemory(file: string, tech: ReadonlySet<string>) {
         delete memory.kept[word];
         memory.learned.push(word);
       }
-      write();
+      write(memory);
       return uses >= USES_TO_LEARN;
     },
     /** Undo of a teaching: Slub still leaves `word` alone, and never teaches it again. */
@@ -102,7 +116,7 @@ export function spellingMemory(file: string, tech: ReadonlySet<string>) {
       if (!memory.learned.includes(word)) return false;
       memory.learned = memory.learned.filter((item) => item !== word);
       memory.declined.push(word);
-      write();
+      write(memory);
       return true;
     },
     /** Forget `word` entirely: Slub may correct it again. True when the Mac was taught it. */
@@ -113,7 +127,7 @@ export function spellingMemory(file: string, tech: ReadonlySet<string>) {
       delete memory.kept[word];
       memory.learned = memory.learned.filter((item) => item !== word);
       memory.declined = memory.declined.filter((item) => item !== word);
-      write();
+      write(memory);
       return taught;
     },
     list() {
