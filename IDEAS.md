@@ -300,7 +300,7 @@ Honest take: high-friction bug—the silence timeout is firing too early without
 
 Size: small
 
-## 2026-12-22 · Slub Design v1 leftovers (branch t3/slub-design-mode)
+## 2026-12-22 · Slub Design v1 leftovers (done 2026-12-23)
 
-**Queued (Claude):** before merging the Code / Design switch: (1) check Design mode in dark mode; (2) check it in the packaged Mac app with the Slub overlay applied; (3) run `vp run i18n:generate` in apps/web for the new labels ("Switch thread between Code and Design", "Thread view", "No designs in this thread yet", "Back to Code"); (4) run the pre-commit hook, which the commit skipped.
-**Take:** small and mechanical, about 30 minutes. Do (1) and (2) before merge, because the board only uses theme tokens but hasn't been looked at in either. The base already has many missing translation keys, so (3) belongs in a shared catalog pass.
+**Done:** dark mode checked, Mac build with the Slub overlay passes its smoke test, labels translated in all ten languages, format and lint clean.
+**Note:** run browser tests only in a checkout with its own install. Symlinking `node_modules` from another checkout loads that checkout's shared packages.
