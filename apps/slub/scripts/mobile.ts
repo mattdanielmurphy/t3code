@@ -28,6 +28,26 @@ if (action === "metro" || action === "embed" || action === "simulator") {
   await (await import("./mobileMetro.ts")).startMobileMetro();
   process.exit(process.exitCode ?? 0);
 }
+if (action === "upload" || action === "testflight") {
+  // Release rules: ai-os .rules/release_policy.md decides whether this may go out.
+  const commit = NodeChildProcess.execFileSync("git", ["rev-parse", "HEAD"], {
+    cwd: slub,
+    encoding: "utf8",
+  }).trim();
+  const home = process.env.HOME!;
+  const gate = NodeChildProcess.spawnSync(
+    NodePath.join(home, ".bun/bin/bun"),
+    [
+      NodePath.join(home, "projects/ai-os/scripts/release/ship.ts"),
+      "may-upload",
+      "slub-code",
+      "--commit",
+      commit,
+    ],
+    { stdio: "inherit" },
+  );
+  if (gate.status !== 0) process.exit(4);
+}
 const values = readRelayEnv();
 if (process.argv.includes("--fixture")) {
   if (action !== "prebuild") throw new Error("Fixtures are only allowed for prebuild");
