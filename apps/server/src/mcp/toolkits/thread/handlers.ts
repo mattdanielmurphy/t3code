@@ -61,6 +61,40 @@ const dispatch = Effect.fn("mcp.dispatchThreadCommand")(function* (
  * Without a key the sidebar sorts the pin below every keyed pin. Ordering is
  * best effort: if the index cannot be read, the pin still lands, keyless.
  */
+/**
+ * Pins are the owner's (Matt, 2026-12-17: "all these threads are auto-pinned... so I can't manually
+ * pin anything to make it stand out"). Agents kept pinning the threads they started anyway, so an
+ * agent may pin only when the owner's own latest message in the calling thread asks for a pin.
+ * Messages relayed by other agents or scheduled tasks don't count.
+ */
+const PIN_REQUEST = /\bpin(?:s|ned|ning)?\b/i;
+const ownerAskedToPin = Effect.fn("mcp.ownerAskedToPin")(function* (
+  threads: ThreadManagement.ThreadManagementService["Service"],
+  callerId: ThreadId,
+) {
+  const records = yield* threads
+    .getThreadRecords(callerId, ["turnItems"], { turnItemTypes: ["user_message"] })
+    .pipe(Effect.option);
+  if (records._tag === "None") return false;
+  let latest: (typeof records.value.turnItems)[number] | undefined;
+  for (const item of records.value.turnItems) {
+    if (item.type !== "user_message" || item.createdBy !== "user") continue;
+    if (item.senderThreadId !== undefined || item.scheduledTaskId !== undefined) continue;
+    if (latest === undefined || item.ordinal > latest.ordinal) latest = item;
+  }
+  if (latest === undefined || latest.type !== "user_message") return false;
+  if (PIN_REQUEST.test(latest.text)) return true;
+  if (latest.text.length > 0) return false;
+  // A deduplicated item keeps its text only on the message.
+  const messages = yield* threads
+    .getThreadRecords(callerId, ["messages"], { messageIds: [latest.messageId] })
+    .pipe(Effect.option);
+  return (
+    messages._tag === "Some" &&
+    messages.value.messages.some((message) => PIN_REQUEST.test(message.text))
+  );
+});
+
 const topOfPinnedRunKey = Effect.fn("mcp.topOfPinnedRunKey")(function* (
   threads: Pick<ThreadManagement.ThreadManagementService["Service"], "listActiveShellIndex">,
 ) {
@@ -440,6 +474,14 @@ export const layer = McpToolAccess.toLayer(ThreadToolkit, {
           command = { ...common, type: "thread.mark-unread" };
           break;
         case "pin": {
+          // A client without a calling thread (an app acting for the owner) keeps pinning.
+          if (caller !== undefined && !(yield* ownerAskedToPin(threads, caller.id))) {
+            return yield* new OrchestratorMcpFailure({
+              code: "invalid_request",
+              message:
+                "Pins belong to Matt: pin a thread only when his latest message in your thread asks you to. Nothing was pinned.",
+            });
+          }
           // Always send a key, as the client does: the reducer ignores it for a
           // thread that is already pinned, and a projection read before this
           // command can be stale if an unpin commits in between.

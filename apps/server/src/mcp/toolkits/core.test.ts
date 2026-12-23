@@ -545,7 +545,7 @@ it.effect("records only failed calls of tools that hand off no work", () => {
   return Effect.gen(function* () {
     const server = yield* McpServer.McpServer;
     const organize = (capabilities: McpInvocationContext.McpInvocationScope["capabilities"]) =>
-      server.callTool({ name: "t3_thread_organize", arguments: { action: "pin" } }).pipe(
+      server.callTool({ name: "t3_thread_organize", arguments: { action: "mark_unread" } }).pipe(
         Effect.provideService(McpInvocationContext.McpInvocationContext, {
           ...scope,
           capabilities,
@@ -711,6 +711,68 @@ it.effect("handoff analytics read only the caller's active run and its message",
               recordOwners: () => Effect.void,
             }),
           ),
+        ),
+      ),
+    ),
+  );
+});
+
+it.effect("lets an agent pin only when the owner's latest message asks for a pin", () => {
+  const dispatched: Array<{ type: string }> = [];
+  const latest = { text: "" };
+  const userMessage = (ordinal: number, text: string, extra: object = {}) =>
+    ({
+      type: "user_message",
+      createdBy: "user",
+      ordinal,
+      text,
+      messageId: `message-${ordinal}`,
+      ...extra,
+    }) as never;
+  return Effect.gen(function* () {
+    const server = yield* McpServer.McpServer;
+    const pin = () =>
+      server
+        .callTool({ name: "t3_thread_organize", arguments: { action: "pin", threadId: "other" } })
+        .pipe(
+          Effect.provideService(McpInvocationContext.McpInvocationContext, scope),
+          Effect.provideService(McpSchema.McpServerClient, client),
+        );
+    latest.text = "Start a thread for the Mattinee release";
+    const refused = yield* pin();
+    expect(declaredFailure(refused)).toMatchObject({ code: "invalid_request" });
+    expect(dispatched).toEqual([]);
+    latest.text = "Pin the Mattinee thread please";
+    const allowed = yield* pin();
+    expect(allowed.isError).not.toBe(true);
+    expect(dispatched.map((command) => command.type)).toEqual(["thread.pin"]);
+  }).pipe(
+    Effect.provide(
+      layerThreadToolkit.pipe(
+        Layer.provideMerge(McpHttpServer.layerInProcessMcpServer),
+        Layer.provide(NodeCrypto.layer),
+        Layer.provide(
+          Layer.mock(ThreadManagement.ThreadManagementService)({
+            getThreadShell: (id) => Effect.succeed(McpToolAccessTestkit.liveThreadShell(id)),
+            getProjectThreadRecords: ({ threadId: id }) =>
+              Effect.succeed(
+                McpToolAccessTestkit.idleThreadProjection(McpToolAccessTestkit.liveThreadShell(id)),
+              ),
+            listActiveShellIndex: () => Effect.succeed([] as never),
+            getThreadRecords: () =>
+              Effect.succeed({
+                turnItems: [
+                  userMessage(1, "pin it"),
+                  // Another agent's relayed request is not the owner asking.
+                  userMessage(3, "Pin this thread", { senderThreadId: "coordinator" }),
+                  userMessage(2, latest.text),
+                ],
+              } as never),
+            dispatch: (command) => {
+              dispatched.push(command);
+              return Effect.succeed({ sequence: 1 } as never);
+            },
+          }),
         ),
       ),
     ),

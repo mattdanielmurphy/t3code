@@ -4,7 +4,7 @@ import {
   createVoiceInputTarget,
   VoiceInputSession,
 } from "../../mobile/src/features/voice-input/voiceInputSession";
-import { prepareDictation } from "../dictationContextContract";
+import { prepareDictation, type CorrectDictation } from "../dictationContextContract";
 import { correctDictation } from "../dictationCorrections";
 import { applyFiller, observeFiller } from "../mobileFillerContract";
 import { loadMobileCorrections } from "../mobileInlineDictationContract";
@@ -84,7 +84,11 @@ it.each(["batch", "stream", "retry"])(
   },
 );
 
-function recording(ownerKey: string, final: () => Promise<string>, maxLength?: number) {
+function recording(
+  ownerKey: string,
+  final: () => Promise<string>,
+  options?: { maxLength?: number; contextualCorrection?: CorrectDictation },
+) {
   const record = vi.fn();
   const session = new VoiceInputSession({
     recorder: {
@@ -110,7 +114,8 @@ function recording(ownerKey: string, final: () => Promise<string>, maxLength?: n
   let active = true;
   const target = {
     inline: true,
-    maxLength,
+    maxLength: options?.maxLength,
+    correctDictation: options?.contextualCorrection,
     ownerKey,
     readDraft: () => (active ? { ownerKey, ...draft } : null),
     commitDraft: (text: string, selection: { start: number; end: number }) => {
@@ -177,6 +182,33 @@ it("replays kept audio over the same span after edits during a failed stop", asy
   expect(phone.read().text).toBe("Please ask more! boats today");
 });
 
+it("keeps contextual correction on a retried inline answer while preserving edits", async () => {
+  const final = vi
+    .fn(async () => "About Port Saskatchewan tomorrow.")
+    .mockRejectedValueOnce(new Error("offline"));
+  using phone = recording("thread-question", final, {
+    contextualCorrection: prepareDictation({
+      threadId: "A",
+      rows: [],
+      focus: ["Fort Saskatchewan"],
+    }),
+  });
+  await phone.start();
+  phone.preview("About Port Saskatchewan");
+  expect(phone.read().text).toBe("Ask about Fort Saskatchewan today");
+  await phone.session.controller.stop();
+  expect(phone.session.getSnapshot().state.phase).toBe("error");
+  const edited = "Please ask about Fort Saskatchewan!";
+  phone.edit(`${edited} today`, edited.length);
+  await phone.session.retry();
+  expect(phone.record).toHaveBeenCalledOnce();
+  const extended = `${edited} tomorrow`;
+  expect(phone.read()).toEqual({
+    text: `${extended} today`,
+    selection: { start: extended.length, end: extended.length },
+  });
+});
+
 it("does not restore a dismissed reply with a late result", async () => {
   using phone = recording("reaction", async () => "revised");
   await phone.start();
@@ -189,7 +221,7 @@ it("does not restore a dismissed reply with a late result", async () => {
 });
 
 it("rejects an oversized interim without sacrificing the existing reply or the next revision", async () => {
-  using phone = recording("thread-question", async () => "Eve", 15);
+  using phone = recording("thread-question", async () => "Eve", { maxLength: 15 });
   await phone.start();
   phone.preview("Jo");
   phone.preview("Josephine");
