@@ -742,6 +742,9 @@ it.effect("lets an agent pin only when the owner's latest message asks for a pin
     const refused = yield* pin();
     expect(declaredFailure(refused)).toMatchObject({ code: "invalid_request" });
     expect(dispatched).toEqual([]);
+    latest.text = "Do not pin this";
+    expect(declaredFailure(yield* pin())).toMatchObject({ code: "invalid_request" });
+    expect(dispatched).toEqual([]);
     latest.text = "Pin the Mattinee thread please";
     const allowed = yield* pin();
     expect(allowed.isError).not.toBe(true);

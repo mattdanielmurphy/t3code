@@ -10,7 +10,7 @@ import { HtmlRenderFrame } from "./HtmlRenderFrame";
 type HtmlRenderEntry = Extract<TimelineEntry, { kind: "html-render" }>;
 
 /** The thread's designs, newest first: design rounds, then plain previews. */
-export function designBoardEntries(entries: ReadonlyArray<TimelineEntry>) {
+function designBoardEntries(entries: ReadonlyArray<TimelineEntry>) {
   const renders = entries.filter((entry): entry is HtmlRenderEntry => entry.kind === "html-render");
   const newestFirst = renders.toReversed();
   return [

@@ -29,6 +29,7 @@ import * as ScheduledTasks from "../../../scheduledTasks/ScheduledTaskService.ts
 import { queuedRunsInDeliveryOrder } from "../../../orchestration-v2/QueuedRunOrder.ts";
 import { rejectionText } from "../../../orchestration-v2/runOutput.ts";
 import { ThreadToolkit } from "./tools.ts";
+import { asksToPin } from "./pinRequest.ts";
 
 function queueEntry(
   projection: Pick<OrchestrationV2ThreadProjection, "runs" | "messages">,
@@ -57,17 +58,11 @@ const dispatch = Effect.fn("mcp.dispatchThreadCommand")(function* (
 });
 
 /**
- * Places an agent pin at the top of the Pinned section, as a client pin is placed.
- * Without a key the sidebar sorts the pin below every keyed pin. Ordering is
- * best effort: if the index cannot be read, the pin still lands, keyless.
- */
-/**
  * Pins are the owner's (Matt, 2026-12-17: "all these threads are auto-pinned... so I can't manually
  * pin anything to make it stand out"). Agents kept pinning the threads they started anyway, so an
  * agent may pin only when the owner's own latest message in the calling thread asks for a pin.
  * Messages relayed by other agents or scheduled tasks don't count.
  */
-const PIN_REQUEST = /\bpin(?:s|ned|ning)?\b/i;
 const ownerAskedToPin = Effect.fn("mcp.ownerAskedToPin")(function* (
   threads: ThreadManagement.ThreadManagementService["Service"],
   callerId: ThreadId,
@@ -83,18 +78,22 @@ const ownerAskedToPin = Effect.fn("mcp.ownerAskedToPin")(function* (
     if (latest === undefined || item.ordinal > latest.ordinal) latest = item;
   }
   if (latest === undefined || latest.type !== "user_message") return false;
-  if (PIN_REQUEST.test(latest.text)) return true;
+  if (asksToPin(latest.text)) return true;
   if (latest.text.length > 0) return false;
   // A deduplicated item keeps its text only on the message.
   const messages = yield* threads
     .getThreadRecords(callerId, ["messages"], { messageIds: [latest.messageId] })
     .pipe(Effect.option);
   return (
-    messages._tag === "Some" &&
-    messages.value.messages.some((message) => PIN_REQUEST.test(message.text))
+    messages._tag === "Some" && messages.value.messages.some((message) => asksToPin(message.text))
   );
 });
 
+/**
+ * Places an agent pin at the top of the Pinned section, as a client pin is placed.
+ * Without a key the sidebar sorts the pin below every keyed pin. Ordering is
+ * best effort: if the index cannot be read, the pin still lands, keyless.
+ */
 const topOfPinnedRunKey = Effect.fn("mcp.topOfPinnedRunKey")(function* (
   threads: Pick<ThreadManagement.ThreadManagementService["Service"], "listActiveShellIndex">,
 ) {
