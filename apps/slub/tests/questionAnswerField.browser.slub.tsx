@@ -214,6 +214,48 @@ it("reads the actual visible answer thread once and rejects a different project 
     ),
   ).toBeUndefined();
 });
+
+it.each(["composer", "answer"])(
+  "corrects the %s from the visible thread and scopes question vocabulary to the answer",
+  async (kind) => {
+    chooseAudioDestination({ kind: "device" });
+    chooseTranscriptCleanup(false);
+    try {
+      const name = "contextual-dictation-" + kind;
+      await using _app = await openThreadWithQuestion(name, {
+        reply: "Choose Rinse & Spin.",
+        questions: [{ ...QUESTION, options: [{ label: "Fort Saskatchewan" }] }],
+      });
+      const ref = { environmentId: ENVIRONMENT_ID, threadId: ThreadId.make(name) };
+      await expect
+        .poll(() =>
+          readThreadDictation(ref, ENVIRONMENT_ID, PROJECT_ID, [], [])?.("rinse and spin"),
+        )
+        .toBe("Rinse & Spin");
+
+      const field = kind === "answer" ? answer : page.getByTestId("composer-editor");
+      await userEvent.click(field);
+      const mic =
+        kind === "answer"
+          ? card.getByRole("button", { name: /^Start voice input/ })
+          : page.getByRole("button", { name: /^Start voice input/ }).last();
+      await userEvent.click(mic);
+      const finish = page.getByRole("button", { name: /^Finish voice input/ });
+      await expect.element(finish).toBeVisible();
+
+      const place = kind === "answer" ? "Fort Saskatchewan" : "Port Saskatchewan";
+      capture.preview({ committed: "Use rinse and spin", tentative: " near Port Saskatchewan" });
+      await expect.element(field).toHaveTextContent(`Use Rinse & Spin near ${place}`);
+      capture.result = "Use rinse and spin near Port Saskatchewan tomorrow.";
+      await userEvent.click(finish);
+      await expect.element(field).toHaveTextContent(`Use Rinse & Spin near ${place} tomorrow.`);
+      expect(sentMessages()).toHaveLength(0);
+    } finally {
+      chooseAudioDestination(null);
+    }
+  },
+);
+
 it.each(["composer", "answer"])(
   "edits live speech in the %s and preserves punctuation through the final",
   async (kind) => {
