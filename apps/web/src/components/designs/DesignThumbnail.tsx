@@ -1,4 +1,5 @@
 import type { EnvironmentId } from "@t3tools/contracts";
+import { PaletteIcon } from "lucide-react";
 import { useState } from "react";
 
 import { useLongLivedAssetUrl } from "~/assets/longLivedAssetUrls";
@@ -51,6 +52,10 @@ export function DesignThumbnail(props: {
         </div>
       ) : src === null && assetUrl._tag !== "Failure" ? (
         <Skeleton className="size-full" />
+      ) : src === null ? (
+        <div className="flex size-full items-center justify-center bg-muted text-muted-foreground">
+          <PaletteIcon className="size-6" />
+        </div>
       ) : null}
     </div>
   );
