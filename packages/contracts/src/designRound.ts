@@ -1,4 +1,5 @@
 import * as Schema from "effect/Schema";
+import { IsoDateTime, NonNegativeInt, ProjectId, ThreadId, TurnItemId } from "./baseSchemas.ts";
 
 const Text = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(500));
 const Key = Schema.String.check(Schema.isMinLength(1), Schema.isMaxLength(100));
@@ -57,3 +58,48 @@ export const DesignRound = Schema.Struct({
   steps: Schema.Array(DesignRoundStep).check(Schema.isMinLength(1), Schema.isMaxLength(12)),
 });
 export type DesignRound = typeof DesignRound.Type;
+
+/** One published page or design round, as a tool result carries it. */
+export const DesignPage = Schema.Struct({
+  ...Page.fields,
+  designRound: Schema.optionalKey(DesignRound),
+});
+export type DesignPage = typeof DesignPage.Type;
+
+export const ListDesignsInput = Schema.Struct({
+  /** Only this thread's designs, each with its full page. */
+  threadId: Schema.optionalKey(ThreadId),
+});
+export type ListDesignsInput = typeof ListDesignsInput.Type;
+
+/** A design round or preview made in a thread. A repeat of the same title replaces the older one. */
+export const DesignSummary = Schema.Struct({
+  id: TurnItemId,
+  threadId: ThreadId,
+  threadTitle: Schema.String,
+  projectId: ProjectId,
+  projectTitle: Schema.String,
+  title: Schema.String,
+  kind: Schema.Literals(["round", "preview"]),
+  updatedAt: IsoDateTime,
+  attachmentId: Schema.String,
+  /** The drawings a card shows: a round's first X and Y, or the preview itself. */
+  thumbnails: Schema.Array(Schema.String),
+  /** Questions in a round; 0 for a preview. */
+  questions: NonNegativeInt,
+  /** Present when one thread was asked for. */
+  page: Schema.optionalKey(DesignPage),
+});
+export type DesignSummary = typeof DesignSummary.Type;
+
+export const ListDesignsResult = Schema.Struct({
+  designs: Schema.Array(DesignSummary),
+  /** Older designs were left out. */
+  truncated: Schema.Boolean,
+});
+export type ListDesignsResult = typeof ListDesignsResult.Type;
+
+export class ListDesignsError extends Schema.TaggedError<ListDesignsError>()("ListDesignsError", {
+  message: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
+}) {}

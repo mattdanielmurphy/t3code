@@ -13104,5 +13104,29 @@
   "7810d54298dc35ed": "Design",
   "f1a1d5bbe0c78854": "Code",
   "d617eab55e035d7c": "Design",
-  "8d021f1afe73a41c": "Chat: Code / Design umschalten"
+  "8d021f1afe73a41c": "Chat: Code / Design umschalten",
+  "87d395023af26776": "Designs öffnen",
+  "3ea497c64c9fe7d7": "Alle Designs",
+  "f2afefa150abfc48": "Alle Designs",
+  "f62cd041f57813b6": "{title}, aus {thread}",
+  "5c7a2a5c7eff2418": "Designs-Navigationspfad",
+  "bebea201772419b7": "Designs suchen",
+  "9a46cc2dbec002c1": "Designs suchen…",
+  "9e8b7675aab946c3": "Anzeigen",
+  "e6c3f09083711a31": "Designs werden geladen",
+  "79098cae929d5c53": "Designs",
+  "007dabe7065671b8": "Alle",
+  "6f56888eb437c0aa": "Auswahlen",
+  "3bf31b4e5fd5a72f": "Vorschauen",
+  "14c031fdbda4a3cf": [
+    "Designs von ",
+    { "i": 1, "k": "_gt_value_1", "v": "v" },
+    " konnten nicht geladen werden."
+  ],
+  "e166c53505018769": "Keine passenden Designs",
+  "7dddee5ea5fc8bfc": "Versuche ein anderes Wort oder zeige alle an.",
+  "e7719505f038a1d6": "Noch keine Designs",
+  "7f3318a2f500b412": "Bitte in einem beliebigen Thread um ein Design, dann erscheint es hier und lässt sich wieder öffnen.",
+  "d8e5a7c4a51ff2ad": "Ältere Designs sind weiterhin in ihren Threads.",
+  "799ceb5f18654333": "App-Ansicht"
 }

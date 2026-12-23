@@ -1822,6 +1822,17 @@ function OpenCommandPaletteDialog(props: {
 
   actionItems.push({
     kind: "action",
+    value: "action:designs",
+    searchTerms: ["designs", "design", "previews", "rounds", "mockups", "gallery", "studio"],
+    title: gt("Open designs"),
+    icon: <PaletteIcon className={ITEM_ICON_CLASS} />,
+    run: async () => {
+      await navigate({ to: "/design" });
+    },
+  });
+
+  actionItems.push({
+    kind: "action",
     value: "action:usage",
     searchTerms: ["usage", "use", "tokens", "cost", "spend", "limits", "stats", "analytics"],
     title: gt("Open usage"),

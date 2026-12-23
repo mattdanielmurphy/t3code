@@ -44,7 +44,7 @@ import { BackgroundThreadAnnouncer } from "./BackgroundThreadAnnouncer";
 import { HistorySwipeNavigation } from "./HistorySwipeNavigation";
 import ThreadSidebar from "./Sidebar";
 import { SidebarBrandWidthProbe } from "./sidebar/SidebarChrome";
-import { isAppModalPage } from "./sidebar/mainAppLocation";
+import { DESIGNS_PATH, isAppModalPage, returnToCode } from "./sidebar/mainAppLocation";
 import type { SidebarRouteReveal } from "./sidebar/routeReveal";
 import { useSidebarStageBackdropVariant } from "./SidebarStageBackdrop";
 import { AlphaTaskSidebar } from "./alpha/AlphaTasks";
@@ -300,6 +300,23 @@ function registerThreadUndoCommands(
   };
 }
 
+// An open thread switches its own view first; everywhere else the shortcut opens the designs page.
+function registerDesignsCommand(router: AnyRouter): () => void {
+  return registerCommands(
+    {
+      "chat.toggleDesign": (event) => {
+        if (isCommandPaletteOpen()) return false;
+        event.preventDefault();
+        event.stopPropagation();
+        if (event.repeat) return;
+        if (router.state.location.pathname === DESIGNS_PATH) returnToCode(router);
+        else void router.navigate({ to: DESIGNS_PATH });
+      },
+    },
+    { when: (event) => !isKeybindingCaptureTarget(event) },
+  );
+}
+
 /** Keyboard and menu commands that live as long as the app shell. */
 function registerAppShellCommands(router: AnyRouter, shellElement: Element): () => void {
   // The provider mirrors the visibility it renders onto its wrapper, so the
@@ -311,6 +328,7 @@ function registerAppShellCommands(router: AnyRouter, shellElement: Element): () 
     registerThreadUndoCommands(router, readSidebarVisible),
     registerNavigationHistoryCommands(router),
     registerWorkspaceFocusCommands(router),
+    registerDesignsCommand(router),
     registerPullRequestsEscapeCommand(router),
     registerMenuAction("open-settings", () => {
       if (!/^\/settings(\/|$)/.test(router.state.location.pathname))

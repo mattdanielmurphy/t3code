@@ -258,6 +258,7 @@ import {
   useComboboxFilter,
 } from "./ui/combobox";
 import { SidebarContent, SidebarGroup, useSidebar } from "./ui/sidebar";
+import { AppModeSwitch } from "./sidebar/AppModeSwitch";
 import { SidebarChromeFooter, SidebarChromeHeader } from "./sidebar/SidebarChrome";
 import { SidebarHeaderIconButton, SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectFilterBar } from "./sidebar/SidebarProjectFilterBar";
@@ -3090,6 +3091,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
   return (
     <SidebarFolderDrop>
       <SidebarChromeHeader isElectron={isElectron} />
+      <AppModeSwitch />
       <SidebarContent
         ref={sidebarContentRef}
         className="min-h-full"

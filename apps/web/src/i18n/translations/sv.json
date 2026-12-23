@@ -13111,5 +13111,29 @@
   "7810d54298dc35ed": "Design",
   "f1a1d5bbe0c78854": "Kod",
   "d617eab55e035d7c": "Design",
-  "8d021f1afe73a41c": "Chatt: Växla Kod / Design"
+  "8d021f1afe73a41c": "Chatt: Växla Kod / Design",
+  "87d395023af26776": "Öppna designer",
+  "3ea497c64c9fe7d7": "Alla designer",
+  "f2afefa150abfc48": "Alla designer",
+  "f62cd041f57813b6": "{title}, från {thread}",
+  "5c7a2a5c7eff2418": "Sökväg för designer",
+  "bebea201772419b7": "Sök designer",
+  "9a46cc2dbec002c1": "Sök designer…",
+  "9e8b7675aab946c3": "Visa",
+  "e6c3f09083711a31": "Läser in designer",
+  "79098cae929d5c53": "Designer",
+  "007dabe7065671b8": "Alla",
+  "6f56888eb437c0aa": "Val",
+  "3bf31b4e5fd5a72f": "Förhandsvisningar",
+  "14c031fdbda4a3cf": [
+    "Det gick inte att läsa in designer från ",
+    { "i": 1, "k": "_gt_value_1", "v": "v" },
+    "."
+  ],
+  "e166c53505018769": "Inga matchande designer",
+  "7dddee5ea5fc8bfc": "Prova ett annat ord eller visa alla.",
+  "e7719505f038a1d6": "Inga designer ännu",
+  "7f3318a2f500b412": "Be om en design i valfri tråd så visas den här, redo att öppnas igen.",
+  "d8e5a7c4a51ff2ad": "Äldre designer finns kvar i sina trådar.",
+  "799ceb5f18654333": "Appvy"
 }

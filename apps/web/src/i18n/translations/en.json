@@ -13113,5 +13113,29 @@
   "7810d54298dc35ed": "Design",
   "f1a1d5bbe0c78854": "Code",
   "d617eab55e035d7c": "Design",
-  "8d021f1afe73a41c": "Chat: Switch Code / Design"
+  "8d021f1afe73a41c": "Chat: Switch Code / Design",
+  "87d395023af26776": "Open designs",
+  "3ea497c64c9fe7d7": "All designs",
+  "f2afefa150abfc48": "All designs",
+  "f62cd041f57813b6": "{title}, from {thread}",
+  "5c7a2a5c7eff2418": "Designs breadcrumb",
+  "bebea201772419b7": "Search designs",
+  "9a46cc2dbec002c1": "Search designs…",
+  "9e8b7675aab946c3": "Show",
+  "e6c3f09083711a31": "Loading designs",
+  "79098cae929d5c53": "Designs",
+  "007dabe7065671b8": "All",
+  "6f56888eb437c0aa": "Choices",
+  "3bf31b4e5fd5a72f": "Previews",
+  "14c031fdbda4a3cf": [
+    "Couldn’t load designs from ",
+    { "i": 1, "k": "_gt_value_1", "v": "v" },
+    "."
+  ],
+  "e166c53505018769": "No matching designs",
+  "7dddee5ea5fc8bfc": "Try another word, or show all of them.",
+  "e7719505f038a1d6": "No designs yet",
+  "7f3318a2f500b412": "Ask for a design in any thread and it shows up here, ready to reopen.",
+  "d8e5a7c4a51ff2ad": "Older designs are still in their threads.",
+  "799ceb5f18654333": "App view"
 }

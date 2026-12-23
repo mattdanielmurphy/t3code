@@ -6,10 +6,21 @@ import { create } from "zustand";
  */
 export type ThreadMode = "code" | "design";
 
+/** The design a card opened, which the thread's Design view scrolls to once it is on screen. */
+export interface DesignFocus {
+  readonly threadKey: string;
+  readonly attachmentId: string;
+  /** Rounds are matched by title: a newer version replaces the page the card was drawn from. */
+  readonly roundTitle: string | null;
+}
+
 interface ThreadModeStoreState {
   readonly byThreadKey: Record<string, ThreadMode>;
   readonly setMode: (threadKey: string, mode: ThreadMode) => void;
   readonly toggle: (threadKey: string) => ThreadMode;
+  readonly focus: DesignFocus | null;
+  readonly openDesign: (focus: DesignFocus) => void;
+  readonly clearFocus: () => void;
 }
 
 export const useThreadModeStore = create<ThreadModeStoreState>()((set, get) => ({
@@ -28,6 +39,12 @@ export const useThreadModeStore = create<ThreadModeStoreState>()((set, get) => (
     get().setMode(threadKey, next);
     return next;
   },
+  focus: null,
+  openDesign: (focus) => {
+    get().setMode(focus.threadKey, "design");
+    set({ focus });
+  },
+  clearFocus: () => set({ focus: null }),
 }));
 
 export const useThreadMode = (threadKey: string | null): ThreadMode =>

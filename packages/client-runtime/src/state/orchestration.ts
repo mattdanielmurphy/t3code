@@ -238,6 +238,12 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
       staleTimeMs: 0,
       idleTtlMs: 0,
     }),
+    // Shown from cache at once, then read again on every visit.
+    designs: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:orchestration:designs",
+      tag: ORCHESTRATION_V2_WS_METHODS.listDesigns,
+      staleTimeMs: 0,
+    }),
     archivedShellSnapshot: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:orchestration:archived-shell-snapshot",
       tag: ORCHESTRATION_V2_WS_METHODS.getArchivedShellSnapshot,

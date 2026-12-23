@@ -38,6 +38,8 @@ import {
   type OrchestrationV2TurnItem,
   type TerminalMetadataStreamEvent,
   type ResolvedKeybindingsConfig,
+  type DesignSummary,
+  type ListDesignsInput,
 } from "@t3tools/contracts";
 import type {
   ConnectionAttemptError,
@@ -447,6 +449,7 @@ let threads: ReadonlyArray<FakeThread> = [];
 let dispatched: OrchestrationV2Command[] = [];
 let launched: OrchestrationV2ThreadLaunchInput[] = [];
 let acceptCommands = false;
+let designs: ReadonlyArray<DesignSummary> = [];
 let projects: ReadonlyArray<OrchestrationProjectShell> = [project];
 let holdCommand: (command: OrchestrationV2Command) => boolean = () => false;
 let holdLaunch: (input: OrchestrationV2ThreadLaunchInput) => boolean = () => false;
@@ -653,6 +656,17 @@ const handlers: Record<string, (input: never) => unknown> = {
         : [],
     });
   },
+  [ORCHESTRATION_V2_WS_METHODS.listDesigns]: (input: ListDesignsInput) =>
+    Effect.sync(() => ({
+      designs: designs.flatMap(({ page, ...design }) =>
+        input.threadId === undefined
+          ? [design]
+          : design.threadId === input.threadId
+            ? [{ ...design, ...(page === undefined ? {} : { page }) }]
+            : [],
+      ),
+      truncated: false,
+    })),
   [WS_METHODS.subscribeVcsStatus]: () =>
     subscribe<VcsStatusStreamEvent>([], (queue) => {
       vcsStatusSubscriber = queue;
@@ -717,6 +731,8 @@ export function installFakeEnvironment(
   fixtures: ReadonlyArray<FakeThread>,
   options?: {
     readonly acceptCommands?: boolean;
+    /** Designs the server lists, each with its page. */
+    readonly designs?: ReadonlyArray<DesignSummary>;
     readonly keybindings?: ResolvedKeybindingsConfig;
     readonly extraProjects?: ReadonlyArray<Pick<OrchestrationProjectShell, "id" | "title">>;
     /** Commands left unanswered even when accepting, until `rejectPendingCommand`. */
@@ -748,6 +764,7 @@ export function installFakeEnvironment(
   dispatched = [];
   launched = [];
   acceptCommands = options?.acceptCommands === true;
+  designs = options?.designs ?? [];
   projects = [
     project,
     ...(options?.extraProjects ?? []).map((extra) => ({
@@ -825,9 +842,9 @@ export async function answerAssetUrls(): Promise<void> {
 }
 
 /** Answers the oldest unanswered thread launch as accepted, applying its shell update. */
-export async function acceptPendingLaunch(
-  overrides?: { readonly worktreePath?: string | null },
-): Promise<void> {
+export async function acceptPendingLaunch(overrides?: {
+  readonly worktreePath?: string | null;
+}): Promise<void> {
   const pending = pendingLaunches.shift();
   if (!pending) throw new Error("No pending launch");
   const input: OrchestrationV2ThreadLaunchInput =
@@ -890,7 +907,9 @@ export function answerRpc(method: string, handler: (input: never) => unknown): D
 /** Updates a fake thread's shell fields and publishes `thread.updated` on the live shell stream. */
 export async function emitThreadShellUpdate(
   threadId: ThreadId,
-  patch: Partial<Pick<FakeThread, "title" | "branch" | "worktreePath" | "runtimeMode" | "interactionMode">>,
+  patch: Partial<
+    Pick<FakeThread, "title" | "branch" | "worktreePath" | "runtimeMode" | "interactionMode">
+  >,
 ): Promise<void> {
   const index = threads.findIndex((candidate) => candidate.id === threadId);
   if (index === -1) throw new Error(`No thread fixture for ${threadId}`);

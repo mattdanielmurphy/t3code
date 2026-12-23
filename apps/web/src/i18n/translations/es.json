@@ -13099,5 +13099,29 @@
   "7810d54298dc35ed": "Diseño",
   "f1a1d5bbe0c78854": "Código",
   "d617eab55e035d7c": "Diseño",
-  "8d021f1afe73a41c": "Chat: Cambiar Código / Diseño"
+  "8d021f1afe73a41c": "Chat: Cambiar Código / Diseño",
+  "87d395023af26776": "Abrir diseños",
+  "3ea497c64c9fe7d7": "Todos los diseños",
+  "f2afefa150abfc48": "Todos los diseños",
+  "f62cd041f57813b6": "{title}, de {thread}",
+  "5c7a2a5c7eff2418": "Ruta de navegación de diseños",
+  "bebea201772419b7": "Buscar diseños",
+  "9a46cc2dbec002c1": "Buscar diseños…",
+  "9e8b7675aab946c3": "Mostrar",
+  "e6c3f09083711a31": "Cargando diseños",
+  "79098cae929d5c53": "Diseños",
+  "007dabe7065671b8": "Todos",
+  "6f56888eb437c0aa": "Opciones",
+  "3bf31b4e5fd5a72f": "Vistas previas",
+  "14c031fdbda4a3cf": [
+    "No se pudieron cargar los diseños de ",
+    { "i": 1, "k": "_gt_value_1", "v": "v" },
+    "."
+  ],
+  "e166c53505018769": "Ningún diseño coincide",
+  "7dddee5ea5fc8bfc": "Prueba con otra palabra o muéstralos todos.",
+  "e7719505f038a1d6": "Aún no hay diseños",
+  "7f3318a2f500b412": "Pide un diseño en cualquier hilo y aparecerá aquí, listo para volver a abrirlo.",
+  "d8e5a7c4a51ff2ad": "Los diseños más antiguos siguen en sus hilos.",
+  "799ceb5f18654333": "Vista de la aplicación"
 }

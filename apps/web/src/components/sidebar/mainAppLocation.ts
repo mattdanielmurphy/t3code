@@ -1,8 +1,10 @@
 import { useNavigate, useRouter, type AnyRouter } from "@tanstack/react-router";
+import { scopedThreadKey } from "@t3tools/client-runtime/environment";
 
 import { GUEST_PAGE_PATH } from "../../guestPage";
 import { withoutAssistantCitationHash } from "../../lib/assistantCitationNavigation";
 import { resolveThreadRouteTarget, type ThreadRouteTarget } from "../../threadRoutes";
+import { useThreadModeStore } from "../../threadModeStore";
 
 /** Settings and Usage open as modals over the last main-app view. */
 export function isAppModalPage(pathname: string) {
@@ -18,12 +20,16 @@ export function isSidebarUtilityPage(pathname: string) {
   );
 }
 
+/** The home for designs. The sidebar's Code button leads back from it, so it keeps the usual footer. */
+export const DESIGNS_PATH = "/design";
+
 // Pages the root route always renders without the app shell, so they are never
 // a page to return to. Other paths seen before auth or on a prompt-link landing
 // are still recorded; they are real app URLs, so returning to one is harmless.
 const SHELL_LESS_PATHS = new Set(["/pair", "/connect", "/connect-agent", GUEST_PAGE_PATH]);
 
 let mainAppHref: string | null = null;
+let mainAppThreadTarget: ThreadRouteTarget | null = null;
 let appModalReturnHref: string | null = null;
 let appModalReturnHistoryIndex: number | null = null;
 let appModalReturnThreadTarget: ThreadRouteTarget | null = null;
@@ -43,7 +49,9 @@ export function startMainAppLocationTracking(router: AnyRouter): () => void {
     appModalReturnThreadTarget = resolveThreadRouteTarget(
       router.state.matches.at(-1)?.params ?? {},
     );
-    if (!isSidebarUtilityPage(pathname)) mainAppHref = href;
+    if (isSidebarUtilityPage(pathname) || pathname === DESIGNS_PATH) return;
+    mainAppHref = href;
+    mainAppThreadTarget = appModalReturnThreadTarget;
   };
   record();
   return router.subscribe("onResolved", record);
@@ -57,6 +65,14 @@ export function getAppModalReturnThreadTarget() {
 export function useNavigateToMainApp() {
   const navigate = useNavigate();
   return () => navigate({ href: mainAppHref ?? "/" });
+}
+
+/** From the designs page back to the page before it, with that thread showing its conversation. */
+export function returnToCode(router: AnyRouter) {
+  if (mainAppThreadTarget?.kind === "server") {
+    useThreadModeStore.getState().setMode(scopedThreadKey(mainAppThreadTarget.threadRef), "code");
+  }
+  void router.navigate({ href: mainAppHref ?? "/" });
 }
 
 /** Leaves Settings or Usage for the page that opened it. */
