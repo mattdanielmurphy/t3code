@@ -1,5 +1,17 @@
 # Slub Code ideas
 
+## 2026-12-23 · Designs, the home for everything made in Design
+
+Matt, by voice: "it seems like the code and design, um, the uh, the toggle between them seems to be thread specific, and that's not actually what I had in mind. I mean, I like the idea that you can switch in the same thread between the two modes, but I also want to be able to switch between. We kind of need like a dashboard for the design."
+
+Built: a Code / Design switch at the top of the sidebar, and a Designs page with every design and preview from every thread. "Designs" is a working name until Matt picks one. Never call it "artifacts".
+
+**Next, not built:** merge in the private shelf prototype from the Hootie conversation thread, which keeps one current version per named output (a site, a logo). Pin or rename a design. Designs on the phone.
+
+Honest take: strong. Designs were getting lost in threads, and this reuses what threads already store. The page lists what agents showed, so it can't tell an approved design from a rejected one. The shelf's "current version" idea is the best next step.
+
+Size: small for pin and rename, medium for current versions.
+
 ## Finish the T3 Code upgrade to v0.1.17 (queued 2026-12-22)
 
 From the Dec 22 backlog sweep, not a quote: the v0.1.16 merge is committed on the local branch `upgrade/weekly-20261216` (`24c299d92a`), not pushed or installed. First clear its 10 source-hash test failures, then check iPhone paste and Markdown, relay pairing and phone sign-in. Port v0.1.17 after that.
